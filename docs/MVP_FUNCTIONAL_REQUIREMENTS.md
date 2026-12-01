@@ -1,0 +1,468 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-01 -->
+
+# **MVP Functional Requirements**
+
+Version: 0.3  
+Status: Draft  
+Last Updated: 11/30/2026  
+Owner: Travis
+
+## **Purpose**
+
+This document defines the functional requirements for the Questing RL Minimum Viable Product (MVP).
+
+Requirements describe behaviors the system must perform and provide a foundation for implementation, testing, and future development.
+
+---
+
+# **1\. User Account Requirements**
+
+### **REQ-ACCOUNT-001**
+
+The system shall allow users to create an account by signing in with Google (decided 11/30/2026). The system stores no passwords.
+
+### **REQ-ACCOUNT-002**
+
+The system shall allow users to log in and log out.
+
+### **REQ-ACCOUNT-003**
+
+The system shall persist all user progression data between sessions.
+
+### **REQ-ACCOUNT-004**
+
+The system shall load a user's most recent progression state upon login.
+
+---
+
+# **2\. Character System Requirements**
+
+### **REQ-CHAR-001**
+
+The system shall provide each user with a character profile.
+
+### **REQ-CHAR-002**
+
+The character profile shall display:
+
+* Current level  
+* Total XP  
+* Active buffs  
+* Active debuffs  
+* Recent achievements
+
+### **REQ-CHAR-003**
+
+The character profile shall display progression toward the next level.
+
+---
+
+# **3\. Skill System Requirements**
+
+### **REQ-SKILL-001**
+
+The system shall track XP independently for each skill.
+
+### **REQ-SKILL-002**
+
+The system shall support multiple skill categories.
+
+The MVP categories are:
+
+* Fitness  
+* Health  
+* Career  
+* Education  
+* Hobbies
+
+Category definitions and boundary rules: [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit).
+
+### **REQ-SKILL-003**
+
+Each skill shall have its own level.
+
+### **REQ-SKILL-004**
+
+The system shall maintain cumulative XP for each skill.
+
+### **REQ-SKILL-005**
+
+The system shall display current skill level.
+
+### **REQ-SKILL-006**
+
+The system shall display XP required for the next skill level.
+
+### **REQ-SKILL-007**
+
+Skill levels shall update automatically when XP thresholds are reached.
+
+### **REQ-SKILL-008**
+
+A skill in a skill slot shall reach Level 1 with its first log. Later skill levels shall follow the skill XP curve in \[PROGRESSION\]XP\_TABLES.  
+---
+
+# **4\. XP Requirements**
+
+### **REQ-XP-001**
+
+The system shall award XP upon quest completion.
+
+### **REQ-XP-002**
+
+The system shall display XP gains immediately following quest completion.
+
+### **REQ-XP-003**
+
+XP values shall be defined by the XP Table.
+
+### **REQ-XP-004**
+
+The system shall support XP rewards at both the character level and skill level.
+
+### **REQ-XP-005**
+
+The system shall prevent duplicate XP rewards for the same quest completion event.
+
+---
+
+# **5\. Quest System Requirements**
+
+### **REQ-QUEST-001**
+
+The system shall deal quest cards whenever a quest slot is empty, as defined in \[PROGRESSION\]QUEST\_SYSTEM.
+
+### **REQ-QUEST-002**
+
+The system shall support:
+
+* Standard quests  
+* Elite quests
+
+Milestone quests are a later phase and are not part of the MVP. From Level 10, the system shall offer quest upgrades (Uncommon, Rare, Epic) on top of these types, using the odds, rules and rewards in the unlock schedule. See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+### **REQ-QUEST-003**
+
+The system shall let users pick one quest card from each offer.
+
+### **REQ-QUEST-004**
+
+The system shall let users reroll each quest card once before picking, and twice from Level 20\.
+
+### **REQ-QUEST-005**
+
+The system shall track quest completion status.
+
+### **REQ-QUEST-006**
+
+Completed quests shall provide defined rewards.
+
+### **REQ-QUEST-007**
+
+Quest rewards may include:
+
+* XP  
+* Buffs  
+* Achievement progress
+
+### **REQ-QUEST-008**
+
+The system shall maintain a quest log.
+
+### **REQ-QUEST-009**
+
+The quest log shall display:
+
+* Active quests  
+* Completed quests  
+* Reward information
+
+### **REQ-QUEST-010**
+
+Each quest shall stay in its slot until it is completed or swapped. Elite quests shall expire 7 days after they are picked.
+
+### **REQ-QUEST-011**
+
+At the first login of each game day (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), the system shall let the user keep or swap each unfinished quest.
+
+### **REQ-QUEST-012**
+
+When a quest is completed, the system shall deal a new quest offer for that slot.
+
+### **REQ-QUEST-013**
+
+The system shall save each quest offer on the server, so closing and reopening the app shows the same cards and rerolls left.
+
+### **REQ-QUEST-014**
+
+The system shall reduce quest XP and activity XP by load pool fill, as defined in \[PROGRESSION\]QUEST\_SYSTEM.
+
+### **REQ-QUEST-015**
+
+The system shall not deal Standard quest cards for a load pool that has reached its optimal load for the day.
+
+### **REQ-QUEST-016**
+
+The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day.  
+---
+
+# **6\. Achievement Requirements**
+
+### **REQ-ACH-001**
+
+The system shall support achievements.
+
+### **REQ-ACH-002**
+
+Achievements shall have defined unlock criteria.
+
+### **REQ-ACH-003**
+
+The system shall automatically evaluate achievement criteria.
+
+### **REQ-ACH-004**
+
+The system shall notify users when achievements are unlocked.
+
+### **REQ-ACH-005**
+
+The system shall maintain a record of unlocked achievements.
+
+### **REQ-ACH-006**
+
+Achievement progress shall persist between sessions.
+
+---
+
+# **7\. Buff and Debuff Requirements**
+
+### **REQ-BUFF-001**
+
+The system shall support temporary buffs.
+
+### **REQ-BUFF-002**
+
+The system shall support temporary debuffs.
+
+### **REQ-BUFF-003**
+
+Buffs may modify:
+
+* XP gains  
+* Quest rewards  
+* Progression rates
+
+### **REQ-BUFF-004**
+
+Debuffs may modify:
+
+* XP gains  
+* Quest availability  
+* Reward rates
+
+### **REQ-BUFF-005**
+
+The system shall display active buffs and debuffs on the character profile.
+
+### **REQ-BUFF-006**
+
+The system shall automatically remove temporary effects upon expiration.
+
+---
+
+# **8\. Currency Requirements (Later Phase)**
+
+Out of MVP scope: currency is planned for a later phase. These requirements are kept for that phase and are not built or tested in the MVP.
+
+### **REQ-CUR-001**
+
+The system shall maintain a player currency balance.
+
+### **REQ-CUR-002**
+
+The system shall award currency from designated activities.
+
+### **REQ-CUR-003**
+
+The system shall display current currency balance.
+
+### **REQ-CUR-004**
+
+The system shall support currency spending.
+
+### **REQ-CUR-005**
+
+Currency may be used for:
+
+* Quest rerolls  
+* Cosmetics (streak protection now comes from Ilyra's Grace, which is never bought)  
+* Future unlocks
+
+### **REQ-CUR-006**
+
+The system shall prevent currency balances below zero.
+
+---
+
+# **9\. Interest Scoring Requirements**
+
+### **REQ-INT-001**
+
+The system shall maintain interest scores on four catalog tiers (category, specialization, skill and activity), as defined in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.
+
+### **REQ-INT-002**
+
+Quest card picks, quest completion, activity logs and interests picked by the player shall positively influence related interest scores.
+
+### **REQ-INT-003**
+
+Quest card rerolls and quest swaps shall negatively influence related interest scores.
+
+### **REQ-INT-004**
+
+Interest scores shall be updated automatically following user interactions.
+
+### **REQ-INT-005**
+
+The system shall use interest scores when selecting future quest recommendations.
+
+### **REQ-INT-006**
+
+The system shall persist interest scores between sessions.
+
+---
+
+# **10\. Personalized Recommendation Requirements**
+
+### **REQ-REC-001**
+
+The system shall recommend quests based on interest scores.
+
+### **REQ-REC-002**
+
+The system shall prioritize quests aligned with demonstrated player interests.
+
+### **REQ-REC-003**
+
+The system shall continue presenting occasional exploratory quests outside established interests.
+
+### **REQ-REC-004**
+
+The recommendation system shall support future weighting parameters.
+
+Examples:
+
+* Difficulty preference  
+* Skill growth goals  
+* Completion history
+
+---
+
+# **11\. Streak Requirements**
+
+### **REQ-STREAK-001**
+
+The system shall maintain a daily activity streak. A game day counts when the user logs at least one activity (proposed 11/30/2026). Rules: \[PROGRESSION\]STREAK\_SYSTEM.
+
+### **REQ-STREAK-002**
+
+Streaks shall increase when minimum activity requirements are met.
+
+### **REQ-STREAK-003**
+
+The system shall notify users when a streak is at risk.
+
+### **REQ-STREAK-004**
+
+The system shall support streak preservation through Ilyra's Grace, as defined in \[PROGRESSION\]STREAK\_SYSTEM.
+
+### **REQ-STREAK-005**
+
+Streak status shall be displayed on the character profile.
+
+---
+
+# **12\. Data Persistence Requirements**
+
+### **REQ-DATA-001**
+
+The system shall persist:
+
+* Character level  
+* XP  
+* Skills  
+* Achievements  
+* Interest scores  
+* Quest history  
+* Buffs and debuffs
+
+### **REQ-DATA-002**
+
+User progression data shall remain available after logout and subsequent login.
+
+### **REQ-DATA-003**
+
+Completed achievements and progression milestones shall never be lost through normal application use.
+
+# **13\. Level Unlock Requirements**
+
+### **REQ-UNLOCK-001**
+
+The system shall limit how many skills a user tracks (skill slots) and how many Standard and Elite quests a user can hold at once (quest slots) by character level, as defined in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+### **REQ-UNLOCK-002**
+
+The system shall unlock systems and features at the character levels defined in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+### **REQ-UNLOCK-003**
+
+The system shall announce new unlocks on the level-up screen.
+
+### **REQ-UNLOCK-004**
+
+The character profile shall display the next unlock and the level it unlocks at.
+
+### **REQ-UNLOCK-005**
+
+Unlocks shall never be removed once earned.
+
+### **REQ-UNLOCK-006**
+
+The system shall log activities for skills that are not in a skill slot and record them for interest scoring, without awarding skill XP, showing the skill or offering quests for it.
+
+# 14\. Day and Logging Requirements
+
+### **REQ-TIME-001**
+
+The system shall work out each user's game day from their time zone and sleep schedule, as defined in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES. Daily limits, streaks and the new-day quest choice shall use the game day.
+
+### **REQ-TIME-002**
+
+Time zone and sleep schedule changes shall take effect at the next day change, at most once per day.
+
+### **REQ-LOG-001**
+
+The system shall let users change the amount of, or delete, logs from the current game day, and shall recalculate XP, daily limits and quest progress to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).
+
+### **REQ-LOG-002**
+
+Logs that counted toward a completed quest shall be locked against reduction and deletion.  
+---
+
+# **MVP Success Criteria**
+
+The MVP shall be considered functionally complete when a user can:
+
+1. Log in.  
+2. Create or view their character.  
+3. Pick quests from quest cards.  
+4. Complete quests.  
+5. Earn XP.  
+6. Level skills.  
+7. Unlock skill slots, quest slots and features by leveling up.  
+8. Unlock achievements.  
+9. Maintain streaks.  
+10. Receive personalized quest recommendations.  
+11. Observe buffs and debuffs affecting progression.  
+12. Return on a later day and continue progression from the previous state.
+

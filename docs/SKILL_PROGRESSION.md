@@ -1,0 +1,186 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-01 -->
+
+# **Skill Progression System**
+
+## **Purpose**
+
+Skills represent individual areas of real-world growth.
+
+Every activity contributes toward one or more skills.
+
+As skills increase, players unlock milestones, achievements, quest opportunities, and deeper specialization.
+
+---
+
+# **Skill Categories**
+
+## **Health**
+
+Examples:
+
+* Sleep  
+* Nutrition  
+* Hydration  
+* Mindfulness
+
+---
+
+## **Fitness**
+
+Examples:
+
+* Strength  
+* Endurance  
+* Mobility  
+* Running
+
+---
+
+## **Career**
+
+Examples:
+
+* Leadership  
+* Communication  
+* Project Management  
+* Programming
+
+---
+
+## **Education**
+
+Examples:
+
+* Mathematics  
+* Writing  
+* Reading  
+* Research
+
+---
+
+## **Hobbies**
+
+Examples:
+
+* Fishing  
+* Tennis  
+* Guitar  
+* Photography
+
+---
+
+# **Skill Levels**
+
+Skill Range:
+
+Plain Text  
+1 \- 50
+
+Level Meaning:
+
+Plain Text  
+1-10 Beginner  
+   
+11-20 Enthusiast  
+   
+21-30 Practitioner  
+   
+31-40 Advanced  
+   
+41-50 Master  
+**Skill XP curve (decided 11/30/2026):** a skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. Level 2 costs 15 skill XP, and each level after costs 10% more than the one before, rounded to the nearest whole number. A player training a skill about 4 times a week reaches Level 5 in about 3.5 weeks, Level 10 in about 2 months and Level 50 after several years. Full numbers: \[PROGRESSION\]XP\_TABLES.  
+---
+
+# **Skill XP Sources**
+
+**Updated 11/30/2026:** skill XP comes only from activity logs: 5 for a Light version, 10 for Moderate and 20 for Heavy (\[PRODUCT\]ACTIVITY\_CATALOG). Completed quests give character XP only (\[PROGRESSION\]QUEST\_SYSTEM). The examples below are early ideas and no longer apply.
+
+Examples:
+
+Tennis
+
+Plain Text  
+Play Match \+20 XP  
+   
+Practice Session \+15 XP  
+   
+Watch Instructional Video \+5 XP  
+   
+Take Lesson \+50 XP
+
+Fishing
+
+Plain Text  
+Fishing Trip \+20 XP  
+   
+Learn New Knot \+5 XP  
+   
+Catch New Species \+25 XP  
+   
+Guide Trip \+50 XP  
+---
+
+# **Skill Milestones**
+
+Suggested Milestones:
+
+Plain Text  
+5  
+   
+10  
+   
+25  
+   
+50
+
+At each milestone:
+
+* Achievement Opportunity  
+* New Quest Offers  
+* Recognition Screen
+
+---
+
+# **Skill Decay**
+
+Purpose:
+
+Promote maintenance without punishing players.
+
+Rules:
+
+* Begins after extended inactivity.  
+* Capped at a maximum level loss.  
+* Can be restored quickly.
+
+Example:
+
+Plain Text  
+Tennis neglected for 60 days  
+   
+Level temporarily declines  
+   
+Skill reactivates quickly once practice resumes  
+---
+
+# **Skill Identity**
+
+The goal is for players to build recognizable identities.
+
+Examples:
+
+Plain Text  
+Level 22 Tennis  
+   
+Level 15 Fishing  
+   
+Level 18 Leadership  
+   
+Level 12 Mindfulness
+
+The character sheet should tell a story about who the player is becoming.
+
+## Change Log
+
+* 11/30/2026: Skill XP curve added: Level 1 on the first log, Level 2 at 15 skill XP, then 10% more per level. Skill XP Sources updated to the catalog values (5, 10 and 20 per log).
+

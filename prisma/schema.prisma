@@ -1,0 +1,444 @@
+// Questing RL: database schema for the vertical slice.
+// Main copy lives in the GitHub repo. The Drive copy is a backup: do not edit it there.
+// Scope: docs/VERTICAL_SLICE_SCOPE.md. Later systems (attributes, buffs, streaks, interest
+// scores, Elite quests, sleep) are added in later migrations when they're built.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------
+// 1. AUTH (Auth.js Prisma adapter, Google sign-in only)
+// These four models follow the shape Auth.js expects. No passwords are stored.
+// ------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts  Account[]
+  sessions  Session[]
+  character Character?
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ------------------------------------------------------
+// 2. CHARACTER
+// One character per user. Level is worked out from totalXp (docs/XP_TABLES.md).
+// ------------------------------------------------------
+
+model Character {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  name      String
+  totalXp   Int      @default(0)
+
+  // Day settings (docs/DAYS_AND_TIME_ZONES.md)
+  timeZone  String   // IANA name, e.g. "America/New_York"
+  bedtime   String   // "HH:mm" in the player's time zone
+  wakeTime  String   // "HH:mm" in the player's time zone
+
+  // A time zone or sleep schedule change waits for the next day change.
+  pendingTimeZone       String?
+  pendingBedtime        String?
+  pendingWakeTime       String?
+  pendingEffectiveAt    DateTime? // UTC instant of the day change when the pending values apply
+  lastSettingsChangeAt  DateTime? // At most one change per game day
+
+  // The game day the new-day choice was last handled for
+  lastNewDayGameDate    DateTime? @db.Date
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillSlots   SkillSlot[]
+  skills       CharacterSkill[]
+  logs         ActivityLog[]
+  offers       QuestOffer[]
+  quests       Quest[]
+  achievements CharacterAchievement[]
+  xpLogs       XpLog[]
+}
+
+// ------------------------------------------------------
+// 3. CATALOG (seeded from prisma/data/*.csv, exported from the ACTIVITY_CATALOG sheet)
+// ------------------------------------------------------
+
+// Must match docs/LIFE_CATEGORIES.md exactly.
+enum Category {
+  FITNESS
+  HEALTH
+  CAREER
+  EDUCATION
+  HOBBIES
+}
+
+enum Intensity {
+  LIGHT
+  MODERATE
+  HEAVY
+}
+
+enum ActivityUnit {
+  MINUTES
+  HOURS
+  SESSIONS
+  COUNT
+  REPS
+  PAGES
+  LITERS
+}
+
+enum QuestKind {
+  STANDARD
+  ELITE
+}
+
+// How an activity's three versions differ (docs/QUEST_SYSTEM.md, Quest Progress)
+enum VersionsDifferBy {
+  AMOUNT // Same action, more of it: any version counts toward a quest
+  KIND   // Different actions: only the same or a heavier version counts
+}
+
+// One row per distinct primary_skill in the catalog.
+model Skill {
+  id             String   @id @default(cuid())
+  name           String   @unique // e.g. "Strength"
+  category       Category
+  specialization String   // e.g. "Strength Training"
+
+  activities Activity[]
+  slots      SkillSlot[]
+  characters CharacterSkill[]
+}
+
+// One row per activity version (375 rows: 125 groups x Light, Moderate, Heavy).
+model Activity {
+  id               String           @id @default(cuid())
+  code             String           @unique // e.g. "FIT_GYM_L"
+  activityGroup    String           // e.g. "FIT_GYM"
+  name             String           // e.g. "Light gym session"
+  intensity        Intensity
+  category         Category
+  skillId          String
+  unit             ActivityUnit
+  defaultAmount    Float
+  maxAmountPerLog  Float
+  aliases          String[]         // Search terms
+  characterXp      Int              // Per rewarded log
+  skillXp          Int              // Per rewarded log
+  intensityScore   Int              // 1-10
+  questKinds       QuestKind[]      // From quest_types; empty = never a quest
+  versionsDifferBy VersionsDifferBy
+  defaultQuickPick Boolean          @default(false)
+  active           Boolean          @default(true)
+
+  skill      Skill            @relation(fields: [skillId], references: [id])
+  logs       ActivityLog[]
+  cards      QuestCard[]
+  objectives QuestObjective[]
+
+  @@index([skillId])
+  @@index([activityGroup])
+}
+
+// Flavor text for quest cards (MentorLines tab). Placeholders for now.
+model MentorLine {
+  id       String   @id // line_id, e.g. "FIT_01"
+  category Category
+  speaker  String   // e.g. "Ranger Vale"
+  line     String
+  status   String   // PLACEHOLDER or FINAL
+
+  cards QuestCard[]
+
+  @@index([category])
+}
+
+// ------------------------------------------------------
+// 4. SKILLS AND SKILL SLOTS
+// Skill level is worked out from totalXp. firstLoggedAt = null means the skill
+// hasn't reached Level 1 yet (docs/XP_TABLES.md, Skill Levels).
+// ------------------------------------------------------
+
+model CharacterSkill {
+  id            String    @id @default(cuid())
+  characterId   String
+  skillId       String
+  totalXp       Int       @default(0)
+  firstLoggedAt DateTime?
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  skill     Skill     @relation(fields: [skillId], references: [id])
+
+  @@unique([characterId, skillId])
+}
+
+// Slot count = min(12, 5 + floor(level / 4)). Slots 0-4 are the starter slots, one per category.
+model SkillSlot {
+  id          String   @id @default(cuid())
+  characterId String
+  slotIndex   Int
+  skillId     String
+  assignedAt  DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  skill     Skill     @relation(fields: [skillId], references: [id])
+
+  @@unique([characterId, slotIndex])
+  @@unique([characterId, skillId])
+}
+
+// ------------------------------------------------------
+// 5. ACTIVITY LOGS AND CORRECTIONS (docs/ACTIVITY_CATALOG.md)
+// ------------------------------------------------------
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  characterId String
+  activityId  String
+  amount      Float    // In the activity's unit; never above maxAmountPerLog
+  gameDate    DateTime @db.Date // Assigned by the server, never sent by the client
+  loggedAt    DateTime @default(now())
+
+  // Rewards granted (decided by the server)
+  rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day
+  characterXpAwarded Int     @default(0)     // After the 15 XP daily cap
+  skillXpAwarded     Int     @default(0)     // 0 when the skill isn't in a slot
+
+  lockedAt  DateTime? // Set when a quest this log counted toward is completed
+  deletedAt DateTime? // Deleted logs are kept for history and ignored everywhere else
+
+  character   Character       @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  activity    Activity        @relation(fields: [activityId], references: [id])
+  corrections LogCorrection[]
+  progress    QuestProgress[]
+
+  @@index([characterId, gameDate])
+  @@index([characterId, activityId, gameDate])
+}
+
+model LogCorrection {
+  id        String   @id @default(cuid())
+  logId     String
+  oldAmount Float
+  newAmount Float?   // Null = the log was deleted
+  changedAt DateTime @default(now())
+
+  log ActivityLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@index([logId])
+}
+
+// ------------------------------------------------------
+// 6. QUESTS (docs/QUEST_SYSTEM.md)
+// Standard quest slot count = 1 + floor(level / 3).
+// ------------------------------------------------------
+
+enum OfferStatus {
+  OPEN
+  PICKED
+  CLOSED // Replaced or abandoned
+}
+
+// The cards dealt for one empty slot. Saved so reopening the app shows the same cards.
+model QuestOffer {
+  id          String      @id @default(cuid())
+  characterId String
+  slotIndex   Int
+  kind        QuestKind   @default(STANDARD)
+  status      OfferStatus @default(OPEN)
+  // "characterId:kind:slotIndex" while OPEN, null after. Guarantees one open offer per slot.
+  openSlotKey String?     @unique
+  createdAt   DateTime    @default(now())
+  closedAt    DateTime?
+
+  character Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  cards     QuestCard[]
+
+  @@index([characterId, status])
+}
+
+// One card in an offer. A reroll marks the old card inactive and adds a new card
+// in the same position, carrying over rerollsLeft - 1.
+model QuestCard {
+  id           String   @id @default(cuid())
+  offerId      String
+  position     Int      // 0, 1, 2
+  activityId   String
+  targetAmount Float    // The version's defaultAmount
+  xpReward     Int      // Rolled 10-25 when dealt
+  mentorLineId String
+  rerollsLeft  Int      @default(1)
+  active       Boolean  @default(true)
+  dealtAt      DateTime @default(now())
+
+  offer      QuestOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  activity   Activity   @relation(fields: [activityId], references: [id])
+  mentorLine MentorLine @relation(fields: [mentorLineId], references: [id])
+  quest      Quest?
+
+  @@index([offerId, active])
+}
+
+enum QuestStatus {
+  ACTIVE
+  COMPLETED
+  SWAPPED
+}
+
+model Quest {
+  id          String      @id @default(cuid())
+  characterId String
+  slotIndex   Int
+  kind        QuestKind   @default(STANDARD)
+  cardId      String      @unique // The card it was picked from
+  status      QuestStatus @default(ACTIVE)
+  // "characterId:kind:slotIndex" while ACTIVE, null after. Guarantees one active quest per slot.
+  activeSlotKey String?   @unique
+  xpReward    Int
+  flavorText  String
+  speaker     String
+  pickedAt    DateTime    @default(now())
+  completedAt DateTime?
+  swappedAt   DateTime?
+
+  character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  card       QuestCard        @relation(fields: [cardId], references: [id])
+  objectives QuestObjective[]
+
+  @@index([characterId, status])
+}
+
+// Standard quests have exactly one objective; Elite quests (later) can have several.
+model QuestObjective {
+  id           String @id @default(cuid())
+  questId      String
+  activityId   String
+  targetAmount Float
+
+  quest    Quest           @relation(fields: [questId], references: [id], onDelete: Cascade)
+  activity Activity        @relation(fields: [activityId], references: [id])
+  progress QuestProgress[]
+
+  @@index([questId])
+}
+
+// How much of a log counted toward an objective. Progress = sum of amountCounted,
+// capped at the target. Lets corrections recalculate and lets completion lock logs.
+model QuestProgress {
+  id            String   @id @default(cuid())
+  objectiveId   String
+  logId         String
+  amountCounted Float
+  createdAt     DateTime @default(now())
+
+  objective QuestObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+  log       ActivityLog    @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@unique([objectiveId, logId])
+  @@index([logId])
+}
+
+// ------------------------------------------------------
+// 7. ACHIEVEMENTS (slice: "Challenge Accepted" only)
+// ------------------------------------------------------
+
+model Achievement {
+  id          String @id @default(cuid())
+  code        String @unique // e.g. "CHALLENGE_ACCEPTED"
+  title       String
+  description String
+  xpReward    Int
+
+  unlocks CharacterAchievement[]
+}
+
+model CharacterAchievement {
+  id            String   @id @default(cuid())
+  characterId   String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  character   Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([characterId, achievementId])
+}
+
+// ------------------------------------------------------
+// 8. XP AUDIT LOG
+// Every XP change is recorded once. The unique key makes a second payout for the
+// same source fail (REQ-XP-005).
+// ------------------------------------------------------
+
+enum XpSourceType {
+  QUEST          // sourceId = Quest.id
+  ACTIVITY_LOG   // sourceId = ActivityLog.id
+  LOG_CORRECTION // sourceId = LogCorrection.id; amount can be negative
+  ACHIEVEMENT    // sourceId = CharacterAchievement.id
+}
+
+model XpLog {
+  id          String       @id @default(cuid())
+  characterId String
+  sourceType  XpSourceType
+  sourceId    String
+  amount      Int          // Character XP
+  gameDate    DateTime     @db.Date
+  createdAt   DateTime     @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceType, sourceId])
+  @@index([characterId, gameDate])
+}

@@ -1,0 +1,26 @@
+line_id,category,speaker,line,status
+FIT_01,FITNESS,Ranger Vale,"The trail won't walk itself, adventurer.",PLACEHOLDER
+FIT_02,FITNESS,Ranger Vale,Strong legs carry you farther than any horse.,PLACEHOLDER
+FIT_03,FITNESS,Ranger Vale,"Every ranger starts somewhere. Today, you start here.",PLACEHOLDER
+FIT_04,FITNESS,Ranger Vale,"Rest is earned on the road, not before it.",PLACEHOLDER
+FIT_05,FITNESS,Ranger Vale,"The wilds reward the steady, not the fast.",PLACEHOLDER
+HLT_01,HEALTH,Keeper Elowen,A steady body keeps a steady mind. Tend to it today.,PLACEHOLDER
+HLT_02,HEALTH,Keeper Elowen,"Small kindnesses to yourself add up, traveler.",PLACEHOLDER
+HLT_03,HEALTH,Keeper Elowen,Breathe first. Then begin.,PLACEHOLDER
+HLT_04,HEALTH,Keeper Elowen,"Care for the vessel, and it will carry you far.",PLACEHOLDER
+HLT_05,HEALTH,Keeper Elowen,Even the oldest tree needs water and light.,PLACEHOLDER
+CAR_01,CAREER,Quartermaster Thorne,Supplies don't count themselves. Let's get to work.,PLACEHOLDER
+CAR_02,CAREER,Quartermaster Thorne,A plan is only as good as the next step taken.,PLACEHOLDER
+CAR_03,CAREER,Quartermaster Thorne,"Finish this, and the ledger tips in your favor.",PLACEHOLDER
+CAR_04,CAREER,Quartermaster Thorne,"No glory without the groundwork, adventurer.",PLACEHOLDER
+CAR_05,CAREER,Quartermaster Thorne,One job done right beats three done halfway.,PLACEHOLDER
+EDU_01,EDUCATION,Master Arcanist Sol,"Knowledge compounds, apprentice. Add to it today.",PLACEHOLDER
+EDU_02,EDUCATION,Master Arcanist Sol,Every page turned is a spell learned.,PLACEHOLDER
+EDU_03,EDUCATION,Master Arcanist Sol,The library is patient. Are you?,PLACEHOLDER
+EDU_04,EDUCATION,Master Arcanist Sol,A curious mind is the sharpest blade in the realm.,PLACEHOLDER
+EDU_05,EDUCATION,Master Arcanist Sol,"Study now, and the answers will find you later.",PLACEHOLDER
+HOB_01,HOBBIES,Narrator,Some quests are taken purely for the joy of them.,PLACEHOLDER
+HOB_02,HOBBIES,Narrator,Do this one because you love it.,PLACEHOLDER
+HOB_03,HOBBIES,Narrator,Play is practice in disguise.,PLACEHOLDER
+HOB_04,HOBBIES,Narrator,A craft grows a little every time you return to it.,PLACEHOLDER
+HOB_05,HOBBIES,Narrator,The best adventures are the ones you choose yourself.,PLACEHOLDER

@@ -1,0 +1,84 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-01 -->
+
+# **XP TABLES.xlsx (Initial Draft)**
+
+## **Character Levels**
+
+Level cap: 30\. Level 2 needs only 50 XP, so a player's first completed quest always levels them up: the smallest Standard quest (10 XP) plus the Challenge Accepted achievement (50 XP) gives 60 XP. From Level 3 on, each level costs a little more XP than the last: XP Required \= 100 \+ 17.81 × (Level − 2)^1.5, rounded to the nearest 5\. A consistent player earning about 650 XP per week reaches Level 5 in about a week, Level 10 in about a month, Level 20 in about 4.5 months, and Level 30 in about a year. These times assumed 3 shared quest slots at Level 1\. With 1 Standard quest slot at Level 1 and new quests offered on every completion (11/29/2026), they need remodeling.  
+Rule: when a quest is completed, all XP from that event (the quest reward plus any achievement it unlocks) is added before the level-up check, so the achievement and the level-up happen together.  
+What each level unlocks (skill slots, quest slots and new systems) is listed in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+| Level | XP Required | Total XP | Approx. Time to Reach |
+| :---- | :---- | :---- | :---- |
+| 1 | 0 | 0 | Start |
+| 2 | 50 | 50 | Day 1 |
+| 3 | 120 | 170 | \~2 days |
+| 4 | 150 | 320 | \~3 days |
+| 5 | 195 | 515 | \~6 days |
+| 6 | 240 | 755 | \~1 week |
+| 7 | 300 | 1,055 | \~2 weeks |
+| 8 | 360 | 1,415 | \~2 weeks |
+| 9 | 430 | 1,845 | \~3 weeks |
+| 10 | 505 | 2,350 | \~4 weeks |
+| 11 | 580 | 2,930 | \~5 weeks |
+| 12 | 665 | 3,595 | \~6 weeks |
+| 13 | 750 | 4,345 | \~7 weeks |
+| 14 | 840 | 5,185 | \~8 weeks |
+| 15 | 935 | 6,120 | \~2.2 months |
+| 16 | 1,035 | 7,155 | \~2.5 months |
+| 17 | 1,135 | 8,290 | \~2.9 months |
+| 18 | 1,240 | 9,530 | \~3.4 months |
+| 19 | 1,350 | 10,880 | \~3.9 months |
+| 20 | 1,460 | 12,340 | \~4.4 months |
+| 21 | 1,575 | 13,915 | \~4.9 months |
+| 22 | 1,695 | 15,610 | \~5.5 months |
+| 23 | 1,815 | 17,425 | \~6.2 months |
+| 24 | 1,940 | 19,365 | \~6.9 months |
+| 25 | 2,065 | 21,430 | \~7.6 months |
+| 26 | 2,195 | 23,625 | \~8.4 months |
+| 27 | 2,325 | 25,950 | \~9.2 months |
+| 28 | 2,460 | 28,410 | \~10.1 months |
+| 29 | 2,600 | 31,010 | \~11.0 months |
+| 30 | 2,740 | 33,750 | \~1 year |
+
+---
+
+## Skill Levels
+
+Decided 11/30/2026. Each skill has its own level, from 1 to 50 (\[PROGRESSION\]SKILL PROGRESSION). A skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. From there, each level costs 10% more skill XP than the one before.  
+Skill XP Required for Level L \= 15 × 1.1^(L − 2), rounded to the nearest whole number (Level 2 and up).  
+Key levels, with the time it takes a player who trains the skill about 4 times a week (Light versions until Level 5, then mixing in Moderate and Heavy as they unlock):
+
+* Level 2: 15 XP (15 total). First week.  
+* Level 3: 17 XP (32 total).  
+* Level 5: 20 XP (70 total). About 3.5 weeks. Moderate versions are suggested from here.  
+* Level 10: 32 XP (204 total). About 2 months. Heavy versions are suggested from here, and the Beginner tier ends.  
+* Level 20: 83 XP (768 total). About 4 months.  
+* Level 30: 216 XP (2,231 total). About 10 months.  
+* Level 40: 561 XP (6,024 total). About 2 years.  
+* Level 50: 1,455 XP (15,860 total). About 5.5 years at this pace, and much sooner for a player who trains daily at Heavy.
+
+Half the total XP for Level 50 is earned by Level 43, so the Master tier (41 to 50\) is a long-term goal.
+
+## **Quest XP**
+
+| Quest Type | XP |
+| ----- | ----- |
+| Standard Quest | 10-25 |
+| Elite Quest | 50-150 |
+| Milestone Quest (later phase) | 250-1000 |
+
+Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon ×1.5, Rare ×2 and Epic ×3. Upgrades never multiply currency. Base XP is rolled at random within the range when the quest card is dealt, and diminishing returns from load pools apply at completion (see \[PROGRESSION\]QUEST\_SYSTEM). Upgrade odds by level are in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+---
+
+## **Achievement XP**
+
+| Achievement | XP |
+| ----- | ----- |
+| Challenge Accepted | 50 |
+| 7 Day Streak | 100 |
+| 30 Day Streak | 500 |
+| Level 10 | 250 |
+| Level 25 | 1000 |
+

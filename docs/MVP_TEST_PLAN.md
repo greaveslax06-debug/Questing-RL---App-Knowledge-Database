@@ -1,0 +1,161 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-01 -->
+
+# **MVP Test Plan**
+
+**Version:** 0.2  
+**Status:** Draft  
+**Last Updated:** 11/29/2026  
+**Owner:** Travis  
+**Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
+
+## **Purpose**
+
+This document turns every MVP requirement into a test you can run. If a requirement has no test, it is not done. If a test fails, the vertical slice is not done.  
+In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST happen. This plan proves that it DOES happen.
+
+## **How to Use This Plan**
+
+> * Each test has an ID in the form **TC-AREA-\#\#\#** and lists the REQ IDs it covers.  
+> * Tests are grouped by phase, matching the MVP Development Roadmap. Run a phase's tests at that phase's verification gate.  
+> * Re-run all earlier phases' tests before closing a new phase (regression check). Later slices often break earlier ones.  
+> * Update the **Status** column each time you run a test: Not Run, Pass, Fail, or Blocked.  
+> * When asking Claude Code to build a slice, paste in that phase's tests and ask it to write automated tests for them.  
+> * Abuse and cheating scenarios live in the separate \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST.
+
+## **Phase 2: Accounts and Character Sheet**
+
+| Test ID | Covers | Steps | Expected Result | Status |
+| :---- | :---- | :---- | :---- | :---- |
+| TC-ACCOUNT-001 | REQ-ACCOUNT-001 | Sign in with a Google account for the first time. | Account is created and character creation starts. Afterward the user lands on the Character Sheet at Level 1 with 0 XP. | Not Run |
+| TC-ACCOUNT-002 | REQ-ACCOUNT-001 | Sign out, then sign in again with the same Google account. | The existing character loads. No duplicate account is created. | Not Run |
+| TC-ACCOUNT-003 | REQ-ACCOUNT-002 | Log out, then sign in with Google again. | User is returned to their Character Sheet. | Not Run |
+| TC-ACCOUNT-004 | REQ-ACCOUNT-002 | Cancel the Google sign-in, or deny permission. | User returns to the sign-in page with a short message. No account is created. | Not Run |
+| TC-ACCOUNT-005 | REQ-ACCOUNT-003, REQ-ACCOUNT-004, REQ-DATA-002 | Earn XP, log out, close the browser, log back in. | Level, XP, skills and streak match the values before logout. | Not Run |
+| TC-CHAR-001 | REQ-CHAR-001 | Open the Character Sheet as a new user. | A character profile exists with name and avatar. | Not Run |
+| TC-CHAR-002 | REQ-CHAR-002 | View the Character Sheet after earning XP, a buff, and an achievement. | Shows current level, total XP, active buffs, active debuffs and recent achievements. | Not Run |
+| TC-CHAR-003 | REQ-CHAR-003 | Earn XP partway into a level. | Progress bar shows current XP vs. XP required for next level, matching the XP Table. | Not Run |
+
+## **Phase 3: Quest Log, XP Engine and Interest Scoring**
+
+| Test ID | Covers | Steps | Expected Result | Status |
+| :---- | :---- | :---- | :---- | :---- |
+| TC-QUEST-001 | REQ-QUEST-001 | Open the Quest Log as a new user. | One Standard quest slot shows an offer of 3 quest cards. | Not Run |
+| TC-QUEST-002 | REQ-QUEST-002 | As a Level 5 player, open the Quest Log. | Standard and Elite quests show in their own slots: 2 Standard quest slots and 1 Elite quest slot. | Not Run |
+| TC-QUEST-003 | REQ-QUEST-003 | Pick one card from a quest offer. | The picked quest fills the slot and the other cards are discarded. Status saved as ACCEPTED. | Not Run |
+| TC-QUEST-004 | REQ-QUEST-004 | Reroll a card, then try to reroll the same card again. | The card is replaced by a different activity. Below Level 20, the second reroll of that card is refused. | Not Run |
+| TC-QUEST-005 | REQ-QUEST-005 | Complete an accepted quest. | Status changes to COMPLETED, the quest moves to the Completed section, and a new offer is dealt for that slot. | Not Run |
+| TC-QUEST-006 | REQ-QUEST-006, REQ-QUEST-007 | Complete a quest that lists its rewards. | Exactly the listed rewards are granted, no more and no less. | Not Run |
+| TC-QUEST-007 | REQ-QUEST-008, REQ-QUEST-009 | View the Quest Log with a mix of active and completed quests. | Active quests, completed quests and reward info are all visible. | Not Run |
+| TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Leave a Standard quest unfinished, then log in on the next game day. | The quest is still in its slot and the new-day choice offers keep or swap. Swapping deals a new offer for that slot. | Not Run |
+| TC-QUEST-009 | REQ-QUEST-010 | As a Level 5 player, pick an Elite quest and leave it unfinished for 7 days. | The quest expires with no penalty and the Elite slot deals a new offer. | Not Run |
+| TC-QUEST-010 | REQ-QUEST-013 | Open a quest offer, reroll one card, then close the app and open it again. | The same cards show, and the rerolled card has no rerolls left. | Not Run |
+| TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. As a Level 20 player, reroll one card twice. | Level 11 deals 4 cards. At Level 20 each card can be rerolled twice. | Not Run |
+| TC-QUEST-012 | REQ-QUEST-014 | As a Level 3 player, complete a 30-minute Light gym quest, then complete a physical quest in the second slot with an hour of tennis. | The gym quest pays 100% of its XP. The tennis quest pays 50%, because the Physical pool was already full before its log. | Not Run |
+| TC-QUEST-013 | REQ-QUEST-015 | As a Level 3 player, complete a 30-minute Light gym quest, then look at the next offer. | No Physical quest cards are dealt for the rest of that day. | Not Run |
+| TC-QUEST-014 | REQ-QUEST-016 | Pick a 30-minute gym quest. Log a 15-minute gym session, then a 15-minute Light kettlebell workout. | Both logs count (same skill, same time unit, kettlebell is at least as intense) and the quest completes. | Not Run |
+| TC-QUEST-015 | REQ-QUEST-016 | Pick a 15-minute easy jog quest and log a 30-minute walk. | The walk doesn't count, because it's less intense than the jog. | Not Run |
+| TC-QUEST-016 | REQ-QUEST-016 | With a "Share an update in a meeting" quest, log "Give a presentation". With a "Give a presentation" quest, log "Share an update in a meeting". | The heavier log counts toward the lighter objective. The lighter log doesn't count toward the heavier one. | Not Run |
+| TC-QUEST-017 | REQ-QUEST-016 | Log a 15-minute walk, then pick a 15-minute walk quest. | The earlier walk doesn't count. Only logs made after the pick count. | Not Run |
+| TC-QUEST-018 | REQ-QUEST-016 | With a "3 gym sessions" Elite quest, log two 30-minute gym sessions on the same day. | Only one session counts for that day (1 of 3). | Not Run |
+| TC-QUEST-019 | REQ-QUEST-014, REQ-QUEST-016 | With no other physical activity that day, finish a 45-minute gym quest as 30 minutes plus 15 minutes. | The quest pays 100% of its XP, the same as one 45-minute log. Its own logs don't lower the multiplier. | Not Run |
+| TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
+| TC-LOG-002 | REQ-LOG-002 | Complete a quest, then try to delete or reduce the log that completed it. | The log is locked, with a short explanation. The quest stays complete. | Not Run |
+| TC-LOG-003 | REQ-LOG-001 | Try to edit a log from the previous game day. | Not allowed. Only logs from the current game day can be corrected. | Not Run |
+| TC-XP-001 | REQ-XP-001 | Complete a quest and check XP before and after. | Character XP increases by the quest's reward value. | Not Run |
+| TC-XP-002 | REQ-XP-002 | Complete a quest and watch the screen. | An XP gain message or animation appears immediately, without a page refresh. | Not Run |
+| TC-XP-003 | REQ-XP-003 | Complete one quest of each type. | Each reward falls within the range defined in the XP Table for that quest type. | Not Run |
+| TC-XP-004 | REQ-XP-005 | Click Complete twice quickly on the same quest. | XP is awarded once. XpLog shows a single entry. | Not Run |
+| TC-XP-005 | REQ-XP-001, REQ-CHAR-003 | Set character XP to 45 of 50 at Level 1, then complete a 25 XP quest. | Character reaches Level 2\. Overflow XP (20) carries over. Level-up animation plays. | Not Run |
+| TC-XP-006 | REQ-XP-001 | Complete a large quest worth enough XP to cross two levels. | Character gains both levels. No XP is lost. | Not Run |
+| TC-INT-001 | REQ-INT-001, REQ-INT-002 | Pick a Fitness quest card. | Fitness interest score increases by the defined amount (currently \+3, applied to the activity, skill, specialization and category). | Not Run |
+| TC-INT-002 | REQ-INT-003 | Reroll a Fitness quest card. | Fitness interest score decreases by the defined amount (currently \-3, applied to the activity, skill, specialization and category). | Not Run |
+| TC-INT-003 | REQ-INT-004, REQ-INT-006 | Complete a quest, log out, log back in. | Interest score updated automatically (currently \+5) and still correct after login. | Not Run |
+| TC-REC-001 | REQ-INT-005, REQ-REC-001, REQ-REC-002 | Over a few days, pick and complete several Fitness quests and reroll several Career cards, then open new offers. | Fitness quests appear more often than Career quests. | Not Run |
+| TC-REC-002 | REQ-REC-003 | With strong Fitness interest, open several new offers. | At least one exploratory quest from another category appears. | Not Run |
+| TC-REC-003 | REQ-REC-004 | Code review of the recommendation function. | Weights are configurable parameters, not hardcoded values. | Not Run |
+| TC-UPG-001 | REQ-QUEST-002 | As a Level 9 player, pick 20 quests. | No upgrade offers appear below Level 10\. | Not Run |
+| TC-UPG-002 | REQ-QUEST-002 | As a Level 10 player, pick 50 quests. | Each pick rolls once, right after the pick, and upgrades are never shown on the cards. About 30% of picks offer an Uncommon upgrade and none offer Rare or Epic. | Not Run |
+| TC-UPG-003 | REQ-QUEST-002, REQ-XP-001 | Accept an Uncommon upgrade of a 15-minute walk quest and complete it. | The quest uses the Moderate version (30 minutes), and character XP is the base reward times 1.5. | Not Run |
+| TC-UPG-004 | REQ-QUEST-002, REQ-INT-003 | Decline an upgrade offer and keep the normal quest. | The normal quest stays available with its normal reward. Declining the upgrade doesn't lower interest scores. | Not Run |
+
+## **Phase 4: Skills and Achievements**
+
+| Test ID | Covers | Steps | Expected Result | Status |
+| :---- | :---- | :---- | :---- | :---- |
+| TC-SKILL-001 | REQ-SKILL-001, REQ-XP-004 | Complete a quest tagged to the Strength skill. | Strength XP and character XP both increase. No other skill changes. | Not Run |
+| TC-SKILL-002 | REQ-SKILL-002 | Open the Skills Grid. | Skills are grouped under multiple categories. | Not Run |
+| TC-SKILL-003 | REQ-SKILL-003, REQ-SKILL-005, REQ-SKILL-006 | View any skill on the Skills Grid. | Shows its own level and XP needed for next level. | Not Run |
+| TC-SKILL-004 | REQ-SKILL-004 | Complete three quests for the same skill. | Skill XP equals the sum of all three rewards. | Not Run |
+| TC-SKILL-005 | REQ-SKILL-007 | Push a skill past its level threshold. | Skill level increases automatically. Overflow XP carries over. | Not Run |
+| TC-SKILL-006 | REQ-SKILL-003 | Set a skill to Level 50 and complete another quest for it. | Skill stays at 50 (the cap). Character XP is still awarded. | Not Run |
+| TC-SKILL-007 | REQ-SKILL-008 | Log the first Light activity for a skill in a slot. | The skill reaches Level 1 with a "New skill" moment and shows 5 of 15 XP toward Level 2\. | Not Run |
+| TC-SKILL-008 | REQ-SKILL-008 | Bring a skill to 15 total skill XP, then to 32\. | Level 2 at 15 total and Level 3 at 32 total, matching \[PROGRESSION\]XP\_TABLES. | Not Run |
+| TC-ACH-001 | REQ-ACH-001, REQ-ACH-002 | Review achievement list in the database or UI. | Each achievement has written unlock criteria. | Not Run |
+| TC-ACH-002 | REQ-ACH-003, REQ-ACH-004 | Complete your first quest as a new user. | "First Steps" (or equivalent) unlocks automatically and an unlock banner shows. Quest XP plus achievement XP (at least 60\) takes the player to Level 2 in the same moment, and the level-up animation plays. This must work even for the lowest-XP Standard quest. | Not Run |
+| TC-ACH-003 | REQ-ACH-005 | Unlock an achievement, then view the achievement list. | Achievement is recorded as unlocked with a date. | Not Run |
+| TC-ACH-004 | REQ-ACH-006 | Complete 5 of 10 quests toward a "complete 10 quests" achievement, log out and back in. | Progress still shows 5/10. | Not Run |
+| TC-ACH-005 | REQ-ACH-003, REQ-DATA-003 | Trigger the same achievement condition a second time. | Achievement does not unlock again and its XP bonus is not awarded twice. | Not Run |
+
+## **Phase 5: Streaks, Check-Ins and Buffs**
+
+| Test ID | Covers | Steps | Expected Result | Status |
+| :---- | :---- | :---- | :---- | :---- |
+| TC-STREAK-001 | REQ-STREAK-001, REQ-STREAK-002 | Log at least one activity on two game days in a row. | Streak goes from 1 to 2\. | Not Run |
+| TC-STREAK-002 | REQ-STREAK-002 | Complete activity twice in the same day. | Streak increases only once that day. | Not Run |
+| TC-STREAK-003 | REQ-STREAK-001 | Skip a full game day with no activity and no Grace held. | Streak resets. Personal best is kept. | Not Run |
+| TC-STREAK-004 | REQ-STREAK-003 | Reach the at-risk time of day with no activity logged. | Streak-at-risk warning appears. | Not Run |
+| TC-STREAK-005 | REQ-STREAK-004 | Log on 3 days in a row to earn Ilyra's Grace, then miss a day. | The Grace is used automatically. The streak continues, and the missed day doesn't add to the count. | Not Run |
+| TC-STREAK-006 | REQ-STREAK-005 | View Character Sheet. | Current streak is displayed. | Not Run |
+| TC-STREAK-007 | REQ-STREAK-002 | With a sleep schedule of 11 PM to 7 AM, log activity at 2:58 AM and 3:02 AM local time. | Counted as two separate game days (the day changes at 3 AM), based on the user's time zone, not the server's. | Not Run |
+| TC-STREAK-008 | REQ-STREAK-004 | Earn a first Grace with 3 marks in a row, then mark 6 more days in a row. | A second Grace is earned on day 9\. The next one needs 12 more marks. | Not Run |
+| TC-STREAK-009 | REQ-STREAK-004 | While holding 2 Graces with 7 of 12 marks toward the next one, miss a day. | One Grace is used and the requirement drops to 6, so a Grace is earned straight away. The player still holds 2, with 1 mark toward the next 12, and the streak count doesn't change. | Not Run |
+| TC-STREAK-010 | REQ-TIME-002 | Change the time zone in settings, log an activity, then try a second time zone change the same day. | The log uses the old time zone. The new one applies from the next day change, and the second change is refused. | Not Run |
+| TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
+| TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. | Not Run |
+| TC-BUFF-003 | REQ-BUFF-005 | View Character Sheet with one buff and one debuff active. | Both are shown with time remaining. | Not Run |
+| TC-BUFF-004 | REQ-BUFF-006 | Let a buff's duration pass, then complete a quest. | Buff no longer displays and no longer modifies XP. | Not Run |
+| TC-CUR-001 | REQ-CUR-001, REQ-CUR-003 | Later phase, not run for the MVP. View Character Sheet as a new user. | Currency balance shows (starting value as defined). | Not Run |
+| TC-CUR-002 | REQ-CUR-002 | Later phase, not run for the MVP. Complete a quest that awards currency. | Balance increases by the listed amount. | Not Run |
+| TC-CUR-003 | REQ-CUR-004, REQ-CUR-005 | Later phase, not run for the MVP. Spend currency on a quest reroll. | Balance decreases by the reroll cost and new quests appear. | Not Run |
+| TC-CUR-004 | REQ-CUR-006 | Later phase, not run for the MVP. Try to spend more currency than the balance. | Purchase is refused with a clear message. Balance unchanged, never below zero. | Not Run |
+| TC-CHECKIN-001 | Roadmap Phase 5 | Complete the Morning Focus check-in. | Priorities are saved and shown for the day. | Not Run |
+| TC-CHECKIN-002 | Roadmap Phase 5 | Complete the Evening Review. | Wins, obstacles and reflections are saved to that day's record. | Not Run |
+
+## **Data Persistence (Run Every Phase)**
+
+| Test ID | Covers | Steps | Expected Result | Status |
+| :---- | :---- | :---- | :---- | :---- |
+| TC-DATA-001 | REQ-DATA-001, REQ-DATA-002 | Record level, XP, skills, achievements, interest scores, quest history and buffs. Log out and back in. | Every value matches. | Not Run |
+| TC-DATA-002 | REQ-DATA-003 | Redeploy the app (or restart the server) after earning achievements. | No achievements or milestones are lost. | Not Run |
+| TC-DATA-003 | REQ-ACCOUNT-004 | Log in on a second device or browser. | Same progression state as the first device. | Not Run |
+
+## **MVP Acceptance Run (End-to-End)**
+
+This script mirrors the 12 MVP Success Criteria. Run it on the live deployment at the end of Phase 6, over two real calendar days.
+
+> 1. Create a new account and log in.  
+> 2. View the new character on the Character Sheet.  
+> 3. Pick a quest card and complete it. Keep picking from each new offer until quests from three different categories are done.  
+> 4. Confirm a new offer is dealt after each completion.  
+> 5. Confirm character XP increased.  
+> 6. Confirm the matching skills leveled or gained XP.  
+> 7. Confirm at least one achievement unlocked.  
+> 8. Log an activity in the logout log and confirm it appears in the day's running total.  
+> 9. Log an activity to start a streak.  
+> 10. Confirm recommended quests reflect the categories you accepted.  
+> 11. Earn a buff and confirm it changes an XP reward.  
+> 12. Return the next day, log in, and confirm everything carried over and the streak continues.
+
+## **Open Questions Blocking Tests**
+
+These tests can't give a firm pass or fail until the values are decided in the design docs.
+
+> * **Quest types:** RESOLVED 11/29/2026. Standard and Elite are the MVP quest types, and Milestone quests are a later phase. Rules are in \[PROGRESSION\]QUEST\_SYSTEM. Quest upgrades (Uncommon, Rare, Epic) are in the MVP and covered by the TC-UPG tests.  
+> * **Skill XP curve:** no XP thresholds exist yet for skill levels 1 to 50 (blocks TC-SKILL-005).  
+> * **XP split:** RESOLVED 11/29/2026. A completed quest gives character XP only. Skill XP comes from the activity logs that progress it (\[PROGRESSION\]QUEST\_SYSTEM).  
+> * **Minimum daily activity: PROPOSED 11/30/2026. At least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).**  
+> * **Streak-at-risk time: PROPOSED 11/30/2026. The logout prompt near bedtime doubles as the warning when the day isn't marked yet. It needs notifications, so it comes after the vertical slice.**  
+> * **Currency values:** moved to a later phase on 11/24/2026. The TC-CUR tests are kept for that phase and are not run for the MVP. Streak protection no longer needs currency: RESOLVED 11/30/2026, Ilyra's Grace is earned through streaks (\[PROGRESSION\]STREAK\_SYSTEM).  
+> * **Buff durations and stacking:** how long buffs last and whether two buffs stack is not defined (blocks TC-BUFF tests).  
+> * **Debuff triggers:** what causes Burnout Warning is not defined (blocks TC-BUFF-002).  
+> * **Exploration rate:** RESOLVED 11/29/2026. 10% of quest cards come from the discovery group (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).

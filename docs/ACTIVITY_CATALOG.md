@@ -1,0 +1,194 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-01 -->
+
+# **Activity Catalog**
+
+**Version:** 0.2  
+**Status:** Draft, light version approved for MVP  
+**Last Updated:** 11/29/2026  
+**Owner:** Travis  
+**Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
+
+## **Purpose**
+
+The Activity Catalog is the list of real-world things a player can do and log: a gym workout, a 20-minute study session, a wind-down routine before bed. Activities are the building block that quests are made from. A quest is a target set on an activity ("Walk for 15 minutes", "Complete 3 gym workouts this week").  
+If quests are what the world asks of the player, activities are what the player actually does. In RPG terms, logged activities are the monsters you kill along the way. Each one gives a little XP, and some of them count toward the quest you're on.
+
+## **How Activities Fit**
+
+**Category → Specialization → Skill → Activity → Quest**
+
+> * **Category:** one of the five life categories (Fitness, Health, Career, Education, Hobbies).  
+> * **Specialization:** a group of related skills and activities within a category (for example, Hobbies → Music, Art, Outdoors, Sports).  
+> * **Skill:** what the player gets better at (Strength, Sleep, Programming).  
+> * **Activity:** the specific action that trains the skill (Gym workout, Run, Sleep). Each activity comes in Light, Moderate and Heavy versions, for example a light, moderate or heavy gym session.  
+> * **Quest:** a goal built on one activity, with a target amount. Standard quests have one activity and no timer. Elite quests have a 7-day timer and can add related activities when upgraded. See \[PROGRESSION\]QUEST\_SYSTEM.
+
+Players don't track every skill at once. Each player has a limited number of skill slots, starting with one skill per category at Level 1 and growing as their character levels up. Activities for skills that aren't in a slot are still logged and count toward interest scores, but the player only sees them down to the specialization, gets no skill XP and gets no quests for that skill. Full rules: [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+
+## **MVP Scope**
+
+### **In the MVP (light version)**
+
+> * A catalog of 25 activities per category, each in Light, Moderate and Heavy versions (375 rows), kept in a spreadsheet and seeded into the database in Phase 1\.  
+> * Every Standard quest is built on exactly one activity. An Elite quest is built on one activity, and its upgrades can add related activities. Milestone quests are a later phase.  
+> * Logging during the day by progressing or completing a quest.  
+> * End-of-day logging at logout, with quick picks, a category dropdown and "Help me find it" search.  
+> * Rewards from each logged activity: small character XP, skill XP, and buffs or debuffs where the activity has a rule for them.  
+> * Logged activities count toward any matching active quest.
+
+### **Post-MVP**
+
+> * Search that understands synonyms or uses AI.  
+> * Player-created activities.  
+> * Moving activities to another category, and hiding activities (see [\[PRODUCT\]PLAYER\_CUSTOMIZATION (POST-MVP)](https://docs.google.com/document/d/1GYM4nw7eBksr3MJh_38bRVuW7WDCz_wuayXVbwk-mn0/edit)).  
+> * A map of related activities across specializations (for example, Tennis and Running) for adjacent-interest suggestions. The MVP finds adjacent interests through the shared skill, specialization and category tiers of the interest scores.  
+> * Quests generated automatically from a player's activity history.  
+> * Identity titles beyond the first one, which arrives at Level 10 ("Angler", "Athlete"). See \[PROGRESSION\]LEVEL\_UNLOCKS.  
+> * Expanding the catalog past 25 activities per category.
+
+## **Core Rules**
+
+> * Every activity belongs to exactly one category and trains exactly one primary skill. Category boundaries follow \[PROGRESSION\]LIFE\_CATEGORIES.  
+> * Every activity has one unit (minutes, sessions, liters, pages and so on). Quest targets use the same unit.  
+> * In the MVP, players log only activities from the catalog.  
+> * One real-world action is logged once. It either counts through a quest or through the logout log, never both. Doing the same activity again (a second workout) is a separate action and can be logged.  
+> * Rewards are calculated by the server from the catalog. The client only sends which activity and how much.  
+> * Logging runs on the honor system, the same as quests. The server blocks software exploits but doesn't try to verify real life.
+
+## **What a Logged Activity Gives**
+
+| Reward | Rule |
+| :---- | :---- |
+| Character XP | Small, flat amount based on the activity's intensity (Light, Moderate or Heavy). Kept small on purpose: quests and achievements are the main source of character XP. |
+| Skill XP | Goes to the activity's primary skill. Heavier versions give more. This is the main reward from an activity. |
+| Attributes | Each activity raises one attribute (Strength, Endurance, Dexterity, Knowledge, Focus, Vitality or Charisma). Heavier versions give more attribute points, and points count even when the skill isn't in a slot. See [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit). |
+| Buffs and debuffs | Applied when the activity has a rule and the logged amount meets it. Examples: A good night's sleep gives Well Rested (set by the morning sleep check-in, see \[PROGRESSION\]SLEEP\_SYSTEM). Meditation gives Focused Mind. |
+| Quest progress | Adds the logged amount to every active quest it qualifies for. Logs add up, and logs of other activities can count too (rules in Quest Progress, \[PROGRESSION\]QUEST\_SYSTEM). |
+
+Achievements stay separate. They give a flat amount of XP when unlocked, as listed in \[PROGRESSION\]XP\_TABLES, and activity history can be one of their unlock criteria (for example, "Log 10 workouts").  
+When a logged activity finishes a quest, the player gets both the activity rewards and the quest reward, the same way killing the last monster in a kill quest gives monster XP and quest XP.
+
+### **Proposed Reward Values (draft)**
+
+These values are a starting point for the vertical slice. Each version also gives attribute points: Light 1, Moderate 2, Heavy 3\. The live values are in the Reference tab of the catalog spreadsheet, and final values move into \[PROGRESSION\]XP\_TABLES once the skill XP curve is set.
+
+| Intensity | Character XP | Skill XP | Examples |
+| :---- | :---- | :---- | :---- |
+| Light | 2 | 5 | Drink water, stretch for 5 minutes, read 10 pages |
+| Moderate | 3 | 10 | Walk 30 minutes, study session, guitar practice |
+| Heavy | 5 | 20 | Gym workout, long run, full day hike |
+
+> * **Daily cap on character XP from activities:** 15\. That's about 105 XP a week, around 16% on top of the 650 XP a week the level curve assumes. If that shortens the one-year curve too much, lower the cap or count activity XP inside the 650\.  
+> * **Per-activity daily limit:** the same activity gives rewards for at most 2 logs per day. Further logs still count toward quests but give no XP. This stops splitting one walk into ten 3-minute logs.  
+> * **Maximum amount per log:** each activity has a ceiling (for example, 600 minutes) so a typo or edited request can't finish an Elite quest in one log.  
+> * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES.
+
+## **Activity Versions and Quest Rarity**
+
+Every activity has a Light, Moderate and Heavy version. New players are offered the lighter versions first. Heavier versions arrive with higher-rarity quests and give bigger skill, attribute and buff rewards.
+
+* Common quests (grey) use the Light version. These version rules are for Standard quests. Elite quest upgrades add related activities instead (see \[PROGRESSION\]QUEST\_SYSTEM).  
+* Uncommon quests (green) use the Moderate version.  
+* Rare quests (blue) use the Heavy version.  
+* Epic quests (purple) use the Heavy version with double the quest target.  
+* Quest rarity multiplies character XP only: ×1.5 for Uncommon, ×2 for Rare and ×3 for Epic. Skill XP, attribute points and buffs come from the activity version itself.  
+* Suggestions (quick picks and recommendations) start with Light versions, add Moderate versions at skill level 5 and Heavy versions at skill level 10\. These thresholds are proposals until the skill XP curve is set. After the MVP they're replaced by readiness, which looks at the player's attribute level and recent training load so suggestions grow with the player without overwhelming, straining or burning them out (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).  
+* Players can always log any version of an activity they actually did.
+
+## **Logging Flows**
+
+### **During the day: through quests**
+
+When a player progresses or completes a quest, the system records an activity log for that quest's activity, marked as coming from a quest. Activity rewards are granted right away, and quest rewards are granted when the target is reached.
+
+### **End of day: the logout log**
+
+This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow and the planned automatic logout: [\[PRODUCT\]LOGOUT\_RITUAL](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit). Before logging out, the player is asked "What else did you do today?" and can add activities that weren't part of a quest.
+
+> * **Quick picks:** the player's most recent and most used activities, shown as one-tap buttons. New players see a default set from the catalog.  
+> * **Category dropdown:** pick a category, then pick from its 25 activities.  
+> * **Help me find it:** plain text search over activity names and aliases (for example, "lifting" finds Gym workout).  
+> * The player confirms the amount, which defaults to the activity's default amount.  
+> * Skipping is always allowed and costs nothing.
+
+### **Repeat activities**
+
+> * Activities already logged today, through a quest or earlier at logout, stay available in the logout log. The app shows what's already logged and the new total before the player confirms (for example, "You've logged 1 Gym workout today. Log another? Total today: 2"), so a repeat is always a deliberate second instance.  
+> * Repeat logs still count toward the per-activity daily reward limit (2 rewarded logs per activity per day), so repeats can't be used to farm XP.  
+> * Logs made at logout still count toward matching accepted quests, so a player who forgot to tick off a quest during the day doesn't lose progress.
+
+### Log corrections
+
+> * The player can change the amount of, or delete, any log from the current game day. Logs from earlier days can't be changed.  
+> * The server recalculates everything the log gave: character XP, skill XP, the daily limits and quest progress.  
+> * A correction can undo a level-up that the log caused. The app warns before saving.  
+> * Logs that counted toward a completed quest are locked. They can't be reduced or deleted, because the quest's reward has already been given. The app says why.  
+> * Every correction is kept in the log's history: the old value, the new value and when it changed.
+
+### Sleep
+
+> * A night's sleep (HLT\_SLEEP) is recorded by the morning sleep check-in, not the activity log (\[PROGRESSION\]SLEEP\_SYSTEM).  
+> * Sleep and naps (HLT\_SLEEP, HLT\_NAP) are never dealt as quests. Activities that support sleep, such as the wind-down routine, being in bed on time and morning light, still can be.
+
+## **Catalog Spreadsheet**
+
+The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. It has three tabs: Activities (375 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
+
+| Column | Example | Notes |
+| :---- | :---- | :---- |
+| code | FIT\_GYM\_H | Unique per version and never changes once seeded. Category prefix, activity, then L, M or H. |
+| activity\_group | FIT\_GYM | Links the three versions of one activity. |
+| name | Heavy gym session | Shown to the player. |
+| intensity | HEAVY | LIGHT, MODERATE or HEAVY. Sets the rewards and which quest rarity uses this version. |
+| category | FITNESS | Must match the SkillCategory enum. |
+| specialization | Strength Training | Groups activities within a category. Shown even when the skill isn't in one of the player's skill slots. |
+| primary\_skill | Strength | Must match a seeded Skill name. |
+| unit | SESSIONS | MINUTES, HOURS, SESSIONS, COUNT, REPS, PAGES or LITERS. |
+| default\_amount | 1 | Pre-filled when logging, and the base quest target. |
+| max\_amount\_per\_log | 2 | Server ceiling. |
+| aliases | lifting; weights | Semicolon separated. Used by search. |
+| effect\_rule | \[{"buff": "Energized"}\] | Optional buffs or debuffs. The rule format is explained on the Effects tab. |
+| attribute | STR | STR, END, DEX, KNO, FOC, VIT or CHA. See [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit). |
+| character\_xp, skill\_xp, attribute\_points | 5, 20, 3 | Calculated from intensity using the Reference tab. |
+| suggest\_from\_skill\_level | 10 | Calculated. The skill level at which this version starts being suggested. |
+| quest\_rarity | Rare and Epic | Calculated. Which quest rarity uses this version. |
+| default\_quick\_pick | FALSE | Shown to new players as a quick pick. |
+| active | TRUE | Set to FALSE to retire a version without deleting history. |
+
+**New columns (added and drafted 11/29/2026, under review):** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions") and related\_activities (the activity groups an Elite quest upgrade can add). versions\_differ\_by (added 11/30/2026) is a formula: AMOUNT when the default amounts rise from Light to Moderate to Heavy, otherwise KIND. It decides which versions of an activity count toward a quest. See \[PROGRESSION\]QUEST\_SYSTEM.
+
+## **Data Model Changes**
+
+To be applied to schema.prisma in a follow-up chunk.
+
+> * **New model Activity:** code (unique), name, category, specialization, primary skill, unit, default amount, max amount per log, activity group, intensity (LIGHT, MODERATE or HEAVY), attribute, aliases, effect rule, default quick pick flag, active flag.  
+> * **New model ActivityLog:** user, activity, amount, log date (assigned by the server), source (QUEST or LOGOUT), linked user quest (optional), character XP and skill XP awarded. Indexed on user and log date.  
+> * **Quest:** add activityId and targetAmount. Superseded on 11/29/2026 by a QuestObjective model, so a quest can have more than one activity (see \[PROGRESSION\]QUEST\_SYSTEM, Data Needed).  
+> * **UserQuest:** add progressAmount.  
+> * **XpSourceType:** add ACTIVITY\_LOG.  
+> * **New enums:** ActivityUnit, Intensity, Attribute, ActivityLogSource. Buffs and debuffs are seeded into BuffDebuff from the catalog's Effects tab.
+
+## **Roadmap Placement**
+
+> * **Phase 1:** add the Activity table and seed the catalog from the spreadsheet. Build seed quests on activities.  
+> * **Phase 3:** quest progress and completion create activity logs and award activity rewards alongside quest rewards.  
+> * **Phase 4:** activity skill XP flows into the skills grid.  
+> * **Phase 5:** logout log screen, and activity effect rules feeding the buff and debuff engine.
+
+## **Open Decisions**
+
+> * **Character attributes:** decided 11/23/2026. Seven attributes are defined in [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit), and every activity is mapped to one.  
+> * **Interest from logs:** logged activities count toward interest scores, including activities for skills that aren't in a slot (decided 11/22/2026). Points decided 11/24/2026: \+3 per log, and only the first log of each activity per day counts. Scores are kept on four tiers (category, specialization, skill and activity). See \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.  
+> * **Skill XP values:** depend on the skill XP curve, which is still open.  
+> * Mixed sessions (raised 11/30/2026): each activity trains one skill and one attribute, but a real gym visit can mix lifting and the treadmill, and sports agility training builds Strength, Dexterity and Endurance at once. Options after the MVP: split broad activities like the gym into what was actually done, or let one log credit several attributes and skills.
+
+## **Change Log**
+
+> * 11/22/2026: v0.1 created. Light version approved for MVP. 25 activities per category. Logged activities give marginal character XP, skill XP and buffs or debuffs, count toward active quests, and are never logged twice.  
+> * 11/22/2026: Exploit cases moved to \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST, section 8 (Activity Logging).  
+> * 11/22/2026: Repeat activities allowed, with the day's running total shown before confirming. Open decision on players who never log out moved to \[PRODUCT\]LOGOUT\_RITUAL as a post-MVP phase. Catalog spreadsheet created in 06\_Data\_Schemas.  
+> * 11/22/2026: Added specializations between category and skill, and skill slots. Activities for skills not in a slot are logged but only shown down to their specialization. See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).  
+> * 11/22/2026: Activities now come in Light, Moderate and Heavy versions (375 rows), mapped to quest rarity. Attributes, buffs and debuffs filled in for every version. Quest rarity colors and character XP multipliers confirmed. On 11/23/2026, attributes were finalized in [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit) and remapped in the spreadsheet.  
+> * 11/29/2026: v0.2. Daily and Weekly quests renamed Standard and Elite quests (see \[PROGRESSION\]QUEST\_SYSTEM), and Milestone quests moved to a later phase. The grey rarity is now Common. Elite quest upgrades add related activities. Activity XP now has diminishing returns from load pools. New catalog columns: quest\_types, elite\_target and related\_activities.  
+> * 11/30/2026: Quest progress now adds up logs and can count other activities of the same skill (see \[PROGRESSION\]QUEST\_SYSTEM). versions\_differ\_by column added. Mixed sessions added to Open Decisions.  
+> * 11/30/2026: Log corrections added: today's logs only, and logs behind a completed quest are locked. A night's sleep is recorded by the morning check-in, and sleep and naps are no longer quests.
