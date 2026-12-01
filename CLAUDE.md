@@ -14,7 +14,7 @@ We are building the **vertical slice**: the smallest version that works end to e
 ## Stack
 
 - Next.js (App Router) with TypeScript in strict mode, plus Tailwind CSS
-- PostgreSQL with Prisma (`prisma/schema.prisma` is the database source of truth)
+- PostgreSQL with Prisma 6 (`prisma/schema.prisma` is the database source of truth). Stay on Prisma 6: the schema sets `url` in the datasource block, which Prisma 7 no longer accepts.
 - Auth.js (NextAuth) with the **Google provider only** and the Prisma adapter. No passwords anywhere.
 - Zod to validate every API input
 - `date-fns` with `@date-fns/tz` for all time zone math
