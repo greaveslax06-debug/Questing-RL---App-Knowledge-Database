@@ -1,5 +1,64 @@
 // Every tunable number used by the game rules lives here (CLAUDE.md, rule 8).
-// Each value names the doc it comes from. More are added in Milestone 2.
+// Each value names the doc it comes from.
+
+/** docs/XP_TABLES.md, Character Levels. */
+export const CHARACTER_LEVELS = {
+  maxLevel: 30,
+  level2Xp: 50,
+  // From Level 3: base + coefficient × (level − 2)^exponent, rounded to the nearest roundTo.
+  curveBase: 100,
+  curveCoefficient: 17.81,
+  curveExponent: 1.5,
+  roundTo: 5,
+} as const;
+
+/** docs/XP_TABLES.md, Skill Levels. */
+export const SKILL_LEVELS = {
+  maxLevel: 50,
+  // From Level 2: level2Xp × growth^(level − 2), rounded half up.
+  level2Xp: 15,
+  growth: 1.1,
+} as const;
+
+/** docs/LEVEL_UNLOCKS.md and docs/QUEST_SYSTEM.md, Quest Slots. */
+export const SLOTS = {
+  standardQuestBase: 1,
+  standardQuestEveryLevels: 3,
+  skillBase: 5,
+  skillEveryLevels: 4,
+  skillMax: 12,
+} as const;
+
+/** docs/DAYS_AND_TIME_ZONES.md, The Game Day. */
+export const GAME_DAY = {
+  /** Day change when no sleep schedule is set, in minutes after local midnight (4:00 AM). */
+  defaultDayChangeMinutes: 4 * 60,
+  /** A game day is never shorter than this. */
+  minDayHours: 20,
+} as const;
+
+/** docs/ACTIVITY_CATALOG.md, Proposed Reward Values. */
+export const LOGGING = {
+  /**
+   * Logs per activity per game day that give XP. Counted across all versions of the
+   * activity (its activity_group), decided 2026-12-02.
+   */
+  rewardedLogsPerActivityPerDay: 2,
+  /** Character XP from logs per game day. */
+  dailyCharacterXpCap: 15,
+  /** Recorded by the morning sleep check-in, never through the activity log. */
+  notLoggableGroups: ["HLT_SLEEP"],
+} as const;
+
+/** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
+export const STANDARD_QUESTS = {
+  cardsPerOffer: 3,
+  rerollsPerCard: 1,
+  xpMin: 10,
+  xpMax: 25,
+  /** Sleep and naps are never dealt as quests (docs/ACTIVITY_CATALOG.md, Sleep). */
+  neverQuestGroups: ["HLT_SLEEP", "HLT_NAP"],
+} as const;
 
 /** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
 export const CHALLENGE_ACCEPTED = {
