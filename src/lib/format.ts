@@ -40,3 +40,15 @@ export function formatTimeOfDay(value: string): string {
   const hour = h % 12 === 0 ? 12 : h % 12;
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
+
+/** An ISO instant shown in a named time zone: "Thursday, December 3, 3:00 AM". */
+export function formatInstant(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    timeZone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}

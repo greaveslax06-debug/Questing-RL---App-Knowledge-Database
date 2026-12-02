@@ -4,7 +4,9 @@ import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
 import { visibleQuestSlots, type Rng } from "@/server/game/quests";
-import { currentGameDate } from "@/server/services/day";
+import { gameDayAt } from "@/server/game/gameDay";
+import { newDayChoiceQuests } from "@/server/game/newDay";
+import { daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
@@ -216,7 +218,17 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
 
   const summary = characterSummary(character.totalXp);
 
-  const gameDate = currentGameDate(character, now);
+  // A time zone or sleep change whose first day is over becomes the current setting.
+  const settings = await settlePendingSettings(prisma, character, now);
+  const today = gameDayAt(now, daySchedule(settings));
+  const gameDate = today.gameDate;
+
+  const choiceQuests = newDayChoiceQuests({
+    gameDate,
+    dayStartsAt: today.startsAt,
+    lastChoiceGameDate: character.lastNewDayGameDate ? gameDateFromDb(character.lastNewDayGameDate) : null,
+    activeQuests: character.quests,
+  });
 
   const skillXp = new Map(character.skills.map((s) => [s.skillId, s]));
   const skillSlots: SkillSlotView[] = character.skillSlots.map((slot) => {
@@ -253,7 +265,20 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
     name: character.name,
     character: summary.progress,
     gameDate,
-    day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
+    day: {
+      timeZone: settings.timeZone,
+      bedtime: settings.bedtime,
+      wakeTime: settings.wakeTime,
+      pending:
+        settings.pendingEffectiveAt && settings.pendingTimeZone
+          ? {
+              timeZone: settings.pendingTimeZone,
+              bedtime: settings.pendingBedtime ?? settings.bedtime,
+              wakeTime: settings.pendingWakeTime ?? settings.wakeTime,
+              effectiveAt: settings.pendingEffectiveAt.toISOString(),
+            }
+          : null,
+    },
     skillSlots: {
       unlocked: summary.skillSlots,
       slots: skillSlots,
@@ -263,6 +288,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
     },
     questSlots,
     completedQuests: await completedQuests(character.id),
+    newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map(questView) } : null,
     achievements: character.achievements.map((a) => ({
       code: a.achievement.code,
       title: a.achievement.title,

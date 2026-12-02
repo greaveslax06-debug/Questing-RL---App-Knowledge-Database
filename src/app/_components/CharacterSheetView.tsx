@@ -4,19 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatGameDate, formatTimeOfDay } from "@/lib/format";
+import { daySettingsInput } from "@/lib/character";
+import { formatAmount, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
 import type {
   ActiveQuestView,
   ApiError,
   CharacterResponse,
   CharacterSheet,
   CompletedQuestView,
+  DayView,
   LevelView,
+  NewDayChoiceView,
   QuestCardView,
   QuestOfferView,
   QuestSlotView,
   SkillSlotView,
 } from "@/lib/types";
+import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 
 // The character sheet, in tabs. Renders what the API returns; it works nothing out.
@@ -68,6 +72,11 @@ export function CharacterSheetView() {
 
   const openSkillSlots = sheet.skillSlots.empty.length;
 
+  // The new-day choice comes first: keep or swap each unfinished quest.
+  if (sheet.newDayChoice) {
+    return <NewDayChoicePanel choice={sheet.newDayChoice} onDone={setSheet} />;
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <Link
@@ -97,7 +106,7 @@ export function CharacterSheetView() {
       </nav>
 
       <div role="tabpanel">
-        {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} />}
+        {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} onUpdate={setSheet} />}
         {tab === "quests" && <QuestsTab sheet={sheet} onUpdate={setSheet} />}
         {tab === "skills" && <SkillsTab sheet={sheet} onUpdate={setSheet} />}
         {tab === "achievements" && <AchievementsTab sheet={sheet} />}
@@ -106,7 +115,12 @@ export function CharacterSheetView() {
   );
 }
 
-function CharacterTab({ sheet, goTo }: { sheet: CharacterSheet; goTo: (tab: TabId) => void }) {
+function CharacterTab(props: {
+  sheet: CharacterSheet;
+  goTo: (tab: TabId) => void;
+  onUpdate: (sheet: CharacterSheet) => void;
+}) {
+  const { sheet, goTo, onUpdate } = props;
   const openSkillSlots = sheet.skillSlots.empty.length;
   const offersWaiting = sheet.questSlots.filter((s) => s.offer && !s.quest).length;
   return (
@@ -140,14 +154,219 @@ function CharacterTab({ sheet, goTo }: { sheet: CharacterSheet; goTo: (tab: TabI
         />
       )}
 
-      <section className="flex flex-col gap-1 text-sm">
-        <h2 className="font-semibold">Your day</h2>
-        <p className="opacity-80">
-          Sleep {formatTimeOfDay(sheet.day.bedtime)} to {formatTimeOfDay(sheet.day.wakeTime)},{" "}
-          {sheet.day.timeZone.replaceAll("_", " ")}
-        </p>
-      </section>
+      <YourDay day={sheet.day} onUpdate={onUpdate} />
     </div>
+  );
+}
+
+function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterSheet) => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <section className="flex flex-col gap-2 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-semibold">Your day</h2>
+        {!editing && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="rounded-md border border-current/40 px-3 py-1 text-sm"
+          >
+            Change
+          </button>
+        )}
+      </div>
+      <p className="opacity-80">
+        Sleep {formatTimeOfDay(day.bedtime)} to {formatTimeOfDay(day.wakeTime)},{" "}
+        {day.timeZone.replaceAll("_", " ")}
+      </p>
+      {day.pending && (
+        <p className="rounded-lg border border-current/20 px-3 py-2 opacity-90">
+          From {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep {formatTimeOfDay(day.pending.bedtime)} to{" "}
+          {formatTimeOfDay(day.pending.wakeTime)}, {day.pending.timeZone.replaceAll("_", " ")}.
+        </p>
+      )}
+      {editing && (
+        <DaySettingsEditor
+          day={day}
+          onCancel={() => setEditing(false)}
+          onSaved={(next) => {
+            setEditing(false);
+            onUpdate(next);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function DaySettingsEditor(props: {
+  day: DayView;
+  onCancel: () => void;
+  onSaved: (sheet: CharacterSheet) => void;
+}) {
+  const start = props.day.pending ?? props.day;
+  const [timeZone, setTimeZone] = useState(start.timeZone);
+  const [bedtime, setBedtime] = useState(start.bedtime);
+  const [wakeTime, setWakeTime] = useState(start.wakeTime);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setError(null);
+    const parsed = daySettingsInput.safeParse({ timeZone, bedtime, wakeTime });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Some details need another look.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/character/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        props.onSaved(body.character);
+        return;
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setSaving(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-current/30 p-3">
+      <p className="opacity-80">
+        Changes take effect at your next day change, so today keeps its shape. You can change your day once per day.
+      </p>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="settingsTimeZone">Time zone</label>
+        <TimeZoneSelect id="settingsTimeZone" value={timeZone} onChange={setTimeZone} />
+        <button type="button" onClick={() => setTimeZone(detectTimeZone())} className="self-start text-xs underline opacity-70">
+          Use this device&apos;s time zone
+        </button>
+      </div>
+      <div className="flex gap-4">
+        <TimeField id="settingsBedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
+        <TimeField id="settingsWakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />
+      </div>
+      <SleepLength bedtime={bedtime} wakeTime={wakeTime} />
+      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={props.onCancel} className="rounded-md border border-current/40 px-3 py-2">
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="flex-1 rounded-md bg-foreground px-3 py-2 font-semibold text-background disabled:opacity-40"
+        >
+          {saving ? "Saving…" : "Save for my next day"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// New-day choice
+// ---------------------------------------------------------------------------
+
+function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: CharacterSheet) => void }) {
+  const [swaps, setSwaps] = useState<ReadonlySet<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const single = props.choice.quests.length === 1;
+
+  function toggle(id: string, swap: boolean) {
+    const next = new Set(swaps);
+    if (swap) next.add(id);
+    else next.delete(id);
+    setSwaps(next);
+  }
+
+  async function submit() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/quests/new-day", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          choices: props.choice.quests.map((q) => ({ questId: q.id, choice: swaps.has(q.id) ? "SWAP" : "KEEP" })),
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        props.onDone(body.character);
+        return;
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setSaving(false);
+  }
+
+  return (
+    <section aria-labelledby="new-day-title" className="flex flex-col gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+      <div className="flex flex-col gap-1">
+        <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(props.choice.gameDate)}</p>
+        <h2 id="new-day-title" className="text-lg font-semibold">A new day dawns</h2>
+        <p className="text-sm opacity-80">
+          {single
+            ? "Your quest is still waiting. Keep it, or swap it for a fresh set of cards. Today is the only time to swap it."
+            : "Your quests are still waiting. Keep each one, or swap it for a fresh set of cards. Today is the only time to swap them."}
+        </p>
+      </div>
+      {props.choice.quests.map((q) => (
+        <fieldset key={q.id} className="flex flex-col gap-2 rounded-lg border border-current/20 bg-background p-3">
+          <legend className="sr-only">{q.activityName}</legend>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-semibold">{q.activityName}</span>
+            <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{q.xpReward} XP</span>
+          </div>
+          <p className="text-sm opacity-80">
+            {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} so far
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <ChoiceButton selected={!swaps.has(q.id)} onClick={() => toggle(q.id, false)} label="Keep" />
+            <ChoiceButton selected={swaps.has(q.id)} onClick={() => toggle(q.id, true)} label="Swap" />
+          </div>
+          {swaps.has(q.id) && q.progress > 0 && (
+            <p className="text-xs opacity-70">Swapping lets this quest go, along with its progress.</p>
+          )}
+        </fieldset>
+      ))}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <button
+        type="button"
+        onClick={submit}
+        disabled={saving}
+        className="rounded-lg bg-foreground px-5 py-3 font-semibold text-background disabled:opacity-40"
+      >
+        {saving ? "Setting out…" : "Begin the day"}
+      </button>
+    </section>
+  );
+}
+
+function ChoiceButton(props: { selected: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.selected}
+      onClick={props.onClick}
+      className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${
+        props.selected ? "border-foreground bg-foreground text-background" : "border-current/40"
+      }`}
+    >
+      {props.label}
+    </button>
   );
 }
 

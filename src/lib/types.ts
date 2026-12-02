@@ -142,17 +142,29 @@ export type QuestSlotView = {
   offer: QuestOfferView | null;
 };
 
+export type DayView = {
+  timeZone: string;
+  bedtime: string;
+  wakeTime: string;
+  /** A change waiting for the day change at `effectiveAt` (ISO). */
+  pending: { timeZone: string; bedtime: string; wakeTime: string; effectiveAt: string } | null;
+};
+
+export type NewDayChoiceView = { gameDate: string; quests: ActiveQuestView[] };
+
 export type CharacterSheet = {
   name: string;
   character: LevelView;
   /** "YYYY-MM-DD", the player's current game date. */
   gameDate: string;
-  day: { timeZone: string; bedtime: string; wakeTime: string };
+  day: DayView;
   /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   questSlots: QuestSlotView[];
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
+  /** Keep or swap for unfinished quests, at the first visit of a new game day. Null when none waits. */
+  newDayChoice: NewDayChoiceView | null;
   achievements: { code: string; title: string; unlockedAt: string }[];
 };
 

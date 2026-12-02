@@ -58,3 +58,20 @@ export const fillSkillSlotInput = z.strictObject({
   slotIndex: z.number().int().min(0).max(63),
   skillId,
 });
+
+/**
+ * PATCH /api/character/settings: a new time zone and sleep schedule. Takes effect at
+ * the next day change, at most one change per game day (the server decides when).
+ */
+export const daySettingsInput = z
+  .strictObject({
+    timeZone: z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list."),
+    bedtime: timeOfDay,
+    wakeTime: timeOfDay,
+  })
+  .refine((v) => v.bedtime !== v.wakeTime, {
+    message: "Bedtime and wake time can't be the same.",
+    path: ["wakeTime"],
+  });
+
+export type DaySettingsInput = z.infer<typeof daySettingsInput>;
