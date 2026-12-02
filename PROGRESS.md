@@ -4,7 +4,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Milestone M2, game rules library (`docs/IMPLEMENTATION_SPEC.md`).
+- **Next step:** Milestone M3, character creation (`docs/IMPLEMENTATION_SPEC.md`).
 - **Last updated:** 2026-12-02
 
 ## Milestones
@@ -13,7 +13,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 |---|---|---|
 | M0: Project setup | Done | Next.js 16, Prisma 6 (pinned), Auth.js Google sign-in working against Supabase. First migration (`init`) ran here. |
 | M1: Database and seed data | Done | `npx prisma db seed` loads 40 skills, 375 activities, 25 mentor lines, 1 achievement; safe to re-run. Added `Activity.specialization` (migration `activity_specialization`). |
-| M2: Game rules library | Not started | |
+| M2: Game rules library | Done | `src/server/game/`: levels, slots, gameDay, logging, quests, config. 93 tests pass. TC-QUEST-018 and 019 deferred (Elite quests, diminishing returns: out of the slice). |
 | M3: Character creation | Not started | |
 | M4: Logging and corrections | Not started | |
 | M5: Quests | Not started | |
@@ -29,10 +29,15 @@ Design questions waiting for a decision. Take these to the design chat; once dec
 
 - Implementation spec: M1 says to run the first migration, but M0's Google sign-in needs the Auth.js tables, so it ran in M0. Update the spec in Drive to match.
 - Decided 2026-12-01: the catalog puts the Endurance skill in two specializations (Cardio, and Outdoor Training for hike and ruck). Each activity now stores its own specialization, and a skill takes the one most of its activities use (ties: the first listed). Update ACTIVITY_CATALOG (Data Model Changes) and the Drive copy of schema.prisma.
+- Decided 2026-12-02: the limit of 2 rewarded logs per activity per game day counts all versions of the activity together (its activity_group), so alternating Light, Moderate and Heavy can't give 6 rewarded logs. Update ACTIVITY_CATALOG (Proposed Reward Values).
+- Decided 2026-12-02: when a time zone or sleep schedule change would make the first day under the new settings shorter than 20 hours, that day runs on to the following day change (it can last up to about 44 hours). Game dates never repeat or go backwards. Update DAYS_AND_TIME_ZONES (The Game Day).
+- Implementation spec: M2 lists TC-QUEST-014 to 019, but 018 tests Elite sessions and 019 tests diminishing returns, both outside the slice. Deferred until those systems are built; the spec should say 014 to 017.
 
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-02: M2 done on branch `m2-game-rules`. Pure game rules with 93 unit tests. For M4: the services must pass each log's `skillSlotted` as it was when the log was made, and query the daily log limit by activity_group.
 
 - 2026-12-02: M1 done on branch `m1-seed-data` (built on top of `m0-project-setup`, whose pull request isn't merged yet). Seed script, CSV parsing with 23 unit tests, Activity.specialization migration.
 
