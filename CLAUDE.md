@@ -49,6 +49,7 @@ prisma/seed.ts
 prisma/data/activities.csv    exported from the ACTIVITY_CATALOG sheet; never edit by hand
 prisma/data/mentor_lines.csv  exported from the same sheet's MentorLines tab
 docs/                     design docs, exported from Google Drive (source of truth)
+PROGRESS.md               where the build stands and what's next
 ```
 
 ## Architecture rules
@@ -134,6 +135,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ## How to work here
 
 - **Start every session by pulling.** Before anything else, run `git pull` so you have the latest docs and catalog data from GitHub (the weekly sync updates them). If the pull reports a conflict, stop and ask.
+- **Keep `PROGRESS.md` current.** Read it at the start of every session. When a milestone is done, or a session stops partway, update the milestone table, the next step, any open design questions and the session log, then commit it with the rest of the work.
 - **Docs are the source of truth.** If something you need isn't in `docs/`, or two docs disagree, stop and ask. Don't invent game rules. Once a decision is made, note it so the doc can be updated.
 - **Stay inside the slice.** If a task seems to need something on the "not in the slice" list, ask first.
 - **Work in small steps.** Before calling a step done, run `npm run lint`, `npm test` and `npm run build`.
