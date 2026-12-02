@@ -103,7 +103,7 @@ describe("progressEvents", () => {
     const { events } = progressEvents({ characterXpBefore: 48, characterXpAfter: 51, skills: [] });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 3 },
-      { type: "LEVEL_UP", from: 1, to: 2 },
+      { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, skillSlots: 0 } },
     ]);
   });
 

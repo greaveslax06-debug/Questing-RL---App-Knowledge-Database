@@ -7,7 +7,7 @@ export type ApiError = { error: { code: string; message: string; details?: unkno
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
   | { type: "XP_GAINED"; amount: number }
-  | { type: "LEVEL_UP"; from: number; to: number }
+  | { type: "LEVEL_UP"; from: number; to: number; unlocks: { questSlots: number; skillSlots: number } }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpReward: number }
@@ -161,6 +161,8 @@ export type CharacterSheet = {
   /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   questSlots: QuestSlotView[];
+  /** The next level that opens a quest or skill slot, or null past the last one. */
+  nextUnlock: { level: number; questSlots: number; skillSlots: number } | null;
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
   /** Keep or swap for unfinished quests, at the first visit of a new game day. Null when none waits. */

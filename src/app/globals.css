@@ -1,26 +1,77 @@
 @import "tailwindcss";
 
+/* Questing RL theme: parchment by day, a lantern-lit tavern by night. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4ecdc;
+  --foreground: #2a1f14;
+  --surface: #fbf6ec;
+  --accent: #a35d0b;
+  --backdrop: radial-gradient(ellipse at top, #fbf3e2 0%, #efe3cb 70%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15110c;
+    --foreground: #efe5d2;
+    --surface: #211a12;
+    --accent: #e5a54a;
+    --backdrop: radial-gradient(ellipse at top, #241b11 0%, #110d09 70%);
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-cinzel);
 }
 
 body {
   background: var(--background);
+  background-image: var(--backdrop);
+  background-attachment: fixed;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+h1,
+h2 {
+  font-family: var(--font-cinzel), Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+/* Moments (Moments.tsx). Only used under motion-safe. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes moment-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes moment-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 14px var(--accent));
+    transform: scale(1.08);
+  }
 }

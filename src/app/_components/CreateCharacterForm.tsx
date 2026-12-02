@@ -117,7 +117,7 @@ export function CreateCharacterForm() {
           </div>
           {catalog && (
             <>
-              <div className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+              <div className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
                 <p className="text-sm font-semibold">
                   Your skills ({picks.length} of {MAX_STARTER_SKILLS})
                 </p>
@@ -174,7 +174,7 @@ export function CreateCharacterForm() {
       )}
 
       {error && (
-        <p role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+        <p role="alert" className="rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm">
           {error}
         </p>
       )}

@@ -33,7 +33,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const alertClass = "rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm";
+const alertClass = "rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm";
 
 export function CharacterSheetView() {
   const router = useRouter();
@@ -99,7 +99,7 @@ export function CharacterSheetView() {
           >
             {t.label}
             {t.id === "skills" && openSkillSlots > 0 && (
-              <span aria-label="Open skill slots" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />
+              <span aria-label="Open skill slots" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" />
             )}
           </button>
         ))}
@@ -133,6 +133,7 @@ function CharacterTab(props: {
         </div>
         <XpBar progress={sheet.character} label="Character XP" />
         <p className="text-sm opacity-70">{sheet.character.totalXp} XP earned in total</p>
+        {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
       </header>
 
       {offersWaiting > 0 && (
@@ -180,7 +181,7 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
         {day.timeZone.replaceAll("_", " ")}
       </p>
       {day.pending && (
-        <p className="rounded-lg border border-current/20 px-3 py-2 opacity-90">
+        <p className="rounded-lg border border-current/20 bg-surface px-3 py-2 opacity-90">
           From {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep {formatTimeOfDay(day.pending.bedtime)} to{" "}
           {formatTimeOfDay(day.pending.wakeTime)}, {day.pending.timeZone.replaceAll("_", " ")}.
         </p>
@@ -313,7 +314,7 @@ function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: Ch
   }
 
   return (
-    <section aria-labelledby="new-day-title" className="flex flex-col gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+    <section aria-labelledby="new-day-title" className="flex flex-col gap-3 rounded-lg border border-accent/40 bg-accent/10 p-3">
       <div className="flex flex-col gap-1">
         <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(props.choice.gameDate)}</p>
         <h2 id="new-day-title" className="text-lg font-semibold">A new day dawns</h2>
@@ -324,11 +325,11 @@ function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: Ch
         </p>
       </div>
       {props.choice.quests.map((q) => (
-        <fieldset key={q.id} className="flex flex-col gap-2 rounded-lg border border-current/20 bg-background p-3">
+        <fieldset key={q.id} className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3">
           <legend className="sr-only">{q.activityName}</legend>
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">{q.activityName}</span>
-            <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{q.xpReward} XP</span>
+            <span className="shrink-0 text-sm font-semibold text-accent">{q.xpReward} XP</span>
           </div>
           <p className="text-sm opacity-80">
             {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} so far
@@ -370,9 +371,21 @@ function ChoiceButton(props: { selected: boolean; onClick: () => void; label: st
   );
 }
 
+function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> }) {
+  const parts = [
+    next.questSlots > 0 ? (next.questSlots === 1 ? "a new quest slot" : `${next.questSlots} new quest slots`) : null,
+    next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
+  ].filter(Boolean);
+  return (
+    <p className="text-sm">
+      <span className="font-semibold text-accent">Next unlock:</span> Level {next.level} brings {parts.join(" and ")}.
+    </p>
+  );
+}
+
 function Prompt(props: { text: string; action: string; onClick: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-3">
       <p className="text-sm">{props.text}</p>
       <button
         type="button"
@@ -398,7 +411,7 @@ function XpBar({ progress, label }: { progress: LevelView; label: string }) {
         aria-valuenow={xpIntoLevel}
         className="h-3 overflow-hidden rounded-full bg-current/15"
       >
-        <div className="h-full rounded-full bg-amber-500" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-xs opacity-70">
         {xpForNextLevel === null ? "Max level reached" : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
@@ -432,10 +445,10 @@ function QuestSlot({ slot, onUpdate }: { slot: QuestSlotView; onUpdate: (sheet: 
 function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
   const percent = q.targetAmount > 0 ? Math.min(100, (q.progress / q.targetAmount) * 100) : 0;
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+    <article className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{q.activityName}</h3>
-        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{q.xpReward} XP</span>
+        <span className="shrink-0 text-sm font-semibold text-accent">{q.xpReward} XP</span>
       </div>
       <div
         role="progressbar"
@@ -445,7 +458,7 @@ function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
         aria-valuenow={q.progress}
         className="h-3 overflow-hidden rounded-full bg-current/15"
       >
-        <div className="h-full rounded-full bg-amber-500" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-sm">
         {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} · {q.skillName}
@@ -503,10 +516,10 @@ function QuestOffer({ offer, onUpdate }: { offer: QuestOfferView; onUpdate: (she
 function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: () => void; onReroll: () => void }) {
   const { card, busy } = props;
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+    <article className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{card.activityName}</h3>
-        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{card.xpReward} XP</span>
+        <span className="shrink-0 text-sm font-semibold text-accent">{card.xpReward} XP</span>
       </div>
       <p className="text-sm">
         {formatAmount(card.targetAmount, card.unit)} · {card.skillName} ({CATEGORY_LABELS[card.category]})
@@ -671,7 +684,7 @@ function FillSlot(props: {
 
 function SkillRow({ skill }: { skill: SkillSlotView }) {
   return (
-    <li className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
+    <li className="flex flex-col gap-1 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{skill.name}</span>
         <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Level ${skill.progress.level}` : "Not started"}</span>
