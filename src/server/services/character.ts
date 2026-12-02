@@ -4,7 +4,9 @@ import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
 import { visibleQuestSlots, type Rng } from "@/server/game/quests";
+import { CHARACTER_LEVELS } from "@/server/game/config";
 import { gameDayAt } from "@/server/game/gameDay";
+import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
@@ -287,6 +289,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
       ),
     },
     questSlots,
+    nextUnlock: nextSlotUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     completedQuests: await completedQuests(character.id),
     newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map(questView) } : null,
     achievements: character.achievements.map((a) => ({

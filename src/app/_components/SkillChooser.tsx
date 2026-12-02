@@ -129,7 +129,7 @@ function CategoryList(props: {
   }, [props.skills]);
 
   return (
-    <details className="rounded-lg border border-current/20 px-3 py-2">
+    <details className="rounded-lg border border-current/20 bg-surface px-3 py-2">
       <summary className="cursor-pointer font-semibold">
         {props.label}
         <span className="ml-2 text-sm font-normal opacity-60">

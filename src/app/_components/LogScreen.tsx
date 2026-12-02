@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatGameDate, unitName } from "@/lib/format";
@@ -16,11 +16,12 @@ import type {
   LogView,
   TodayLogs,
 } from "@/lib/types";
+import { MomentOverlay } from "./Moments";
 
 // The log screen: quick picks first, then search ("Help me find it") and the category
 // lists. The server decides the date, XP and limits; this screen shows what comes back.
 
-const alertClass = "rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm";
+const alertClass = "rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm";
 const INTENSITY_ORDER = { LIGHT: 0, MODERATE: 1, HEAVY: 2 } as const;
 const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
 
@@ -32,6 +33,8 @@ export function LogScreen() {
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ActivityOption | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [moments, setMoments] = useState<{ events: GameEvent[]; nextUnlock: LogActionResponse["character"]["nextUnlock"] } | null>(null);
+  const closeMoments = useCallback(() => setMoments(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +58,9 @@ export function LogScreen() {
 
   function applyResult(result: LogActionResponse, extra: string[] = []) {
     setToday(result.today);
-    const lines = [...eventLines(result.events), ...extra];
+    setMoments({ events: result.events, nextUnlock: result.character.nextUnlock });
+    // Several new offers (a completed quest plus a newly opened slot) read as one line.
+    const lines = [...new Set([...eventLines(result.events), ...extra])];
     setFeedback(lines.length > 0 ? { lines, tone: result.events.length > 0 ? "good" : "info" } : null);
   }
 
@@ -64,6 +69,7 @@ export function LogScreen() {
 
   return (
     <div className="flex flex-col gap-6">
+      {moments && <MomentOverlay events={moments.events} nextUnlock={moments.nextUnlock} onDone={closeMoments} />}
       <header className="flex flex-col gap-1">
         <Link href="/" className="text-sm underline opacity-70 hover:opacity-100">
           ← Character sheet
@@ -76,7 +82,7 @@ export function LogScreen() {
         <div
           role="status"
           className={`flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm ${
-            feedback.tone === "good" ? "border-emerald-500/50 bg-emerald-500/10" : "border-current/20 bg-current/5"
+            feedback.tone === "good" ? "border-accent/50 bg-accent/10" : "border-current/20 bg-surface"
           }`}
         >
           {feedback.lines.map((line) => (
@@ -235,7 +241,7 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold">Or browse by category</p>
         {CATEGORIES.map((category) => (
-          <details key={category} className="rounded-lg border border-current/20 px-3 py-2">
+          <details key={category} className="rounded-lg border border-current/20 bg-surface px-3 py-2">
             <summary className="cursor-pointer font-semibold">
               {CATEGORY_LABELS[category]}
               <span className="ml-2 text-sm font-normal opacity-60">{groupsByCategory[category].length} activities</span>
@@ -453,7 +459,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
     : "Counts toward quests (no XP: 2 logs already rewarded today)";
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+    <li className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{log.activityName}</span>
         <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>

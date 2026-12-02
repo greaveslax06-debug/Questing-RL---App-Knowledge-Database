@@ -57,7 +57,7 @@ function SignIn({ failed }: { failed: boolean }) {
         adventurer forward.
       </p>
       {failed && (
-        <p role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+        <p role="status" className="rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm">
           The sign-in didn&apos;t go through, so nothing was saved. Try again whenever you&apos;re ready.
         </p>
       )}

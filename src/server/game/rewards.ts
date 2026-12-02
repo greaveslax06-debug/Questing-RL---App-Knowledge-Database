@@ -10,6 +10,7 @@ import type { GameEvent } from "@/lib/types";
 import { LOGGING } from "./config";
 import { characterProgress, skillProgress } from "./levels";
 import { dayLogRewards, type DayLog, type LogReward } from "./logging";
+import { slotsUnlocked } from "./slots";
 
 export type StoredDayLog = DayLog & {
   skillId: string;
@@ -92,7 +93,7 @@ export function progressEvents(params: {
 
   const from = characterProgress(params.characterXpBefore).level;
   const to = characterProgress(params.characterXpAfter).level;
-  if (to > from) events.push({ type: "LEVEL_UP", from, to });
+  if (to > from) events.push({ type: "LEVEL_UP", from, to, unlocks: slotsUnlocked(from, to) });
   if (to < from) loss.character = { from, to };
 
   for (const s of params.skills) {
