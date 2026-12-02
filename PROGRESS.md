@@ -5,6 +5,8 @@ Where the build stands. Claude Code updates this file at the end of every milest
 ## Current status
 
 - **Next step:** Milestone M3, character creation (`docs/IMPLEMENTATION_SPEC.md`).
+- **Before starting M3:** make sure the M2 pull request (`m2-game-rules`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m3-character-creation` branch. The last session ended on the `m2-game-rules` branch.
+- **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
 - **Last updated:** 2026-12-02
 
 ## Milestones
@@ -37,6 +39,7 @@ Design questions waiting for a decision. Take these to the design chat; once dec
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
 
+- 2026-12-02: Session ended after M2 was pushed. Its pull request may still need merging; nothing is half-finished.
 - 2026-12-02: M2 done on branch `m2-game-rules`. Pure game rules with 93 unit tests. For M4: the services must pass each log's `skillSlotted` as it was when the log was made, and query the daily log limit by activity_group.
 
 - 2026-12-02: M1 done on branch `m1-seed-data` (built on top of `m0-project-setup`, whose pull request isn't merged yet). Seed script, CSV parsing with 23 unit tests, Activity.specialization migration.
