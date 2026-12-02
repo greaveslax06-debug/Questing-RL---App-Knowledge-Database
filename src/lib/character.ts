@@ -1,0 +1,60 @@
+// Character creation input, shared by the API route (validation) and the form (hints).
+// Browser-safe: nothing here imports from src/server.
+
+import { z } from "zod";
+
+/** Input limit, not a game rule: keeps names readable on the character sheet. */
+export const CHARACTER_NAME_MAX_LENGTH = 30;
+
+const timeOfDay = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 23:00.");
+
+function isNamedTimeZone(value: string): boolean {
+  // Named zones only ("America/New_York", "UTC"), never offsets like "+05:00".
+  if (!/^[A-Za-z][A-Za-z0-9_+\-]*(\/[A-Za-z0-9_+\-]+)*$/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const skillId = z.string().min(1).max(64);
+
+/**
+ * Starter skills: at least 1 and at most the 5 starter skill slots, from any categories
+ * (decided 2026-12-02). Must match SLOTS.skillBase in src/server/game/config.ts; a test
+ * checks it.
+ */
+export const MAX_STARTER_SKILLS = 5;
+
+export const createCharacterInput = z
+  .strictObject({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Your character needs a name.")
+      .max(CHARACTER_NAME_MAX_LENGTH, `Keep the name to ${CHARACTER_NAME_MAX_LENGTH} characters or fewer.`),
+    starterSkillIds: z
+      .array(skillId)
+      .min(1, "Choose at least one starter skill.")
+      .max(MAX_STARTER_SKILLS, `Choose up to ${MAX_STARTER_SKILLS} starter skills.`)
+      .refine((ids) => new Set(ids).size === ids.length, "Each starter skill can only be chosen once."),
+    timeZone: z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list."),
+    bedtime: timeOfDay,
+    wakeTime: timeOfDay,
+  })
+  .refine((v) => v.bedtime !== v.wakeTime, {
+    message: "Bedtime and wake time can't be the same.",
+    path: ["wakeTime"],
+  });
+
+export type CreateCharacterInput = z.infer<typeof createCharacterInput>;
+
+/** POST /api/skill-slots: put a skill in an empty skill slot. The server checks the slot is unlocked. */
+export const fillSkillSlotInput = z.strictObject({
+  slotIndex: z.number().int().min(0).max(63),
+  skillId,
+});

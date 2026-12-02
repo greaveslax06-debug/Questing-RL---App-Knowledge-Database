@@ -12,6 +12,7 @@ import {
   objectiveProgress,
   rerollCard,
   rollQuestXp,
+  standardQuestCandidates,
   type ProgressLog,
   type QuestActivity,
   type Rng,
@@ -91,6 +92,12 @@ describe("eligibleStandardActivities", () => {
     expect(groups).not.toContain("HLT_SLEEP");
   });
 
+  it("never deals any Sleep skill activity, even if the catalog marked it", () => {
+    // Morning light and Screens off before bed are STANDARD in the catalog today.
+    expect(CATALOG.some((a) => a.skillName === "Sleep" && a.questKinds.includes("STANDARD"))).toBe(true);
+    expect(eligible.filter((a) => a.skillName === "Sleep")).toEqual([]);
+  });
+
   it("skips retired activities", () => {
     const retired = CATALOG.map((a) => (a.code === "FIT_GYM_L" ? { ...a, active: false } : a));
     expect(eligibleStandardActivities(retired, STARTER_SKILLS).map((a) => a.code)).not.toContain("FIT_GYM_L");
@@ -131,6 +138,65 @@ describe("dealOffer", () => {
     const a = dealOffer({ eligible, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(42) });
     const b = dealOffer({ eligible, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(42) });
     expect(a).toEqual(b);
+  });
+});
+
+describe("slotted skills first, then fallbacks", () => {
+  // Guitar has one quest activity, so it can't fill an offer on its own.
+  const guitarOnly = new Set(["Guitar"]);
+  const { eligible, fallbacks } = standardQuestCandidates(CATALOG, guitarOnly);
+
+  it("splits candidates into slotted, same category and everything else", () => {
+    expect(eligible.map((a) => a.skillName)).toEqual(["Guitar"]);
+    expect(fallbacks[0].length).toBeGreaterThan(0);
+    for (const a of fallbacks[0]) {
+      expect(a.category).toBe("HOBBIES");
+      expect(a.skillName).not.toBe("Guitar");
+    }
+    for (const a of fallbacks[1]) expect(a.category).not.toBe("HOBBIES");
+    // The Sleep rule still holds in the fallbacks.
+    expect(fallbacks.flat().some((a) => a.skillName === "Sleep")).toBe(false);
+  });
+
+  it("deals the slotted skill's activity first and fills the rest from the same category", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const cards = dealOffer({ eligible, fallbacks, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(seed) });
+      expect(cards).toHaveLength(3);
+      const skills = cards.map((c) => activity(c.activityCode).skillName);
+      expect(skills).toContain("Guitar");
+      for (const c of cards) expect(activity(c.activityCode).category).toBe("HOBBIES");
+    }
+  });
+
+  it("reaches the whole catalog when the category runs out", () => {
+    const blocked = new Set([...eligible, ...fallbacks[0]].map((a) => a.activityGroup));
+    const cards = dealOffer({ eligible, fallbacks, excludedGroups: blocked, mentorLines: MENTOR_LINES, rng: seededRng(4) });
+    expect(cards).toHaveLength(3);
+    for (const c of cards) expect(activity(c.activityCode).category).not.toBe("HOBBIES");
+  });
+
+  it("finds a card even for a skill with no quest activities of its own", () => {
+    const { eligible: none, fallbacks: fb } = standardQuestCandidates(CATALOG, new Set(["Camping"]));
+    expect(none).toEqual([]);
+    // Camping's category is still found, so Hobbies comes before the rest of the catalog.
+    expect(fb[0].length).toBeGreaterThan(0);
+    expect(fb[0].every((a) => a.category === "HOBBIES")).toBe(true);
+    const cards = dealOffer({ eligible: none, fallbacks: fb, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(9) });
+    expect(cards).toHaveLength(3);
+  });
+
+  it("rerolls from the fallbacks once the slotted skills are used up", () => {
+    const guitar = eligible[0].activityGroup;
+    const result = rerollCard({
+      rerollsLeft: 1,
+      shownGroups: new Set([guitar]),
+      excludedGroups: new Set(),
+      eligible,
+      fallbacks,
+      mentorLines: MENTOR_LINES,
+      rng: seededRng(3),
+    });
+    expect(result.ok && activity(result.card.activityCode).category).toBe("HOBBIES");
   });
 });
 

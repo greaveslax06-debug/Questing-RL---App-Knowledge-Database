@@ -11,6 +11,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [Google],
   session: { strategy: "database" },
+  // A cancelled or denied Google sign-in returns to the home page with ?error=...,
+  // which shows a short message there (TC-ACCOUNT-004).
+  pages: { signIn: "/", error: "/" },
   callbacks: {
     session({ session, user }) {
       // Expose the user id so API routes can scope every query to the signed-in user.
