@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/logs/[
   const parsed = await parseBody(request, correctLogInput);
   if (!parsed.ok) return parsed.response;
 
-  return respond(await correctLog(userId, id.data, { amount: parsed.data.amount }, confirmed(request), new Date()));
+  return respond(await correctLog(userId, id.data, { amount: parsed.data.amount }, confirmed(request), new Date(), Math.random));
 }
 
 export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/logs/[id]">) {
@@ -38,5 +38,5 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/logs/
   const id = logId.safeParse((await ctx.params).id);
   if (!id.success) return jsonError(404, "LOG_NOT_FOUND", "That log wasn't found.");
 
-  return respond(await correctLog(userId, id.data, { delete: true }, confirmed(request), new Date()));
+  return respond(await correctLog(userId, id.data, { delete: true }, confirmed(request), new Date(), Math.random));
 }

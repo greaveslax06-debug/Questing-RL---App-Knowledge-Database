@@ -5,14 +5,18 @@ import { parseActivities, parseMentorLines } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import { characterProgress } from "./levels";
 import {
+  cardAtPosition,
   completionRewards,
   dealOffer,
+  emptyQuestSlots,
   eligibleStandardActivities,
   logCountsToward,
   objectiveProgress,
   rerollCard,
   rollQuestXp,
+  settleQuests,
   standardQuestCandidates,
+  visibleQuestSlots,
   type ProgressLog,
   type QuestActivity,
   type Rng,
@@ -355,5 +359,106 @@ describe("completionRewards", () => {
   it("the first completed quest always reaches Level 2, even the smallest one", () => {
     const { totalXp } = completionRewards({ questXp: 10, isFirstCompletion: true });
     expect(characterProgress(0 + totalXp).level).toBe(2);
+  });
+});
+
+describe("quest slots", () => {
+  it("lists slots that have neither a quest nor an offer", () => {
+    expect(emptyQuestSlots(1, [])).toEqual([0]);
+    expect(emptyQuestSlots(2, [0])).toEqual([1]);
+    expect(emptyQuestSlots(3, [2, 0])).toEqual([1]);
+    expect(emptyQuestSlots(2, [0, 1])).toEqual([]);
+  });
+
+  it("never hides a slot that holds something, even after a level is taken back", () => {
+    expect(visibleQuestSlots(1, [0, 1])).toBe(2);
+    expect(visibleQuestSlots(2, [0])).toBe(2);
+    expect(visibleQuestSlots(1, [])).toBe(1);
+  });
+});
+
+describe("settleQuests", () => {
+  const walkQuest = {
+    id: "q-walk",
+    slotIndex: 0,
+    pickedAt: PICKED_AT,
+    xpReward: 12,
+    objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: 15 },
+  };
+  const gymQuest = {
+    id: "q-gym",
+    slotIndex: 1,
+    pickedAt: PICKED_AT,
+    xpReward: 20,
+    objective: { id: "o-gym", activity: activity("FIT_GYM_L"), targetAmount: 30 },
+  };
+
+  it("records progress without completing a quest that hasn't reached its target", () => {
+    const log = logOf("FIT_WALK_L", 10);
+    const result = settleQuests({ quests: [walkQuest], logs: [log], hasChallengeAccepted: false });
+    expect(result.progress).toEqual([
+      { questId: "q-walk", objectiveId: "o-walk", contributions: [{ logId: log.id, amountCounted: 10 }], progress: 10 },
+    ]);
+    expect(result.completed).toEqual([]);
+    expect(result.totalXp).toBe(0);
+    expect(result.unlocksChallengeAccepted).toBe(false);
+  });
+
+  it("TC-QUEST-005: completes the quest when the target is reached and locks only the logs that counted", () => {
+    const first = logOf("FIT_WALK_L", 10, 5);
+    const second = logOf("FIT_WALK_L", 10, 20);
+    const after = logOf("FIT_WALK_L", 10, 30);
+    const result = settleQuests({ quests: [walkQuest], logs: [after, second, first], hasChallengeAccepted: true });
+    expect(result.completed).toEqual([
+      { questId: "q-walk", slotIndex: 0, xpReward: 12, lockedLogIds: [first.id, second.id] },
+    ]);
+    expect(result.progress[0].progress).toBe(15); // The extra 5 minutes are dropped.
+  });
+
+  it("TC-QUEST-006: pays exactly the quest's XP, plus Challenge Accepted only on the first completion", () => {
+    const log = logOf("FIT_WALK_L", 15);
+    const first = settleQuests({ quests: [walkQuest], logs: [log], hasChallengeAccepted: false });
+    expect(first.unlocksChallengeAccepted).toBe(true);
+    expect(first.achievementXp).toBe(50);
+    expect(first.totalXp).toBe(62);
+
+    const later = settleQuests({ quests: [walkQuest], logs: [log], hasChallengeAccepted: true });
+    expect(later.unlocksChallengeAccepted).toBe(false);
+    expect(later.totalXp).toBe(12);
+  });
+
+  it("one log can complete two quests, and Challenge Accepted is granted once", () => {
+    // A 30-minute Light gym session counts toward the gym quest; a walk quest needs a walk.
+    const gym = logOf("FIT_GYM_L", 30);
+    const walk = logOf("FIT_WALK_L", 15);
+    const result = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym, walk], hasChallengeAccepted: false });
+    expect(result.completed.map((q) => q.questId)).toEqual(["q-walk", "q-gym"]);
+    expect(result.achievementXp).toBe(50);
+    expect(result.totalXp).toBe(12 + 20 + 50);
+  });
+
+  it("the first completed quest reaches Level 2 (log XP, quest XP and Challenge Accepted added together)", () => {
+    const log = logOf("FIT_WALK_L", 15);
+    const logXp = 2; // A Short walk gives 2 character XP.
+    const result = settleQuests({
+      quests: [{ ...walkQuest, xpReward: 10 }],
+      logs: [log],
+      hasChallengeAccepted: false,
+    });
+    expect(characterProgress(0).level).toBe(1);
+    expect(characterProgress(logXp + result.totalXp).level).toBe(2);
+  });
+});
+
+describe("cardAtPosition", () => {
+  it("TC-QUEST-003: finds the card on show at a position, never a card replaced by a reroll", () => {
+    const cards = [
+      { id: "a", position: 0, active: false },
+      { id: "b", position: 0, active: true },
+      { id: "c", position: 1, active: true },
+    ];
+    expect(cardAtPosition(cards, 0)?.id).toBe("b");
+    expect(cardAtPosition(cards, 1)?.id).toBe("c");
+    expect(cardAtPosition(cards, 2)).toBeNull();
   });
 });

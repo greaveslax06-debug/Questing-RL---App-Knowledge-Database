@@ -124,6 +124,12 @@ function eventLines(events: GameEvent[]): string[] {
         return [`New skill! ${e.skillName} reached Level 1.`];
       case "SKILL_LEVEL_UP":
         return [`${e.skillName} reached Level ${e.to}!`];
+      case "QUEST_COMPLETED":
+        return [`Quest complete: ${e.activityName}! +${e.xpReward} XP`];
+      case "ACHIEVEMENT_UNLOCKED":
+        return [`Achievement unlocked: ${e.title}! +${e.xpReward} XP`];
+      case "NEW_OFFER":
+        return ["New quest cards await in your quest log."];
       default:
         return [];
     }

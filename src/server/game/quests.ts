@@ -264,3 +264,112 @@ export function completionRewards(params: { questXp: number; isFirstCompletion: 
     totalXp: params.questXp + achievementXp,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Slots
+// ---------------------------------------------------------------------------
+
+/**
+ * Quest slots to show: the level's slot count, or more if a correction lowered the
+ * level while a higher slot held a quest or offer. Slots are never taken away
+ * (docs/QUEST_SYSTEM.md, Quest Slots).
+ */
+export function visibleQuestSlots(levelSlots: number, occupied: Iterable<number>): number {
+  let count = levelSlots;
+  for (const index of occupied) count = Math.max(count, index + 1);
+  return count;
+}
+
+/** Slots with no active quest and no open offer, which need an offer dealt. */
+export function emptyQuestSlots(slotCount: number, occupied: Iterable<number>): number[] {
+  const taken = new Set(occupied);
+  const empty: number[] = [];
+  for (let index = 0; index < slotCount; index++) if (!taken.has(index)) empty.push(index);
+  return empty;
+}
+
+// ---------------------------------------------------------------------------
+// Settling active quests after a log action
+// ---------------------------------------------------------------------------
+
+export type ActiveQuestInput = {
+  id: string;
+  slotIndex: number;
+  pickedAt: Date;
+  xpReward: number;
+  /** Standard quests have exactly one objective. */
+  objective: { id: string; activity: QuestActivity; targetAmount: number };
+};
+
+export type QuestSettlement = {
+  /** New progress for every active quest's objective (replaces what was stored). */
+  progress: {
+    questId: string;
+    objectiveId: string;
+    contributions: ObjectiveProgress["contributions"];
+    progress: number;
+  }[];
+  /** Quests whose target is now reached, by slot. Their logs get locked. */
+  completed: { questId: string; slotIndex: number; xpReward: number; lockedLogIds: string[] }[];
+  /** Challenge Accepted: unlocked by this settlement's first completion, if not owned yet. */
+  unlocksChallengeAccepted: boolean;
+  achievementXp: number;
+  /** Quest XP plus achievement XP, added in one go before the level-up check. */
+  totalXp: number;
+};
+
+/**
+ * Recalculates every active quest from the character's logs (pass the non-deleted ones)
+ * and works out which quests complete and what they pay. One log can count toward
+ * several quests. Challenge Accepted is granted once, on the first completion ever.
+ */
+export function settleQuests(params: {
+  quests: readonly ActiveQuestInput[];
+  logs: readonly ProgressLog[];
+  hasChallengeAccepted: boolean;
+}): QuestSettlement {
+  const progress: QuestSettlement["progress"] = [];
+  const completed: QuestSettlement["completed"] = [];
+
+  for (const quest of [...params.quests].sort((a, b) => a.slotIndex - b.slotIndex)) {
+    const result = objectiveProgress({
+      objective: quest.objective.activity,
+      targetAmount: quest.objective.targetAmount,
+      pickedAt: quest.pickedAt,
+      logs: params.logs,
+    });
+    progress.push({
+      questId: quest.id,
+      objectiveId: quest.objective.id,
+      contributions: result.contributions,
+      progress: result.progress,
+    });
+    if (result.complete) {
+      completed.push({
+        questId: quest.id,
+        slotIndex: quest.slotIndex,
+        xpReward: quest.xpReward,
+        lockedLogIds: result.contributions.map((c) => c.logId),
+      });
+    }
+  }
+
+  const questXp = completed.reduce((sum, q) => sum + q.xpReward, 0);
+  const unlocksChallengeAccepted = completed.length > 0 && !params.hasChallengeAccepted;
+  const rewards = completionRewards({ questXp, isFirstCompletion: unlocksChallengeAccepted });
+  return {
+    progress,
+    completed,
+    unlocksChallengeAccepted,
+    achievementXp: rewards.achievementXp,
+    totalXp: rewards.totalXp,
+  };
+}
+
+/** Finds the card at `position` among an offer's cards on show. */
+export function cardAtPosition<T extends { position: number; active: boolean }>(
+  cards: readonly T[],
+  position: number,
+): T | null {
+  return cards.find((c) => c.active && c.position === position) ?? null;
+}
