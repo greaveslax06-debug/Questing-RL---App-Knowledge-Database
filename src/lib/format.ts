@@ -17,6 +17,11 @@ export function formatAmount(amount: number, unit: string): string {
   return `${shown} ${amount === 1 ? one : many}`;
 }
 
+/** "MINUTES" -> "minutes": the unit's plural name, for labels. */
+export function unitName(unit: string): string {
+  return (UNIT_NAMES[unit] ?? [unit.toLowerCase(), unit.toLowerCase()])[1];
+}
+
 /** "2026-12-02" -> "Wednesday, December 2". Read as a calendar date, not an instant. */
 export function formatGameDate(gameDate: string): string {
   const [y, m, d] = gameDate.split("-").map(Number);

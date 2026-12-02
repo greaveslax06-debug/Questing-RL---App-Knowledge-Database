@@ -1,0 +1,356 @@
+import "server-only";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/server/db";
+import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
+import { progressEvents, recalculateDay, type LevelLoss } from "@/server/game/rewards";
+import type { GameDate } from "@/server/game/gameDay";
+import { getCharacterSheet, type ServiceError } from "@/server/services/character";
+import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import type { GameEvent, LevelLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
+
+// Logging activities and correcting today's logs (docs/ACTIVITY_CATALOG.md: What a
+// Logged Activity Gives, Proposed Reward Values, Log corrections; M4 of
+// docs/IMPLEMENTATION_SPEC.md). Every action runs in one transaction that locks the
+// character row, recalculates the whole game day and applies the difference, so two
+// requests at once can't both slip under the daily limits.
+//
+// Quest progress from logs arrives in M5. Logs locked by a completed quest are already
+// refused here (lockedAt).
+
+type Tx = Prisma.TransactionClient;
+
+const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
+
+type Result = { ok: true; response: LogActionResponse } | (ServiceError & { details?: LevelLossDetails });
+
+class LevelLossWarning extends Error {
+  constructor(readonly loss: LevelLoss) {
+    super("LEVEL_LOSS_WARNING");
+  }
+}
+
+class Refusal extends Error {
+  constructor(readonly error: ServiceError) {
+    super(error.code);
+  }
+}
+
+function refuse(status: number, code: string, message: string): never {
+  throw new Refusal({ ok: false, status, code, message });
+}
+
+/** Loads the user's character and locks its row until the transaction ends. */
+async function lockCharacter(tx: Tx, userId: string) {
+  const found = await tx.character.findUnique({ where: { userId }, select: { id: true } });
+  if (!found) refuse(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
+  await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${found.id} FOR UPDATE`;
+  return tx.character.findUniqueOrThrow({
+    where: { id: found.id },
+    select: { id: true, totalXp: true, ...DAY_SETTINGS_SELECT },
+  });
+}
+
+/**
+ * Recalculates one game day after a change and saves the difference: each log's reward,
+ * character XP, skill XP and which skills have reached Level 1. Writes one XpLog entry
+ * for the change in character XP. Refuses (rolls back) a level loss the player hasn't
+ * confirmed.
+ */
+async function settleDay(
+  tx: Tx,
+  params: {
+    character: { id: string; totalXp: number };
+    gameDate: GameDate;
+    xpSource: { sourceType: "ACTIVITY_LOG" | "LOG_CORRECTION"; sourceId: string };
+    confirmLevelLoss: boolean;
+  },
+): Promise<GameEvent[]> {
+  const { character, gameDate } = params;
+  const dbDate = gameDateToDb(gameDate);
+
+  const dayLogs = await tx.activityLog.findMany({
+    where: { characterId: character.id, gameDate: dbDate },
+    orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+    include: { activity: { select: { activityGroup: true, characterXp: true, skillXp: true, skillId: true } } },
+  });
+
+  const recalc = recalculateDay(
+    dayLogs.map((l) => ({
+      id: l.id,
+      activityGroup: l.activity.activityGroup,
+      characterXp: l.activity.characterXp,
+      skillXp: l.activity.skillXp,
+      skillSlotted: l.skillSlotted,
+      skillId: l.activity.skillId,
+      deleted: l.deletedAt !== null,
+      stored: {
+        rewarded: l.rewarded,
+        characterXpAwarded: l.characterXpAwarded,
+        skillXpAwarded: l.skillXpAwarded,
+      },
+    })),
+  );
+
+  // Skills whose XP or Level 1 status could have changed: any skill logged in a slot today.
+  const skillIds = [...new Set(dayLogs.filter((l) => l.skillSlotted).map((l) => l.activity.skillId))];
+  const ownedSkills = await tx.characterSkill.findMany({
+    where: { characterId: character.id, skillId: { in: skillIds } },
+    include: { skill: { select: { name: true } } },
+  });
+  const skillChanges = await Promise.all(
+    ownedSkills.map(async (s) => {
+      // Level 1 comes with the first log made while the skill was slotted (and not deleted).
+      const first = await tx.activityLog.findFirst({
+        where: { characterId: character.id, deletedAt: null, skillSlotted: true, activity: { skillId: s.skillId } },
+        orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+        select: { loggedAt: true },
+      });
+      return {
+        row: s,
+        firstLoggedAt: first?.loggedAt ?? null,
+        change: {
+          skillId: s.skillId,
+          skillName: s.skill.name,
+          xpBefore: s.totalXp,
+          xpAfter: s.totalXp + (recalc.skillXpDelta.get(s.skillId) ?? 0),
+          unlockedBefore: s.firstLoggedAt !== null,
+          unlockedAfter: first !== null,
+        },
+      };
+    }),
+  );
+
+  const characterXpAfter = character.totalXp + recalc.characterXpDelta;
+  const { events, levelLoss } = progressEvents({
+    characterXpBefore: character.totalXp,
+    characterXpAfter,
+    skills: skillChanges.map((s) => s.change),
+  });
+  if (levelLoss && !params.confirmLevelLoss) throw new LevelLossWarning(levelLoss);
+
+  for (const u of recalc.updates) {
+    await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
+  }
+  if (recalc.characterXpDelta !== 0) {
+    await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter } });
+    await tx.xpLog.create({
+      data: {
+        characterId: character.id,
+        sourceType: params.xpSource.sourceType,
+        sourceId: params.xpSource.sourceId,
+        amount: recalc.characterXpDelta,
+        gameDate: dbDate,
+      },
+    });
+  }
+  for (const s of skillChanges) {
+    const firstChanged = (s.row.firstLoggedAt?.getTime() ?? null) !== (s.firstLoggedAt?.getTime() ?? null);
+    if (s.change.xpAfter !== s.change.xpBefore || firstChanged) {
+      await tx.characterSkill.update({
+        where: { id: s.row.id },
+        data: { totalXp: s.change.xpAfter, firstLoggedAt: s.firstLoggedAt },
+      });
+    }
+  }
+  return events;
+}
+
+/** Runs a log action and turns refusals and level-loss warnings into service errors. */
+async function runLogAction(
+  userId: string,
+  now: Date,
+  action: (tx: Tx) => Promise<{ events: GameEvent[]; logId: string | null }>,
+): Promise<Result> {
+  let outcome: { events: GameEvent[]; logId: string | null };
+  try {
+    outcome = await prisma.$transaction(action, TRANSACTION_OPTIONS);
+  } catch (error) {
+    if (error instanceof Refusal) return error.error;
+    if (error instanceof LevelLossWarning) {
+      return {
+        ok: false,
+        status: 409,
+        code: "LEVEL_LOSS_WARNING",
+        message: "This change would take back a level you earned. Confirm to save it anyway.",
+        details: error.loss,
+      };
+    }
+    throw error;
+  }
+
+  const [character, today] = await Promise.all([getCharacterSheet(userId, now), getTodayLogs(userId, now)]);
+  if (!character || !today) throw new Error("Character missing after a log action");
+  return {
+    ok: true,
+    response: {
+      character,
+      today,
+      events: outcome.events,
+      log: today.logs.find((l) => l.id === outcome.logId) ?? null,
+    },
+  };
+}
+
+/** Logs an activity. The client sends only the activity and amount; the server decides the rest. */
+export function createLog(userId: string, input: { activityCode: string; amount: number }, now: Date) {
+  return runLogAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const gameDate = currentGameDate(character, now);
+
+    const activity = await tx.activity.findUnique({ where: { code: input.activityCode } });
+    if (!activity || !activity.active) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in the catalog.");
+    if (!isLoggableActivity(activity.activityGroup)) {
+      refuse(400, "NOT_LOGGABLE", "A night's sleep isn't logged here.");
+    }
+    const amountCheck = checkLogAmount(input.amount, activity.maxAmountPerLog);
+    if (!amountCheck.ok) {
+      refuse(400, "INVALID_AMOUNT", amountMessage(amountCheck.reason, activity.maxAmountPerLog));
+    }
+
+    const slot = await tx.skillSlot.findUnique({
+      where: { characterId_skillId: { characterId: character.id, skillId: activity.skillId } },
+      select: { id: true },
+    });
+
+    const log = await tx.activityLog.create({
+      data: {
+        characterId: character.id,
+        activityId: activity.id,
+        amount: input.amount,
+        gameDate: gameDateToDb(gameDate),
+        loggedAt: now,
+        skillSlotted: slot !== null,
+      },
+      select: { id: true },
+    });
+
+    const events = await settleDay(tx, {
+      character,
+      gameDate,
+      xpSource: { sourceType: "ACTIVITY_LOG", sourceId: log.id },
+      confirmLevelLoss: true, // A new log never takes XP away.
+    });
+    return { events, logId: log.id };
+  });
+}
+
+/**
+ * Changes the amount of, or deletes, one of today's logs. Recalculates the day, keeps
+ * the old and new amounts in the log's history, and asks for confirmation (409
+ * LEVEL_LOSS_WARNING) before taking back a level.
+ */
+export function correctLog(
+  userId: string,
+  logId: string,
+  change: { amount: number } | { delete: true },
+  confirmLevelLoss: boolean,
+  now: Date,
+) {
+  return runLogAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const gameDate = currentGameDate(character, now);
+
+    // Scoped to the player's own character: someone else's log is "not found".
+    const log = await tx.activityLog.findFirst({
+      where: { id: logId, characterId: character.id },
+      include: { activity: { select: { maxAmountPerLog: true } } },
+    });
+    if (!log) refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
+
+    const block = correctionBlock(
+      { gameDate: gameDateFromDb(log.gameDate), lockedAt: log.lockedAt, deletedAt: log.deletedAt },
+      gameDate,
+    );
+    if (block === "DELETED") refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
+    if (block === "NOT_TODAY") {
+      refuse(409, "NOT_TODAY", "Only today's logs can be changed. Earlier days are already written in your chronicle.");
+    }
+    if (block === "LOCKED") {
+      refuse(409, "LOCKED", "This log helped complete a quest, so it's locked. That quest's reward has already been given.");
+    }
+
+    if ("amount" in change) {
+      const check = checkLogAmount(change.amount, log.activity.maxAmountPerLog);
+      if (!check.ok) refuse(400, "INVALID_AMOUNT", amountMessage(check.reason, log.activity.maxAmountPerLog));
+      if (change.amount === log.amount) return { events: [], logId: log.id };
+    }
+
+    const correction = await tx.logCorrection.create({
+      data: {
+        logId: log.id,
+        oldAmount: log.amount,
+        newAmount: "amount" in change ? change.amount : null,
+        changedAt: now,
+      },
+      select: { id: true },
+    });
+    await tx.activityLog.update({
+      where: { id: log.id },
+      data: "amount" in change ? { amount: change.amount } : { deletedAt: now },
+    });
+
+    const events = await settleDay(tx, {
+      character,
+      gameDate,
+      xpSource: { sourceType: "LOG_CORRECTION", sourceId: correction.id },
+      confirmLevelLoss,
+    });
+    return { events, logId: "amount" in change ? log.id : null };
+  });
+}
+
+function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): string {
+  return reason === "ABOVE_MAX"
+    ? `That's more than one log can hold (up to ${max}). Split a long session into more than one log.`
+    : "Enter an amount above zero.";
+}
+
+/** Today's logs (deleted ones left out), oldest first, or null if there's no character. */
+export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs | null> {
+  const character = await prisma.character.findUnique({
+    where: { userId },
+    select: { id: true, ...DAY_SETTINGS_SELECT },
+  });
+  if (!character) return null;
+  const gameDate = currentGameDate(character, now);
+
+  const logs = await prisma.activityLog.findMany({
+    where: { characterId: character.id, gameDate: gameDateToDb(gameDate), deletedAt: null },
+    orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+    include: {
+      activity: { include: { skill: { select: { name: true } } } },
+      corrections: { orderBy: { changedAt: "asc" } },
+    },
+  });
+
+  return {
+    gameDate,
+    logs: logs.map((l): LogView => {
+      const block = correctionBlock(
+        { gameDate: gameDateFromDb(l.gameDate), lockedAt: l.lockedAt, deletedAt: l.deletedAt },
+        gameDate,
+      );
+      return {
+        id: l.id,
+        activityCode: l.activity.code,
+        activityGroup: l.activity.activityGroup,
+        activityName: l.activity.name,
+        intensity: l.activity.intensity,
+        skillName: l.activity.skill.name,
+        unit: l.activity.unit,
+        amount: l.amount,
+        loggedAt: l.loggedAt.toISOString(),
+        rewarded: l.rewarded,
+        characterXp: l.characterXpAwarded,
+        skillXp: l.skillXpAwarded,
+        skillSlotted: l.skillSlotted,
+        correctionBlock: block === "DELETED" ? null : block,
+        history: l.corrections.map((c) => ({
+          oldAmount: c.oldAmount,
+          newAmount: c.newAmount,
+          changedAt: c.changedAt.toISOString(),
+        })),
+      };
+    }),
+  };
+}

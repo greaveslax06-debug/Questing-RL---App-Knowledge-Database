@@ -31,3 +31,23 @@ export function searchSkillsByActivity(activities: readonly ActivityOption[], qu
   }
   return [...bySkill.values()].sort((x, y) => x.skillName.localeCompare(y.skillName));
 }
+
+/**
+ * Activities matching every word of the query, searching names, aliases, skill names
+ * and specializations ("lifting" finds the gym sessions). Catalog order is kept.
+ */
+export function searchActivities(
+  activities: readonly ActivityOption[],
+  query: string,
+  limit = 20,
+): ActivityOption[] {
+  const words = normalize(query).split(" ").filter(Boolean);
+  if (words.length === 0) return [];
+  const results: ActivityOption[] = [];
+  for (const a of activities) {
+    const haystack = normalize([a.name, ...a.aliases, a.skillName, a.specialization].join(" "));
+    if (words.every((w) => haystack.includes(w))) results.push(a);
+    if (results.length >= limit) break;
+  }
+  return results;
+}

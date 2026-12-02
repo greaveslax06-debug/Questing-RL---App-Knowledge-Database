@@ -48,6 +48,11 @@ export const LOGGING = {
   dailyCharacterXpCap: 15,
   /** Recorded by the morning sleep check-in, never through the activity log. */
   notLoggableGroups: ["HLT_SLEEP"],
+  /**
+   * Quick picks on the log screen. Not set by the docs (ACTIVITY_CATALOG says "most
+   * recent and most used"); 8 is a placeholder until decided.
+   */
+  quickPickCount: 8,
 } as const;
 
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */

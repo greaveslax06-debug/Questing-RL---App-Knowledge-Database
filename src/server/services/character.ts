@@ -2,9 +2,9 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
-import { gameDayAt, type DaySchedule } from "@/server/game/gameDay";
 import { skillProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
+import { currentGameDate } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
@@ -212,21 +212,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
 
   const summary = characterSummary(character.totalXp);
 
-  const schedule: DaySchedule = {
-    current: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
-    pending:
-      character.pendingEffectiveAt && character.pendingTimeZone
-        ? {
-            settings: {
-              timeZone: character.pendingTimeZone,
-              bedtime: character.pendingBedtime,
-              wakeTime: character.pendingWakeTime,
-            },
-            effectiveAt: character.pendingEffectiveAt,
-          }
-        : null,
-  };
-  const day = gameDayAt(now, schedule);
+  const gameDate = currentGameDate(character, now);
 
   const skillXp = new Map(character.skills.map((s) => [s.skillId, s]));
   const skillSlots: SkillSlotView[] = character.skillSlots.map((slot) => {
@@ -256,7 +242,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
   return {
     name: character.name,
     character: summary.progress,
-    gameDate: day.gameDate,
+    gameDate,
     day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
     skillSlots: {
       unlocked: summary.skillSlots,
