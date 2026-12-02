@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatGameDate, formatTimeOfDay } from "@/lib/format";
@@ -66,6 +67,12 @@ export function CharacterSheetView() {
 
   return (
     <div className="flex flex-col gap-5">
+      <Link
+        href="/log"
+        className="rounded-lg bg-foreground px-5 py-3 text-center font-semibold text-background"
+      >
+        Log an activity
+      </Link>
       <nav role="tablist" aria-label="Character sheet" className="grid grid-cols-4 gap-1 rounded-lg bg-current/5 p-1">
         {TABS.map((t) => (
           <button

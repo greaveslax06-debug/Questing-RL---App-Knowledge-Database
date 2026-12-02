@@ -4,8 +4,9 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Milestone M4, logging and corrections (`docs/IMPLEMENTATION_SPEC.md`).
-- **Before starting M4:** make sure the M3 pull request (`m3-character-creation`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m4-logging` branch.
+- **Next step:** Milestone M5, quests (`docs/IMPLEMENTATION_SPEC.md`).
+- **Before starting M5:** make sure the M4 pull request (`m4-logging`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m5-quests` branch.
+- **For M5:** hook quest progress into `settleDay` in `src/server/services/logs.ts` (every log action already recalculates the day there, in one locked transaction). Corrections must recalculate quest progress too, and completing a quest must set `lockedAt` on the logs that counted; `correctLog` already refuses locked logs.
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
 - **Last updated:** 2026-12-02
 
@@ -17,7 +18,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 | M1: Database and seed data | Done | `npx prisma db seed` loads 40 skills, 375 activities, 25 mentor lines, 1 achievement; safe to re-run. Added `Activity.specialization` (migration `activity_specialization`). |
 | M2: Game rules library | Done | `src/server/game/`: levels, slots, gameDay, logging, quests, config. 93 tests pass. TC-QUEST-018 and 019 deferred (Elite quests, diminishing returns: out of the slice). |
 | M3: Character creation | Done | `/create` flow (name, 1 to 5 starter skills with activity search, time zone, sleep schedule), `POST` and `GET /api/character`, `GET /api/skills`, `GET /api/activities`, `POST /api/skill-slots`, tabbed character sheet at `/`. The first offer is dealt by `services/offers.ts` (reuse it in M5). A cancelled sign-in returns to `/` with a message. 129 tests pass. |
-| M4: Logging and corrections | Not started | |
+| M4: Logging and corrections | Done | Log screen at `/log` (quick picks, "Help me find it" search, category lists, version and amount), today's logs with change amount and delete. `POST /api/logs`, `GET /api/logs/today`, `PATCH` and `DELETE /api/logs/[id]`. Each action locks the character, recalculates the whole game day and applies the difference (`game/rewards.ts`), with an `XpLog` entry for any XP change. A correction that would take back a level answers 409 `LEVEL_LOSS_WARNING` until confirmed. Added `ActivityLog.skillSlotted` (migration `log_skill_slotted`). 145 tests pass. |
 | M5: Quests | Not started | |
 | M6: Game days and the new-day choice | Not started | |
 | M7: Feedback and polish | Not started | |
@@ -42,10 +43,16 @@ Design questions waiting for a decision, and decisions waiting to be written int
 - Implementation spec: M3 added `GET /api/skills` (the skill catalog by category), and brought forward `GET /api/activities` (from M4, for the activity search) and `POST /api/skill-slots` (from M5, for filling empty slots). Add `GET /api/skills` to the API Routes table and note which milestone the other two now belong to.
 - Character creation (slice): avatars are out of the slice, so the avatar part of TC-CHAR-001 is skipped for now.
 - Character names are limited to 30 characters (an input limit, not a game rule). Note it in CHARACTER_CREATION if that's the right number.
+- Needs a decision (M4): how many quick picks the log screen shows. ACTIVITY_CATALOG says "most recent and most used" but gives no number. Built as 8 (`LOGGING.quickPickCount` in `config.ts`), ranked by how often the activity was logged, ties to the most recent, then filled with the catalog's default quick picks. Confirm or change in ACTIVITY_CATALOG (Logging Flows).
+- Needs a decision (M4): LEVEL_UNLOCKS says a logged activity whose skill isn't in a slot "shows on screen only down to its specialization", with skill and activity names hidden. Not built: the log screen shows every activity's name, since the player picks it by name, and the M3 decision lets players browse the whole catalog. Decide whether the hiding rule stays, and update LEVEL_UNLOCKS (Activities for skills that aren't in a slot).
+- Decided in M4 (confirm): the warning before a correction covers skill levels as well as the character level, including a skill dropping from Level 1 back to "not started" when its only log is deleted. ACTIVITY_CATALOG (Log corrections) only mentions undoing "a level-up".
+- Decided in M4 (confirm): a skill's Level 1 comes from its earliest remaining log made while it was slotted, so deleting that log (with confirmation) takes the skill back to "not started" if no other log is left. Note it in SKILL_PROGRESSION or XP_TABLES (Skill Levels).
 
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-02: M4 done on branch `m4-logging`. Checked against the running app with the "Test Ranger" character: New skill and skill level-up events, the third log of an activity giving no XP, the 15 XP daily cap, an amount change keeping XP and recording history, a delete letting a later log into the rewarded two, the level-loss warning and its confirmation, and refusals (amount over the maximum, a night's sleep, unknown activity, extra fields, someone else's log). The XP audit log total matches the character's XP. "Only today's logs" (TC-LOG-003) is covered by unit tests only, since it needs a second game day. Quest progress and locking come in M5 (TC-LOG-001's quest half, TC-LOG-002).
 
 - 2026-12-02: M3 follow-up on the same branch: Sleep skill never a quest; starter skills 1 to 5 from any category with empty slots filled later (`POST /api/skill-slots`); quest cards fall back to the same categories, then the whole catalog; skill search by activity (`GET /api/activities`); character sheet tabs. Checked in the browser end to end: created a character with one skill (Climbing) found by activity search, got an offer of Climbing plus two Hobbies fallback cards, filled an open slot from the Skills tab, and checked the tabs at phone width. The old test character was deleted; the account now has a throwaway "Test Ranger" character.
 - 2026-12-02: M3 done on branch `m3-character-creation` and checked in the browser with a real Google sign-in. Quest cards are read-only; pick and reroll come in M5. `GET /api/character` doesn't yet return the pending new-day choice or settle pending settings (M6). The creation form now shows the entered sleep length, after a test character was saved with a 12:00 PM bedtime meant as midnight.

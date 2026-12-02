@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
+
+const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
+
+let nextId = 0;
+function log(
+  activityGroup: string,
+  opts: { stored?: StoredDayLog["stored"]; deleted?: boolean; skillSlotted?: boolean; skillId?: string } = {},
+): StoredDayLog {
+  return {
+    id: `log${++nextId}`,
+    activityGroup,
+    characterXp: 2,
+    skillXp: 5,
+    skillSlotted: opts.skillSlotted ?? true,
+    skillId: opts.skillId ?? "endurance",
+    deleted: opts.deleted ?? false,
+    stored: opts.stored ?? ZERO,
+  };
+}
+const PAID = { rewarded: true, characterXpAwarded: 2, skillXpAwarded: 5 };
+
+describe("recalculateDay", () => {
+  it("rewards a new log and reports the XP it adds", () => {
+    const fresh = log("FIT_WALK");
+    const result = recalculateDay([log("FIT_STRETCH", { stored: PAID }), fresh]);
+    expect(result.updates).toEqual([{ id: fresh.id, reward: PAID }]);
+    expect(result.characterXpDelta).toBe(2);
+    expect(result.skillXpDelta.get("endurance")).toBe(5);
+  });
+
+  it("gives a third log of the same activity nothing", () => {
+    const third = log("FIT_WALK");
+    const result = recalculateDay([log("FIT_WALK", { stored: PAID }), log("FIT_WALK", { stored: PAID }), third]);
+    expect(result.updates).toEqual([]); // Stored as nothing already, and stays nothing.
+    expect(result.characterXpDelta).toBe(0);
+  });
+
+  it("takes back a deleted log's XP and lets a later log into the rewarded two", () => {
+    const first = log("FIT_WALK", { stored: PAID, deleted: true });
+    const second = log("FIT_WALK", { stored: PAID });
+    const third = log("FIT_WALK", { stored: ZERO });
+    const result = recalculateDay([first, second, third]);
+    expect(result.updates).toEqual([
+      { id: first.id, reward: ZERO },
+      { id: third.id, reward: PAID },
+    ]);
+    expect(result.characterXpDelta).toBe(0);
+    expect(result.skillXpDelta.size).toBe(0);
+  });
+
+  it("takes back XP when the only log is deleted", () => {
+    const result = recalculateDay([log("FIT_WALK", { stored: PAID, deleted: true })]);
+    expect(result.characterXpDelta).toBe(-2);
+    expect(result.skillXpDelta.get("endurance")).toBe(-5);
+  });
+
+  it("changes nothing when the stored rewards are already right", () => {
+    const result = recalculateDay([log("FIT_WALK", { stored: PAID }), log("FIT_GYM", { stored: PAID })]);
+    expect(result).toEqual({ updates: [], characterXpDelta: 0, skillXpDelta: new Map() });
+  });
+
+  it("gives no skill XP to a log made while its skill wasn't slotted", () => {
+    const result = recalculateDay([log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" })]);
+    expect(result.characterXpDelta).toBe(2);
+    expect(result.skillXpDelta.size).toBe(0);
+  });
+});
+
+describe("progressEvents", () => {
+  const skill = { skillId: "mobility", skillName: "Mobility" };
+
+  it("TC-SKILL-007: the first log of a slotted skill is a New skill moment, not a level-up", () => {
+    const { events, levelLoss } = progressEvents({
+      characterXpBefore: 0,
+      characterXpAfter: 2,
+      skills: [{ ...skill, xpBefore: 0, xpAfter: 5, unlockedBefore: false, unlockedAfter: true }],
+    });
+    expect(events).toEqual([
+      { type: "XP_GAINED", amount: 2 },
+      { type: "NEW_SKILL", skillId: "mobility", skillName: "Mobility" },
+    ]);
+    expect(levelLoss).toBeNull();
+  });
+
+  it("TC-SKILL-008: reports skill level-ups at 15 and 32 total skill XP", () => {
+    const toTwo = progressEvents({
+      characterXpBefore: 10,
+      characterXpAfter: 10,
+      skills: [{ ...skill, xpBefore: 10, xpAfter: 15, unlockedBefore: true, unlockedAfter: true }],
+    });
+    expect(toTwo.events).toEqual([{ type: "SKILL_LEVEL_UP", ...skill, from: 1, to: 2 }]);
+    const toThree = progressEvents({
+      characterXpBefore: 10,
+      characterXpAfter: 10,
+      skills: [{ ...skill, xpBefore: 30, xpAfter: 32, unlockedBefore: true, unlockedAfter: true }],
+    });
+    expect(toThree.events).toEqual([{ type: "SKILL_LEVEL_UP", ...skill, from: 2, to: 3 }]);
+  });
+
+  it("reports a character level-up", () => {
+    const { events } = progressEvents({ characterXpBefore: 48, characterXpAfter: 51, skills: [] });
+    expect(events).toEqual([
+      { type: "XP_GAINED", amount: 3 },
+      { type: "LEVEL_UP", from: 1, to: 2 },
+    ]);
+  });
+
+  it("flags levels a correction would take away, character and skill", () => {
+    const { events, levelLoss } = progressEvents({
+      characterXpBefore: 51,
+      characterXpAfter: 48,
+      skills: [{ ...skill, xpBefore: 5, xpAfter: 0, unlockedBefore: true, unlockedAfter: false }],
+    });
+    expect(events).toEqual([]);
+    expect(levelLoss).toEqual({
+      character: { from: 2, to: 1 },
+      skills: [{ ...skill, from: 1, to: 0 }],
+    });
+  });
+});
+
+describe("quickPicks", () => {
+  const at = (minutes: number) => new Date(Date.UTC(2026, 11, 2, 12, minutes));
+
+  it("starts a new player with the catalog defaults", () => {
+    expect(quickPicks([], ["FIT_WALK_L", "FIT_GYM_L"], 8)).toEqual(["FIT_WALK_L", "FIT_GYM_L"]);
+  });
+
+  it("puts the most-logged first, then the most recent, then fills with defaults", () => {
+    const history = [
+      { code: "A", loggedAt: at(1) },
+      { code: "B", loggedAt: at(2) },
+      { code: "B", loggedAt: at(3) },
+      { code: "C", loggedAt: at(4) },
+    ];
+    expect(quickPicks(history, ["A", "D", "E"], 4)).toEqual(["B", "C", "A", "D"]);
+  });
+
+  it("never shows more than the limit", () => {
+    const history = ["A", "B", "C"].map((code, i) => ({ code, loggedAt: at(i) }));
+    expect(quickPicks(history, ["D"], 2)).toHaveLength(2);
+  });
+});

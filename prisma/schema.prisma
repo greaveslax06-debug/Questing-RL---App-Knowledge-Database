@@ -251,6 +251,10 @@ model ActivityLog {
   gameDate    DateTime @db.Date // Assigned by the server, never sent by the client
   loggedAt    DateTime @default(now())
 
+  // Whether the activity's skill was in a skill slot when logged. Decides skill XP, and
+  // keeps recalculations after a correction faithful to the moment of logging.
+  skillSlotted Boolean @default(false)
+
   // Rewards granted (decided by the server)
   rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day
   characterXpAwarded Int     @default(0)     // After the 15 XP daily cap

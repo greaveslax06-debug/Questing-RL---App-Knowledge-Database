@@ -2,7 +2,7 @@
 
 import type { Category } from "./categories";
 
-export type ApiError = { error: { code: string; message: string } };
+export type ApiError = { error: { code: string; message: string; details?: unknown } };
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
@@ -34,6 +34,50 @@ export type ActivityOption = {
   skillId: string;
   skillName: string;
   unit: string;
+  defaultAmount: number;
+  maxAmountPerLog: number;
+  /** False for a night's sleep, which isn't logged through the activity log. */
+  loggable: boolean;
+};
+
+export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: string[] };
+
+export type LogView = {
+  id: string;
+  activityCode: string;
+  activityGroup: string;
+  activityName: string;
+  intensity: "LIGHT" | "MODERATE" | "HEAVY";
+  skillName: string;
+  unit: string;
+  amount: number;
+  loggedAt: string;
+  rewarded: boolean;
+  characterXp: number;
+  /** 0 when the skill wasn't in a slot, or the log was past the daily limit. */
+  skillXp: number;
+  skillSlotted: boolean;
+  /** Null when the log can be edited or deleted. */
+  correctionBlock: "LOCKED" | "NOT_TODAY" | null;
+  /** Every change to the amount, oldest first. newAmount null means deleted. */
+  history: { oldAmount: number; newAmount: number | null; changedAt: string }[];
+};
+
+export type TodayLogs = { gameDate: string; logs: LogView[] };
+
+/** POST /api/logs, PATCH and DELETE /api/logs/[id]. */
+export type LogActionResponse = {
+  character: CharacterSheet;
+  today: TodayLogs;
+  events: GameEvent[];
+  /** The log that was made or changed (null after a delete). */
+  log: LogView | null;
+};
+
+/** Sent with a 409 LEVEL_LOSS_WARNING: what the correction would take away. */
+export type LevelLossDetails = {
+  character: { from: number; to: number } | null;
+  skills: { skillId: string; skillName: string; from: number; to: number }[];
 };
 
 export type LevelView = {

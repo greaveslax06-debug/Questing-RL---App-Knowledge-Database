@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchSkillsByActivity } from "./search";
+import { searchActivities, searchSkillsByActivity } from "./search";
 import type { ActivityOption } from "./types";
 
 function act(name: string, skillName: string, aliases: string[] = [], specialization = "Sports"): ActivityOption {
@@ -14,6 +14,9 @@ function act(name: string, skillName: string, aliases: string[] = [], specializa
     skillId: skillName.toLowerCase(),
     skillName,
     unit: "MINUTES",
+    defaultAmount: 10,
+    maxAmountPerLog: 240,
+    loggable: true,
   };
 }
 
@@ -48,5 +51,16 @@ describe("searchSkillsByActivity", () => {
 
   it("returns nothing for an empty query", () => {
     expect(searchSkillsByActivity(CATALOG, "   ")).toEqual([]);
+  });
+});
+
+describe("searchActivities", () => {
+  it("finds activities by alias, keeping catalog order", () => {
+    expect(searchActivities(CATALOG, "stairs").map((a) => a.name)).toEqual(["Stair climbing session", "Take the stairs"]);
+  });
+
+  it("stops at the limit and ignores an empty query", () => {
+    expect(searchActivities(CATALOG, "stairs", 1)).toHaveLength(1);
+    expect(searchActivities(CATALOG, " ")).toEqual([]);
   });
 });

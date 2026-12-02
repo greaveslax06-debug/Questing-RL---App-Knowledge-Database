@@ -5,8 +5,9 @@ import type { ApiError } from "@/lib/types";
 
 // Helpers that keep route handlers thin: session check, input parsing, error JSON.
 
-export function jsonError(status: number, code: string, message: string) {
-  return Response.json({ error: { code, message } } satisfies ApiError, { status });
+export function jsonError(status: number, code: string, message: string, details?: unknown) {
+  const error = details === undefined ? { code, message } : { code, message, details };
+  return Response.json({ error } satisfies ApiError, { status });
 }
 
 /** The signed-in user's id, or null. */
