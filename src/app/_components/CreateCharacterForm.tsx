@@ -3,27 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHARACTER_NAME_MAX_LENGTH, MAX_STARTER_SKILLS, createCharacterInput } from "@/lib/character";
-import { formatTimeOfDay } from "@/lib/format";
 import type { ApiError } from "@/lib/types";
+import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
 
 // Three short steps: name, starter skills, your day. Every question says why it's asked
 // (docs/CHARACTER_CREATION.md, Design Rules). The server checks everything again.
 
 const STEPS = ["Name", "Starter skills", "Your day"] as const;
-
-function detectTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
-}
-
-function timeZoneOptions(selected: string): string[] {
-  const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  return zones.includes(selected) ? zones : [selected, ...zones];
-}
 
 export function CreateCharacterForm() {
   const router = useRouter();
@@ -169,18 +156,7 @@ export function CreateCharacterForm() {
               Your days and the new-day quest choice follow your local time. We detected this one;
               change it if it&apos;s wrong.
             </p>
-            <select
-              id="timeZone"
-              value={timeZone}
-              onChange={(e) => setTimeZone(e.target.value)}
-              className="rounded-lg border border-current/30 bg-background px-3 py-2"
-            >
-              {timeZoneOptions(timeZone).map((z) => (
-                <option key={z} value={z}>
-                  {z.replaceAll("_", " ")}
-                </option>
-              ))}
-            </select>
+            <TimeZoneSelect id="timeZone" value={timeZone} onChange={setTimeZone} />
           </div>
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your usual sleep</p>
@@ -235,44 +211,6 @@ export function CreateCharacterForm() {
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/**
- * Repeats the entered schedule back in words, so a slip like 12:00 PM for midnight is
- * easy to spot. Display only: the server works out when the game day changes.
- */
-function SleepLength({ bedtime, wakeTime }: { bedtime: string; wakeTime: string }) {
-  const toMinutes = (v: string) => {
-    const [h, m] = v.split(":").map(Number);
-    return h * 60 + m;
-  };
-  if (!/^\d\d:\d\d$/.test(bedtime) || !/^\d\d:\d\d$/.test(wakeTime) || bedtime === wakeTime) return null;
-  const minutes = (toMinutes(wakeTime) - toMinutes(bedtime) + 24 * 60) % (24 * 60);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const length = rest === 0 ? `${hours} hours` : `${hours} hours ${rest} minutes`;
-  return (
-    <p className="text-sm opacity-80">
-      Asleep from {formatTimeOfDay(bedtime)} to {formatTimeOfDay(wakeTime)}: about {length} of rest.
-    </p>
-  );
-}
-
-function TimeField(props: { id: string; label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="flex flex-1 flex-col gap-1">
-      <label htmlFor={props.id} className="text-sm">
-        {props.label}
-      </label>
-      <input
-        id={props.id}
-        type="time"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        className="rounded-lg border border-current/30 bg-transparent px-3 py-2"
-      />
     </div>
   );
 }

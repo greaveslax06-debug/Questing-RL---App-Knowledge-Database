@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { gameDayAt, type DaySchedule, type GameDate } from "@/server/game/gameDay";
 
 // The player's game day, worked out from their stored day settings
@@ -50,4 +51,38 @@ export function gameDateToDb(gameDate: GameDate): Date {
 /** A @db.Date column value back to "YYYY-MM-DD". */
 export function gameDateFromDb(date: Date): GameDate {
   return date.toISOString().slice(0, 10);
+}
+
+const NO_PENDING = {
+  pendingTimeZone: null,
+  pendingBedtime: null,
+  pendingWakeTime: null,
+  pendingEffectiveAt: null,
+} as const;
+
+/**
+ * Makes a pending time zone or sleep schedule change current once its first day is
+ * over. Worked out on the next request; no timed job. The game day is the same either
+ * way (gameDayAt already applies the pending settings), so this is housekeeping that
+ * lets the next change be scheduled. Safe to run twice: it only writes while the stored
+ * pending change is the one it read.
+ */
+export async function settlePendingSettings<C extends DaySettingsRow & { id: string }>(
+  db: Pick<Prisma.TransactionClient, "character">,
+  character: C,
+  now: Date,
+): Promise<C> {
+  const schedule = daySchedule(character);
+  if (!schedule.pending || !gameDayAt(now, schedule).pendingSettled) return character;
+  const promoted = {
+    timeZone: schedule.pending.settings.timeZone,
+    bedtime: character.pendingBedtime ?? character.bedtime,
+    wakeTime: character.pendingWakeTime ?? character.wakeTime,
+    ...NO_PENDING,
+  };
+  await db.character.updateMany({
+    where: { id: character.id, pendingEffectiveAt: character.pendingEffectiveAt },
+    data: promoted,
+  });
+  return { ...character, ...promoted };
 }

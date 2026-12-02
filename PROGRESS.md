@@ -4,9 +4,9 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Milestone M6, game days and the new-day choice (`docs/IMPLEMENTATION_SPEC.md`).
-- **Before starting M6:** make sure the M5 pull request (`m5-quests`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m6-game-days` branch.
-- **For M6:** a swap sets the quest to SWAPPED with `activeSlotKey` null and `swappedAt`, then calls `dealMissingOffers` (or `dealStandardOffer`) from `services/offers.ts` in the same transaction. Lock the character with `lockCharacter` (`services/tx.ts`). Swapped quests keep their progress rows for history but stop counting (only ACTIVE quests are settled).
+- **Next step:** Milestone M7, feedback and polish (`docs/IMPLEMENTATION_SPEC.md`).
+- **Before starting M7:** make sure the M6 pull request (`m6-game-days`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m7-polish` branch.
+- **For M7:** every action already returns its events (XP_GAINED, LEVEL_UP, NEW_SKILL, SKILL_LEVEL_UP, QUEST_COMPLETED, ACHIEVEMENT_UNLOCKED, NEW_OFFER). Today the log screen shows them as plain text lines (`eventLines` in `LogScreen.tsx`), and the character sheet ignores the events from pick, reroll and the new-day choice. M7 turns them into moments.
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
 - **Last updated:** 2026-12-02
 
@@ -20,7 +20,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 | M3: Character creation | Done | `/create` flow (name, 1 to 5 starter skills with activity search, time zone, sleep schedule), `POST` and `GET /api/character`, `GET /api/skills`, `GET /api/activities`, `POST /api/skill-slots`, tabbed character sheet at `/`. The first offer is dealt by `services/offers.ts` (reuse it in M5). A cancelled sign-in returns to `/` with a message. 129 tests pass. |
 | M4: Logging and corrections | Done | Log screen at `/log` (quick picks, "Help me find it" search, category lists, version and amount), today's logs with change amount and delete. `POST /api/logs`, `GET /api/logs/today`, `PATCH` and `DELETE /api/logs/[id]`. Each action locks the character, recalculates the whole game day and applies the difference (`game/rewards.ts`), with an `XpLog` entry for any XP change. A correction that would take back a level answers 409 `LEVEL_LOSS_WARNING` until confirmed. Added `ActivityLog.skillSlotted` (migration `log_skill_slotted`). 145 tests pass. |
 | M5: Quests | Done | Quest log tab: accept or reroll each card, active quest with a progress bar, completed quests. `POST /api/offers/[id]/pick` and `/reroll` (body `{ position }`), `GET /api/quests`. Every log action now recalculates active quests (`services/questProgress.ts`) inside the same locked transaction: reaching the target completes the quest, pays its XP (plus Challenge Accepted +50 on the first completion, all added before the level check), locks the logs that counted and deals a new offer. Level-ups deal offers for newly unlocked quest slots. Shared transaction helpers moved to `services/tx.ts`. 153 tests pass. |
-| M6: Game days and the new-day choice | Not started | |
+| M6: Game days and the new-day choice | Done | New-day choice: at the first visit of a new game day, the character sheet asks keep or swap for each quest picked before the day started (`game/newDay.ts`). `POST /api/quests/new-day` swaps (status SWAPPED, progress dropped) and deals new offers, once per game day. Settings: "Your day" on the Character tab, `PATCH /api/character/settings`, saved as a pending change for the next day change (one per day, 20-hour minimum day, rules from M2). A pending change becomes current on the next request after its first day ends (`settlePendingSettings`). Shared day fields moved to `DayFields.tsx`. 161 tests pass. |
 | M7: Feedback and polish | Not started | |
 | M8: Deploy (optional) | Not started | |
 
@@ -53,9 +53,15 @@ Design questions waiting for a decision, and decisions waiting to be written int
 - Decided in M5 (confirm): when a correction takes back the level that unlocked a quest slot, a slot holding a quest or offer stays ("slots are never taken away"), and completing that quest deals a new offer for it. QUEST_SYSTEM says slots are never taken away but not how this interacts with corrections.
 - Implementation spec: M5 added completed quests to `GET /api/character` and `GET /api/quests` (the 20 most recent; a display limit, not a game rule), and the QUEST_COMPLETED event carries the activity name. Note it in the API Routes table.
 
+- Decided in M6 (confirm): the new-day choice covers quests picked before the current game day started; a quest picked today waits until tomorrow. A quest left out of the answer is kept. Note it in QUEST_SYSTEM (Running a Quest).
+- Decided in M6 (confirm): the new-day choice doesn't block anything. The character sheet shows it first, but logging or picking still works while it waits, and logs keep counting toward a quest until it's swapped. QUEST_SYSTEM says the choice comes "at the first login" but not whether it blocks.
+- Decided in M6 (confirm): a pending time zone or sleep change can't be cancelled or replaced, and the next change is allowed once the first day under the new settings is over. DAYS_AND_TIME_ZONES only says one change per day. Also note that saving the same settings again is refused rather than using up the day's change.
+
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-02: M6 done on branch `m6-game-days`. Checked against the running app with "Test Ranger" (test data changed directly in the database to fake a new day): the new-day panel showed the unfinished quest, swapping it dealt a new offer, a second choice the same day was refused, and a client-sent date was refused. Changed the time zone to Chicago: shown as waiting for Thursday 3:00 AM, a log made afterwards still used the old game date, and a second change was refused (TC-STREAK-010). With the change backdated, it became current on the next request and a new change could be scheduled. Test Ranger is now on Chicago time with a change back to New York waiting.
 
 - 2026-12-02: M5 done on branch `m5-quests`. Checked against the running app with "Test Ranger": rerolled a card (the second reroll refused, extra fields and unknown offers refused), accepted Bouldering warm-up (20 minutes), logged 10 then 15 minutes: the quest completed with +18 XP and Challenge Accepted +50, reaching Level 2, both logs locked (a delete answers 409 LOCKED), a new offer dealt, and the XP audit log total (83) matching the character. Changing and deleting a log on an active quest moved its progress from 5 to 3 to 0 (the delete asked to confirm a Mobility level loss first). Not checked in the browser: a level-up unlocking a second quest slot (Level 3), covered by the slot rules tests only.
 
