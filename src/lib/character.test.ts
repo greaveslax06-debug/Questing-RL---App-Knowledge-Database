@@ -3,13 +3,7 @@ import { createCharacterInput } from "./character";
 
 const VALID = {
   name: "  Aria the Bold  ",
-  starterSkills: {
-    FITNESS: "s1",
-    HEALTH: "s2",
-    CAREER: "s3",
-    EDUCATION: "s4",
-    HOBBIES: "s5",
-  },
+  starterSkillIds: ["s1", "s2", "s3"],
   timeZone: "America/New_York",
   bedtime: "23:00",
   wakeTime: "07:00",
@@ -36,19 +30,16 @@ describe("character creation input", () => {
     expect(result.data?.name).toBe("<script>alert(1)</script>");
   });
 
-  it("needs a starter skill for every category", () => {
-    const four: Partial<typeof VALID.starterSkills> = { ...VALID.starterSkills };
-    delete four.HOBBIES;
-    expect(createCharacterInput.safeParse({ ...VALID, starterSkills: four }).success).toBe(false);
+  it("takes 1 to 5 starter skills, each once", () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => "s" + i);
+    expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ids(1) }).success).toBe(true);
+    expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ids(5) }).success).toBe(true);
+    expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: [] }).success).toBe(false);
+    expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ids(6) }).success).toBe(false);
+    expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ["s1", "s1"] }).success).toBe(false);
   });
 
-  it("refuses a sixth skill or unknown fields", () => {
-    expect(
-      createCharacterInput.safeParse({
-        ...VALID,
-        starterSkills: { ...VALID.starterSkills, EXTRA: "s6" },
-      }).success,
-    ).toBe(false);
+  it("refuses unknown fields", () => {
     // The server decides XP; a client can't send it.
     expect(createCharacterInput.safeParse({ ...VALID, totalXp: 9999 }).success).toBe(false);
   });

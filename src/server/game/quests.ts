@@ -51,25 +51,53 @@ function pickOne<T>(items: readonly T[], rng: Rng): T {
 }
 
 /**
- * Activities a Standard quest card can be dealt for: active Light versions whose
- * quest_types include STANDARD, for skills in the player's skill slots. Sleep and naps,
- * and every activity of the Sleep skill, are never quests.
+ * Whether an activity can ever be a Standard quest card: an active Light version whose
+ * quest_types include STANDARD. Sleep and naps, and every activity of the Sleep skill,
+ * are never quests.
  */
+function isStandardQuestActivity(a: QuestActivity): boolean {
+  const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
+  const neverSkills = STANDARD_QUESTS.neverQuestSkills as readonly string[];
+  return (
+    a.active &&
+    a.intensity === "LIGHT" &&
+    a.questKinds.includes("STANDARD") &&
+    !never.includes(a.activityGroup) &&
+    !neverSkills.includes(a.skillName)
+  );
+}
+
+/** Standard quest activities for skills in the player's skill slots. */
 export function eligibleStandardActivities(
   catalog: readonly QuestActivity[],
   slottedSkillIds: ReadonlySet<string>,
 ): QuestActivity[] {
-  const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
-  const neverSkills = STANDARD_QUESTS.neverQuestSkills as readonly string[];
-  return catalog.filter(
-    (a) =>
-      a.active &&
-      a.intensity === "LIGHT" &&
-      a.questKinds.includes("STANDARD") &&
-      slottedSkillIds.has(a.skillId) &&
-      !never.includes(a.activityGroup) &&
-      !neverSkills.includes(a.skillName),
-  );
+  return catalog.filter((a) => isStandardQuestActivity(a) && slottedSkillIds.has(a.skillId));
+}
+
+/**
+ * Where cards come from, in order of preference (decided 2026-12-02): the player's
+ * slotted skills first; if they can't fill the offer, other skills in the same
+ * categories as the slotted skills; then the rest of the catalog.
+ */
+export function standardQuestCandidates(
+  catalog: readonly QuestActivity[],
+  slottedSkillIds: ReadonlySet<string>,
+  /** Categories of the slotted skills. Pass them when the catalog may leave a slotted skill out. */
+  slottedCategories: ReadonlySet<string> = new Set(
+    catalog.filter((a) => slottedSkillIds.has(a.skillId)).map((a) => a.category),
+  ),
+): { eligible: QuestActivity[]; fallbacks: QuestActivity[][] } {
+  const eligible: QuestActivity[] = [];
+  const sameCategory: QuestActivity[] = [];
+  const rest: QuestActivity[] = [];
+  for (const a of catalog) {
+    if (!isStandardQuestActivity(a)) continue;
+    if (slottedSkillIds.has(a.skillId)) eligible.push(a);
+    else if (slottedCategories.has(a.category)) sameCategory.push(a);
+    else rest.push(a);
+  }
+  return { eligible, fallbacks: [sameCategory, rest] };
 }
 
 function dealCard(activity: QuestActivity, mentorLines: readonly MentorLineRef[], rng: Rng): DealtCard {
@@ -86,27 +114,39 @@ function dealCard(activity: QuestActivity, mentorLines: readonly MentorLineRef[]
   };
 }
 
+/** Draws from the first tier that still has an activity whose group isn't blocked. */
+function drawFromTiers(
+  tiers: readonly (readonly QuestActivity[])[],
+  blockedGroups: ReadonlySet<string>,
+  rng: Rng,
+): QuestActivity | null {
+  for (const tier of tiers) {
+    const pool = tier.filter((a) => !blockedGroups.has(a.activityGroup));
+    if (pool.length > 0) return pickOne(pool, rng);
+  }
+  return null;
+}
+
 /**
  * Deals an offer for an empty slot: up to 3 cards, each a different activity, none for
- * an activity in `excludedGroups` (active quests and other open offers). Fewer cards
- * come back only when fewer activities are eligible.
+ * an activity in `excludedGroups` (active quests and other open offers). Each card comes
+ * from `eligible` while it has anything left, then from each of `fallbacks` in turn.
+ * Fewer cards come back only when nothing is left anywhere.
  */
 export function dealOffer(params: {
   eligible: readonly QuestActivity[];
+  fallbacks?: readonly (readonly QuestActivity[])[];
   excludedGroups: ReadonlySet<string>;
   mentorLines: readonly MentorLineRef[];
   rng: Rng;
 }): DealtCard[] {
-  const pool = params.eligible.filter((a) => !params.excludedGroups.has(a.activityGroup));
+  const tiers = [params.eligible, ...(params.fallbacks ?? [])];
+  const blocked = new Set(params.excludedGroups);
   const cards: DealtCard[] = [];
-  while (cards.length < STANDARD_QUESTS.cardsPerOffer && pool.length > 0) {
-    const index = Math.floor(params.rng() * pool.length);
-    const [activity] = pool.splice(index, 1);
-    // A group can have several eligible rows only if the catalog marks more than one
-    // Light row; never deal the same activity twice.
-    for (let i = pool.length - 1; i >= 0; i--) {
-      if (pool[i].activityGroup === activity.activityGroup) pool.splice(i, 1);
-    }
+  while (cards.length < STANDARD_QUESTS.cardsPerOffer) {
+    const activity = drawFromTiers(tiers, blocked, params.rng);
+    if (!activity) break;
+    blocked.add(activity.activityGroup); // Never the same activity twice in one offer.
     cards.push(dealCard(activity, params.mentorLines, params.rng));
   }
   return cards;
@@ -118,7 +158,8 @@ export type RerollResult =
 
 /**
  * Replaces one card. The new card can't repeat the activity it replaces, any card on
- * show in this offer, or anything in `excludedGroups`; its XP is rolled again.
+ * show in this offer, or anything in `excludedGroups`; its XP is rolled again. It comes
+ * from `eligible` first, then `fallbacks`, like a dealt card.
  */
 export function rerollCard(params: {
   rerollsLeft: number;
@@ -126,17 +167,17 @@ export function rerollCard(params: {
   shownGroups: ReadonlySet<string>;
   excludedGroups: ReadonlySet<string>;
   eligible: readonly QuestActivity[];
+  fallbacks?: readonly (readonly QuestActivity[])[];
   mentorLines: readonly MentorLineRef[];
   rng: Rng;
 }): RerollResult {
   if (params.rerollsLeft <= 0) return { ok: false, reason: "NO_REROLLS_LEFT" };
-  const pool = params.eligible.filter(
-    (a) => !params.shownGroups.has(a.activityGroup) && !params.excludedGroups.has(a.activityGroup),
-  );
-  if (pool.length === 0) return { ok: false, reason: "NO_ELIGIBLE_ACTIVITY" };
+  const blocked = new Set([...params.shownGroups, ...params.excludedGroups]);
+  const activity = drawFromTiers([params.eligible, ...(params.fallbacks ?? [])], blocked, params.rng);
+  if (!activity) return { ok: false, reason: "NO_ELIGIBLE_ACTIVITY" };
   return {
     ok: true,
-    card: dealCard(pickOne(pool, params.rng), params.mentorLines, params.rng),
+    card: dealCard(activity, params.mentorLines, params.rng),
     rerollsLeft: params.rerollsLeft - 1,
   };
 }

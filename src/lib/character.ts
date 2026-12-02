@@ -23,6 +23,13 @@ function isNamedTimeZone(value: string): boolean {
 
 const skillId = z.string().min(1).max(64);
 
+/**
+ * Starter skills: at least 1 and at most the 5 starter skill slots, from any categories
+ * (decided 2026-12-02). Must match SLOTS.skillBase in src/server/game/config.ts; a test
+ * checks it.
+ */
+export const MAX_STARTER_SKILLS = 5;
+
 export const createCharacterInput = z
   .strictObject({
     name: z
@@ -30,14 +37,11 @@ export const createCharacterInput = z
       .trim()
       .min(1, "Your character needs a name.")
       .max(CHARACTER_NAME_MAX_LENGTH, `Keep the name to ${CHARACTER_NAME_MAX_LENGTH} characters or fewer.`),
-    // One starter skill per category, keyed by category so the shape enforces it.
-    starterSkills: z.strictObject({
-      FITNESS: skillId,
-      HEALTH: skillId,
-      CAREER: skillId,
-      EDUCATION: skillId,
-      HOBBIES: skillId,
-    }),
+    starterSkillIds: z
+      .array(skillId)
+      .min(1, "Choose at least one starter skill.")
+      .max(MAX_STARTER_SKILLS, `Choose up to ${MAX_STARTER_SKILLS} starter skills.`)
+      .refine((ids) => new Set(ids).size === ids.length, "Each starter skill can only be chosen once."),
     timeZone: z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list."),
     bedtime: timeOfDay,
     wakeTime: timeOfDay,
@@ -48,3 +52,9 @@ export const createCharacterInput = z
   });
 
 export type CreateCharacterInput = z.infer<typeof createCharacterInput>;
+
+/** POST /api/skill-slots: put a skill in an empty skill slot. The server checks the slot is unlocked. */
+export const fillSkillSlotInput = z.strictObject({
+  slotIndex: z.number().int().min(0).max(63),
+  skillId,
+});

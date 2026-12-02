@@ -1,7 +1,7 @@
 import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { STANDARD_QUESTS } from "@/server/game/config";
-import { dealOffer, eligibleStandardActivities, type QuestActivity, type Rng } from "@/server/game/quests";
+import { dealOffer, standardQuestCandidates, type QuestActivity, type Rng } from "@/server/game/quests";
 
 // Dealing Standard quest offers (docs/QUEST_SYSTEM.md). Runs inside the caller's
 // transaction so the offer is saved together with whatever emptied the slot.
@@ -54,8 +54,12 @@ export async function dealStandardOffer(
 ) {
   const { characterId, slotIndex, rng } = params;
 
-  const slotted = await tx.skillSlot.findMany({ where: { characterId }, select: { skillId: true } });
+  const slotted = await tx.skillSlot.findMany({
+    where: { characterId },
+    select: { skillId: true, skill: { select: { category: true } } },
+  });
   const slottedSkillIds = new Set(slotted.map((s) => s.skillId));
+  const slottedCategories = new Set<string>(slotted.map((s) => s.skill.category));
 
   const [candidates, mentorLines, excluded] = await Promise.all([
     tx.activity.findMany({
@@ -63,7 +67,6 @@ export async function dealStandardOffer(
         active: true,
         intensity: "LIGHT",
         questKinds: { has: "STANDARD" },
-        skillId: { in: [...slottedSkillIds] },
       },
       include: { skill: { select: { name: true } } },
       orderBy: { code: "asc" }, // Stable order so the rng alone decides the cards.
@@ -73,8 +76,15 @@ export async function dealStandardOffer(
   ]);
 
   const byCode = new Map(candidates.map((a) => [a.code, a]));
+  // Slotted skills first, then the same categories, then the whole catalog.
+  const { eligible, fallbacks } = standardQuestCandidates(
+    candidates.map(toQuestActivity),
+    slottedSkillIds,
+    slottedCategories,
+  );
   const cards = dealOffer({
-    eligible: eligibleStandardActivities(candidates.map(toQuestActivity), slottedSkillIds),
+    eligible,
+    fallbacks,
     excludedGroups: excluded,
     mentorLines,
     rng,

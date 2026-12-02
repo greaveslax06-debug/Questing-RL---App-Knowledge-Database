@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/lib/categories";
-import { CHARACTER_NAME_MAX_LENGTH, createCharacterInput } from "@/lib/character";
+import { CHARACTER_NAME_MAX_LENGTH, MAX_STARTER_SKILLS, createCharacterInput } from "@/lib/character";
 import { formatTimeOfDay } from "@/lib/format";
-import type { ApiError, SkillOption, SkillsByCategory } from "@/lib/types";
+import type { ApiError } from "@/lib/types";
+import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
 
 // Three short steps: name, starter skills, your day. Every question says why it's asked
 // (docs/CHARACTER_CREATION.md, Design Rules). The server checks everything again.
 
 const STEPS = ["Name", "Starter skills", "Your day"] as const;
-
-type Picks = Partial<Record<Category, string>>;
 
 function detectTimeZone(): string {
   try {
@@ -31,33 +29,18 @@ export function CreateCharacterForm() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [picks, setPicks] = useState<Picks>({});
+  const [picks, setPicks] = useState<string[]>([]);
   const [timeZone, setTimeZone] = useState("");
   const [bedtime, setBedtime] = useState("23:00");
   const [wakeTime, setWakeTime] = useState("07:00");
-  const [skills, setSkills] = useState<SkillsByCategory | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { catalog, error: catalogError } = useSkillCatalog();
+  const [formError, setError] = useState<string | null>(null);
+  const error = formError ?? catalogError;
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/skills");
-        if (!res.ok) throw new Error();
-        const body = (await res.json()) as { skills: SkillsByCategory };
-        if (!cancelled) setSkills(body.skills);
-      } catch {
-        if (!cancelled) setError("The skill list didn't load. Refresh the page to try again.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const trimmedName = name.trim();
-  const allPicked = CATEGORIES.every((c) => picks[c]);
+  const togglePick = (id: string) =>
+    setPicks(picks.includes(id) ? picks.filter((p) => p !== id) : [...picks, id].slice(0, MAX_STARTER_SKILLS));
 
   function next() {
     setError(null);
@@ -65,8 +48,8 @@ export function CreateCharacterForm() {
       setError("Your character needs a name.");
       return;
     }
-    if (step === 1 && !allPicked) {
-      setError("Choose one starter skill in each category.");
+    if (step === 1 && picks.length === 0) {
+      setError("Choose at least one starter skill.");
       return;
     }
     if (step === 1 && !timeZone) setTimeZone(detectTimeZone());
@@ -77,7 +60,7 @@ export function CreateCharacterForm() {
     setError(null);
     const input = {
       name,
-      starterSkills: picks,
+      starterSkillIds: picks,
       timeZone,
       bedtime,
       wakeTime,
@@ -140,21 +123,39 @@ export function CreateCharacterForm() {
           <div>
             <h2 className="font-semibold">Choose your starter skills</h2>
             <p className="text-sm opacity-70">
-              Pick one skill in each part of life. These are the skills you&apos;ll level first, and
-              your quests are drawn from them.
+              Pick 1 to {MAX_STARTER_SKILLS} skills you want to level, from any part of life. Your quests
+              are drawn from them first. Any slots you leave open can be filled later, whenever
+              you&apos;re ready.
             </p>
           </div>
-          {!skills && !error && <p className="opacity-60">Gathering the skill scrolls…</p>}
-          {skills &&
-            CATEGORIES.map((category) => (
-              <SkillPicker
-                key={category}
-                category={category}
-                options={skills[category]}
-                picked={picks[category]}
-                onPick={(id) => setPicks({ ...picks, [category]: id })}
-              />
-            ))}
+          {catalog && (
+            <>
+              <div className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+                <p className="text-sm font-semibold">
+                  Your skills ({picks.length} of {MAX_STARTER_SKILLS})
+                </p>
+                {picks.length === 0 ? (
+                  <p className="text-sm opacity-70">None chosen yet.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {skillNames(catalog, picks).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => togglePick(s.id)}
+                        aria-label={`Remove ${s.name}`}
+                        className="rounded-full border border-foreground bg-foreground px-3 py-1 text-sm text-background"
+                      >
+                        {s.name} ✕
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <SkillChooser catalog={catalog} selected={picks} max={MAX_STARTER_SKILLS} onToggle={togglePick} />
+            </>
+          )}
+          {!catalog && !error && <p className="opacity-60">Gathering the skill scrolls…</p>}
         </section>
       )}
 
@@ -235,53 +236,6 @@ export function CreateCharacterForm() {
         )}
       </div>
     </div>
-  );
-}
-
-function SkillPicker(props: {
-  category: Category;
-  options: SkillOption[];
-  picked: string | undefined;
-  onPick: (id: string) => void;
-}) {
-  const groups = useMemo(() => {
-    const bySpecialization = new Map<string, SkillOption[]>();
-    for (const s of props.options) {
-      bySpecialization.set(s.specialization, [...(bySpecialization.get(s.specialization) ?? []), s]);
-    }
-    return [...bySpecialization.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [props.options]);
-  const grouped = groups.length > 1;
-
-  return (
-    <fieldset className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
-      <legend className="px-1 font-semibold">{CATEGORY_LABELS[props.category]}</legend>
-      {groups.map(([specialization, skills]) => (
-        <div key={specialization} className="flex flex-col gap-1">
-          {grouped && <p className="text-xs uppercase tracking-wide opacity-60">{specialization}</p>}
-          <div className="flex flex-wrap gap-2">
-            {skills.map((s) => {
-              const selected = props.picked === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => props.onPick(s.id)}
-                  className={`rounded-full border px-3 py-1 text-sm ${
-                    selected
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-current/30 hover:border-current/70"
-                  }`}
-                >
-                  {s.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </fieldset>
   );
 }
 

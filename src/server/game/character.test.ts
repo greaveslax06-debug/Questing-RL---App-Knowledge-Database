@@ -1,53 +1,81 @@
 import { describe, expect, it } from "vitest";
-import { characterSummary, starterSkillSlots, type StarterSkillChoice } from "./character";
+import { MAX_STARTER_SKILLS } from "@/lib/character";
+import { characterSummary, fillSkillSlot, starterSkillSlots } from "./character";
+import { SLOTS } from "./config";
 
 const CATALOG = [
-  { id: "strength", category: "FITNESS" },
-  { id: "endurance", category: "FITNESS" },
-  { id: "nutrition", category: "HEALTH" },
-  { id: "programming", category: "CAREER" },
-  { id: "reading", category: "EDUCATION" },
-  { id: "guitar", category: "HOBBIES" },
+  { id: "strength" },
+  { id: "endurance" },
+  { id: "nutrition" },
+  { id: "programming" },
+  { id: "reading" },
+  { id: "guitar" },
 ];
 
-const CHOICE: StarterSkillChoice = {
-  FITNESS: "endurance",
-  HEALTH: "nutrition",
-  CAREER: "programming",
-  EDUCATION: "reading",
-  HOBBIES: "guitar",
-};
-
 describe("starter skills", () => {
-  it("puts one skill per category in slots 0 to 4, Fitness first", () => {
-    const result = starterSkillSlots(CHOICE, CATALOG);
-    expect(result).toEqual({
+  it("allows the form's limit to match the starter skill slots", () => {
+    expect(MAX_STARTER_SKILLS).toBe(SLOTS.skillBase);
+  });
+
+  it("accepts a single starter skill in slot 0", () => {
+    expect(starterSkillSlots(["guitar"], CATALOG)).toEqual({
+      ok: true,
+      slots: [{ slotIndex: 0, skillId: "guitar" }],
+    });
+  });
+
+  it("accepts several skills from the same category, in the order chosen", () => {
+    expect(starterSkillSlots(["strength", "endurance"], CATALOG)).toEqual({
       ok: true,
       slots: [
-        { slotIndex: 0, skillId: "endurance", category: "FITNESS" },
-        { slotIndex: 1, skillId: "nutrition", category: "HEALTH" },
-        { slotIndex: 2, skillId: "programming", category: "CAREER" },
-        { slotIndex: 3, skillId: "reading", category: "EDUCATION" },
-        { slotIndex: 4, skillId: "guitar", category: "HOBBIES" },
+        { slotIndex: 0, skillId: "strength" },
+        { slotIndex: 1, skillId: "endurance" },
       ],
     });
   });
 
-  it("refuses a skill that isn't in the catalog", () => {
-    expect(starterSkillSlots({ ...CHOICE, CAREER: "made-up" }, CATALOG)).toEqual({
-      ok: false,
-      reason: "UNKNOWN_SKILL",
-      category: "CAREER",
-    });
+  it("accepts five skills and refuses a sixth", () => {
+    const five = ["strength", "endurance", "nutrition", "programming", "reading"];
+    expect(starterSkillSlots(five, CATALOG).ok).toBe(true);
+    expect(starterSkillSlots([...five, "guitar"], CATALOG)).toEqual({ ok: false, reason: "TOO_MANY" });
   });
 
-  it("refuses a skill picked for the wrong category", () => {
-    // Two Fitness skills: Strength sent as the Hobbies pick.
-    expect(starterSkillSlots({ ...CHOICE, HOBBIES: "strength" }, CATALOG)).toEqual({
-      ok: false,
-      reason: "WRONG_CATEGORY",
-      category: "HOBBIES",
-    });
+  it("needs at least one skill", () => {
+    expect(starterSkillSlots([], CATALOG)).toEqual({ ok: false, reason: "NO_SKILLS" });
+  });
+
+  it("refuses the same skill twice", () => {
+    expect(starterSkillSlots(["guitar", "guitar"], CATALOG)).toEqual({ ok: false, reason: "DUPLICATE" });
+  });
+
+  it("refuses a skill that isn't in the catalog", () => {
+    expect(starterSkillSlots(["made-up"], CATALOG)).toEqual({ ok: false, reason: "UNKNOWN_SKILL" });
+  });
+});
+
+describe("filling an empty skill slot", () => {
+  const filled = [
+    { slotIndex: 0, skillId: "guitar" },
+    { slotIndex: 1, skillId: "reading" },
+  ];
+
+  it("fills an empty starter slot at Level 1", () => {
+    expect(fillSkillSlot({ level: 1, slotIndex: 2, skillId: "strength", filled })).toEqual({ ok: true, slotIndex: 2 });
+  });
+
+  it("refuses a slot that isn't unlocked yet", () => {
+    // Level 1 has slots 0-4; the sixth slot (index 5) opens at Level 4.
+    expect(fillSkillSlot({ level: 1, slotIndex: 5, skillId: "strength", filled })).toEqual({ ok: false, reason: "SLOT_LOCKED" });
+    expect(fillSkillSlot({ level: 4, slotIndex: 5, skillId: "strength", filled })).toEqual({ ok: true, slotIndex: 5 });
+    expect(fillSkillSlot({ level: 1, slotIndex: -1, skillId: "strength", filled })).toEqual({ ok: false, reason: "SLOT_LOCKED" });
+  });
+
+  it("refuses a slot that's already filled", () => {
+    expect(fillSkillSlot({ level: 1, slotIndex: 0, skillId: "strength", filled })).toEqual({ ok: false, reason: "SLOT_FILLED" });
+  });
+
+  it("refuses a skill that's already in a slot", () => {
+    expect(fillSkillSlot({ level: 1, slotIndex: 2, skillId: "reading", filled })).toEqual({ ok: false, reason: "ALREADY_SLOTTED" });
   });
 });
 

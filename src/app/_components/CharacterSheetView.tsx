@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatGameDate } from "@/lib/format";
+import { formatAmount, formatGameDate, formatTimeOfDay } from "@/lib/format";
 import type {
   ApiError,
   CharacterResponse,
@@ -13,13 +13,25 @@ import type {
   QuestSlotView,
   SkillSlotView,
 } from "@/lib/types";
+import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 
-// The character sheet. Renders what GET /api/character returns; it works nothing out.
+// The character sheet, in tabs. Renders what the API returns; it works nothing out.
+
+const TABS = [
+  { id: "character", label: "Character" },
+  { id: "quests", label: "Quest log" },
+  { id: "skills", label: "Skills" },
+  { id: "achievements", label: "Achievements" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+const alertClass = "rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm";
 
 export function CharacterSheetView() {
   const router = useRouter();
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("character");
 
   useEffect(() => {
     let cancelled = false;
@@ -38,9 +50,7 @@ export function CharacterSheetView() {
         if (!cancelled) setSheet(body.character);
       } catch (e) {
         if (!cancelled) {
-          setError(
-            (e instanceof Error && e.message) || "Your character sheet didn't load. Refresh to try again.",
-          );
+          setError((e instanceof Error && e.message) || "Your character sheet didn't load. Refresh to try again.");
         }
       }
     })();
@@ -49,17 +59,48 @@ export function CharacterSheetView() {
     };
   }, [router]);
 
-  if (error) {
-    return (
-      <p role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
-        {error}
-      </p>
-    );
-  }
+  if (error) return <p role="alert" className={alertClass}>{error}</p>;
   if (!sheet) return <p className="py-12 text-center opacity-60">Unrolling your character sheet…</p>;
 
+  const openSkillSlots = sheet.skillSlots.empty.length;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
+      <nav role="tablist" aria-label="Character sheet" className="grid grid-cols-4 gap-1 rounded-lg bg-current/5 p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`relative rounded-md px-1 py-2 text-xs font-semibold sm:text-sm ${
+              tab === t.id ? "bg-background shadow-sm" : "opacity-70 hover:opacity-100"
+            }`}
+          >
+            {t.label}
+            {t.id === "skills" && openSkillSlots > 0 && (
+              <span aria-label="Open skill slots" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />
+            )}
+          </button>
+        ))}
+      </nav>
+
+      <div role="tabpanel">
+        {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} />}
+        {tab === "quests" && <QuestsTab sheet={sheet} />}
+        {tab === "skills" && <SkillsTab sheet={sheet} onUpdate={setSheet} />}
+        {tab === "achievements" && <AchievementsTab sheet={sheet} />}
+      </div>
+    </div>
+  );
+}
+
+function CharacterTab({ sheet, goTo }: { sheet: CharacterSheet; goTo: (tab: TabId) => void }) {
+  const openSkillSlots = sheet.skillSlots.empty.length;
+  const offersWaiting = sheet.questSlots.filter((s) => s.offer && !s.quest).length;
+  return (
+    <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
         <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(sheet.gameDate)}</p>
         <div className="flex items-baseline justify-between gap-4">
@@ -70,36 +111,47 @@ export function CharacterSheetView() {
         <p className="text-sm opacity-70">{sheet.character.totalXp} XP earned in total</p>
       </header>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Quest log</h2>
-        {sheet.questSlots.map((slot) => (
-          <QuestSlot key={slot.slotIndex} slot={slot} />
-        ))}
-      </section>
+      {offersWaiting > 0 && (
+        <Prompt
+          text="A new quest awaits. Three paths lie before you."
+          action="Open the quest log"
+          onClick={() => goTo("quests")}
+        />
+      )}
+      {openSkillSlots > 0 && (
+        <Prompt
+          text={
+            openSkillSlots === 1
+              ? "You have an open skill slot. Fill it whenever you're ready."
+              : `You have ${openSkillSlots} open skill slots. Fill them whenever you're ready.`
+          }
+          action="Choose skills"
+          onClick={() => goTo("skills")}
+        />
+      )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Skills</h2>
-        <ul className="flex flex-col gap-2">
-          {sheet.skillSlots.slots.map((s) => (
-            <SkillRow key={s.slotIndex} skill={s} />
-          ))}
-        </ul>
+      <section className="flex flex-col gap-1 text-sm">
+        <h2 className="font-semibold">Your day</h2>
+        <p className="opacity-80">
+          Sleep {formatTimeOfDay(sheet.day.bedtime)} to {formatTimeOfDay(sheet.day.wakeTime)},{" "}
+          {sheet.day.timeZone.replaceAll("_", " ")}
+        </p>
       </section>
+    </div>
+  );
+}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Achievements</h2>
-        {sheet.achievements.length === 0 ? (
-          <p className="text-sm opacity-70">None yet. Your first completed quest earns one.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {sheet.achievements.map((a) => (
-              <li key={a.code} className="text-sm">
-                🏆 {a.title}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+function Prompt(props: { text: string; action: string; onClick: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3">
+      <p className="text-sm">{props.text}</p>
+      <button
+        type="button"
+        onClick={props.onClick}
+        className="shrink-0 rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background"
+      >
+        {props.action}
+      </button>
     </div>
   );
 }
@@ -123,6 +175,21 @@ function XpBar({ progress, label }: { progress: LevelView; label: string }) {
         {xpForNextLevel === null ? "Max level reached" : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
       </p>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Quest log
+// ---------------------------------------------------------------------------
+
+function QuestsTab({ sheet }: { sheet: CharacterSheet }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Quest log</h2>
+      {sheet.questSlots.map((slot) => (
+        <QuestSlot key={slot.slotIndex} slot={slot} />
+      ))}
+    </section>
   );
 }
 
@@ -159,9 +226,7 @@ function QuestCard({ card }: { card: QuestCardView }) {
     <article className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{card.activityName}</h3>
-        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">
-          {card.xpReward} XP
-        </span>
+        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{card.xpReward} XP</span>
       </div>
       <p className="text-sm">
         {formatAmount(card.targetAmount, card.unit)} · {card.skillName} ({CATEGORY_LABELS[card.category]})
@@ -173,14 +238,126 @@ function QuestCard({ card }: { card: QuestCardView }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Skills
+// ---------------------------------------------------------------------------
+
+function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void }) {
+  const [filling, setFilling] = useState<number | null>(null);
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">
+        Skills <span className="text-sm font-normal opacity-60">({sheet.skillSlots.slots.length} of {sheet.skillSlots.unlocked} slots filled)</span>
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {sheet.skillSlots.slots.map((s) => (
+          <SkillRow key={s.slotIndex} skill={s} />
+        ))}
+      </ul>
+      {sheet.skillSlots.empty.map((slotIndex) =>
+        filling === slotIndex ? (
+          <FillSlot
+            key={slotIndex}
+            slotIndex={slotIndex}
+            slotted={new Set(sheet.skillSlots.slots.map((s) => s.skillId))}
+            onCancel={() => setFilling(null)}
+            onFilled={(next) => {
+              setFilling(null);
+              onUpdate(next);
+            }}
+          />
+        ) : (
+          <div
+            key={slotIndex}
+            className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-current/30 p-3"
+          >
+            <span className="text-sm opacity-70">Open skill slot</span>
+            <button
+              type="button"
+              disabled={filling !== null}
+              onClick={() => setFilling(slotIndex)}
+              className="rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background disabled:opacity-40"
+            >
+              Choose a skill
+            </button>
+          </div>
+        ),
+      )}
+    </section>
+  );
+}
+
+function FillSlot(props: {
+  slotIndex: number;
+  slotted: ReadonlySet<string>;
+  onCancel: () => void;
+  onFilled: (sheet: CharacterSheet) => void;
+}) {
+  const { catalog, error: catalogError } = useSkillCatalog();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (!picked) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/skill-slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slotIndex: props.slotIndex, skillId: picked }),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        props.onFilled(body.character);
+        return;
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setSaving(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-current/30 p-3">
+      <p className="font-semibold">Choose a skill for this slot</p>
+      {catalog ? (
+        <SkillChooser
+          catalog={catalog}
+          selected={picked ? [picked] : []}
+          unavailable={props.slotted}
+          max={1}
+          onToggle={(id) => setPicked(picked === id ? null : id)}
+        />
+      ) : (
+        <p className="text-sm opacity-60">{catalogError ?? "Gathering the skill scrolls…"}</p>
+      )}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={props.onCancel} className="rounded-md border border-current/40 px-3 py-2 text-sm">
+          Not now
+        </button>
+        <button
+          type="button"
+          onClick={save}
+          disabled={!picked || saving}
+          className="flex-1 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background disabled:opacity-40"
+        >
+          {saving ? "Saving…" : "Train this skill"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function SkillRow({ skill }: { skill: SkillSlotView }) {
   return (
     <li className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{skill.name}</span>
-        <span className="shrink-0 text-sm opacity-80">
-          {skill.unlocked ? `Level ${skill.progress.level}` : "Not started"}
-        </span>
+        <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Level ${skill.progress.level}` : "Not started"}</span>
       </div>
       <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
       {skill.unlocked ? (
@@ -189,5 +366,28 @@ function SkillRow({ skill }: { skill: SkillSlotView }) {
         <p className="text-xs opacity-70">Log any {skill.name} activity to reach Level 1.</p>
       )}
     </li>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Achievements
+// ---------------------------------------------------------------------------
+
+function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">Achievements</h2>
+      {sheet.achievements.length === 0 ? (
+        <p className="text-sm opacity-70">None yet. Your first completed quest earns one.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {sheet.achievements.map((a) => (
+            <li key={a.code} className="text-sm">
+              🏆 {a.title}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

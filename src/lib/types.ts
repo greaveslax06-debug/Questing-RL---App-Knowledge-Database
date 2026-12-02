@@ -23,6 +23,19 @@ export type SkillOption = {
 
 export type SkillsByCategory = Record<Category, SkillOption[]>;
 
+export type ActivityOption = {
+  code: string;
+  activityGroup: string;
+  name: string;
+  aliases: string[];
+  intensity: "LIGHT" | "MODERATE" | "HEAVY";
+  category: Category;
+  specialization: string;
+  skillId: string;
+  skillName: string;
+  unit: string;
+};
+
 export type LevelView = {
   level: number;
   totalXp: number;
@@ -79,7 +92,8 @@ export type CharacterSheet = {
   /** "YYYY-MM-DD", the player's current game date. */
   gameDate: string;
   day: { timeZone: string; bedtime: string; wakeTime: string };
-  skillSlots: { unlocked: number; slots: SkillSlotView[] };
+  /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
+  skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   questSlots: QuestSlotView[];
   achievements: { code: string; title: string; unlockedAt: string }[];
 };

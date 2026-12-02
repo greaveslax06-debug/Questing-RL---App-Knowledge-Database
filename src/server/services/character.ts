@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { characterSummary, starterSkillSlots } from "@/server/game/character";
+import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { gameDayAt, type DaySchedule } from "@/server/game/gameDay";
 import { skillProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
@@ -54,18 +54,17 @@ export async function createCharacter(
         return characterExists();
       }
 
-      const picked = Object.values(input.starterSkills);
       const catalog = await tx.skill.findMany({
-        where: { id: { in: picked } },
-        select: { id: true, category: true },
+        where: { id: { in: input.starterSkillIds } },
+        select: { id: true },
       });
-      const slots = starterSkillSlots(input.starterSkills, catalog);
+      const slots = starterSkillSlots(input.starterSkillIds, catalog);
       if (!slots.ok) {
         return {
           ok: false as const,
           status: 400,
           code: "INVALID_STARTER_SKILLS",
-          message: "Choose one starter skill from each category.",
+          message: "Choose 1 to 5 different starter skills from the list.",
         };
       }
 
@@ -106,6 +105,79 @@ export async function createCharacter(
     character,
     events: [{ type: "NEW_OFFER", slotIndex: offer.slotIndex, offerId: offer.id }],
   };
+}
+
+/**
+ * Puts a skill in one of the character's empty, unlocked skill slots: a starter slot
+ * left empty at creation, or one unlocked by leveling up.
+ */
+export async function fillEmptySkillSlot(
+  userId: string,
+  input: { slotIndex: number; skillId: string },
+  now: Date,
+): Promise<{ ok: true; character: CharacterSheet; events: GameEvent[] } | ServiceError> {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const character = await tx.character.findUnique({
+        where: { userId },
+        select: { id: true, totalXp: true, skillSlots: { select: { slotIndex: true, skillId: true } } },
+      });
+      if (!character) return noCharacter();
+
+      const skill = await tx.skill.findUnique({ where: { id: input.skillId }, select: { id: true } });
+      if (!skill) {
+        return { ok: false as const, status: 404, code: "SKILL_NOT_FOUND", message: "That skill isn't in the catalog." };
+      }
+
+      const check = fillSkillSlot({
+        level: characterSummary(character.totalXp).progress.level,
+        slotIndex: input.slotIndex,
+        skillId: input.skillId,
+        filled: character.skillSlots,
+      });
+      if (!check.ok) return slotError(check.reason);
+
+      await tx.skillSlot.create({
+        data: { characterId: character.id, slotIndex: input.slotIndex, skillId: input.skillId, assignedAt: now },
+      });
+      // Level 0 until its first log, unless the character has trained it before.
+      await tx.characterSkill.upsert({
+        where: { characterId_skillId: { characterId: character.id, skillId: input.skillId } },
+        create: { characterId: character.id, skillId: input.skillId },
+        update: {},
+      });
+      return { ok: true as const };
+    }, TRANSACTION_OPTIONS);
+    if (!result.ok) return result;
+  } catch (error) {
+    // Two requests for the same slot or skill at once: the unique constraints let one through.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return slotError("SLOT_FILLED");
+    }
+    throw error;
+  }
+
+  const character = await getCharacterSheet(userId, now);
+  if (!character) throw new Error("Character missing after filling a skill slot");
+  return { ok: true, character, events: [] };
+}
+
+function noCharacter(): ServiceError {
+  return {
+    ok: false,
+    status: 404,
+    code: "NO_CHARACTER",
+    message: "Your adventure hasn't begun yet. Create your character first.",
+  };
+}
+
+function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): ServiceError {
+  const messages = {
+    SLOT_LOCKED: "That skill slot opens at a higher level.",
+    SLOT_FILLED: "That skill slot is already filled.",
+    ALREADY_SLOTTED: "You're already training that skill in another slot.",
+  } as const;
+  return { ok: false, status: 409, code: reason, message: messages[reason] };
 }
 
 /** Everything the character sheet shows, or null if the user has no character yet. */
@@ -186,7 +258,13 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
     character: summary.progress,
     gameDate: day.gameDate,
     day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
-    skillSlots: { unlocked: summary.skillSlots, slots: skillSlots },
+    skillSlots: {
+      unlocked: summary.skillSlots,
+      slots: skillSlots,
+      empty: Array.from({ length: summary.skillSlots }, (_, i) => i).filter(
+        (i) => !skillSlots.some((s) => s.slotIndex === i),
+      ),
+    },
     questSlots,
     achievements: character.achievements.map((a) => ({
       code: a.achievement.code,
