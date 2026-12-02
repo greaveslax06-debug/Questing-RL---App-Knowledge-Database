@@ -1,0 +1,193 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CATEGORY_LABELS } from "@/lib/categories";
+import { formatAmount, formatGameDate } from "@/lib/format";
+import type {
+  ApiError,
+  CharacterResponse,
+  CharacterSheet,
+  LevelView,
+  QuestCardView,
+  QuestSlotView,
+  SkillSlotView,
+} from "@/lib/types";
+
+// The character sheet. Renders what GET /api/character returns; it works nothing out.
+
+export function CharacterSheetView() {
+  const router = useRouter();
+  const [sheet, setSheet] = useState<CharacterSheet | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/character", { cache: "no-store" });
+        if (res.status === 404) {
+          router.replace("/create");
+          return;
+        }
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as ApiError | null;
+          throw new Error(body?.error.message);
+        }
+        const body = (await res.json()) as CharacterResponse;
+        if (!cancelled) setSheet(body.character);
+      } catch (e) {
+        if (!cancelled) {
+          setError(
+            (e instanceof Error && e.message) || "Your character sheet didn't load. Refresh to try again.",
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  if (error) {
+    return (
+      <p role="alert" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+        {error}
+      </p>
+    );
+  }
+  if (!sheet) return <p className="py-12 text-center opacity-60">Unrolling your character sheet…</p>;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-3">
+        <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(sheet.gameDate)}</p>
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="break-words text-2xl font-bold">{sheet.name}</h1>
+          <p className="shrink-0 text-lg font-semibold">Level {sheet.character.level}</p>
+        </div>
+        <XpBar progress={sheet.character} label="Character XP" />
+        <p className="text-sm opacity-70">{sheet.character.totalXp} XP earned in total</p>
+      </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Quest log</h2>
+        {sheet.questSlots.map((slot) => (
+          <QuestSlot key={slot.slotIndex} slot={slot} />
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Skills</h2>
+        <ul className="flex flex-col gap-2">
+          {sheet.skillSlots.slots.map((s) => (
+            <SkillRow key={s.slotIndex} skill={s} />
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Achievements</h2>
+        {sheet.achievements.length === 0 ? (
+          <p className="text-sm opacity-70">None yet. Your first completed quest earns one.</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {sheet.achievements.map((a) => (
+              <li key={a.code} className="text-sm">
+                🏆 {a.title}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function XpBar({ progress, label }: { progress: LevelView; label: string }) {
+  const { xpIntoLevel, xpForNextLevel } = progress;
+  const percent = xpForNextLevel ? Math.min(100, (xpIntoLevel / xpForNextLevel) * 100) : 100;
+  return (
+    <div className="flex flex-col gap-1">
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={xpForNextLevel ?? xpIntoLevel}
+        aria-valuenow={xpIntoLevel}
+        className="h-3 overflow-hidden rounded-full bg-current/15"
+      >
+        <div className="h-full rounded-full bg-amber-500" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-xs opacity-70">
+        {xpForNextLevel === null ? "Max level reached" : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
+      </p>
+    </div>
+  );
+}
+
+function QuestSlot({ slot }: { slot: QuestSlotView }) {
+  if (slot.quest) {
+    const q = slot.quest;
+    return (
+      <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+        <h3 className="font-semibold">{q.activityName}</h3>
+        <p className="text-sm">
+          {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} · {q.xpReward} XP
+        </p>
+        <p className="text-sm italic opacity-80">
+          “{q.mentor.line}” <span className="not-italic opacity-70">— {q.mentor.speaker}</span>
+        </p>
+      </article>
+    );
+  }
+  if (slot.offer) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm opacity-70">A new quest awaits. Three paths lie before you:</p>
+        {slot.offer.cards.map((card) => (
+          <QuestCard key={card.position} card={card} />
+        ))}
+      </div>
+    );
+  }
+  return <p className="text-sm opacity-70">This quest slot is waiting for an offer.</p>;
+}
+
+function QuestCard({ card }: { card: QuestCardView }) {
+  return (
+    <article className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-semibold">{card.activityName}</h3>
+        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">
+          {card.xpReward} XP
+        </span>
+      </div>
+      <p className="text-sm">
+        {formatAmount(card.targetAmount, card.unit)} · {card.skillName} ({CATEGORY_LABELS[card.category]})
+      </p>
+      <p className="text-sm italic opacity-80">
+        “{card.mentor.line}” <span className="not-italic opacity-70">— {card.mentor.speaker}</span>
+      </p>
+    </article>
+  );
+}
+
+function SkillRow({ skill }: { skill: SkillSlotView }) {
+  return (
+    <li className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-semibold">{skill.name}</span>
+        <span className="shrink-0 text-sm opacity-80">
+          {skill.unlocked ? `Level ${skill.progress.level}` : "Not started"}
+        </span>
+      </div>
+      <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
+      {skill.unlocked ? (
+        <XpBar progress={skill.progress} label={`${skill.name} XP`} />
+      ) : (
+        <p className="text-xs opacity-70">Log any {skill.name} activity to reach Level 1.</p>
+      )}
+    </li>
+  );
+}

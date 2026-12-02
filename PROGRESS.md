@@ -4,8 +4,8 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Milestone M3, character creation (`docs/IMPLEMENTATION_SPEC.md`).
-- **Before starting M3:** make sure the M2 pull request (`m2-game-rules`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m3-character-creation` branch. The last session ended on the `m2-game-rules` branch.
+- **Next step:** Milestone M4, logging and corrections (`docs/IMPLEMENTATION_SPEC.md`).
+- **Before starting M4:** make sure the M3 pull request (`m3-character-creation`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m4-logging` branch.
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
 - **Last updated:** 2026-12-02
 
@@ -16,7 +16,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 | M0: Project setup | Done | Next.js 16, Prisma 6 (pinned), Auth.js Google sign-in working against Supabase. First migration (`init`) ran here. |
 | M1: Database and seed data | Done | `npx prisma db seed` loads 40 skills, 375 activities, 25 mentor lines, 1 achievement; safe to re-run. Added `Activity.specialization` (migration `activity_specialization`). |
 | M2: Game rules library | Done | `src/server/game/`: levels, slots, gameDay, logging, quests, config. 93 tests pass. TC-QUEST-018 and 019 deferred (Elite quests, diminishing returns: out of the slice). |
-| M3: Character creation | Not started | |
+| M3: Character creation | Done | `/create` flow (name, starter skills, time zone, sleep schedule), `POST` and `GET /api/character`, `GET /api/skills`, character sheet at `/`. The first offer is dealt by `services/offers.ts` (reuse it in M5). A cancelled sign-in returns to `/` with a message. 110 tests pass. |
 | M4: Logging and corrections | Not started | |
 | M5: Quests | Not started | |
 | M6: Game days and the new-day choice | Not started | |
@@ -35,9 +35,16 @@ Design questions waiting for a decision. Take these to the design chat; once dec
 - Decided 2026-12-02: when a time zone or sleep schedule change would make the first day under the new settings shorter than 20 hours, that day runs on to the following day change (it can last up to about 44 hours). Game dates never repeat or go backwards. Update DAYS_AND_TIME_ZONES (The Game Day).
 - Implementation spec: M2 lists TC-QUEST-014 to 019, but 018 tests Elite sessions and 019 tests diminishing returns, both outside the slice. Deferred until those systems are built; the spec should say 014 to 017.
 
+- Character creation (slice): the doc says categories without an interest pick get "the most common starter skill". Interests aren't in the slice and the doc doesn't say which skill is most common, so the form starts with nothing chosen and the player picks one skill per category. Decide the defaults (or drop the pre-fill) in CHARACTER_CREATION.
+- Character creation (slice): avatars are out of the slice, so the avatar part of TC-CHAR-001 is skipped for now.
+- Implementation spec: M3 added `GET /api/skills` (the skill catalog by category, for starter skills and later for new skill slots). Add it to the API Routes table.
+- Character names are limited to 30 characters (an input limit, not a game rule). Note it in CHARACTER_CREATION if that's the right number.
+
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-02: M3 done on branch `m3-character-creation` and checked in the browser with a real Google sign-in. Quest cards are read-only; pick and reroll come in M5. `GET /api/character` doesn't yet return the pending new-day choice or settle pending settings (M6). The creation form now shows the entered sleep length, after a test character was saved with a 12:00 PM bedtime meant as midnight.
 
 - 2026-12-02: Session ended after M2 was pushed. Its pull request may still need merging; nothing is half-finished.
 - 2026-12-02: M2 done on branch `m2-game-rules`. Pure game rules with 93 unit tests. For M4: the services must pass each log's `skillSlotted` as it was when the log was made, and query the daily log limit by activity_group.

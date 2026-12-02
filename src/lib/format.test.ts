@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { formatAmount, formatGameDate, formatTimeOfDay } from "./format";
+
+describe("display formatting", () => {
+  it("names amounts in their unit", () => {
+    expect(formatAmount(30, "MINUTES")).toBe("30 minutes");
+    expect(formatAmount(1, "SESSIONS")).toBe("1 session");
+    expect(formatAmount(1.5, "LITERS")).toBe("1.5 liters");
+  });
+
+  it("shows a game date as the calendar date, whatever the browser's zone", () => {
+    expect(formatGameDate("2026-12-02")).toBe("Wednesday, December 2");
+  });
+
+  it("shows times on a 12-hour clock, with noon and midnight told apart", () => {
+    expect(formatTimeOfDay("00:00")).toBe("12:00 AM");
+    expect(formatTimeOfDay("12:00")).toBe("12:00 PM");
+    expect(formatTimeOfDay("23:30")).toBe("11:30 PM");
+    expect(formatTimeOfDay("07:05")).toBe("7:05 AM");
+  });
+});
