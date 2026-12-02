@@ -14,6 +14,7 @@ export type QuestActivity = {
   intensity: Intensity;
   category: string;
   skillId: string;
+  skillName: string;
   unit: ActivityUnit;
   defaultAmount: number;
   intensityScore: number;
@@ -51,21 +52,23 @@ function pickOne<T>(items: readonly T[], rng: Rng): T {
 
 /**
  * Activities a Standard quest card can be dealt for: active Light versions whose
- * quest_types include STANDARD, for skills in the player's skill slots. Sleep and naps
- * are never quests.
+ * quest_types include STANDARD, for skills in the player's skill slots. Sleep and naps,
+ * and every activity of the Sleep skill, are never quests.
  */
 export function eligibleStandardActivities(
   catalog: readonly QuestActivity[],
   slottedSkillIds: ReadonlySet<string>,
 ): QuestActivity[] {
   const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
+  const neverSkills = STANDARD_QUESTS.neverQuestSkills as readonly string[];
   return catalog.filter(
     (a) =>
       a.active &&
       a.intensity === "LIGHT" &&
       a.questKinds.includes("STANDARD") &&
       slottedSkillIds.has(a.skillId) &&
-      !never.includes(a.activityGroup),
+      !never.includes(a.activityGroup) &&
+      !neverSkills.includes(a.skillName),
   );
 }
 

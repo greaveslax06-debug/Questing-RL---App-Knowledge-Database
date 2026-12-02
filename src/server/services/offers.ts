@@ -8,13 +8,14 @@ import { dealOffer, eligibleStandardActivities, type QuestActivity, type Rng } f
 
 type Tx = Prisma.TransactionClient;
 
-export function toQuestActivity(a: Activity): QuestActivity {
+export function toQuestActivity(a: Activity & { skill: { name: string } }): QuestActivity {
   return {
     code: a.code,
     activityGroup: a.activityGroup,
     intensity: a.intensity,
     category: a.category,
     skillId: a.skillId,
+    skillName: a.skill.name,
     unit: a.unit,
     defaultAmount: a.defaultAmount,
     intensityScore: a.intensityScore,
@@ -64,6 +65,7 @@ export async function dealStandardOffer(
         questKinds: { has: "STANDARD" },
         skillId: { in: [...slottedSkillIds] },
       },
+      include: { skill: { select: { name: true } } },
       orderBy: { code: "asc" }, // Stable order so the rng alone decides the cards.
     }),
     tx.mentorLine.findMany({ select: { id: true, category: true }, orderBy: { id: "asc" } }),

@@ -58,6 +58,8 @@ export const STANDARD_QUESTS = {
   xpMax: 25,
   /** Sleep and naps are never dealt as quests (docs/ACTIVITY_CATALOG.md, Sleep). */
   neverQuestGroups: ["HLT_SLEEP", "HLT_NAP"],
+  /** No activity of these skills is ever dealt as a quest (decided 2026-12-02). */
+  neverQuestSkills: ["Sleep"],
 } as const;
 
 /** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
