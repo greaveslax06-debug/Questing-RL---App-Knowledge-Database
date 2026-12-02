@@ -4,9 +4,9 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Milestone M5, quests (`docs/IMPLEMENTATION_SPEC.md`).
-- **Before starting M5:** make sure the M4 pull request (`m4-logging`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m5-quests` branch.
-- **For M5:** hook quest progress into `settleDay` in `src/server/services/logs.ts` (every log action already recalculates the day there, in one locked transaction). Corrections must recalculate quest progress too, and completing a quest must set `lockedAt` on the logs that counted; `correctLog` already refuses locked logs.
+- **Next step:** Milestone M6, game days and the new-day choice (`docs/IMPLEMENTATION_SPEC.md`).
+- **Before starting M6:** make sure the M5 pull request (`m5-quests`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new `m6-game-days` branch.
+- **For M6:** a swap sets the quest to SWAPPED with `activeSlotKey` null and `swappedAt`, then calls `dealMissingOffers` (or `dealStandardOffer`) from `services/offers.ts` in the same transaction. Lock the character with `lockCharacter` (`services/tx.ts`). Swapped quests keep their progress rows for history but stop counting (only ACTIVE quests are settled).
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
 - **Last updated:** 2026-12-02
 
@@ -19,7 +19,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 | M2: Game rules library | Done | `src/server/game/`: levels, slots, gameDay, logging, quests, config. 93 tests pass. TC-QUEST-018 and 019 deferred (Elite quests, diminishing returns: out of the slice). |
 | M3: Character creation | Done | `/create` flow (name, 1 to 5 starter skills with activity search, time zone, sleep schedule), `POST` and `GET /api/character`, `GET /api/skills`, `GET /api/activities`, `POST /api/skill-slots`, tabbed character sheet at `/`. The first offer is dealt by `services/offers.ts` (reuse it in M5). A cancelled sign-in returns to `/` with a message. 129 tests pass. |
 | M4: Logging and corrections | Done | Log screen at `/log` (quick picks, "Help me find it" search, category lists, version and amount), today's logs with change amount and delete. `POST /api/logs`, `GET /api/logs/today`, `PATCH` and `DELETE /api/logs/[id]`. Each action locks the character, recalculates the whole game day and applies the difference (`game/rewards.ts`), with an `XpLog` entry for any XP change. A correction that would take back a level answers 409 `LEVEL_LOSS_WARNING` until confirmed. Added `ActivityLog.skillSlotted` (migration `log_skill_slotted`). 145 tests pass. |
-| M5: Quests | Not started | |
+| M5: Quests | Done | Quest log tab: accept or reroll each card, active quest with a progress bar, completed quests. `POST /api/offers/[id]/pick` and `/reroll` (body `{ position }`), `GET /api/quests`. Every log action now recalculates active quests (`services/questProgress.ts`) inside the same locked transaction: reaching the target completes the quest, pays its XP (plus Challenge Accepted +50 on the first completion, all added before the level check), locks the logs that counted and deals a new offer. Level-ups deal offers for newly unlocked quest slots. Shared transaction helpers moved to `services/tx.ts`. 153 tests pass. |
 | M6: Game days and the new-day choice | Not started | |
 | M7: Feedback and polish | Not started | |
 | M8: Deploy (optional) | Not started | |
@@ -48,9 +48,16 @@ Design questions waiting for a decision, and decisions waiting to be written int
 - Decided in M4 (confirm): the warning before a correction covers skill levels as well as the character level, including a skill dropping from Level 1 back to "not started" when its only log is deleted. ACTIVITY_CATALOG (Log corrections) only mentions undoing "a level-up".
 - Decided in M4 (confirm): a skill's Level 1 comes from its earliest remaining log made while it was slotted, so deleting that log (with confirmation) takes the skill back to "not started" if no other log is left. Note it in SKILL_PROGRESSION or XP_TABLES (Skill Levels).
 
+- Decided in M5 (confirm): a quest just completed can be dealt again in its slot's next offer; QUEST_SYSTEM doesn't rule it out. Decide whether the next offer should skip it.
+- Decided in M5 (confirm): when a reroll has nothing new to deal (every candidate is already on show or in use), it's refused with "pick one of these cards" and the card keeps its reroll. QUEST_SYSTEM (Choosing a Quest) doesn't cover it.
+- Decided in M5 (confirm): when a correction takes back the level that unlocked a quest slot, a slot holding a quest or offer stays ("slots are never taken away"), and completing that quest deals a new offer for it. QUEST_SYSTEM says slots are never taken away but not how this interacts with corrections.
+- Implementation spec: M5 added completed quests to `GET /api/character` and `GET /api/quests` (the 20 most recent; a display limit, not a game rule), and the QUEST_COMPLETED event carries the activity name. Note it in the API Routes table.
+
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-02: M5 done on branch `m5-quests`. Checked against the running app with "Test Ranger": rerolled a card (the second reroll refused, extra fields and unknown offers refused), accepted Bouldering warm-up (20 minutes), logged 10 then 15 minutes: the quest completed with +18 XP and Challenge Accepted +50, reaching Level 2, both logs locked (a delete answers 409 LOCKED), a new offer dealt, and the XP audit log total (83) matching the character. Changing and deleting a log on an active quest moved its progress from 5 to 3 to 0 (the delete asked to confirm a Mobility level loss first). Not checked in the browser: a level-up unlocking a second quest slot (Level 3), covered by the slot rules tests only.
 
 - 2026-12-02: M4 done on branch `m4-logging`. Checked against the running app with the "Test Ranger" character: New skill and skill level-up events, the third log of an activity giving no XP, the 15 XP daily cap, an amount change keeping XP and recording history, a delete letting a later log into the rewarded two, the level-loss warning and its confirmation, and refusals (amount over the maximum, a night's sleep, unknown activity, extra fields, someone else's log). The XP audit log total matches the character's XP. "Only today's logs" (TC-LOG-003) is covered by unit tests only, since it needs a second game day. Quest progress and locking come in M5 (TC-LOG-001's quest half, TC-LOG-002).
 

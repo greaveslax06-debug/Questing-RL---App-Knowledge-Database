@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const parsed = await parseBody(request, createLogInput);
   if (!parsed.ok) return parsed.response;
 
-  const result = await createLog(userId, parsed.data, new Date());
+  const result = await createLog(userId, parsed.data, new Date(), Math.random);
   if (!result.ok) return jsonError(result.status, result.code, result.message);
   return Response.json(result.response, { status: 201 });
 }

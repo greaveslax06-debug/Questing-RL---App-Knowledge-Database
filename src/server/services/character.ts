@@ -3,13 +3,14 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
-import type { Rng } from "@/server/game/quests";
+import { visibleQuestSlots, type Rng } from "@/server/game/quests";
 import { currentGameDate } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
   ActiveQuestView,
   CharacterSheet,
+  CompletedQuestView,
   GameEvent,
   QuestOfferView,
   QuestSlotView,
@@ -201,7 +202,10 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
         where: { status: "ACTIVE", kind: "STANDARD" },
         include: {
           objectives: {
-            include: { activity: true, progress: { select: { amountCounted: true } } },
+            include: {
+              activity: { include: { skill: { select: { name: true } } } },
+              progress: { select: { amountCounted: true } },
+            },
           },
         },
       },
@@ -228,8 +232,14 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
     };
   });
 
+  // Slots are never taken away: a slot holding a quest or offer stays even if a
+  // correction lowered the level.
+  const slotCount = visibleQuestSlots(summary.standardQuestSlots, [
+    ...character.quests.map((q) => q.slotIndex),
+    ...character.offers.map((o) => o.slotIndex),
+  ]);
   const questSlots: QuestSlotView[] = [];
-  for (let slotIndex = 0; slotIndex < summary.standardQuestSlots; slotIndex++) {
+  for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
     const quest = character.quests.find((q) => q.slotIndex === slotIndex);
     const offer = character.offers.find((o) => o.slotIndex === slotIndex);
     questSlots.push({
@@ -252,6 +262,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
       ),
     },
     questSlots,
+    completedQuests: await completedQuests(character.id),
     achievements: character.achievements.map((a) => ({
       code: a.achievement.code,
       title: a.achievement.title,
@@ -285,7 +296,14 @@ function offerView(offer: OfferRow): QuestOfferView {
 }
 
 type QuestRow = Prisma.QuestGetPayload<{
-  include: { objectives: { include: { activity: true; progress: { select: { amountCounted: true } } } } };
+  include: {
+    objectives: {
+      include: {
+        activity: { include: { skill: { select: { name: true } } } };
+        progress: { select: { amountCounted: true } };
+      };
+    };
+  };
 }>;
 
 function questView(quest: QuestRow): ActiveQuestView {
@@ -295,10 +313,32 @@ function questView(quest: QuestRow): ActiveQuestView {
   return {
     id: quest.id,
     activityName: objective.activity.name,
+    skillName: objective.activity.skill.name,
+    pickedAt: quest.pickedAt.toISOString(),
     unit: objective.activity.unit,
     targetAmount: objective.targetAmount,
     progress: Math.min(counted, objective.targetAmount),
     xpReward: quest.xpReward,
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };
+}
+
+/** How many completed quests the quest log shows. A display limit, not a game rule. */
+const COMPLETED_QUESTS_SHOWN = 20;
+
+async function completedQuests(characterId: string): Promise<CompletedQuestView[]> {
+  const quests = await prisma.quest.findMany({
+    where: { characterId, status: "COMPLETED" },
+    orderBy: { completedAt: "desc" },
+    take: COMPLETED_QUESTS_SHOWN,
+    include: { objectives: { include: { activity: { select: { name: true, unit: true } } } } },
+  });
+  return quests.map((q) => ({
+    id: q.id,
+    activityName: q.objectives[0].activity.name,
+    unit: q.objectives[0].activity.unit,
+    targetAmount: q.objectives[0].targetAmount,
+    xpReward: q.xpReward,
+    completedAt: (q.completedAt ?? q.pickedAt).toISOString(),
+  }));
 }

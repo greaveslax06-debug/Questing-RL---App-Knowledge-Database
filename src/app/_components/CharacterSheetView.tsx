@@ -6,11 +6,14 @@ import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatGameDate, formatTimeOfDay } from "@/lib/format";
 import type {
+  ActiveQuestView,
   ApiError,
   CharacterResponse,
   CharacterSheet,
+  CompletedQuestView,
   LevelView,
   QuestCardView,
+  QuestOfferView,
   QuestSlotView,
   SkillSlotView,
 } from "@/lib/types";
@@ -95,7 +98,7 @@ export function CharacterSheetView() {
 
       <div role="tabpanel">
         {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} />}
-        {tab === "quests" && <QuestsTab sheet={sheet} />}
+        {tab === "quests" && <QuestsTab sheet={sheet} onUpdate={setSheet} />}
         {tab === "skills" && <SkillsTab sheet={sheet} onUpdate={setSheet} />}
         {tab === "achievements" && <AchievementsTab sheet={sheet} />}
       </div>
@@ -120,7 +123,7 @@ function CharacterTab({ sheet, goTo }: { sheet: CharacterSheet; goTo: (tab: TabI
 
       {offersWaiting > 0 && (
         <Prompt
-          text="A new quest awaits. Three paths lie before you."
+          text={offersWaiting === 1 ? "A new quest awaits. Choose your path." : `${offersWaiting} new quests await. Choose your paths.`}
           action="Open the quest log"
           onClick={() => goTo("quests")}
         />
@@ -189,48 +192,99 @@ function XpBar({ progress, label }: { progress: LevelView; label: string }) {
 // Quest log
 // ---------------------------------------------------------------------------
 
-function QuestsTab({ sheet }: { sheet: CharacterSheet }) {
+function QuestsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void }) {
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-5">
       <h2 className="text-lg font-semibold">Quest log</h2>
       {sheet.questSlots.map((slot) => (
-        <QuestSlot key={slot.slotIndex} slot={slot} />
+        <QuestSlot key={slot.slotIndex} slot={slot} onUpdate={onUpdate} />
       ))}
+      <CompletedQuests quests={sheet.completedQuests} />
     </section>
   );
 }
 
-function QuestSlot({ slot }: { slot: QuestSlotView }) {
-  if (slot.quest) {
-    const q = slot.quest;
-    return (
-      <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
-        <h3 className="font-semibold">{q.activityName}</h3>
-        <p className="text-sm">
-          {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} · {q.xpReward} XP
-        </p>
-        <p className="text-sm italic opacity-80">
-          “{q.mentor.line}” <span className="not-italic opacity-70">— {q.mentor.speaker}</span>
-        </p>
-      </article>
-    );
-  }
-  if (slot.offer) {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm opacity-70">A new quest awaits. Three paths lie before you:</p>
-        {slot.offer.cards.map((card) => (
-          <QuestCard key={card.position} card={card} />
-        ))}
-      </div>
-    );
-  }
+function QuestSlot({ slot, onUpdate }: { slot: QuestSlotView; onUpdate: (sheet: CharacterSheet) => void }) {
+  if (slot.quest) return <ActiveQuest quest={slot.quest} />;
+  if (slot.offer) return <QuestOffer offer={slot.offer} onUpdate={onUpdate} />;
   return <p className="text-sm opacity-70">This quest slot is waiting for an offer.</p>;
 }
 
-function QuestCard({ card }: { card: QuestCardView }) {
+function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
+  const percent = q.targetAmount > 0 ? Math.min(100, (q.progress / q.targetAmount) * 100) : 0;
   return (
-    <article className="flex flex-col gap-1 rounded-lg border border-current/20 p-3">
+    <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-semibold">{q.activityName}</h3>
+        <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{q.xpReward} XP</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`${q.activityName} quest progress`}
+        aria-valuemin={0}
+        aria-valuemax={q.targetAmount}
+        aria-valuenow={q.progress}
+        className="h-3 overflow-hidden rounded-full bg-current/15"
+      >
+        <div className="h-full rounded-full bg-amber-500" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-sm">
+        {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} · {q.skillName}
+      </p>
+      <p className="text-xs opacity-60">Activities logged from now on count toward this quest.</p>
+      <p className="text-sm italic opacity-80">
+        “{q.mentor.line}” <span className="not-italic opacity-70">— {q.mentor.speaker}</span>
+      </p>
+    </article>
+  );
+}
+
+function QuestOffer({ offer, onUpdate }: { offer: QuestOfferView; onUpdate: (sheet: CharacterSheet) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(action: "pick" | "reroll", position: number) {
+    setBusy(`${action}-${position}`);
+    setError(null);
+    try {
+      const res = await fetch(`/api/offers/${encodeURIComponent(offer.id)}/${action}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ position }),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        onUpdate(body.character);
+      } else {
+        setError(body && "error" in body ? body.error.message : "That didn't work. Try again.");
+      }
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setBusy(null);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm opacity-70">A new quest awaits. Choose your path:</p>
+      {offer.cards.map((card) => (
+        <QuestCard
+          key={card.position}
+          card={card}
+          busy={busy}
+          onPick={() => act("pick", card.position)}
+          onReroll={() => act("reroll", card.position)}
+        />
+      ))}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
+    </div>
+  );
+}
+
+function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: () => void; onReroll: () => void }) {
+  const { card, busy } = props;
+  return (
+    <article className="flex flex-col gap-2 rounded-lg border border-current/20 p-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{card.activityName}</h3>
         <span className="shrink-0 text-sm font-semibold text-amber-600 dark:text-amber-400">{card.xpReward} XP</span>
@@ -241,7 +295,44 @@ function QuestCard({ card }: { card: QuestCardView }) {
       <p className="text-sm italic opacity-80">
         “{card.mentor.line}” <span className="not-italic opacity-70">— {card.mentor.speaker}</span>
       </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={props.onReroll}
+          disabled={busy !== null || card.rerollsLeft <= 0}
+          className="rounded-md border border-current/40 px-3 py-1.5 text-sm disabled:opacity-40"
+        >
+          {busy === `reroll-${card.position}` ? "Rerolling…" : card.rerollsLeft > 0 ? "Reroll" : "Rerolled"}
+        </button>
+        <button
+          type="button"
+          onClick={props.onPick}
+          disabled={busy !== null}
+          className="flex-1 rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background disabled:opacity-40"
+        >
+          {busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
+        </button>
+      </div>
     </article>
+  );
+}
+
+function CompletedQuests({ quests }: { quests: CompletedQuestView[] }) {
+  if (quests.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-semibold">Completed quests</h3>
+      <ul className="flex flex-col gap-1">
+        {quests.map((q) => (
+          <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">
+            <span>
+              ✓ {q.activityName} · {formatAmount(q.targetAmount, q.unit)}
+            </span>
+            <span className="shrink-0 opacity-70">+{q.xpReward} XP</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

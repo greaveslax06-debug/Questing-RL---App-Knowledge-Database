@@ -1,0 +1,160 @@
+import "server-only";
+import { CHALLENGE_ACCEPTED } from "@/server/game/config";
+import { settleQuests, type QuestSettlement } from "@/server/game/quests";
+import { toQuestActivity } from "@/server/services/offers";
+import type { Tx } from "@/server/services/tx";
+import type { GameEvent } from "@/lib/types";
+
+// Quest progress from logs (docs/QUEST_SYSTEM.md, Quest Progress and Rewards). Every log
+// action recalculates the active quests from the logs, inside the same locked transaction
+// as the log's own rewards. Planning and saving are split so the caller can add the quest
+// XP to the log XP and check for a level change (or a level loss to confirm) before
+// anything is written.
+
+export type QuestPlan = {
+  settlement: QuestSettlement;
+  /** What's stored now, by objective: logId -> amount counted. */
+  stored: Map<string, Map<string, number>>;
+  /** Each active quest's activity name, for the events. */
+  names: Map<string, string>;
+};
+
+export async function planQuestProgress(tx: Tx, characterId: string): Promise<QuestPlan> {
+  const [quests, owned] = await Promise.all([
+    tx.quest.findMany({
+      where: { characterId, kind: "STANDARD", status: "ACTIVE" },
+      include: {
+        objectives: {
+          include: {
+            activity: { include: { skill: { select: { name: true } } } },
+            progress: { select: { logId: true, amountCounted: true } },
+          },
+        },
+      },
+    }),
+    tx.characterAchievement.findFirst({
+      where: { characterId, achievement: { code: CHALLENGE_ACCEPTED.code } },
+      select: { id: true },
+    }),
+  ]);
+
+  const earliestPick = quests.reduce<Date | null>(
+    (min, q) => (min === null || q.pickedAt < min ? q.pickedAt : min),
+    null,
+  );
+  const logs =
+    earliestPick === null
+      ? []
+      : await tx.activityLog.findMany({
+          where: { characterId, deletedAt: null, loggedAt: { gt: earliestPick } },
+          include: { activity: { include: { skill: { select: { name: true } } } } },
+        });
+
+  const settlement = settleQuests({
+    quests: quests.map((q) => {
+      const objective = q.objectives[0];
+      return {
+        id: q.id,
+        slotIndex: q.slotIndex,
+        pickedAt: q.pickedAt,
+        xpReward: q.xpReward,
+        objective: {
+          id: objective.id,
+          activity: toQuestActivity(objective.activity),
+          targetAmount: objective.targetAmount,
+        },
+      };
+    }),
+    logs: logs.map((l) => ({
+      id: l.id,
+      loggedAt: l.loggedAt,
+      amount: l.amount,
+      activity: toQuestActivity(l.activity),
+    })),
+    hasChallengeAccepted: owned !== null,
+  });
+
+  const stored = new Map(
+    quests.map((q) => [
+      q.objectives[0].id,
+      new Map(q.objectives[0].progress.map((p) => [p.logId, p.amountCounted])),
+    ]),
+  );
+  const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
+  return { settlement, stored, names };
+}
+
+function sameProgress(stored: Map<string, number> | undefined, next: { logId: string; amountCounted: number }[]) {
+  if (!stored || stored.size !== next.length) return false;
+  return next.every((c) => stored.get(c.logId) === c.amountCounted);
+}
+
+/**
+ * Saves a planned settlement: progress rows, then each completed quest with its XP,
+ * locked logs and (on the first completion ever) Challenge Accepted. The caller has
+ * already added `settlement.totalXp` to the character. Every reward gets an XpLog entry,
+ * whose unique source makes a second payout fail.
+ */
+export async function applyQuestProgress(
+  tx: Tx,
+  params: { characterId: string; plan: QuestPlan; gameDate: Date; now: Date },
+): Promise<GameEvent[]> {
+  const { characterId, plan, gameDate, now } = params;
+  const { settlement } = plan;
+
+  for (const p of settlement.progress) {
+    if (sameProgress(plan.stored.get(p.objectiveId), p.contributions)) continue;
+    await tx.questProgress.deleteMany({ where: { objectiveId: p.objectiveId } });
+    if (p.contributions.length > 0) {
+      await tx.questProgress.createMany({
+        data: p.contributions.map((c) => ({ objectiveId: p.objectiveId, logId: c.logId, amountCounted: c.amountCounted })),
+      });
+    }
+  }
+
+  const events: GameEvent[] = [];
+  for (const done of settlement.completed) {
+    await tx.quest.update({
+      where: { id: done.questId },
+      data: { status: "COMPLETED", activeSlotKey: null, completedAt: now },
+    });
+    // Logs behind a completed quest can't be changed: its reward has been given.
+    await tx.activityLog.updateMany({
+      where: { id: { in: done.lockedLogIds }, characterId, lockedAt: null },
+      data: { lockedAt: now },
+    });
+    await tx.xpLog.create({
+      data: { characterId, sourceType: "QUEST", sourceId: done.questId, amount: done.xpReward, gameDate },
+    });
+    events.push({
+      type: "QUEST_COMPLETED",
+      questId: done.questId,
+      activityName: plan.names.get(done.questId) ?? "Quest",
+      xpReward: done.xpReward,
+    });
+  }
+
+  if (settlement.unlocksChallengeAccepted) {
+    const achievement = await tx.achievement.findUniqueOrThrow({ where: { code: CHALLENGE_ACCEPTED.code } });
+    const unlocked = await tx.characterAchievement.create({
+      data: { characterId, achievementId: achievement.id, unlockedAt: now },
+      select: { id: true },
+    });
+    await tx.xpLog.create({
+      data: {
+        characterId,
+        sourceType: "ACHIEVEMENT",
+        sourceId: unlocked.id,
+        amount: settlement.achievementXp,
+        gameDate,
+      },
+    });
+    events.push({
+      type: "ACHIEVEMENT_UNLOCKED",
+      code: achievement.code,
+      title: achievement.title,
+      xpReward: settlement.achievementXp,
+    });
+  }
+  return events;
+}

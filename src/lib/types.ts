@@ -10,7 +10,7 @@ export type GameEvent =
   | { type: "LEVEL_UP"; from: number; to: number }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
-  | { type: "QUEST_COMPLETED"; questId: string; xpReward: number }
+  | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpReward: number }
   | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; xpReward: number }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string };
 
@@ -117,11 +117,23 @@ export type QuestOfferView = { id: string; cards: QuestCardView[] };
 export type ActiveQuestView = {
   id: string;
   activityName: string;
+  skillName: string;
+  /** ISO time of the pick. Only logs made after it count. */
+  pickedAt: string;
   unit: string;
   targetAmount: number;
   progress: number;
   xpReward: number;
   mentor: { speaker: string; line: string };
+};
+
+export type CompletedQuestView = {
+  id: string;
+  activityName: string;
+  unit: string;
+  targetAmount: number;
+  xpReward: number;
+  completedAt: string;
 };
 
 export type QuestSlotView = {
@@ -139,7 +151,11 @@ export type CharacterSheet = {
   /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   questSlots: QuestSlotView[];
+  /** The most recent completed quests, newest first. */
+  completedQuests: CompletedQuestView[];
   achievements: { code: string; title: string; unlockedAt: string }[];
 };
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };
+
+export type QuestsResponse = { questSlots: QuestSlotView[]; completedQuests: CompletedQuestView[] };

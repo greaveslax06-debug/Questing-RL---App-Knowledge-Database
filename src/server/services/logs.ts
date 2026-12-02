@@ -1,11 +1,14 @@
 import "server-only";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
 import { progressEvents, recalculateDay, type LevelLoss } from "@/server/game/rewards";
 import type { GameDate } from "@/server/game/gameDay";
+import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
+import { dealMissingOffers } from "@/server/services/offers";
+import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import type { GameEvent, LevelLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
 
 // Logging activities and correcting today's logs (docs/ACTIVITY_CATALOG.md: What a
@@ -14,12 +17,9 @@ import type { GameEvent, LevelLossDetails, LogActionResponse, LogView, TodayLogs
 // character row, recalculates the whole game day and applies the difference, so two
 // requests at once can't both slip under the daily limits.
 //
-// Quest progress from logs arrives in M5. Logs locked by a completed quest are already
-// refused here (lockedAt).
-
-type Tx = Prisma.TransactionClient;
-
-const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
+// Each action also recalculates quest progress (services/questProgress.ts): reaching a
+// target completes the quest, pays its XP, locks the logs that counted (lockedAt, which
+// corrections refuse) and deals a new offer for the slot, all in the same transaction.
 
 type Result = { ok: true; response: LogActionResponse } | (ServiceError & { details?: LevelLossDetails });
 
@@ -29,31 +29,10 @@ class LevelLossWarning extends Error {
   }
 }
 
-class Refusal extends Error {
-  constructor(readonly error: ServiceError) {
-    super(error.code);
-  }
-}
-
-function refuse(status: number, code: string, message: string): never {
-  throw new Refusal({ ok: false, status, code, message });
-}
-
-/** Loads the user's character and locks its row until the transaction ends. */
-async function lockCharacter(tx: Tx, userId: string) {
-  const found = await tx.character.findUnique({ where: { userId }, select: { id: true } });
-  if (!found) refuse(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
-  await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${found.id} FOR UPDATE`;
-  return tx.character.findUniqueOrThrow({
-    where: { id: found.id },
-    select: { id: true, totalXp: true, ...DAY_SETTINGS_SELECT },
-  });
-}
-
 /**
  * Recalculates one game day after a change and saves the difference: each log's reward,
- * character XP, skill XP and which skills have reached Level 1. Writes one XpLog entry
- * for the change in character XP. Refuses (rolls back) a level loss the player hasn't
+ * character XP, skill XP, which skills have reached Level 1 and quest progress. Writes
+ * one XpLog entry for the change in log XP, plus one per quest or achievement reward. Refuses (rolls back) a level loss the player hasn't
  * confirmed.
  */
 async function settleDay(
@@ -63,6 +42,8 @@ async function settleDay(
     gameDate: GameDate;
     xpSource: { sourceType: "ACTIVITY_LOG" | "LOG_CORRECTION"; sourceId: string };
     confirmLevelLoss: boolean;
+    now: Date;
+    rng: Rng;
   },
 ): Promise<GameEvent[]> {
   const { character, gameDate } = params;
@@ -120,7 +101,11 @@ async function settleDay(
     }),
   );
 
-  const characterXpAfter = character.totalXp + recalc.characterXpDelta;
+  // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
+  // and Challenge Accepted are added together before the level-up check.
+  const questPlan = await planQuestProgress(tx, character.id);
+
+  const characterXpAfter = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
   const { events, levelLoss } = progressEvents({
     characterXpBefore: character.totalXp,
     characterXpAfter,
@@ -131,8 +116,10 @@ async function settleDay(
   for (const u of recalc.updates) {
     await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
   }
-  if (recalc.characterXpDelta !== 0) {
+  if (characterXpAfter !== character.totalXp) {
     await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter } });
+  }
+  if (recalc.characterXpDelta !== 0) {
     await tx.xpLog.create({
       data: {
         characterId: character.id,
@@ -152,7 +139,21 @@ async function settleDay(
       });
     }
   }
-  return events;
+
+  const questEvents = await applyQuestProgress(tx, {
+    characterId: character.id,
+    plan: questPlan,
+    gameDate: dbDate,
+    now: params.now,
+  });
+  // A completed quest's slot gets a new offer, and so does any slot a level-up unlocked.
+  const offerEvents = await dealMissingOffers(tx, {
+    characterId: character.id,
+    totalXp: characterXpAfter,
+    alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
+    rng: params.rng,
+  });
+  return [...questEvents, ...events, ...offerEvents];
 }
 
 /** Runs a log action and turns refusals and level-loss warnings into service errors. */
@@ -192,7 +193,12 @@ async function runLogAction(
 }
 
 /** Logs an activity. The client sends only the activity and amount; the server decides the rest. */
-export function createLog(userId: string, input: { activityCode: string; amount: number }, now: Date) {
+export function createLog(
+  userId: string,
+  input: { activityCode: string; amount: number },
+  now: Date,
+  rng: Rng,
+) {
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
     const gameDate = currentGameDate(character, now);
@@ -229,6 +235,8 @@ export function createLog(userId: string, input: { activityCode: string; amount:
       gameDate,
       xpSource: { sourceType: "ACTIVITY_LOG", sourceId: log.id },
       confirmLevelLoss: true, // A new log never takes XP away.
+      now,
+      rng,
     });
     return { events, logId: log.id };
   });
@@ -245,6 +253,7 @@ export function correctLog(
   change: { amount: number } | { delete: true },
   confirmLevelLoss: boolean,
   now: Date,
+  rng: Rng,
 ) {
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
@@ -294,6 +303,8 @@ export function correctLog(
       gameDate,
       xpSource: { sourceType: "LOG_CORRECTION", sourceId: correction.id },
       confirmLevelLoss,
+      now,
+      rng,
     });
     return { events, logId: "amount" in change ? log.id : null };
   });
