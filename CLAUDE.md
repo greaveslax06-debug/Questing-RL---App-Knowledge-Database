@@ -42,6 +42,7 @@ src/app/                  pages, plus API route handlers in src/app/api/
 src/server/game/          game rules: pure functions, no database or framework imports
 src/server/game/config.ts every tunable number (XP ranges, curves, limits, slot formulas)
 src/server/services/      loads data, calls game rules, saves results in one transaction
+src/server/catalog/       parses and validates the catalog CSVs for the seed (pure, tested)
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
 prisma/schema.prisma

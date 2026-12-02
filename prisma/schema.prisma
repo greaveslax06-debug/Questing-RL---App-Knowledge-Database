@@ -154,7 +154,7 @@ model Skill {
   id             String   @id @default(cuid())
   name           String   @unique // e.g. "Strength"
   category       Category
-  specialization String   // e.g. "Strength Training"
+  specialization String   // e.g. "Strength Training". The one most of the skill's activities use
 
   activities Activity[]
   slots      SkillSlot[]
@@ -169,6 +169,7 @@ model Activity {
   name             String           // e.g. "Light gym session"
   intensity        Intensity
   category         Category
+  specialization   String           // e.g. "Outdoor Training". Can differ from the skill's (Endurance spans Cardio and Outdoor Training)
   skillId          String
   unit             ActivityUnit
   defaultAmount    Float

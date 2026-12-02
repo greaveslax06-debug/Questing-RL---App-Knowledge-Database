@@ -1,4 +1,10 @@
 // Every tunable number used by the game rules lives here (CLAUDE.md, rule 8).
-// Values are added in Milestone 2 (game rules library), each with the doc it comes from.
+// Each value names the doc it comes from. More are added in Milestone 2.
 
-export {};
+/** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
+export const CHALLENGE_ACCEPTED = {
+  code: "CHALLENGE_ACCEPTED",
+  title: "Challenge Accepted",
+  description: "Complete your first quest.",
+  xpReward: 50,
+} as const;
