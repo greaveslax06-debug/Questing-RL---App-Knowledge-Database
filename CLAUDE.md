@@ -33,7 +33,11 @@ npm test                                 # Vitest
 npx prisma migrate dev --name <change>   # create and apply a migration
 npx prisma db seed                       # load the activity catalog and starter data
 npx prisma studio                        # inspect the database
+npm run db:live:migrate                  # apply migrations to the live database
+npm run db:live:seed                     # load the catalog into the live database
 ```
+
+**Live app:** deployed on Vercel from `main`, with its own Supabase database (separate from the local one). The live connection string lives in `.env.live` (never committed), which only the two `db:live` scripts read. After merging a migration into `main`, run `npm run db:live:migrate`; after a catalog CSV update, run `npm run db:live:seed`. The app's own settings (database URL, Auth.js and Google values) are set in the Vercel project, not in files.
 
 ## Project structure
 
