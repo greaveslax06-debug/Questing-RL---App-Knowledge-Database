@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-03 -->
 
 # **Character Creation**
 
-Version: 0.3  
+Version: 0.5  
 **Status:** Draft  
-Last Updated: 11/30/2026  
+Last Updated: 12/03/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -24,7 +24,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 
 ### **Screen 1: Name your character**
 
-> * Character name (required).  
+> * Character name (required). Up to 30 characters (decided 12/02/2026).  
 > * Avatar, chosen from a starter set (required).
 
 ### **Screen 2: About you**
@@ -49,9 +49,9 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 
 ### **Screen 5: Choose your starter skills**
 
-> * One skill per life category, five in total (the Level 1 skill slots in \[PROGRESSION\]LEVEL\_UNLOCKS).  
-> * Pre-filled from the interests on Screen 4 where possible. Categories without an interest pick get the most common starter skill, which the player can change.  
-> * Each category shows its skills, so the player sees what the category covers before choosing.  
+> * The player picks 1 to 5 starter skills from any categories (the Level 1 skill slots in \[PROGRESSION\]LEVEL\_UNLOCKS). Slots left empty stay open, and the character sheet invites the player to fill them whenever they're ready (decided 12/02/2026).  
+> * After the vertical slice, picks are pre-filled from the interests on Screen 4\. In the vertical slice, nothing is pre-filled (decided 12/02/2026).  
+> * Two ways to choose: search by activity ("rock climbing" finds Climbing; the search matches activity names, aliases, skill names and specializations), or open a category and browse all its skills. The same picker fills an empty slot later (decided 12/02/2026).  
 > * Swaps made in the first 7 days don't start the 14-day swap timer, so a new player can fix a starter pick that doesn't fit.
 
 ### **Screen 6: Your day**
@@ -61,7 +61,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 
 ### **Screen 7: Your character**
 
-> * The character sheet appears for the first time: name, avatar, Level 1, the seven attributes at 1, the five starter skills and the first unlock to look forward to ("Level 2: Status effects").  
+> * The character sheet appears for the first time: name, avatar, Level 1, the seven attributes at 1, the starter skills and the first unlock to look forward to ("Level 2: Status effects"). The sheet is split into tabs: Character, Quest log, Skills and Achievements. Avatar, attributes, buffs and debuffs appear only once those systems are built, with no placeholders (decided 12/02/2026).  
 > * The first quest offer is dealt for the Standard quest slot (3 cards), weighted toward the interests picked on Screen 4\.
 
 ## **What Each Answer Is Used For**
@@ -75,7 +75,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 | Strength and cardio frequency | Yes | Starting optimal load for Strength and Endurance | MVP |
 | Exercise limitation | No | Holds back Heavy physical suggestions and shows a safety note | MVP |
 | Interests (1 to 3\) | Yes | Starting interest scores and pre-filled starter skills | MVP |
-| Starter skills (5) | Yes | Level 1 skill slots | MVP |
+| Starter skills (1 to 5\) | Yes | Level 1 skill slots | MVP |
 | Time zone | Yes | Day boundaries for streaks, the new-day quest choice and logs | MVP |
 | Sleep schedule (bedtime and wake time) | Yes | When the game day changes; later the logout prompt, automatic logout and login reminder | MVP (day change); post-MVP (the rest) |
 
@@ -88,7 +88,8 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 
 > * User: birthYear, sex (FEMALE, MALE, UNSPECIFIED, nullable), weightKg (nullable, converted from lb when entered in lb), strengthFrequency and cardioFrequency (RARELY, ONE\_TO\_TWO, THREE\_PLUS), exerciseLimitation (YES, NO, UNSPECIFIED), timeZone, bedtime and wakeTime (times of day), avatarId.  
 > * InterestScore rows seeded for the 1 to 3 picked specializations.  
-> * UserSkill rows for the five starter skills, plus the date each slot was last swapped.
+> * UserSkill rows for the starter skills (1 to 5), plus the date each slot was last swapped.  
+> * Character name: up to 30 characters (decided 12/02/2026).
 
 ## **Open Decisions**
 
@@ -96,10 +97,13 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * **Starting interest score:** decided 11/24/2026. \+30 per picked interest.  
 > * **Default units:** lb or kg by default, based on the device region?  
 > * **Avatar set:** how many starter avatars, and whether avatars change as the character levels.  
-> * **Exercise limitation question:** keep it in the MVP, or wait for readiness after the MVP?
+> * **Exercise limitation question:** keep it in the MVP, or wait for readiness after the MVP?  
+> * Most common starter skill: resolved 12/03/2026. Starter skills are no longer one per category, so no category needs a default.
 
 ## **Change Log**
 
 > * 11/24/2026: v0.1 created. Seven-screen intake: name and avatar, birth year, optional sex and weight, training frequency and exercise limitation, 1 to 3 interests by category, five starter skills, time zone and optional bedtime. Minimum age set to 18\.  
 > * 11/29/2026: v0.2. Screen 7 now deals the first quest offer (3 cards) for the single Standard quest slot. The time zone now sets the new-day quest choice, since quests no longer reset daily.  
-> * 11/30/2026: v0.3. Screen 6 now asks for a sleep schedule (bedtime and wake time). It's required because it sets when the game day changes. Time zone changes take effect at the next day change.
+> * 11/30/2026: v0.3. Screen 6 now asks for a sleep schedule (bedtime and wake time). It's required because it sets when the game day changes. Time zone changes take effect at the next day change.  
+> * 12/02/2026: v0.4. Character names are capped at 30 characters. In the vertical slice, no starter skill is pre-filled (interests aren't in the slice). Added the open decision on how the most common starter skill is chosen.  
+> * 12/03/2026: v0.5. Starter skills are 1 to 5 from any categories, with empty slots filled later. The skill picker searches by activity or browses by category. The character sheet has four tabs.

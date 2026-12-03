@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-03 -->
 
 # **MVP Test Plan**
 
@@ -31,7 +31,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-ACCOUNT-003 | REQ-ACCOUNT-002 | Log out, then sign in with Google again. | User is returned to their Character Sheet. | Not Run |
 | TC-ACCOUNT-004 | REQ-ACCOUNT-002 | Cancel the Google sign-in, or deny permission. | User returns to the sign-in page with a short message. No account is created. | Not Run |
 | TC-ACCOUNT-005 | REQ-ACCOUNT-003, REQ-ACCOUNT-004, REQ-DATA-002 | Earn XP, log out, close the browser, log back in. | Level, XP, skills and streak match the values before logout. | Not Run |
-| TC-CHAR-001 | REQ-CHAR-001 | Open the Character Sheet as a new user. | A character profile exists with name and avatar. | Not Run |
+| TC-CHAR-001 | REQ-CHAR-001 | Open the Character Sheet as a new user. | A character profile exists with name and avatar. (Vertical slice: name only. Avatars come after the slice.) | Not Run |
 | TC-CHAR-002 | REQ-CHAR-002 | View the Character Sheet after earning XP, a buff, and an achievement. | Shows current level, total XP, active buffs, active debuffs and recent achievements. | Not Run |
 | TC-CHAR-003 | REQ-CHAR-003 | Earn XP partway into a level. | Progress bar shows current XP vs. XP required for next level, matching the XP Table. | Not Run |
 

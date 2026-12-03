@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-03 -->
 
 # **Level Unlocks**
 
-**Version:** 0.2  
+**Version: 0.3**  
 **Status:** Draft  
-**Last Updated:** 11/29/2026  
+**Last Updated: 12/03/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -21,8 +21,8 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 > * **Other levels unlock a system or feature**, so no level-up feels empty.  
 > * **Major levels (10, 20, 30\) mark turning points.** Each one comes with a title, a look back at the player's progress and a new kind of goal.  
 > * **Announced at level-up.** The level-up screen shows what just unlocked.  
-> * **The next unlock is always visible.** The character sheet shows it ("Level 5: Elite Quests"), so there's always something to look forward to.  
-> * **Unlocks are never taken away**, even if skills decay.  
+> * **The next unlock is always visible.** The character sheet shows it ("Level 5: Elite Quests"), so there's always something to look forward to. In the vertical slice it names only quest and skill slot unlocks, since the others aren't built (decided 12/02/2026).  
+> * **Unlocks are never taken away. Unlocks come from character level only, and the character level never goes down, not even after a log correction (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY).**  
 > * **Unlocks follow the XP curve.** Early levels come within days, so early unlocks are small and frequent. Later levels take weeks, so later unlocks are bigger.
 
 ## **Slots**
@@ -30,7 +30,7 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 ### **Skill slots**
 
 > * A skill slot is a skill the player is actively leveling and tracking.  
-> * **Level 1:** 5 skill slots, one per category. During onboarding the player picks one starter skill in each category.  
+> * **Level 1: 5 skill slots. During onboarding the player fills 1 to 5 of them with skills from any categories, and can fill the rest at any time (decided 12/02/2026).**  
 > * **New skill slots are flexible.** The player chooses which category gets the new slot. The app suggests skills based on what they've been logging (interest scores).  
 > * From Level 28 on: 12 skill slots.  
 > * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill's XP is kept and frozen, with no decay while it's out of a slot, and it picks up where it left off if swapped back in.
@@ -46,9 +46,9 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 The Activity Catalog holds every activity and skill. Slots decide which skills a player is tracking. When a player logs an activity whose skill isn't in one of their slots (for example, Photography when their only Hobbies skill is Guitar):
 
 > * The activity is logged and saved in the player's history.  
-> * It shows on screen only down to its specialization (Hobbies → Art). The skill and activity names stay hidden until that skill is in a slot.  
+> * It shows its real activity and skill names (decided 12/03/2026; the earlier rule that hid them was dropped).  
 > * No skill XP is awarded, because the skill isn't being tracked. The usual small character XP still applies.  
-> * The player gets no quests for that skill.  
+> * Quest cards come from the player's slotted skills first. Only when those can't fill an offer do cards come from other skills in the same categories, then from the whole catalog (decided 12/02/2026).  
 > * The log is recorded for interest scoring, so the app can suggest Photography when the player gets a new skill slot.
 
 ## **Quest Upgrades**
@@ -77,7 +77,7 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 
 | Level | Approx. Time | Unlock | Type | MVP |
 | :---- | :---- | :---- | :---- | :---- |
-| 1 | Start | **Starting kit:** character sheet, 5 skill slots (one per category), 1 Standard quest slot, quest cards (3 cards per offer, one reroll per card), logout log, streak counter, achievements, and the seven attributes on the character sheet. | Start | MVP |
+| 1 | Start | **Starting kit:** character sheet, 5 skill slots, 1 Standard quest slot, quest cards (3 cards per offer, one reroll per card), logout log, streak counter, achievements, and the seven attributes on the character sheet. | Start | MVP |
 | 2 | Day 1 | **Status effects:** buffs and debuffs appear on the character sheet. A good night's sleep can now grant Well Rested. | System | MVP |
 | 3 | \~2 days | **Standard quest slot** (2 total). | Quest slot | MVP |
 | 4 | \~3 days | **Skill slot** (6 total). The first flexible slot: the player picks the category. | Skill slot | MVP |
@@ -155,4 +155,6 @@ Slot counts can be calculated from character level, so they don't need their own
 > * 11/22/2026: Quest upgrades added. From Level 10, selected quests can be offered as Uncommon (30%). From Level 20: Uncommon 60%, Rare 20%, Epic 2%. Later the same day: rarity colors set (grey, green, blue, purple), character XP multipliers confirmed, and upgrades now use heavier activity versions from the catalog.  
 > * 11/24/2026: Currency moved to a later phase. The Level 1 gold balance is removed, and Level 11 now unlocks one free quest reroll per day (the shop opens there in a later phase). Quest upgrades confirmed out of the MVP. Skill swaps allowed once every 14 days per slot. Identity titles added to the catalog's Titles tab. Attributes added to the Level 1 character sheet.  
 > * 11/24/2026 (later the same day): Quest upgrades are back in the MVP. Level 30 odds set to 40% Uncommon, 40% Rare and 6% Epic. Currency multipliers dropped.  
-> * 11/29/2026: v0.2. Quest slots split into Standard slots (1 at Level 1, one more every 3 levels, 11 at Level 30\) and Elite slots (Levels 5 and 20). Daily and Weekly quests renamed Standard and Elite quests, and Milestone quests moved to a later phase. Level 5 now unlocks Elite quests, Level 10 no longer unlocks Milestone quests, Level 11 unlocks a fourth quest card in place of the daily reroll, and Level 20 adds a second Elite slot and a second reroll per card. Upgrades are rolled right after the pick. The grey rarity is renamed Common. Rules in \[PROGRESSION\]QUEST\_SYSTEM.
+> * 11/29/2026: v0.2. Quest slots split into Standard slots (1 at Level 1, one more every 3 levels, 11 at Level 30\) and Elite slots (Levels 5 and 20). Daily and Weekly quests renamed Standard and Elite quests, and Milestone quests moved to a later phase. Level 5 now unlocks Elite quests, Level 10 no longer unlocks Milestone quests, Level 11 unlocks a fourth quest card in place of the daily reroll, and Level 20 adds a second Elite slot and a second reroll per card. Upgrades are rolled right after the pick. The grey rarity is renamed Common. Rules in \[PROGRESSION\]QUEST\_SYSTEM.  
+> * 12/03/2026: v0.3. Level 1 skill slots are filled with 1 to 5 skills from any categories. Quest cards fall back to other skills when the slotted skills can't fill an offer.  
+> * 12/03/2026: Character level never goes down, so unlocks are permanent. Activities for unslotted skills show their real names. In the slice, the next unlock names only slot unlocks.

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-03 -->
 
 # **Quest System**
 
-**Version:** 0.1  
+**Version: 0.2**  
 **Status:** Draft  
-**Last Updated:** 11/29/2026  
+**Last Updated: 12/03/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM, \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]XP\_TABLES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -40,7 +40,7 @@ In the MVP, flavor text comes from a set of written lines for each mentor, kept 
 ### **Standard quests**
 
 > * Exactly one objective.  
-> * Built on the activity's Light version, with the version's default amount as the target. Upgrades make it heavier (see Upgrades).
+> * Built on the activity's Light version, with the version's default amount as the target. Upgrades make it heavier (see Upgrades). Activities of the Sleep skill are never dealt as quests (decided 12/02/2026, see \[PROGRESSION\]SLEEP\_SYSTEM).
 
 ### **Elite quests**
 
@@ -66,10 +66,12 @@ Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the pl
 
 > * **Cards:** when a slot is empty, the player is dealt 3 quest cards for it. From Level 11, they're dealt 4\.  
 > * **What a card shows:** the flavor text, the objective, the category and skill, and the XP reward. XP is rolled when the card is dealt (see Rewards), so the card shows the exact amount.  
-> * **Rerolls:** before picking, the player can reroll any card once, replacing it with a new one. From Level 20, each card can be rerolled twice. A new card never repeats the activity it replaced or a card already showing.  
+> * **Rerolls:** before picking, the player can reroll any card once, replacing it with a new one. From Level 20, each card can be rerolled twice. A new card never repeats the activity it replaced or a card already showing. If there's nothing new to deal, the reroll is refused with a prompt to pick one of the cards, and the card keeps its reroll (decided 12/02/2026).  
 > * **Picking:** the player picks one card and it fills the slot. The other cards are discarded.  
 > * **Upgrade roll:** right after the pick, the server may offer an upgrade (see Upgrades). Upgrades are never shown on the cards.  
 > * **Leaving and coming back:** the offer is saved on the server. Closing the app and opening it again shows the same cards with the same rerolls left. The player can leave a slot empty as long as they like.  
+> * After a quest is completed, its activity is skipped in that slot's next offer, so cards feel fresh (decided 12/03/2026).  
+> * A card for a skill that isn't in one of the player's slots shows the skill's name, which nudges the player toward slotting it (decided 12/03/2026).  
 > * **Several empty slots:** each slot gets its own offer. Activities already in the player's active quests, or showing in another open offer, aren't dealt again.  
 > * Hide similar quests: a card can be marked "hide similar quests". This replaces the card like a reroll, uses that card's reroll and strongly lowers interest in that skill (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).  
 > * **Elite slots** work the same way, with Elite quest cards.
@@ -97,7 +99,7 @@ From Level 10, the server rolls once right after the player picks a quest, using
 
 > * **Progress:** logs count toward active quests, whether they're made during the day or in the logout log. One real-world action is logged once (\[PRODUCT\]ACTIVITY\_CATALOG). Which logs count, and how they add up, is in Quest Progress below.  
 > * **Standard quests have no timer.** A quest stays in its slot until it's completed or swapped.  
-> * **New-day choice:** at the player's first login of each game day (in their time zone, see \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), every unfinished quest is shown with two options: keep it or swap it. Swapping drops the quest, and its progress, and deals a new offer for that slot. Quests can only be swapped at the new-day choice, which stops a player from swapping again and again to fish for better cards.  
+> * **New-day choice:** at the player's first login of each game day (in their time zone, see \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), every unfinished quest is shown with two options: keep it or swap it. Swapping drops the quest, and its progress, and deals a new offer for that slot. Quests can only be swapped at the new-day choice, which stops a player from swapping again and again to fish for better cards. The choice covers quests picked before the current game day began; a quest picked today waits until tomorrow, and a quest left without an answer is kept. It doesn't block anything: logging and picking still work while it waits, and logs keep counting toward a quest until it's swapped (decided 12/02/2026).  
 > * **Elite quest timer:** 7 days from the pick, shown as days left. If it runs out, the quest ends with no penalty and the slot deals a new offer. Elite quests can also be swapped at the new-day choice.  
 > * **Completion:** when every objective reaches its target, the server completes the quest, grants the rewards and deals a new offer for that slot in the same step.  
 > * **No daily limit on quests.** A player can complete as many quests in a day as they like. Diminishing returns and the room check keep extra quests pointed at areas with room to grow.  
@@ -196,4 +198,6 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 ## **Change Log**
 
 > * 11/29/2026: v0.1 created. Standard and Elite quests replace Daily and Weekly quests. Milestone quests moved to a later phase. Separate Standard slots (1 at Level 1, one more every 3 levels) and Elite slots (Level 5 and Level 20). Hearthstone-style card offers: 3 cards, 4 from Level 11, one reroll per card, two from Level 20\. Upgrades are rolled after the pick: heavier versions for Standard quests, related activities for Elite quests. Quests stay until completed or swapped at the new-day choice, and Elite quests expire after 7 days. Diminishing returns and the room check use load pools. The grey rarity is renamed Common.  
-> * 11/30/2026: Quest Progress added. Logs add up toward a quest. Any version of the same activity counts when versions differ by amount, and the same or a heavier version when they're different actions. Other activities count when they train the same skill, use the same time unit and are at least as intense. Only logs after the pick count, extra is dropped, and an Elite session is one day. Diminishing returns now leave out the quest's own logs. Quests give character XP only, and skill XP comes from the logs (decided 11/29/2026).
+> * 11/30/2026: Quest Progress added. Logs add up toward a quest. Any version of the same activity counts when versions differ by amount, and the same or a heavier version when they're different actions. Other activities count when they train the same skill, use the same time unit and are at least as intense. Only logs after the pick count, extra is dropped, and an Elite session is one day. Diminishing returns now leave out the quest's own logs. Quests give character XP only, and skill XP comes from the logs (decided 11/29/2026).  
+> * 12/03/2026: v0.2. No Sleep skill activity is ever dealt as a quest. Flavor text comes from the MentorLines tab (placeholders, added 12/01/2026).  
+> * 12/03/2026: Rerolls with nothing new are refused and kept. A completed quest's activity is skipped in the slot's next offer. Cards for unslotted skills show the skill name. New-day choice covers quests picked before today and doesn't block play.

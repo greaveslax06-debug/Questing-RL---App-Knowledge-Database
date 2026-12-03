@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-03 -->
 
 # **Adaptive Questing System**
 
-**Version:** 0.2
+**Version: 0.3**
 
 **Status:** Draft
 
-**Last Updated:** 11/29/2026
+**Last Updated: 12/03/2026**
 
 **Owner:** Travis
 
@@ -185,7 +185,7 @@ Quest cards are not simply the highest-scoring activities. Each card is drawn li
 * Tickets: within the established and adjacent groups, each candidate activity gets tickets \= 2^(ranking score ÷ 20). Every 20 points doubles the tickets: a score of 0 gets 1 ticket, 20 gets 2, 40 gets 4, 60 gets 8 and 100 gets 32, while \-40 gets a quarter of a ticket. Low scores are rarely drawn but never shut out.  
 * Discovery group: every candidate gets 1 ticket, so new experiences come up at random.  
 * Variety: a drawn activity leaves the draw for that offer, and other activities for the same skill have their tickets halved for the rest of it, so one offer doesn't fill up with the same kind of thing.  
-* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots, the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check.  
+* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots (if those can't fill the offer, other skills in the same categories are used, then the whole catalog; decided 12/02/2026), the activity isn't a Sleep skill activity, the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check.  
 * Not enough candidates: if a group has no eligible activities, the card is drawn from the next group (established, then adjacent, then discovery). If none of them has any, the card is drawn from Recovery activities, which always have room.  
 * Rerolls: a rerolled card is drawn again from the same group, leaving out the activity it replaced and every card already showing. How many rerolls a player gets is in \[PROGRESSION\]QUEST\_SYSTEM.  
 * Settings: the base (2) and the doubling step (20 points) are settings, so the draw can be made more or less focused later.
@@ -274,4 +274,5 @@ The player should feel discovered.
 
 * 11/24/2026: Interest scores now kept on four tiers (category, specialization, skill, activity). Events update the node and every node above it. Ranking uses a weighted average of the four tiers (0.4, 0.3, 0.2, 0.1). Scores stay between \-100 and \+100. New points: interest picked manually \+30, activity logged \+3. Accept changed from \+2 to \+3 and decline from \-2 to \-3. Example scenario rewritten.  
 * 11/24/2026: Lottery selection added. Quests are drawn with tickets \= 2^(ranking score ÷ 20\) inside the 70/20/10 pools, with variety rules, instead of always offering the highest scores.  
-* 11/29/2026: v0.2. Brought in line with \[PROGRESSION\]QUEST\_SYSTEM. Points now use card picks, rerolls and swaps instead of accepting, declining and saving. The 70/20/10 split is now called draw groups, so it isn't confused with load pools. Eligibility now checks the quest type, active quests and cards already showing, plus the load pool room check for Standard quest cards. The Level 11 daily reroll is replaced by card rerolls. Version and status lines added.
+* 11/29/2026: v0.2. Brought in line with \[PROGRESSION\]QUEST\_SYSTEM. Points now use card picks, rerolls and swaps instead of accepting, declining and saving. The 70/20/10 split is now called draw groups, so it isn't confused with load pools. Eligibility now checks the quest type, active quests and cards already showing, plus the load pool room check for Standard quest cards. The Level 11 daily reroll is replaced by card rerolls. Version and status lines added.  
+* 12/03/2026: v0.3. Eligibility falls back to other skills in the same categories, then the whole catalog, when slotted skills can't fill an offer. Sleep skill activities are never eligible.

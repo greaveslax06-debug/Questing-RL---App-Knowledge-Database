@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-03 -->
 
 # **Skill Progression System**
 
 ## **Purpose**
 
-Skills represent individual areas of real-world growth.
+Skills represent individual areas of real-world growth. A skill's level is called its mastery (decided 12/03/2026). How mastery differs from character level is in \[PROGRESSION\]CHARACTER\_AND\_MASTERY.
 
 Every activity contributes toward one or more skills.
 
@@ -145,7 +145,7 @@ At each milestone:
 
 Purpose:
 
-Promote maintenance without punishing players.
+Promote maintenance without punishing players. Decay comes after the MVP, and it can lower a skill's mastery level (decided 12/03/2026). Character level never decays.
 
 Rules:
 
@@ -182,5 +182,6 @@ The character sheet should tell a story about who the player is becoming.
 
 ## Change Log
 
-* 11/30/2026: Skill XP curve added: Level 1 on the first log, Level 2 at 15 skill XP, then 10% more per level. Skill XP Sources updated to the catalog values (5, 10 and 20 per log).
+* 11/30/2026: Skill XP curve added: Level 1 on the first log, Level 2 at 15 skill XP, then 10% more per level. Skill XP Sources updated to the catalog values (5, 10 and 20 per log).  
+* 12/03/2026: Skill levels are called mastery. Decay is post-MVP and can lower mastery. Mastery 1 comes from the earliest remaining log made while the skill was slotted. See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.
 

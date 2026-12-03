@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-03 -->
 
 # **Days and Time Zones**
 
-Version: 0.1  
+Version: 0.3  
 Status: Draft  
-Last Updated: 11/30/2026  
+Last Updated: 12/03/2026  
 Owner: Travis  
 Related: \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -16,7 +16,7 @@ Many rules depend on "today": daily limits, the new-day quest choice, streaks an
 
 > * Each player has a time zone, stored as a named zone such as America/New\_York, not as a fixed offset. Daylight saving time is then handled automatically.  
 > * It's detected from the device at character creation and confirmed by the player.  
-> * It can be changed in settings. A change takes effect at the next day change, and only one change is allowed per day (EX-STREAK-002).
+> * It can be changed in settings. A change takes effect at the next day change (EX-STREAK-002). Until then it's waiting, and the player can cancel it or replace it at no cost, since nothing has taken effect yet. The once-per-day limit counts only changes that take effect. Saving the same values again shows "Nothing changed" instead of an error (decided 12/03/2026).
 
 ## **The Game Day**
 
@@ -26,7 +26,7 @@ Many rules depend on "today": daily limits, the new-day quest choice, streaks an
 > * If no sleep schedule is set, the day changes at 4:00 AM.  
 > * Each game day has a game date: the calendar date the day started on.  
 > * Changing the sleep schedule or time zone takes effect at the next day change and never reopens a past day.  
-> * A game day lasts at least 20 hours. If a change would make the next day shorter, it waits one more day. Daylight saving days of 23 or 25 hours are fine.
+> * A game day lasts at least 20 hours. If a change would make the first day under the new settings shorter than that, the day runs on to the following day change instead, so it can last up to about 44 hours. Game dates never repeat or go backwards (decided 12/02/2026). Daylight saving days of 23 or 25 hours are fine.
 
 ## **Weeks**
 
@@ -66,4 +66,6 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 
 ## **Change Log**
 
-> * 11/30/2026: v0.1 created. Days follow the player's named time zone. The day changes halfway through the sleep schedule (4:00 AM by default). Time zone and schedule changes take effect at the next day change, once per day, with a 20-hour minimum day. Day-change effects are worked out on the next request; only notifications need timed jobs.
+> * 11/30/2026: v0.1 created. Days follow the player's named time zone. The day changes halfway through the sleep schedule (4:00 AM by default). Time zone and schedule changes take effect at the next day change, once per day, with a 20-hour minimum day. Day-change effects are worked out on the next request; only notifications need timed jobs.  
+> * 12/03/2026: v0.2. A day that would be shorter than 20 hours after a settings change runs on to the following day change (up to about 44 hours).  
+> * 12/03/2026: v0.3. A waiting change can be cancelled or replaced. Only changes that take effect count toward the once-per-day limit. Saving the same values shows "Nothing changed".

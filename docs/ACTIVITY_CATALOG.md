@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-03 -->
 
 # **Activity Catalog**
 
-**Version:** 0.2  
+**Version: 0.3**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated:** 11/29/2026  
+**Last Updated: 12/03/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -23,7 +23,7 @@ If quests are what the world asks of the player, activities are what the player 
 > * **Activity:** the specific action that trains the skill (Gym workout, Run, Sleep). Each activity comes in Light, Moderate and Heavy versions, for example a light, moderate or heavy gym session.  
 > * **Quest:** a goal built on one activity, with a target amount. Standard quests have one activity and no timer. Elite quests have a 7-day timer and can add related activities when upgraded. See \[PROGRESSION\]QUEST\_SYSTEM.
 
-Players don't track every skill at once. Each player has a limited number of skill slots, starting with one skill per category at Level 1 and growing as their character levels up. Activities for skills that aren't in a slot are still logged and count toward interest scores, but the player only sees them down to the specialization, gets no skill XP and gets no quests for that skill. Full rules: [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Players don't track every skill at once. Each player has a limited number of skill slots, starting with 1 to 5 starter skills from any categories at Level 1 and growing as their character levels up. Activities for skills that aren't in a slot are still logged and count toward interest scores, and show their real names, but give no skill XP, and only gets quest cards for that skill when their slotted skills can't fill an offer. Full rules: [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ## **MVP Scope**
 
@@ -79,7 +79,7 @@ These values are a starting point for the vertical slice. Each version also give
 | Heavy | 5 | 20 | Gym workout, long run, full day hike |
 
 > * **Daily cap on character XP from activities:** 15\. That's about 105 XP a week, around 16% on top of the 650 XP a week the level curve assumes. If that shortens the one-year curve too much, lower the cap or count activity XP inside the 650\.  
-> * **Per-activity daily limit:** the same activity gives rewards for at most 2 logs per day. Further logs still count toward quests but give no XP. This stops splitting one walk into ten 3-minute logs.  
+> * **Per-activity daily limit:** the same activity gives rewards for at most 2 logs per day, counting all its versions together (its activity group), so switching between Light, Moderate and Heavy can't give 6 rewarded logs (decided 12/02/2026). Further logs still count toward quests but give no XP. This stops splitting one walk into ten 3-minute logs.  
 > * **Maximum amount per log:** each activity has a ceiling (for example, 600 minutes) so a typo or edited request can't finish an Elite quest in one log.  
 > * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES.
 
@@ -105,7 +105,7 @@ When a player progresses or completes a quest, the system records an activity lo
 
 This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow and the planned automatic logout: [\[PRODUCT\]LOGOUT\_RITUAL](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit). Before logging out, the player is asked "What else did you do today?" and can add activities that weren't part of a quest.
 
-> * **Quick picks:** the player's most recent and most used activities, shown as one-tap buttons. New players see a default set from the catalog.  
+> * **Quick picks: 8 one-tap buttons. First, activities that count toward one of the player's open quests; then the most logged; then the most recent. Remaining spots are filled from the catalog's default set, which is all a new player sees (decided 12/03/2026).**  
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
 > * **Help me find it:** plain text search over activity names and aliases (for example, "lifting" finds Gym workout).  
 > * The player confirms the amount, which defaults to the activity's default amount.  
@@ -121,14 +121,14 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 
 > * The player can change the amount of, or delete, any log from the current game day. Logs from earlier days can't be changed.  
 > * The server recalculates everything the log gave: character XP, skill XP, the daily limits and quest progress.  
-> * A correction can undo a level-up that the log caused. The app warns before saving.  
+> * A correction never lowers the character level: removed character XP becomes XP owed. It can lower a skill's mastery, including taking a skill back to "not started", and the app warns before saving (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
 > * Logs that counted toward a completed quest are locked. They can't be reduced or deleted, because the quest's reward has already been given. The app says why.  
 > * Every correction is kept in the log's history: the old value, the new value and when it changed.
 
 ### Sleep
 
 > * A night's sleep (HLT\_SLEEP) is recorded by the morning sleep check-in, not the activity log (\[PROGRESSION\]SLEEP\_SYSTEM).  
-> * Sleep and naps (HLT\_SLEEP, HLT\_NAP) are never dealt as quests. Activities that support sleep, such as the wind-down routine, being in bed on time and morning light, still can be.
+> * No activity of the Sleep skill is ever dealt as a quest: not sleep and naps, and not the activities that support sleep, such as the wind-down routine, being in bed on time and morning light (decided 12/02/2026). Their quest\_types are empty in the catalog. They can still be logged and give XP.
 
 ## **Catalog Spreadsheet**
 
@@ -161,7 +161,7 @@ The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https:
 
 To be applied to schema.prisma in a follow-up chunk.
 
-> * **New model Activity:** code (unique), name, category, specialization, primary skill, unit, default amount, max amount per log, activity group, intensity (LIGHT, MODERATE or HEAVY), attribute, aliases, effect rule, default quick pick flag, active flag.  
+> * **New model Activity:** code (unique), name, category, specialization, primary skill, unit, default amount, max amount per log, activity group, intensity (LIGHT, MODERATE or HEAVY), attribute, aliases, effect rule, default quick pick flag, active flag. Each activity stores its own specialization, because one skill can span two (Endurance is in Cardio, and in Outdoor Training for hiking and rucking). A skill shows the specialization most of its activities use; on a tie, the first listed (decided 12/01/2026, built as Activity.specialization).  
 > * **New model ActivityLog:** user, activity, amount, log date (assigned by the server), source (QUEST or LOGOUT), linked user quest (optional), character XP and skill XP awarded. Indexed on user and log date.  
 > * **Quest:** add activityId and targetAmount. Superseded on 11/29/2026 by a QuestObjective model, so a quest can have more than one activity (see \[PROGRESSION\]QUEST\_SYSTEM, Data Needed).  
 > * **UserQuest:** add progressAmount.  
@@ -191,4 +191,6 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 11/22/2026: Activities now come in Light, Moderate and Heavy versions (375 rows), mapped to quest rarity. Attributes, buffs and debuffs filled in for every version. Quest rarity colors and character XP multipliers confirmed. On 11/23/2026, attributes were finalized in [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit) and remapped in the spreadsheet.  
 > * 11/29/2026: v0.2. Daily and Weekly quests renamed Standard and Elite quests (see \[PROGRESSION\]QUEST\_SYSTEM), and Milestone quests moved to a later phase. The grey rarity is now Common. Elite quest upgrades add related activities. Activity XP now has diminishing returns from load pools. New catalog columns: quest\_types, elite\_target and related\_activities.  
 > * 11/30/2026: Quest progress now adds up logs and can count other activities of the same skill (see \[PROGRESSION\]QUEST\_SYSTEM). versions\_differ\_by column added. Mixed sessions added to Open Decisions.  
-> * 11/30/2026: Log corrections added: today's logs only, and logs behind a completed quest are locked. A night's sleep is recorded by the morning check-in, and sleep and naps are no longer quests.
+> * 11/30/2026: Log corrections added: today's logs only, and logs behind a completed quest are locked. A night's sleep is recorded by the morning check-in, and sleep and naps are no longer quests.  
+> * 12/03/2026: v0.3. Decisions from the vertical slice build: the 2 rewarded logs per day count all versions of an activity together; no Sleep skill activity is ever a quest; starter skills are 1 to 5 from any categories; quest cards fall back to other skills when slotted skills can't fill an offer; each activity stores its own specialization.  
+> * 12/03/2026: Quick picks set to 8, open-quest activities first. Activities for unslotted skills show their real names. Corrections never lower the character level (XP owed) but can lower mastery.

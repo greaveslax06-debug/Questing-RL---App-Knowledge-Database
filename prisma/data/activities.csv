@@ -80,13 +80,13 @@ HLT_SLEEP_H,HLT_SLEEP,Restorative sleep,HEAVY,HEALTH,Rest & Recovery,Sleep,HOURS
 HLT_NAP_L,HLT_NAP,Power nap,LIGHT,HEALTH,Rest & Recovery,Sleep,MINUTES,15,180,nap; siesta; power nap,,VIT,2,5,1,1,Common,FALSE,TRUE,1,,,,AMOUNT
 HLT_NAP_M,HLT_NAP,Nap,MODERATE,HEALTH,Rest & Recovery,Sleep,MINUTES,30,180,nap; siesta; power nap,,VIT,3,10,2,5,Uncommon,FALSE,TRUE,1,,,,AMOUNT
 HLT_NAP_H,HLT_NAP,Recovery nap,HEAVY,HEALTH,Rest & Recovery,Sleep,MINUTES,60,180,nap; siesta; power nap,,VIT,5,20,3,10,Rare and Epic,FALSE,TRUE,2,,,,AMOUNT
-HLT_WINDDOWN_L,HLT_WINDDOWN,Screens off before bed,LIGHT,HEALTH,Rest & Recovery,Sleep,MINUTES,15,120,bedtime routine; screens off; evening routine,,VIT,2,5,1,1,Common,FALSE,TRUE,1,"STANDARD, ELITE",5 sessions,HLT_BEDTIME;HLT_JOURNAL,AMOUNT
+HLT_WINDDOWN_L,HLT_WINDDOWN,Screens off before bed,LIGHT,HEALTH,Rest & Recovery,Sleep,MINUTES,15,120,bedtime routine; screens off; evening routine,,VIT,2,5,1,1,Common,FALSE,TRUE,1,,,,AMOUNT
 HLT_WINDDOWN_M,HLT_WINDDOWN,Wind-down routine,MODERATE,HEALTH,Rest & Recovery,Sleep,MINUTES,30,120,bedtime routine; screens off; evening routine,,VIT,3,10,2,5,Uncommon,FALSE,TRUE,1,,,,AMOUNT
 HLT_WINDDOWN_H,HLT_WINDDOWN,Full evening wind-down,HEAVY,HEALTH,Rest & Recovery,Sleep,MINUTES,60,120,bedtime routine; screens off; evening routine,,VIT,5,20,3,10,Rare and Epic,FALSE,TRUE,2,,,,AMOUNT
-HLT_BEDTIME_L,HLT_BEDTIME,In bed on time,LIGHT,HEALTH,Rest & Recovery,Sleep,COUNT,1,1,lights out; sleep schedule; on-time bedtime,,VIT,2,5,1,1,Common,FALSE,TRUE,1,"STANDARD, ELITE",5 sessions,HLT_WINDDOWN;HLT_JOURNAL,KIND
+HLT_BEDTIME_L,HLT_BEDTIME,In bed on time,LIGHT,HEALTH,Rest & Recovery,Sleep,COUNT,1,1,lights out; sleep schedule; on-time bedtime,,VIT,2,5,1,1,Common,FALSE,TRUE,1,,,,KIND
 HLT_BEDTIME_M,HLT_BEDTIME,In bed on time with no screens,MODERATE,HEALTH,Rest & Recovery,Sleep,COUNT,1,1,lights out; sleep schedule; on-time bedtime,,VIT,3,10,2,5,Uncommon,FALSE,TRUE,1,,,,KIND
 HLT_BEDTIME_H,HLT_BEDTIME,In bed early,HEAVY,HEALTH,Rest & Recovery,Sleep,COUNT,1,1,lights out; sleep schedule; on-time bedtime,,VIT,5,20,3,10,Rare and Epic,FALSE,TRUE,2,,,,KIND
-HLT_SUNLIGHT_L,HLT_SUNLIGHT,Morning light,LIGHT,HEALTH,Rest & Recovery,Sleep,MINUTES,5,120,morning sun; daylight; circadian rhythm,,VIT,2,5,1,1,Common,FALSE,TRUE,1,"STANDARD, ELITE",5 sessions,FIT_WALK;HLT_MORNINGWATER,AMOUNT
+HLT_SUNLIGHT_L,HLT_SUNLIGHT,Morning light,LIGHT,HEALTH,Rest & Recovery,Sleep,MINUTES,5,120,morning sun; daylight; circadian rhythm,,VIT,2,5,1,1,Common,FALSE,TRUE,1,,,,AMOUNT
 HLT_SUNLIGHT_M,HLT_SUNLIGHT,Morning sunlight walk,MODERATE,HEALTH,Rest & Recovery,Sleep,MINUTES,15,120,morning sun; daylight; circadian rhythm,,VIT,3,10,2,5,Uncommon,FALSE,TRUE,2,,,,AMOUNT
 HLT_SUNLIGHT_H,HLT_SUNLIGHT,Morning outdoor time,HEAVY,HEALTH,Rest & Recovery,Sleep,MINUTES,30,120,morning sun; daylight; circadian rhythm,"[{""buff"": ""Fresh Air"", ""min"": 30}]",VIT,5,20,3,10,Rare and Epic,FALSE,TRUE,3,,,,AMOUNT
 HLT_MEAL_L,HLT_MEAL,Healthy snack,LIGHT,HEALTH,Nutrition,Nutrition,COUNT,1,6,healthy eating; balanced meal; clean eating,,VIT,2,5,1,1,Common,FALSE,TRUE,1,STANDARD,,,KIND

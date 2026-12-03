@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-03 -->
 
 # **XP TABLES.xlsx (Initial Draft)**
 
 ## **Character Levels**
 
-Level cap: 30\. Level 2 needs only 50 XP, so a player's first completed quest always levels them up: the smallest Standard quest (10 XP) plus the Challenge Accepted achievement (50 XP) gives 60 XP. From Level 3 on, each level costs a little more XP than the last: XP Required \= 100 \+ 17.81 × (Level − 2)^1.5, rounded to the nearest 5\. A consistent player earning about 650 XP per week reaches Level 5 in about a week, Level 10 in about a month, Level 20 in about 4.5 months, and Level 30 in about a year. These times assumed 3 shared quest slots at Level 1\. With 1 Standard quest slot at Level 1 and new quests offered on every completion (11/29/2026), they need remodeling.  
+Level cap: 30\. The character level never goes down (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY). Level 2 needs only 50 XP, so a player's first completed quest always levels them up: the smallest Standard quest (10 XP) plus the Challenge Accepted achievement (50 XP) gives 60 XP. From Level 3 on, each level costs a little more XP than the last: XP Required \= 100 \+ 17.81 × (Level − 2)^1.5, rounded to the nearest 5\. A consistent player earning about 650 XP per week reaches Level 5 in about a week, Level 10 in about a month, Level 20 in about 4.5 months, and Level 30 in about a year. These times assumed 3 shared quest slots at Level 1\. With 1 Standard quest slot at Level 1 and new quests offered on every completion (11/29/2026), they need remodeling.  
 Rule: when a quest is completed, all XP from that event (the quest reward plus any achievement it unlocks) is added before the level-up check, so the achievement and the level-up happen together.  
 What each level unlocks (skill slots, quest slots and new systems) is listed in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
@@ -45,7 +45,7 @@ What each level unlocks (skill slots, quest slots and new systems) is listed in 
 
 ## Skill Levels
 
-Decided 11/30/2026. Each skill has its own level, from 1 to 50 (\[PROGRESSION\]SKILL PROGRESSION). A skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. From there, each level costs 10% more skill XP than the one before.  
+Decided 11/30/2026. Skill levels are called mastery (decided 12/03/2026); character level and mastery are compared in \[PROGRESSION\]CHARACTER\_AND\_MASTERY. Each skill has its own mastery, from 1 to 50 (\[PROGRESSION\]SKILL PROGRESSION). A skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. From there, each level costs 10% more skill XP than the one before.  
 Skill XP Required for Level L \= 15 × 1.1^(L − 2), rounded to the nearest whole number (Level 2 and up).  
 Key levels, with the time it takes a player who trains the skill about 4 times a week (Light versions until Level 5, then mixing in Moderate and Heavy as they unlock):
 
