@@ -117,14 +117,18 @@ export function progressEvents(params: {
 }
 
 /**
- * Quick picks for the log screen: the player's most-logged activities (ties: most
- * recent first), then the catalog's default quick picks to fill the row.
+ * Quick picks for the log screen (ACTIVITY_CATALOG, Logging Flows, decided 12/03/2026):
+ * first the activities of the player's open quests (in the order given), then their
+ * most-logged activities (ties: most recent first), then the catalog's default quick
+ * picks to fill the row.
  */
-export function quickPicks(
-  history: readonly { code: string; loggedAt: Date }[],
-  defaults: readonly string[],
-  count: number = LOGGING.quickPickCount,
-): string[] {
+export function quickPicks(params: {
+  questCodes: readonly string[];
+  history: readonly { code: string; loggedAt: Date }[];
+  defaults: readonly string[];
+  count?: number;
+}): string[] {
+  const { questCodes, history, defaults, count = LOGGING.quickPickCount } = params;
   const stats = new Map<string, { uses: number; last: number }>();
   for (const h of history) {
     const s = stats.get(h.code) ?? { uses: 0, last: 0 };
@@ -135,8 +139,8 @@ export function quickPicks(
   const used = [...stats.entries()]
     .sort(([, a], [, b]) => b.uses - a.uses || b.last - a.last)
     .map(([code]) => code);
-  const picks = used.slice(0, count);
-  for (const code of defaults) {
+  const picks: string[] = [];
+  for (const code of [...questCodes, ...used, ...defaults]) {
     if (picks.length >= count) break;
     if (!picks.includes(code)) picks.push(code);
   }

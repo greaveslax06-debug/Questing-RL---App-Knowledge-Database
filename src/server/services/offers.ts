@@ -5,7 +5,9 @@ import { STANDARD_QUESTS } from "@/server/game/config";
 import {
   dealOffer,
   emptyQuestSlots,
+  justCompletedGroups,
   standardQuestCandidates,
+  type EndedQuest,
   type QuestActivity,
   type Rng,
 } from "@/server/game/quests";
@@ -53,12 +55,32 @@ async function excludedGroups(tx: Tx, characterId: string): Promise<Set<string>>
   return new Set([...questObjectives, ...openCards].map((r) => r.activity.activityGroup));
 }
 
+/** The slot's latest completed and latest swapped quests, for justCompletedGroups. */
+async function endedQuestsInSlot(tx: Tx, characterId: string, slotIndex: number): Promise<EndedQuest[]> {
+  const select = {
+    completedAt: true,
+    swappedAt: true,
+    objectives: { select: { activity: { select: { activityGroup: true } } } },
+  } as const;
+  const where = { characterId, kind: "STANDARD", slotIndex } as const;
+  const [completed, swapped] = await Promise.all([
+    tx.quest.findFirst({ where: { ...where, status: "COMPLETED" }, orderBy: { completedAt: "desc" }, select }),
+    tx.quest.findFirst({ where: { ...where, status: "SWAPPED" }, orderBy: { swappedAt: "desc" }, select }),
+  ]);
+  const ended: EndedQuest[] = [];
+  const groups = (q: NonNullable<typeof completed>) => q.objectives.map((o) => o.activity.activityGroup);
+  if (completed?.completedAt) ended.push({ status: "COMPLETED", endedAt: completed.completedAt, activityGroups: groups(completed) });
+  if (swapped?.swappedAt) ended.push({ status: "SWAPPED", endedAt: swapped.swappedAt, activityGroups: groups(swapped) });
+  return ended;
+}
+
 /**
- * Everything needed to deal or reroll a card for this character: the candidate tiers
- * (slotted skills first, then the same categories, then the whole catalog), the mentor
- * lines and the activity groups already in use.
+ * Everything needed to deal or reroll a card for one of this character's slots: the
+ * candidate tiers (slotted skills first, then the same categories, then the whole
+ * catalog), the mentor lines and the activity groups to leave out (already in use, or
+ * the activity of the quest just completed in this slot).
  */
-export async function loadDealContext(tx: Tx, characterId: string) {
+export async function loadDealContext(tx: Tx, characterId: string, slotIndex: number) {
   const slotted = await tx.skillSlot.findMany({
     where: { characterId },
     select: { skillId: true, skill: { select: { category: true } } },
@@ -66,7 +88,7 @@ export async function loadDealContext(tx: Tx, characterId: string) {
   const slottedSkillIds = new Set(slotted.map((s) => s.skillId));
   const slottedCategories = new Set<string>(slotted.map((s) => s.skill.category));
 
-  const [candidates, mentorLines, excluded] = await Promise.all([
+  const [candidates, mentorLines, inUse, ended] = await Promise.all([
     tx.activity.findMany({
       where: {
         active: true,
@@ -78,7 +100,9 @@ export async function loadDealContext(tx: Tx, characterId: string) {
     }),
     tx.mentorLine.findMany({ select: { id: true, category: true }, orderBy: { id: "asc" } }),
     excludedGroups(tx, characterId),
+    endedQuestsInSlot(tx, characterId, slotIndex),
   ]);
+  const excluded = new Set([...inUse, ...justCompletedGroups(ended)]);
 
   const { eligible, fallbacks } = standardQuestCandidates(
     candidates.map(toQuestActivity),
@@ -103,7 +127,7 @@ export async function dealStandardOffer(
   params: { characterId: string; slotIndex: number; rng: Rng },
 ) {
   const { characterId, slotIndex, rng } = params;
-  const context = await loadDealContext(tx, characterId);
+  const context = await loadDealContext(tx, characterId, slotIndex);
   const cards = dealOffer({
     eligible: context.eligible,
     fallbacks: context.fallbacks,

@@ -288,6 +288,22 @@ export function emptyQuestSlots(slotCount: number, occupied: Iterable<number>): 
   return empty;
 }
 
+export type EndedQuest = { status: "COMPLETED" | "SWAPPED"; endedAt: Date; activityGroups: readonly string[] };
+
+/**
+ * Activity groups a slot's next offer skips: the activities of the slot's most recently
+ * ended quest, if it was completed, so the cards feel fresh (QUEST_SYSTEM, decided
+ * 12/03/2026). A swapped quest's activity may come back. Rerolls on that offer skip
+ * them too; once the offer's card is picked, the slot's latest quest is active again.
+ */
+export function justCompletedGroups(endedInSlot: readonly EndedQuest[]): string[] {
+  let latest: EndedQuest | null = null;
+  for (const quest of endedInSlot) {
+    if (!latest || quest.endedAt.getTime() > latest.endedAt.getTime()) latest = quest;
+  }
+  return latest?.status === "COMPLETED" ? [...latest.activityGroups] : [];
+}
+
 // ---------------------------------------------------------------------------
 // Settling active quests after a log action
 // ---------------------------------------------------------------------------

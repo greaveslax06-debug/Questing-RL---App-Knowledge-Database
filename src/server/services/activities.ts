@@ -9,7 +9,8 @@ const QUICK_PICK_HISTORY = 200;
 
 /**
  * The active activity catalog, for searching (creation skill picker and the log screen),
- * plus the player's quick picks: their most-logged activities, then the catalog defaults.
+ * plus the player's quick picks: their open quests' activities, then their most-logged
+ * activities, then the catalog defaults.
  */
 export async function listActivities(userId: string): Promise<ActivitiesResponse> {
   const [rows, character] = await Promise.all([
@@ -21,21 +22,31 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
     prisma.character.findUnique({ where: { userId }, select: { id: true } }),
   ]);
 
-  const history = character
-    ? await prisma.activityLog.findMany({
-        where: { characterId: character.id, deletedAt: null },
-        orderBy: { loggedAt: "desc" },
-        take: QUICK_PICK_HISTORY,
-        select: { loggedAt: true, activity: { select: { code: true } } },
-      })
-    : [];
+  const [history, questObjectives] = character
+    ? await Promise.all([
+        prisma.activityLog.findMany({
+          where: { characterId: character.id, deletedAt: null },
+          orderBy: { loggedAt: "desc" },
+          take: QUICK_PICK_HISTORY,
+          select: { loggedAt: true, activity: { select: { code: true } } },
+        }),
+        prisma.questObjective.findMany({
+          where: { quest: { characterId: character.id, status: "ACTIVE" } },
+          orderBy: [{ quest: { slotIndex: "asc" } }, { id: "asc" }],
+          select: { activity: { select: { code: true } } },
+        }),
+      ])
+    : [[], []];
 
   const loggable = rows.filter((a) => isLoggableActivity(a.activityGroup));
   const loggableCodes = new Set(loggable.map((a) => a.code));
-  const picks = quickPicks(
-    history.map((h) => ({ code: h.activity.code, loggedAt: h.loggedAt })).filter((h) => loggableCodes.has(h.code)),
-    loggable.filter((a) => a.defaultQuickPick).map((a) => a.code),
-  );
+  const picks = quickPicks({
+    questCodes: questObjectives.map((o) => o.activity.code).filter((code) => loggableCodes.has(code)),
+    history: history
+      .map((h) => ({ code: h.activity.code, loggedAt: h.loggedAt }))
+      .filter((h) => loggableCodes.has(h.code)),
+    defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.code),
+  });
 
   return {
     activities: rows.map((a) => ({
