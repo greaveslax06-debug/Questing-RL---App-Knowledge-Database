@@ -74,9 +74,11 @@ export type LogActionResponse = {
   log: LogView | null;
 };
 
-/** Sent with a 409 LEVEL_LOSS_WARNING: what the correction would take away. */
-export type LevelLossDetails = {
-  character: { from: number; to: number } | null;
+/**
+ * Sent with a 409 MASTERY_LOSS_WARNING: the skill mastery the correction would take away
+ * (`to` 0 means back to not started). The character level never drops, so it isn't here.
+ */
+export type MasteryLossDetails = {
   skills: { skillId: string; skillName: string; from: number; to: number }[];
 };
 
@@ -87,6 +89,8 @@ export type LevelView = {
   /** Null at the level cap. */
   xpForNextLevel: number | null;
   isMaxLevel: boolean;
+  /** Character XP a correction took back that the level needed; repaid before the bar moves. Always 0 for skills. */
+  xpOwed: number;
 };
 
 export type SkillSlotView = {

@@ -170,10 +170,11 @@ describe("catalog exports in prisma/data", () => {
     expect(deriveSkills(activities).length).toBeGreaterThan(0);
   });
 
-  it("has 25 valid mentor lines, 5 per category", () => {
-    expect(mentorLines).toHaveLength(25);
+  it("has 10 final mentor lines per category, plus the retired placeholders", () => {
+    // The MentorLines tab as of the 2026-12-05 sync (R2.5 of docs/IMPLEMENTATION_SPEC.md).
+    expect(mentorLines).toHaveLength(60);
     for (const category of ["FITNESS", "HEALTH", "CAREER", "EDUCATION", "HOBBIES"]) {
-      expect(mentorLines.filter((l) => l.category === category)).toHaveLength(5);
+      expect(mentorLines.filter((l) => l.category === category && l.status === "FINAL")).toHaveLength(10);
     }
   });
 });

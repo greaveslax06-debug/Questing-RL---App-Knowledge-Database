@@ -10,6 +10,8 @@ export type LevelProgress = {
   /** XP the next level costs, or null at the cap. */
   xpForNextLevel: number | null;
   isMaxLevel: boolean;
+  /** XP a correction took back that the current level needed (character only; skills are always 0). */
+  xpOwed: number;
 };
 
 /** XP needed to go from level − 1 to this level. */
@@ -59,28 +61,48 @@ function progress(totalXp: number, totals: number[], maxLevel: number): LevelPro
     xpIntoLevel: xp - totals[level],
     xpForNextLevel: isMaxLevel ? null : totals[level + 1] - totals[level],
     isMaxLevel,
+    xpOwed: 0,
   };
 }
 
-/** Character level 1 to 30. XP past the cap is kept but gives no more levels. */
-export function characterProgress(totalXp: number): LevelProgress {
-  return progress(totalXp, CHARACTER_TOTALS, CHARACTER_LEVELS.maxLevel);
+/**
+ * Character level 1 to 30. XP past the cap is kept but gives no more levels.
+ *
+ * The level never goes down (docs/CHARACTER_AND_MASTERY.md): it's the higher of
+ * `levelReached` (the highest level the character has reached) and the level the XP
+ * gives. When a correction leaves total XP below what that level needs, the difference
+ * is XP owed; new XP repays it before the bar moves toward the next level.
+ */
+export function characterProgress(totalXp: number, levelReached: number = 1): LevelProgress {
+  const earned = progress(totalXp, CHARACTER_TOTALS, CHARACTER_LEVELS.maxLevel);
+  const level = Math.min(Math.max(levelReached, earned.level), CHARACTER_LEVELS.maxLevel);
+  if (level === earned.level) return earned;
+  const isMaxLevel = level === CHARACTER_LEVELS.maxLevel;
+  return {
+    level,
+    totalXp: earned.totalXp,
+    xpIntoLevel: 0,
+    xpForNextLevel: isMaxLevel ? null : CHARACTER_TOTALS[level + 1] - CHARACTER_TOTALS[level],
+    isMaxLevel,
+    xpOwed: CHARACTER_TOTALS[level] - earned.totalXp,
+  };
 }
 
 /**
  * Skill level 0 to 50. A skill is Level 0 until its first log while in a skill slot
  * (`unlocked`), which takes it to Level 1; that log's skill XP counts toward Level 2.
+ * Unlike the character level, a skill's level can go down after a correction.
  */
 export function skillProgress(totalXp: number, unlocked: boolean): LevelProgress {
   if (!unlocked) {
-    return { level: 0, totalXp: 0, xpIntoLevel: 0, xpForNextLevel: null, isMaxLevel: false };
+    return { level: 0, totalXp: 0, xpIntoLevel: 0, xpForNextLevel: null, isMaxLevel: false, xpOwed: 0 };
   }
   return progress(totalXp, SKILL_TOTALS, SKILL_LEVELS.maxLevel);
 }
 
-/** Levels gained (positive) or lost (negative) when total XP changes. */
-export function characterLevelChange(totalXpBefore: number, totalXpAfter: number) {
-  const from = characterProgress(totalXpBefore).level;
-  const to = characterProgress(totalXpAfter).level;
+/** Levels gained when total XP changes. The level never goes down, so `change` is never negative. */
+export function characterLevelChange(totalXpBefore: number, totalXpAfter: number, levelReached: number = 1) {
+  const from = characterProgress(totalXpBefore, levelReached).level;
+  const to = characterProgress(totalXpAfter, from).level;
   return { from, to, change: to - from };
 }

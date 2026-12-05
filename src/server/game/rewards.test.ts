@@ -72,7 +72,8 @@ describe("progressEvents", () => {
   const skill = { skillId: "mobility", skillName: "Mobility" };
 
   it("TC-SKILL-007: the first log of a slotted skill is a New skill moment, not a level-up", () => {
-    const { events, levelLoss } = progressEvents({
+    const { events, masteryLoss } = progressEvents({
+      levelReached: 1,
       characterXpBefore: 0,
       characterXpAfter: 2,
       skills: [{ ...skill, xpBefore: 0, xpAfter: 5, unlockedBefore: false, unlockedAfter: true }],
@@ -81,17 +82,19 @@ describe("progressEvents", () => {
       { type: "XP_GAINED", amount: 2 },
       { type: "NEW_SKILL", skillId: "mobility", skillName: "Mobility" },
     ]);
-    expect(levelLoss).toBeNull();
+    expect(masteryLoss).toBeNull();
   });
 
   it("TC-SKILL-008: reports skill level-ups at 15 and 32 total skill XP", () => {
     const toTwo = progressEvents({
+      levelReached: 1,
       characterXpBefore: 10,
       characterXpAfter: 10,
       skills: [{ ...skill, xpBefore: 10, xpAfter: 15, unlockedBefore: true, unlockedAfter: true }],
     });
     expect(toTwo.events).toEqual([{ type: "SKILL_LEVEL_UP", ...skill, from: 1, to: 2 }]);
     const toThree = progressEvents({
+      levelReached: 1,
       characterXpBefore: 10,
       characterXpAfter: 10,
       skills: [{ ...skill, xpBefore: 30, xpAfter: 32, unlockedBefore: true, unlockedAfter: true }],
@@ -100,24 +103,50 @@ describe("progressEvents", () => {
   });
 
   it("reports a character level-up", () => {
-    const { events } = progressEvents({ characterXpBefore: 48, characterXpAfter: 51, skills: [] });
+    const { events } = progressEvents({ levelReached: 1, characterXpBefore: 48, characterXpAfter: 51, skills: [] });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 3 },
       { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, skillSlots: 0 } },
     ]);
   });
 
-  it("flags levels a correction would take away, character and skill", () => {
-    const { events, levelLoss } = progressEvents({
+  it("flags mastery a correction would take away, but never the character level", () => {
+    const { events, levelReached, masteryLoss } = progressEvents({
+      levelReached: 2,
       characterXpBefore: 51,
       characterXpAfter: 48,
       skills: [{ ...skill, xpBefore: 5, xpAfter: 0, unlockedBefore: true, unlockedAfter: false }],
     });
     expect(events).toEqual([]);
-    expect(levelLoss).toEqual({
-      character: { from: 2, to: 1 },
-      skills: [{ ...skill, from: 1, to: 0 }],
+    expect(levelReached).toBe(2);
+    expect(masteryLoss).toEqual({ skills: [{ ...skill, from: 1, to: 0 }] });
+  });
+
+  it("asks nothing when a correction only takes back character XP", () => {
+    const result = progressEvents({ levelReached: 2, characterXpBefore: 51, characterXpAfter: 48, skills: [] });
+    expect(result).toEqual({ events: [], levelReached: 2, masteryLoss: null });
+  });
+
+  it("repays XP owed before a level-up, and levels up from the level held", () => {
+    // Level 2 held at 45 XP (5 owed). 130 more XP reaches 175: Level 3 needs 170.
+    const { events, levelReached } = progressEvents({
+      levelReached: 2,
+      characterXpBefore: 45,
+      characterXpAfter: 175,
+      skills: [],
     });
+    expect(events).toEqual([
+      { type: "XP_GAINED", amount: 130 },
+      { type: "LEVEL_UP", from: 2, to: 3, unlocks: { questSlots: 1, skillSlots: 0 } },
+    ]);
+    expect(levelReached).toBe(3);
+  });
+
+  it("gives no second level-up moment for a level already reached", () => {
+    // Level 2 was reached, a correction took the XP below it, and a new log earns it back.
+    const { events, levelReached } = progressEvents({ levelReached: 2, characterXpBefore: 48, characterXpAfter: 52, skills: [] });
+    expect(events).toEqual([{ type: "XP_GAINED", amount: 4 }]);
+    expect(levelReached).toBe(2);
   });
 });
 
