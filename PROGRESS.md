@@ -4,7 +4,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** Round 1 (R1.1 to R1.5 in `docs/IMPLEMENTATION_SPEC.md`). R1.1 is built on branch `r1-1-level-floor`. Once its pull request is merged, run `npm run db:live:migrate` (it adds `Character.levelReached`), then start R1.2 (mastery naming) on a new branch from `main`.
+- **Next step:** Round 1 (R1.1 to R1.5 in `docs/IMPLEMENTATION_SPEC.md`). R1.1 is merged and live. R1.2 is built on branch `r1-2-mastery-naming` (no database change, so no live command after merging). Next is R1.3 (quick picks and quest cards) on a new branch from `main`.
 - **Live catalog:** the 2026-12-05 sync changed `activities.csv` (Sleep activities no longer have `quest_types`) and `mentor_lines.csv` (50 final lines added, 60 in all). The live database still has the old catalog. Run `npm run db:live:seed` with R2.5, when the app starts using only the FINAL lines; until then, cards may show any line, final or placeholder.
 - **Live app:** Vercel deploys `main` automatically. It has its own Supabase database, separate from the local one. After merging a migration into `main`, run `npm run db:live:migrate`; after a catalog CSV update, run `npm run db:live:seed`. Both read `.env.live` (one line, the live session-pooler URL on port 5432; never committed). The app's settings (`DATABASE_URL` on the transaction pooler, port 6543, with `?pgbouncer=true&connection_limit=1`, plus `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) are set in the Vercel project. The Google OAuth client lists the live address as an origin and a redirect URI.
 - **Ideas for after the slice:** a "Turn in" button on each active quest that opens the log screen with that quest's activity already chosen and the amount still needed filled in (requested 2026-12-02). UI only: the log screen would read the activity from the link (for example `/log?activity=FIT_WALK_L`), and completion still happens through the log as it does now, so nothing built so far needs to change.
@@ -29,8 +29,8 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 | Milestone | Status | Notes |
 |---|---|---|
-| R1.1: Character level never goes down | In progress | Built and checked on branch `r1-1-level-floor`; waiting for merge and `npm run db:live:migrate`. New column `Character.levelReached` (migration `character_level_reached`, which sets each existing character's value from its XP). The level is the higher of `levelReached` and the level its XP gives. XP owed is worked out, not stored: the XP the current level needs minus total XP. `totalXp` stays the true total, so new XP repays what's owed first. Quest slots come from the level, so they stay. Corrections warn only about mastery: 409 `MASTERY_LOSS_WARNING`, confirmed with `?confirmMasteryLoss=true`. The XP bar shows a striped "XP owed" piece. 173 tests pass. |
-| R1.2: Mastery naming | Not started | |
+| R1.1: Character level never goes down | Done | Merged (pull request #10) and the live database migrated. New column `Character.levelReached` (migration `character_level_reached`, which sets each existing character's value from its XP). The level is the higher of `levelReached` and the level its XP gives. XP owed is worked out, not stored: the XP the current level needs minus total XP. `totalXp` stays the true total, so new XP repays what's owed first. Quest slots come from the level, so they stay. Corrections warn only about mastery: 409 `MASTERY_LOSS_WARNING`, confirmed with `?confirmMasteryLoss=true`. The XP bar shows a striped "XP owed" piece. 173 tests pass. |
+| R1.2: Mastery naming | In progress | Built and checked on branch `r1-2-mastery-naming`, waiting for merge. Player-facing text only: the Skills tab shows "Mastery 1" and "10 / 15 mastery XP to Mastery 2", the moment is "Mastery up", log results say "mastery XP", and character creation says "skills you want to master". "Level" now only ever means the character. Code names (`SKILL_LEVEL_UP`, `skillXp`) stay, as the spec allows. Tier names (Beginner to Master) aren't shown anywhere yet. 173 tests pass. |
 | R1.3: Quick picks and quest cards | Not started | |
 | R1.4: Waiting settings changes | Not started | |
 | R1.5: CLAUDE.md and PROGRESS.md | Not started | |
@@ -73,6 +73,8 @@ Design questions waiting for a decision, and decisions waiting to be written int
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-05: R1.1 merged (pull request #10) and the live database migrated (the user merged first, then the migration ran, so the live app was briefly ahead of its database). R1.2 built on branch `r1-2-mastery-naming` and checked in the app: the Skills tab, a Breathwork log with its "Mastery up" moment (Mindfulness to Mastery 2), and today's log lines all say mastery. The Breathwork log was kept (local character now 85 XP). Nothing is half-finished.
 
 - 2026-12-05: R1.1 built on branch `r1-1-level-floor`. Removed the old `docs/later/STREAK_SYSTEM.md` on `main` (a one-time exception the user approved). Checked in the app: a Short walk took the local character from 168 to 170 XP (Level 3, second quest slot offer dealt); deleting it warned only about Endurance going back to not started, kept Level 3 and the second slot, and the bar showed "2 XP owed"; logging again repaid it with no second level-up moment. Afterwards the local character was put back to 82 XP (its XP log total) at Level 2 and the test offer removed. Two tests updated for the 12-05 catalog sync (Sleep no longer marked STANDARD; 60 mentor lines). Left: merge, then `npm run db:live:migrate`.
 

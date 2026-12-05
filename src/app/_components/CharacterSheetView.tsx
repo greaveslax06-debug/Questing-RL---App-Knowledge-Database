@@ -398,7 +398,8 @@ function Prompt(props: { text: string; action: string; onClick: () => void }) {
   );
 }
 
-function XpBar({ progress, label }: { progress: LevelView; label: string }) {
+/** A character level bar, or with `mastery` a skill's mastery bar ("Level" only ever means the character). */
+function XpBar({ progress, label, mastery = false }: { progress: LevelView; label: string; mastery?: boolean }) {
   const { xpIntoLevel, xpForNextLevel, xpOwed } = progress;
   const percent = xpForNextLevel ? Math.min(100, (xpIntoLevel / xpForNextLevel) * 100) : 100;
   // XP owed (docs/CHARACTER_AND_MASTERY.md): a striped stretch the next XP fills first.
@@ -431,9 +432,13 @@ function XpBar({ progress, label }: { progress: LevelView; label: string }) {
       <p className="text-xs opacity-70">
         {xpOwed > 0
           ? `${xpOwed} XP owed from a corrected log. Earn it back, and your progress toward the next level resumes.`
-          : xpForNextLevel === null
-            ? "Max level reached"
-            : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
+          : mastery
+            ? xpForNextLevel === null
+              ? "Highest mastery reached"
+              : `${xpIntoLevel} / ${xpForNextLevel} mastery XP to Mastery ${progress.level + 1}`
+            : xpForNextLevel === null
+              ? "Max level reached"
+              : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
       </p>
     </div>
   );
@@ -706,13 +711,13 @@ function SkillRow({ skill }: { skill: SkillSlotView }) {
     <li className="flex flex-col gap-1 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{skill.name}</span>
-        <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Level ${skill.progress.level}` : "Not started"}</span>
+        <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
       </div>
       <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
       {skill.unlocked ? (
-        <XpBar progress={skill.progress} label={`${skill.name} XP`} />
+        <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
       ) : (
-        <p className="text-xs opacity-70">Log any {skill.name} activity to reach Level 1.</p>
+        <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
       )}
     </li>
   );

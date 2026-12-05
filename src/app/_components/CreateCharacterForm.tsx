@@ -110,7 +110,7 @@ export function CreateCharacterForm() {
           <div>
             <h2 className="font-semibold">Choose your starter skills</h2>
             <p className="text-sm opacity-70">
-              Pick 1 to {MAX_STARTER_SKILLS} skills you want to level, from any part of life. Your quests
+              Pick 1 to {MAX_STARTER_SKILLS} skills you want to master, from any part of life. Your quests
               are drawn from them first. Any slots you leave open can be filled later, whenever
               you&apos;re ready.
             </p>

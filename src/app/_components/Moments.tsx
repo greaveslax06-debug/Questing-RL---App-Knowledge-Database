@@ -64,9 +64,9 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         ];
       }
       case "NEW_SKILL":
-        return [{ key, icon: "🌱", eyebrow: "New skill", title: e.skillName, detail: "Reached Level 1. Your training begins." }];
+        return [{ key, icon: "🌱", eyebrow: "New skill", title: e.skillName, detail: "Reached Mastery 1. Your training begins." }];
       case "SKILL_LEVEL_UP":
-        return [{ key, icon: "📈", eyebrow: "Skill level up", title: e.skillName, detail: `Reached Level ${e.to}.` }];
+        return [{ key, icon: "📈", eyebrow: "Mastery up", title: e.skillName, detail: `Reached Mastery ${e.to}.` }];
       default:
         return [];
     }
