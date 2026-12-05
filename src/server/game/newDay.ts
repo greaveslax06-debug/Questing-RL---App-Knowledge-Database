@@ -3,7 +3,7 @@
 // or swaps each unfinished Standard quest. It's worked out on the next request; no timed
 // job is needed. Quests can only be swapped here, once per game day.
 
-import type { DaySettings, GameDate } from "./gameDay";
+import type { GameDate } from "./gameDay";
 
 export type NewDayQuest = { id: string; slotIndex: number; pickedAt: Date };
 
@@ -51,7 +51,5 @@ export function resolveNewDayChoices<Q extends NewDayQuest>(
   return { ok: true, keep, swap };
 }
 
-/** Whether new day settings differ from the ones in effect. */
-export function sameDaySettings(a: DaySettings, b: DaySettings): boolean {
-  return a.timeZone === b.timeZone && a.bedtime === b.bedtime && a.wakeTime === b.wakeTime;
-}
+/** Whether new day settings differ from the ones in effect (lives with the day rules). */
+export { sameDaySettings } from "./gameDay";

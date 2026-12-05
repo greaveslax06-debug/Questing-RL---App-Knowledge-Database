@@ -147,12 +147,21 @@ export type QuestSlotView = {
 };
 
 export type DayView = {
+  /** The settings in effect now. */
   timeZone: string;
   bedtime: string;
   wakeTime: string;
-  /** A change waiting for the day change at `effectiveAt` (ISO). */
+  /** A change waiting for the day change at `effectiveAt` (ISO); it can be replaced or cancelled. */
   pending: { timeZone: string; bedtime: string; wakeTime: string; effectiveAt: string } | null;
+  /** Set on the game day a change took effect: no new change until this day change (ISO). */
+  changeLockedUntil: string | null;
 };
+
+/** What saving or cancelling day settings did. */
+export type SettingsOutcome = "SCHEDULED" | "REPLACED" | "CANCELLED" | "NOTHING_CHANGED";
+
+/** PATCH and DELETE /api/character/settings. */
+export type SettingsResponse = { character: CharacterSheet; events: GameEvent[]; outcome: SettingsOutcome };
 
 export type NewDayChoiceView = { gameDate: string; quests: ActiveQuestView[] };
 

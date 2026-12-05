@@ -8,7 +8,7 @@ import { CHARACTER_LEVELS } from "@/server/game/config";
 import { gameDayAt } from "@/server/game/gameDay";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
-import { daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
+import { dayView, daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
@@ -267,20 +267,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
     name: character.name,
     character: summary.progress,
     gameDate,
-    day: {
-      timeZone: settings.timeZone,
-      bedtime: settings.bedtime,
-      wakeTime: settings.wakeTime,
-      pending:
-        settings.pendingEffectiveAt && settings.pendingTimeZone
-          ? {
-              timeZone: settings.pendingTimeZone,
-              bedtime: settings.pendingBedtime ?? settings.bedtime,
-              wakeTime: settings.pendingWakeTime ?? settings.wakeTime,
-              effectiveAt: settings.pendingEffectiveAt.toISOString(),
-            }
-          : null,
-    },
+    day: dayView(settings, now),
     skillSlots: {
       unlocked: summary.skillSlots,
       slots: skillSlots,

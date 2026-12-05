@@ -4,7 +4,9 @@ import {
   gameDateAt,
   gameDayAt,
   isValidTimeZone,
-  scheduleSettingsChange,
+  cancelSettingsChange,
+  pendingState,
+  planSettingsChange,
   type DaySchedule,
   type DaySettings,
 } from "./gameDay";
@@ -103,38 +105,78 @@ describe("gameDayAt with a pending change", () => {
     expect(gameDateAt(at("2026-12-02T07:59:00Z"), schedule)).toBe("2026-12-01");
   });
 
-  it("TC-STREAK-010: a second change the same day is refused", () => {
-    const now = at("2026-12-01T15:00:00Z");
-    const first = scheduleSettingsChange(now, fixed(NY), null, { ...NY, timeZone: "America/Los_Angeles" });
-    expect(first).toEqual({ ok: true, effectiveAt });
+  const LA = { ...NY, timeZone: "America/Los_Angeles" };
+  const CHI = { ...NY, timeZone: "America/Chicago" };
+  const waitingLA: DaySchedule = { current: NY, pending: { settings: LA, effectiveAt } };
+  // The first day under LA settings starts at 3 AM New York on Dec 2 and runs to 3 AM
+  // Los Angeles on Dec 3 (11:00 UTC).
+  const firstLADay = at("2026-12-02T20:00:00Z");
+  const afterFirstLADay = at("2026-12-03T12:00:00Z");
 
-    const schedule: DaySchedule = {
-      current: NY,
-      pending: { settings: { ...NY, timeZone: "America/Los_Angeles" }, effectiveAt },
-    };
-    const second = scheduleSettingsChange(at("2026-12-01T18:00:00Z"), schedule, now, {
-      ...NY,
-      timeZone: "America/Chicago",
+  it("schedules a change for the next day change", () => {
+    expect(planSettingsChange(at("2026-12-01T15:00:00Z"), fixed(NY), LA)).toEqual({
+      action: "SCHEDULE",
+      effectiveAt,
+      replaces: false,
     });
-    expect(second).toEqual({ ok: false, reason: "CHANGE_PENDING" });
   });
 
-  it("refuses a change on a game day that already had one", () => {
-    const today = at("2026-12-01T15:00:00Z");
-    expect(scheduleSettingsChange(today, fixed(NY), at("2026-12-01T09:00:00Z"), NY)).toEqual({
-      ok: false,
-      reason: "ALREADY_CHANGED_TODAY",
+  it("knows whether a change is waiting, took effect today, or is settled", () => {
+    expect(pendingState(at("2026-12-01T18:00:00Z"), waitingLA)).toBe("WAITING");
+    expect(pendingState(firstLADay, waitingLA)).toBe("TOOK_EFFECT_TODAY");
+    expect(pendingState(afterFirstLADay, waitingLA)).toBe("NONE");
+    expect(pendingState(firstLADay, fixed(NY))).toBe("NONE");
+  });
+
+  it("replaces a waiting change at no cost, keeping its day change", () => {
+    expect(planSettingsChange(at("2026-12-01T18:00:00Z"), waitingLA, CHI)).toEqual({
+      action: "SCHEDULE",
+      effectiveAt,
+      replaces: true,
     });
-    expect(scheduleSettingsChange(today, fixed(NY), at("2026-11-30T20:00:00Z"), NY).ok).toBe(true);
+  });
+
+  it("cancels a waiting change when the current settings are chosen again", () => {
+    expect(planSettingsChange(at("2026-12-01T18:00:00Z"), waitingLA, NY)).toEqual({ action: "CANCEL" });
+    expect(cancelSettingsChange(at("2026-12-01T18:00:00Z"), waitingLA)).toEqual({ ok: true });
+  });
+
+  it("says nothing changed when the settings that would apply anyway are saved", () => {
+    expect(planSettingsChange(at("2026-12-01T15:00:00Z"), fixed(NY), { ...NY })).toEqual({ action: "NOTHING_CHANGED" });
+    expect(planSettingsChange(at("2026-12-01T18:00:00Z"), waitingLA, { ...LA })).toEqual({ action: "NOTHING_CHANGED" });
+    expect(planSettingsChange(firstLADay, waitingLA, { ...LA })).toEqual({ action: "NOTHING_CHANGED" });
+  });
+
+  it("TC-STREAK-010: a second change on the day a change takes effect is refused", () => {
+    expect(planSettingsChange(firstLADay, waitingLA, CHI)).toEqual({ action: "REFUSE", reason: "CHANGED_TODAY" });
+    expect(planSettingsChange(firstLADay, waitingLA, NY)).toEqual({ action: "REFUSE", reason: "CHANGED_TODAY" });
+    expect(cancelSettingsChange(firstLADay, waitingLA)).toEqual({ ok: false, reason: "ALREADY_TOOK_EFFECT" });
+  });
+
+  it("allows a new change once the first day under the last one is over", () => {
+    const settled = planSettingsChange(afterFirstLADay, waitingLA, CHI);
+    expect(settled).toMatchObject({ action: "SCHEDULE", replaces: false });
+    // The next day change under LA settings: 3 AM Los Angeles on Dec 4.
+    expect(settled.action === "SCHEDULE" && settled.effectiveAt.toISOString()).toBe("2026-12-04T11:00:00.000Z");
+  });
+
+  it("counts only changes that take effect: replacing and cancelling leave a change free", () => {
+    // Saved, replaced twice and cancelled on Dec 1: nothing took effect, so Dec 2 is free.
+    const dec2 = at("2026-12-02T15:00:00Z");
+    expect(planSettingsChange(dec2, fixed(NY), CHI)).toMatchObject({ action: "SCHEDULE", replaces: false });
+  });
+
+  it("has nothing to cancel when no change is waiting", () => {
+    expect(cancelSettingsChange(at("2026-12-01T15:00:00Z"), fixed(NY))).toEqual({ ok: false, reason: "NO_WAITING_CHANGE" });
   });
 
   it("refuses an unknown time zone or schedule", () => {
     const now = at("2026-12-01T15:00:00Z");
-    expect(scheduleSettingsChange(now, fixed(NY), null, { ...NY, timeZone: "Mars/Olympus" })).toEqual({
-      ok: false,
+    expect(planSettingsChange(now, fixed(NY), { ...NY, timeZone: "Mars/Olympus" })).toEqual({
+      action: "REFUSE",
       reason: "INVALID_SETTINGS",
     });
-    expect(scheduleSettingsChange(now, fixed(NY), null, { ...NY, wakeTime: "23:00" }).ok).toBe(false);
+    expect(planSettingsChange(now, fixed(NY), { ...NY, wakeTime: "23:00" }).action).toBe("REFUSE");
   });
 
   it("stretches the first new day to at least 20 hours when the day change moves earlier", () => {

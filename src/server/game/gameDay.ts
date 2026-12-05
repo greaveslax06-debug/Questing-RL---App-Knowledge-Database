@@ -2,8 +2,8 @@
 //
 // The day changes halfway through the sleep schedule (4:00 AM with no schedule), in
 // the player's named time zone. The game date is the calendar date the day started on.
-// A time zone or sleep schedule change takes effect at the next day change, at most
-// once per game day, and a game day is never shorter than 20 hours: if the first day
+// A time zone or sleep schedule change takes effect at the next day change (it can be
+// cancelled or replaced until then), at most one takes effect per game day, and a game day is never shorter than 20 hours: if the first day
 // under the new settings would be shorter, it runs on to the following day change
 // instead (decided 2026-12-02). Game dates always move forward.
 
@@ -166,32 +166,57 @@ export function gameDateAt(now: Date, schedule: DaySchedule): GameDate {
   return gameDayAt(now, schedule).gameDate;
 }
 
-export type SettingsChangeResult =
-  | { ok: true; effectiveAt: Date }
-  | { ok: false; reason: "CHANGE_PENDING" | "ALREADY_CHANGED_TODAY" | "INVALID_SETTINGS" };
+export function sameDaySettings(a: DaySettings, b: DaySettings): boolean {
+  return a.timeZone === b.timeZone && a.bedtime === b.bedtime && a.wakeTime === b.wakeTime;
+}
+
+/** Where a pending change stands at `now`. */
+export type PendingState = "NONE" | "WAITING" | "TOOK_EFFECT_TODAY";
+
+export function pendingState(now: Date, schedule: DaySchedule): PendingState {
+  if (!schedule.pending) return "NONE";
+  if (now < schedule.pending.effectiveAt) return "WAITING";
+  // A settled change is about to be made current; until then it behaves like none.
+  return gameDayAt(now, schedule).pendingSettled ? "NONE" : "TOOK_EFFECT_TODAY";
+}
+
+export type SettingsChangePlan =
+  /** Save `newSettings` to wait for `effectiveAt`; `replaces` if a waiting change is overwritten. */
+  | { action: "SCHEDULE"; effectiveAt: Date; replaces: boolean }
+  /** The player chose their current settings again while a change waits: drop the waiting one. */
+  | { action: "CANCEL" }
+  | { action: "NOTHING_CHANGED" }
+  | { action: "REFUSE"; reason: "INVALID_SETTINGS" | "CHANGED_TODAY" };
 
 /**
- * Schedules a time zone or sleep schedule change for the next day change.
- * Refused while another change is still waiting, or if the settings already changed
- * during the current game day (EX-STREAK-002, EX-STREAK-006).
+ * What saving a time zone or sleep schedule does (DAYS_AND_TIME_ZONES, decided
+ * 12/03/2026, and the 12/05/2026 daily-limit decision). The change waits for the next
+ * day change; while it waits it can be replaced or cancelled at no cost. Only a change
+ * that takes effect counts toward the once-per-day limit: on the game day a change takes
+ * effect, no new change can be made (TC-STREAK-010, EX-STREAK-002, EX-STREAK-006).
+ * Saving the settings that would apply anyway changes nothing.
  */
-export function scheduleSettingsChange(
-  now: Date,
-  schedule: DaySchedule,
-  lastChangeAt: Date | null,
-  newSettings: DaySettings,
-): SettingsChangeResult {
-  if (!isValidTimeZone(newSettings.timeZone)) return { ok: false, reason: "INVALID_SETTINGS" };
+export function planSettingsChange(now: Date, schedule: DaySchedule, newSettings: DaySettings): SettingsChangePlan {
+  if (!isValidTimeZone(newSettings.timeZone)) return { action: "REFUSE", reason: "INVALID_SETTINGS" };
   try {
     dayChangeMinutes(newSettings);
   } catch {
-    return { ok: false, reason: "INVALID_SETTINGS" };
+    return { action: "REFUSE", reason: "INVALID_SETTINGS" };
   }
 
-  const today = gameDayAt(now, schedule);
-  if (schedule.pending && !today.pendingSettled) return { ok: false, reason: "CHANGE_PENDING" };
-  if (lastChangeAt && lastChangeAt >= today.startsAt) {
-    return { ok: false, reason: "ALREADY_CHANGED_TODAY" };
-  }
-  return { ok: true, effectiveAt: today.endsAt };
+  const state = pendingState(now, schedule);
+  const upcoming = state === "NONE" ? schedule.current : schedule.pending!.settings;
+  if (sameDaySettings(upcoming, newSettings)) return { action: "NOTHING_CHANGED" };
+  if (state === "TOOK_EFFECT_TODAY") return { action: "REFUSE", reason: "CHANGED_TODAY" };
+  if (state === "WAITING" && sameDaySettings(schedule.current, newSettings)) return { action: "CANCEL" };
+  return { action: "SCHEDULE", effectiveAt: gameDayAt(now, schedule).endsAt, replaces: state === "WAITING" };
+}
+
+export type CancelSettingsResult = { ok: true } | { ok: false; reason: "NO_WAITING_CHANGE" | "ALREADY_TOOK_EFFECT" };
+
+/** Cancelling a waiting change keeps the current settings. One that took effect stays. */
+export function cancelSettingsChange(now: Date, schedule: DaySchedule): CancelSettingsResult {
+  const state = pendingState(now, schedule);
+  if (state === "WAITING") return { ok: true };
+  return { ok: false, reason: state === "TOOK_EFFECT_TODAY" ? "ALREADY_TOOK_EFFECT" : "NO_WAITING_CHANGE" };
 }
