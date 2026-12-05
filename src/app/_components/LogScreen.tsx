@@ -17,11 +17,11 @@ import type {
   TodayLogs,
 } from "@/lib/types";
 import { MomentOverlay } from "./Moments";
+import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RowButton, buttonClass } from "./ui";
 
 // The log screen: quick picks first, then search ("Help me find it") and the category
 // lists. The server decides the date, XP and limits; this screen shows what comes back.
 
-const alertClass = "rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm";
 const INTENSITY_ORDER = { LIGHT: 0, MODERATE: 1, HEAVY: 2 } as const;
 const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
 
@@ -64,31 +64,26 @@ export function LogScreen() {
     setFeedback(lines.length > 0 ? { lines, tone: result.events.length > 0 ? "good" : "info" } : null);
   }
 
-  if (error) return <p role="alert" className={alertClass}>{error}</p>;
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!catalog || !today) return <p className="py-12 text-center opacity-60">Opening your quest journal…</p>;
 
   return (
     <div className="flex flex-col gap-6">
       {moments && <MomentOverlay events={moments.events} nextUnlock={moments.nextUnlock} onDone={closeMoments} />}
       <header className="flex flex-col gap-1">
-        <Link href="/" className="text-sm underline opacity-70 hover:opacity-100">
+        <Link href="/" className={buttonClass("quietLink", "md", "text-sm")}>
           ← Character sheet
         </Link>
-        <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(today.gameDate)}</p>
+        <Eyebrow>{formatGameDate(today.gameDate)}</Eyebrow>
         <h1 className="text-2xl font-bold">Log an activity</h1>
       </header>
 
       {feedback && (
-        <div
-          role="status"
-          className={`flex flex-col gap-1 rounded-lg border px-4 py-3 text-sm ${
-            feedback.tone === "good" ? "border-accent/50 bg-accent/10" : "border-current/20 bg-surface"
-          }`}
-        >
+        <Notice role="status" tone={feedback.tone === "good" ? "accent" : "plain"} className="flex flex-col gap-1">
           {feedback.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
-        </div>
+        </Notice>
       )}
 
       {chosen ? (
@@ -190,14 +185,9 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
           <h2 className="text-sm font-semibold">Quick picks</h2>
           <div className="flex flex-wrap gap-2">
             {picks.map((a) => (
-              <button
-                key={a.code}
-                type="button"
-                onClick={() => onPick(a)}
-                className="rounded-full border border-current/30 px-3 py-1.5 text-sm hover:border-current/70"
-              >
+              <Chip key={a.code} size="md" onClick={() => onPick(a)}>
                 {a.name}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -207,13 +197,12 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
         <label htmlFor="activity-search" className="text-sm font-semibold">
           Help me find it
         </label>
-        <input
+        <Input
           id="activity-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Try “lifting”, “yoga” or “budget”"
-          className="rounded-lg border border-current/30 bg-transparent px-3 py-2"
         />
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-1">
@@ -222,16 +211,12 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
             )}
             {results.map((a) => (
               <li key={a.code}>
-                <button
-                  type="button"
-                  onClick={() => onPick(a)}
-                  className="flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left hover:bg-current/5"
-                >
+                <RowButton onClick={() => onPick(a)}>
                   <span>{a.name}</span>
                   <span className="shrink-0 text-xs opacity-60">
                     {a.skillName} · {INTENSITY_LABEL[a.intensity]}
                   </span>
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>
@@ -241,7 +226,7 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold">Or browse by category</p>
         {CATEGORIES.map((category) => (
-          <details key={category} className="rounded-lg border border-current/20 bg-surface px-3 py-2">
+          <Card as="details" flat padding="sm" key={category}>
             <summary className="cursor-pointer font-semibold">
               {CATEGORY_LABELS[category]}
               <span className="ml-2 text-sm font-normal opacity-60">{groupsByCategory[category].length} activities</span>
@@ -249,18 +234,14 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
             <ul className="flex flex-col pt-2">
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
-                  <button
-                    type="button"
-                    onClick={() => onPick(g.versions[0])}
-                    className="flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left hover:bg-current/5"
-                  >
+                  <RowButton onClick={() => onPick(g.versions[0])}>
                     <span>{g.label}</span>
                     <span className="shrink-0 text-xs opacity-60">{g.versions[0].skillName}</span>
-                  </button>
+                  </RowButton>
                 </li>
               ))}
             </ul>
-          </details>
+          </Card>
         ))}
       </div>
     </section>
@@ -320,7 +301,7 @@ function LogForm(props: {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-current/30 p-4">
+    <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div>
         <h2 className="text-lg font-semibold">{activity.name}</h2>
         <p className="text-sm opacity-70">
@@ -354,7 +335,7 @@ function LogForm(props: {
         <label htmlFor="amount" className="text-sm font-semibold">
           How much? <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
         </label>
-        <input
+        <Input
           id="amount"
           type="number"
           inputMode="decimal"
@@ -363,7 +344,6 @@ function LogForm(props: {
           step="any"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          className="rounded-lg border border-current/30 bg-transparent px-3 py-2"
         />
         <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
       </div>
@@ -375,22 +355,17 @@ function LogForm(props: {
         </p>
       )}
 
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
 
       <div className="flex gap-2">
-        <button type="button" onClick={props.onCancel} className="rounded-md border border-current/40 px-4 py-2">
+        <Button variant="secondary" onClick={props.onCancel}>
           Back
-        </button>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={saving}
-          className="flex-1 rounded-md bg-foreground px-4 py-2 font-semibold text-background disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={submit} disabled={saving} className="flex-1">
           {saving ? "Recording…" : "Log it"}
-        </button>
+        </Button>
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -459,7 +434,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
     : "Counts toward quests (no XP: 2 logs already rewarded today)";
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
+    <Card as="li" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{log.activityName}</span>
         <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
@@ -477,40 +452,36 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
       )}
 
       {warning && (
-        <div role="alert" className={alertClass}>
+        <Notice role="alert">
           <p>{lossText(warning.details, warning.pending)}</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => setWarning(null)} className="rounded-md border border-current/40 px-3 py-1.5">
+            <Button variant="secondary" size="sm" onClick={() => setWarning(null)}>
               Keep it as it was
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => send(warning.pending, true)}
-              className="rounded-md bg-foreground px-3 py-1.5 font-semibold text-background disabled:opacity-50"
-            >
+            </Button>
+            <Button size="sm" disabled={saving} onClick={() => send(warning.pending, true)}>
               Save anyway
-            </button>
+            </Button>
           </div>
-        </div>
+        </Notice>
       )}
 
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
 
       {log.correctionBlock === null && !warning && mode === "view" && (
         <div className="flex gap-3 text-sm">
-          <button type="button" onClick={() => setMode("edit")} className="underline opacity-80 hover:opacity-100">
+          <Button variant="link" onClick={() => setMode("edit")}>
             Change amount
-          </button>
-          <button type="button" onClick={() => setMode("delete")} className="underline opacity-80 hover:opacity-100">
+          </Button>
+          <Button variant="link" onClick={() => setMode("delete")}>
             Delete
-          </button>
+          </Button>
         </div>
       )}
 
       {mode === "edit" && !warning && (
         <div className="flex gap-2">
-          <input
+          <Input
+            size="sm"
             type="number"
             inputMode="decimal"
             min={0}
@@ -518,10 +489,10 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
             aria-label="New amount"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="w-28 rounded-md border border-current/30 bg-transparent px-2 py-1"
+            className="w-28"
           />
-          <button
-            type="button"
+          <Button
+            size="xs"
             disabled={saving}
             onClick={() => {
               const value = Number(amount);
@@ -531,33 +502,27 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
               }
               send({ kind: "edit", amount: value }, false);
             }}
-            className="rounded-md bg-foreground px-3 py-1 text-sm font-semibold text-background disabled:opacity-50"
           >
             Save
-          </button>
-          <button type="button" onClick={() => setMode("view")} className="text-sm underline opacity-80">
+          </Button>
+          <Button variant="link" onClick={() => setMode("view")} className="text-sm">
             Cancel
-          </button>
+          </Button>
         </div>
       )}
 
       {mode === "delete" && !warning && (
         <div className="flex items-center gap-2 text-sm">
           <span>Delete this log?</span>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => send({ kind: "delete" }, false)}
-            className="rounded-md bg-foreground px-3 py-1 font-semibold text-background disabled:opacity-50"
-          >
+          <Button size="xs" disabled={saving} onClick={() => send({ kind: "delete" }, false)}>
             Delete
-          </button>
-          <button type="button" onClick={() => setMode("view")} className="underline opacity-80">
+          </Button>
+          <Button variant="link" onClick={() => setMode("view")}>
             Keep it
-          </button>
+          </Button>
         </div>
       )}
-    </li>
+    </Card>
   );
 }
 

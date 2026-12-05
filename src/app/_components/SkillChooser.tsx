@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { searchSkillsByActivity } from "@/lib/search";
 import type { ActivityOption, SkillOption, SkillsByCategory } from "@/lib/types";
+import { Card, Chip, Input } from "./ui";
 
 // Two ways to find a skill: search by what you do ("rock climbing" finds Climbing), or
 // open a category and browse every skill in it. Used at character creation and when
@@ -53,19 +54,10 @@ export function SkillChooser(props: {
     const isSelected = selected.includes(id);
     const disabled = !isSelected && (full || unavailable?.has(id) === true);
     return (
-      <button
-        key={id}
-        type="button"
-        aria-pressed={isSelected}
-        disabled={disabled}
-        onClick={() => onToggle(id)}
-        className={`rounded-full border px-3 py-1 text-sm disabled:opacity-40 ${
-          isSelected ? "border-foreground bg-foreground text-background" : "border-current/30 hover:border-current/70"
-        }`}
-      >
+      <Chip key={id} selected={isSelected} aria-pressed={isSelected} disabled={disabled} onClick={() => onToggle(id)}>
         {isSelected ? "✓ " : ""}
         {name}
-      </button>
+      </Chip>
     );
   };
 
@@ -75,13 +67,12 @@ export function SkillChooser(props: {
         <label htmlFor="skill-search" className="text-sm font-semibold">
           Search by what you do
         </label>
-        <input
+        <Input
           id="skill-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Try “rock climbing”, “yoga” or “budget”"
-          className="rounded-lg border border-current/30 bg-transparent px-3 py-2"
         />
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-2">
@@ -129,7 +120,7 @@ function CategoryList(props: {
   }, [props.skills]);
 
   return (
-    <details className="rounded-lg border border-current/20 bg-surface px-3 py-2">
+    <Card as="details" flat padding="sm">
       <summary className="cursor-pointer font-semibold">
         {props.label}
         <span className="ml-2 text-sm font-normal opacity-60">
@@ -144,7 +135,7 @@ function CategoryList(props: {
           </div>
         ))}
       </div>
-    </details>
+    </Card>
   );
 }
 

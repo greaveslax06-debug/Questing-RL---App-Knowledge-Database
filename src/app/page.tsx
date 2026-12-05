@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { auth, signIn, signOut } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { CharacterSheetView } from "./_components/CharacterSheetView";
+import { Button, Notice } from "./_components/ui";
 
 // Signed out: the sign-in screen. Signed in without a character: off to character
 // creation. Otherwise: the character sheet, which loads from GET /api/character.
@@ -40,9 +41,9 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/">["searchPara
           await signOut({ redirectTo: "/" });
         }}
       >
-        <button type="submit" className="text-sm underline opacity-70 hover:opacity-100">
+        <Button type="submit" variant="quietLink" className="text-sm">
           Rest at the inn (sign out)
-        </button>
+        </Button>
       </form>
     </>
   );
@@ -57,9 +58,9 @@ function SignIn({ failed }: { failed: boolean }) {
         adventurer forward.
       </p>
       {failed && (
-        <p role="status" className="rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm">
+        <Notice role="status">
           The sign-in didn&apos;t go through, so nothing was saved. Try again whenever you&apos;re ready.
-        </p>
+        </Notice>
       )}
       <form
         action={async () => {
@@ -67,9 +68,9 @@ function SignIn({ failed }: { failed: boolean }) {
           await signIn("google", { redirectTo: "/" });
         }}
       >
-        <button type="submit" className="rounded-lg bg-foreground px-5 py-3 font-semibold text-background">
+        <Button type="submit" size="lg">
           Begin your adventure with Google
-        </button>
+        </Button>
       </form>
     </div>
   );
