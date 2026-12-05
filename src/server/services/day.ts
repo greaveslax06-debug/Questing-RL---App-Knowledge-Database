@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { gameDayAt, type DaySchedule, type GameDate } from "@/server/game/gameDay";
+import { gameDayAt, pendingState, type DaySchedule, type GameDate } from "@/server/game/gameDay";
+import type { DayView } from "@/lib/types";
 
 // The player's game day, worked out from their stored day settings
 // (docs/DAYS_AND_TIME_ZONES.md). Never the server's local time.
@@ -35,6 +36,30 @@ export function daySchedule(c: DaySettingsRow): DaySchedule {
             effectiveAt: c.pendingEffectiveAt,
           }
         : null,
+  };
+}
+
+/**
+ * The "Your day" view: the settings in effect now, a change still waiting (which can be
+ * replaced or cancelled), or, on the game day a change took effect, when the next change
+ * is allowed.
+ */
+export function dayView(c: DaySettingsRow, now: Date): DayView {
+  const schedule = daySchedule(c);
+  const state = pendingState(now, schedule);
+  const pendingValues = {
+    timeZone: c.pendingTimeZone ?? c.timeZone,
+    bedtime: c.pendingBedtime ?? c.bedtime,
+    wakeTime: c.pendingWakeTime ?? c.wakeTime,
+  };
+  const inEffect = state === "TOOK_EFFECT_TODAY" ? pendingValues : { timeZone: c.timeZone, bedtime: c.bedtime, wakeTime: c.wakeTime };
+  return {
+    ...inEffect,
+    pending:
+      state === "WAITING" && c.pendingEffectiveAt
+        ? { ...pendingValues, effectiveAt: c.pendingEffectiveAt.toISOString() }
+        : null,
+    changeLockedUntil: state === "TOOK_EFFECT_TODAY" ? gameDayAt(now, schedule).endsAt.toISOString() : null,
   };
 }
 

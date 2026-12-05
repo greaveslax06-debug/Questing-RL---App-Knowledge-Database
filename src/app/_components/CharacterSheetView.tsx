@@ -18,6 +18,8 @@ import type {
   QuestCardView,
   QuestOfferView,
   QuestSlotView,
+  SettingsOutcome,
+  SettingsResponse,
   SkillSlotView,
 } from "@/lib/types";
 import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
@@ -160,16 +162,52 @@ function CharacterTab(props: {
   );
 }
 
+const SETTINGS_NOTICES: Record<SettingsOutcome, string> = {
+  SCHEDULED: "Saved. Your new day begins at your next day change.",
+  REPLACED: "Saved. These settings wait for your next day change instead.",
+  CANCELLED: "Change cancelled. Your day stays as it is.",
+  NOTHING_CHANGED: "Nothing changed.",
+};
+
 function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterSheet) => void }) {
   const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  function saved(response: SettingsResponse) {
+    setEditing(false);
+    setError(null);
+    setNotice(SETTINGS_NOTICES[response.outcome]);
+    onUpdate(response.character);
+  }
+
+  async function cancelChange() {
+    setCancelling(true);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/character/settings", { method: "DELETE" });
+      const body = (await res.json().catch(() => null)) as SettingsResponse | ApiError | null;
+      if (res.ok && body && "character" in body) saved(body);
+      else setError(body && "error" in body ? body.error.message : "That didn't go through. Try again.");
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setCancelling(false);
+  }
+
   return (
     <section className="flex flex-col gap-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Your day</h2>
-        {!editing && (
+        {!editing && !day.changeLockedUntil && (
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              setNotice(null);
+              setEditing(true);
+            }}
             className="rounded-md border border-current/40 px-3 py-1 text-sm"
           >
             Change
@@ -181,21 +219,33 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
         {day.timeZone.replaceAll("_", " ")}
       </p>
       {day.pending && (
-        <p className="rounded-lg border border-current/20 bg-surface px-3 py-2 opacity-90">
-          From {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep {formatTimeOfDay(day.pending.bedtime)} to{" "}
-          {formatTimeOfDay(day.pending.wakeTime)}, {day.pending.timeZone.replaceAll("_", " ")}.
+        <div className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface px-3 py-2">
+          <p className="opacity-90">
+            Waiting for {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep{" "}
+            {formatTimeOfDay(day.pending.bedtime)} to {formatTimeOfDay(day.pending.wakeTime)},{" "}
+            {day.pending.timeZone.replaceAll("_", " ")}.
+          </p>
+          {!editing && (
+            <button
+              type="button"
+              onClick={cancelChange}
+              disabled={cancelling}
+              className="self-start text-xs underline opacity-80 disabled:opacity-40"
+            >
+              {cancelling ? "Cancelling…" : "Cancel this change"}
+            </button>
+          )}
+        </div>
+      )}
+      {day.changeLockedUntil && (
+        <p className="opacity-70">
+          Your new day settings took effect today. You can change them again from{" "}
+          {formatInstant(day.changeLockedUntil, day.timeZone)}.
         </p>
       )}
-      {editing && (
-        <DaySettingsEditor
-          day={day}
-          onCancel={() => setEditing(false)}
-          onSaved={(next) => {
-            setEditing(false);
-            onUpdate(next);
-          }}
-        />
-      )}
+      {notice && <p role="status" className="opacity-80">{notice}</p>}
+      {error && <p role="alert" className={alertClass}>{error}</p>}
+      {editing && <DaySettingsEditor day={day} onCancel={() => setEditing(false)} onSaved={saved} />}
     </section>
   );
 }
@@ -203,7 +253,7 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
 function DaySettingsEditor(props: {
   day: DayView;
   onCancel: () => void;
-  onSaved: (sheet: CharacterSheet) => void;
+  onSaved: (response: SettingsResponse) => void;
 }) {
   const start = props.day.pending ?? props.day;
   const [timeZone, setTimeZone] = useState(start.timeZone);
@@ -226,9 +276,9 @@ function DaySettingsEditor(props: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
       });
-      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      const body = (await res.json().catch(() => null)) as SettingsResponse | ApiError | null;
       if (res.ok && body && "character" in body) {
-        props.onSaved(body.character);
+        props.onSaved(body);
         return;
       }
       setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
@@ -241,7 +291,8 @@ function DaySettingsEditor(props: {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-current/30 p-3">
       <p className="opacity-80">
-        Changes take effect at your next day change, so today keeps its shape. You can change your day once per day.
+        Changes take effect at your next day change, so today keeps its shape. Until then you can change your mind
+        or cancel at no cost.
       </p>
       <div className="flex flex-col gap-1">
         <label htmlFor="settingsTimeZone">Time zone</label>
