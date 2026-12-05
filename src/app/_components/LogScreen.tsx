@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatGameDate, unitName } from "@/lib/format";
 import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities } from "@/lib/search";
+import { readTurnIn } from "@/lib/turnIn";
 import type {
   ActivitiesResponse,
   ActivityOption,
@@ -32,6 +33,8 @@ export function LogScreen() {
   const [today, setToday] = useState<TodayLogs | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ActivityOption | null>(null);
+  /** The amount a Turn in link filled in, until the player picks something else. */
+  const [turnInAmount, setTurnInAmount] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [moments, setMoments] = useState<{ events: GameEvent[]; nextUnlock: LogActionResponse["character"]["nextUnlock"] } | null>(null);
   const closeMoments = useCallback(() => setMoments(null), []);
@@ -46,6 +49,14 @@ export function LogScreen() {
         if (!cancelled) {
           setCatalog(activities);
           setToday(todayLogs);
+          // A Turn in link (R2.2) only fills in the form. Anything it gets wrong is ignored.
+          const turnIn = readTurnIn(new URLSearchParams(window.location.search), activities.activities);
+          if (turnIn) {
+            setChosen(turnIn.activity);
+            setTurnInAmount(turnIn.amount);
+          }
+          // Drop the link so a refresh after logging opens the log screen as usual.
+          if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
         }
       } catch {
         if (!cancelled) setError("Your quest journal didn't open. Refresh the page to try again.");
@@ -89,18 +100,24 @@ export function LogScreen() {
       {chosen ? (
         <LogForm
           activity={chosen}
+          turnInAmount={turnInAmount}
           catalog={catalog.activities}
           today={today}
           onChange={setChosen}
-          onCancel={() => setChosen(null)}
+          onCancel={() => {
+            setChosen(null);
+            setTurnInAmount(null);
+          }}
           onLogged={(result) => {
             setChosen(null);
+            setTurnInAmount(null);
             applyResult(result, result.log ? logNotes(result.log) : []);
           }}
         />
       ) : (
         <ActivityPicker catalog={catalog} onPick={(a) => {
           setFeedback(null);
+          setTurnInAmount(null);
           setChosen(a);
         }} />
       )}
@@ -254,6 +271,8 @@ function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPi
 
 function LogForm(props: {
   activity: ActivityOption;
+  /** Filled in by a quest's Turn in button; the player can still change it. */
+  turnInAmount: number | null;
   catalog: readonly ActivityOption[];
   today: TodayLogs;
   onChange: (a: ActivityOption) => void;
@@ -261,7 +280,8 @@ function LogForm(props: {
   onLogged: (result: LogActionResponse) => void;
 }) {
   const { activity } = props;
-  const [amount, setAmount] = useState(String(activity.defaultAmount));
+  const [amount, setAmount] = useState(String(props.turnInAmount ?? activity.defaultAmount));
+  const [filledFromQuest, setFilledFromQuest] = useState(props.turnInAmount !== null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -321,6 +341,7 @@ function LogForm(props: {
                 onChange={() => {
                   props.onChange(v);
                   setAmount(String(v.defaultAmount));
+                  setFilledFromQuest(false);
                 }}
               />
               <span>
@@ -345,6 +366,9 @@ function LogForm(props: {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
         />
+        {filledFromQuest && (
+          <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
+        )}
         <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
       </div>
 

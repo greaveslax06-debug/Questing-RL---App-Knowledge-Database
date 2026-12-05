@@ -138,6 +138,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - COUNT, REPS, PAGES and LITERS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP, write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
+- **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
 - **New-day choice:**
   - At the first request of a new game day, the player chooses keep or swap for each unfinished quest picked before that day started. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
   - It doesn't block play: logging and picking still work while it waits.

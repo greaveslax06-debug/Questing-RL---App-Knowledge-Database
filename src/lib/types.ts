@@ -120,6 +120,7 @@ export type QuestOfferView = { id: string; cards: QuestCardView[] };
 
 export type ActiveQuestView = {
   id: string;
+  activityCode: string;
   activityName: string;
   skillName: string;
   /** ISO time of the pick. Only logs made after it count. */
@@ -127,6 +128,8 @@ export type ActiveQuestView = {
   unit: string;
   targetAmount: number;
   progress: number;
+  /** What the Turn in button fills in: the amount still needed, worked out on the server. */
+  remaining: number;
   xpReward: number;
   mentor: { speaker: string; line: string };
 };

@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
-import { visibleQuestSlots, type Rng } from "@/server/game/quests";
+import { amountStillNeeded, visibleQuestSlots, type Rng } from "@/server/game/quests";
 import { CHARACTER_LEVELS } from "@/server/game/config";
 import { gameDayAt } from "@/server/game/gameDay";
 import { nextSlotUnlock } from "@/server/game/slots";
@@ -328,12 +328,14 @@ function questView(quest: QuestRow): ActiveQuestView {
   const counted = objective.progress.reduce((sum, p) => sum + p.amountCounted, 0);
   return {
     id: quest.id,
+    activityCode: objective.activity.code,
     activityName: objective.activity.name,
     skillName: objective.activity.skill.name,
     pickedAt: quest.pickedAt.toISOString(),
     unit: objective.activity.unit,
     targetAmount: objective.targetAmount,
     progress: Math.min(counted, objective.targetAmount),
+    remaining: amountStillNeeded(objective.targetAmount, counted),
     xpReward: quest.xpReward,
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };

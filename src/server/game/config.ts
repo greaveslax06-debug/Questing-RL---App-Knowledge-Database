@@ -65,6 +65,8 @@ export const STANDARD_QUESTS = {
   neverQuestGroups: ["HLT_SLEEP", "HLT_NAP"],
   /** No activity of these skills is ever dealt as a quest (decided 2026-12-02). */
   neverQuestSkills: ["Sleep"],
+  /** The Turn in amount is rounded up to this many decimals, so turning it in always completes. */
+  turnInDecimals: 2,
 } as const;
 
 /** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */

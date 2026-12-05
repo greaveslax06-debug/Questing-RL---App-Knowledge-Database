@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { daySettingsInput } from "@/lib/character";
 import { formatAmount, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
+import { turnInHref } from "@/lib/turnIn";
 import type {
   ActiveQuestView,
   ApiError,
@@ -489,6 +490,13 @@ function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
       </p>
       <p className="text-xs opacity-60">Activities logged from now on count toward this quest.</p>
       <MentorLine mentor={q.mentor} />
+      <Link
+        href={turnInHref(q.activityCode, q.remaining)}
+        aria-label={`Turn in ${q.activityName}`}
+        className={buttonClass("secondary", "sm", "self-start")}
+      >
+        Turn in
+      </Link>
     </Card>
   );
 }

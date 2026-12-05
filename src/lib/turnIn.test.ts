@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { readTurnIn, turnInHref } from "./turnIn";
+import type { ActivityOption } from "./types";
+
+function activity(code: string, extra: Partial<ActivityOption> = {}): ActivityOption {
+  return {
+    code,
+    activityGroup: code.replace(/_[LMH]$/, ""),
+    name: code,
+    aliases: [],
+    intensity: "LIGHT",
+    category: "FITNESS",
+    specialization: "",
+    skillId: "s1",
+    skillName: "Walking",
+    unit: "MINUTES",
+    defaultAmount: 10,
+    maxAmountPerLog: 240,
+    loggable: true,
+    ...extra,
+  } as ActivityOption;
+}
+
+const catalog = [activity("FIT_WALK_L"), activity("HLT_SLEEP_L", { loggable: false, unit: "HOURS" })];
+
+function read(query: string) {
+  return readTurnIn(new URLSearchParams(query), catalog);
+}
+
+describe("Turn in link", () => {
+  it("builds the log screen link with the activity and amount", () => {
+    expect(turnInHref("FIT_WALK_L", 10)).toBe("/log?activity=FIT_WALK_L&amount=10");
+    expect(turnInHref("FIT_WALK_L", 0.25)).toBe("/log?activity=FIT_WALK_L&amount=0.25");
+  });
+
+  it("reads back the activity and amount it built", () => {
+    const result = read(turnInHref("FIT_WALK_L", 7.5).split("?")[1]);
+    expect(result?.activity.code).toBe("FIT_WALK_L");
+    expect(result?.amount).toBe(7.5);
+  });
+
+  it("opens the log screen as usual with no Turn in", () => {
+    expect(read("")).toBeNull();
+    expect(read("activity=FIT_WALK_L")).toBeNull();
+    expect(read("amount=10")).toBeNull();
+  });
+
+  it("ignores an unknown activity or one that isn't logged here", () => {
+    expect(read("activity=NOT_REAL&amount=10")).toBeNull();
+    expect(read("activity=fit_walk_l&amount=10")).toBeNull();
+    expect(read("activity=HLT_SLEEP_L&amount=8")).toBeNull();
+  });
+
+  it("ignores a bad amount", () => {
+    for (const amount of ["", "abc", "0", "-5", "NaN", "Infinity", "241", "1e9"]) {
+      expect(read(`activity=FIT_WALK_L&amount=${encodeURIComponent(amount)}`), amount).toBeNull();
+    }
+  });
+
+  it("accepts an amount right at the activity's limit for one log", () => {
+    expect(read("activity=FIT_WALK_L&amount=240")?.amount).toBe(240);
+  });
+});
