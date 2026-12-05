@@ -88,6 +88,7 @@ describe("character summary", () => {
       xpIntoLevel: 0,
       xpForNextLevel: 50,
       isMaxLevel: false,
+      xpOwed: 0,
     });
     expect(summary.standardQuestSlots).toBe(1);
     expect(summary.skillSlots).toBe(5);
@@ -112,5 +113,14 @@ describe("character summary", () => {
     // Level 3 at 170 XP: a second quest slot. Level 4 at 320 XP: a sixth skill slot.
     expect(characterSummary(170)).toMatchObject({ standardQuestSlots: 2, skillSlots: 5 });
     expect(characterSummary(320)).toMatchObject({ standardQuestSlots: 2, skillSlots: 6 });
+  });
+
+  it("keeps slots unlocked at a level after a correction takes the XP below it", () => {
+    // Level 4 reached at 320 XP; a correction leaves 300. The level and its slots stay.
+    expect(characterSummary(300, 4)).toMatchObject({
+      progress: { level: 4, xpOwed: 20 },
+      standardQuestSlots: 2,
+      skillSlots: 6,
+    });
   });
 });

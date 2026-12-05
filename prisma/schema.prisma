@@ -80,6 +80,10 @@ model Character {
   userId    String   @unique
   name      String
   totalXp   Int      @default(0)
+  // The highest character level reached. The level never goes down: when a correction
+  // leaves totalXp below what this level needs, the difference is XP owed
+  // (docs/CHARACTER_AND_MASTERY.md).
+  levelReached Int    @default(1)
 
   // Day settings (docs/DAYS_AND_TIME_ZONES.md)
   timeZone  String   // IANA name, e.g. "America/New_York"

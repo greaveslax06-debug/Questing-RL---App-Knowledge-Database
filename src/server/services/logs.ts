@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
-import { progressEvents, recalculateDay, type LevelLoss } from "@/server/game/rewards";
+import { progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
 import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
@@ -9,7 +9,7 @@ import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import type { GameEvent, LevelLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
+import type { GameEvent, MasteryLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
 
 // Logging activities and correcting today's logs (docs/ACTIVITY_CATALOG.md: What a
 // Logged Activity Gives, Proposed Reward Values, Log corrections; M4 of
@@ -21,27 +21,28 @@ import type { GameEvent, LevelLossDetails, LogActionResponse, LogView, TodayLogs
 // target completes the quest, pays its XP, locks the logs that counted (lockedAt, which
 // corrections refuse) and deals a new offer for the slot, all in the same transaction.
 
-type Result = { ok: true; response: LogActionResponse } | (ServiceError & { details?: LevelLossDetails });
+type Result = { ok: true; response: LogActionResponse } | (ServiceError & { details?: MasteryLossDetails });
 
-class LevelLossWarning extends Error {
-  constructor(readonly loss: LevelLoss) {
-    super("LEVEL_LOSS_WARNING");
+class MasteryLossWarning extends Error {
+  constructor(readonly loss: MasteryLoss) {
+    super("MASTERY_LOSS_WARNING");
   }
 }
 
 /**
  * Recalculates one game day after a change and saves the difference: each log's reward,
  * character XP, skill XP, which skills have reached Level 1 and quest progress. Writes
- * one XpLog entry for the change in log XP, plus one per quest or achievement reward. Refuses (rolls back) a level loss the player hasn't
- * confirmed.
+ * one XpLog entry for the change in log XP, plus one per quest or achievement reward.
+ * The character level never drops (XP taken back becomes XP owed); a loss of skill
+ * mastery the player hasn't confirmed is refused (rolled back).
  */
 async function settleDay(
   tx: Tx,
   params: {
-    character: { id: string; totalXp: number };
+    character: { id: string; totalXp: number; levelReached: number };
     gameDate: GameDate;
     xpSource: { sourceType: "ACTIVITY_LOG" | "LOG_CORRECTION"; sourceId: string };
-    confirmLevelLoss: boolean;
+    confirmMasteryLoss: boolean;
     now: Date;
     rng: Rng;
   },
@@ -106,18 +107,20 @@ async function settleDay(
   const questPlan = await planQuestProgress(tx, character.id);
 
   const characterXpAfter = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
-  const { events, levelLoss } = progressEvents({
+  // The character level never goes down; XP a correction takes back becomes XP owed.
+  const { events, levelReached, masteryLoss } = progressEvents({
     characterXpBefore: character.totalXp,
     characterXpAfter,
+    levelReached: character.levelReached,
     skills: skillChanges.map((s) => s.change),
   });
-  if (levelLoss && !params.confirmLevelLoss) throw new LevelLossWarning(levelLoss);
+  if (masteryLoss && !params.confirmMasteryLoss) throw new MasteryLossWarning(masteryLoss);
 
   for (const u of recalc.updates) {
     await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
   }
-  if (characterXpAfter !== character.totalXp) {
-    await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter } });
+  if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
+    await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
   }
   if (recalc.characterXpDelta !== 0) {
     await tx.xpLog.create({
@@ -149,7 +152,7 @@ async function settleDay(
   // A completed quest's slot gets a new offer, and so does any slot a level-up unlocked.
   const offerEvents = await dealMissingOffers(tx, {
     characterId: character.id,
-    totalXp: characterXpAfter,
+    level: levelReached,
     alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
     rng: params.rng,
   });
@@ -167,12 +170,12 @@ async function runLogAction(
     outcome = await prisma.$transaction(action, TRANSACTION_OPTIONS);
   } catch (error) {
     if (error instanceof Refusal) return error.error;
-    if (error instanceof LevelLossWarning) {
+    if (error instanceof MasteryLossWarning) {
       return {
         ok: false,
         status: 409,
-        code: "LEVEL_LOSS_WARNING",
-        message: "This change would take back a level you earned. Confirm to save it anyway.",
+        code: "MASTERY_LOSS_WARNING",
+        message: "This change would lower a skill's mastery. Confirm to save it anyway.",
         details: error.loss,
       };
     }
@@ -234,7 +237,7 @@ export function createLog(
       character,
       gameDate,
       xpSource: { sourceType: "ACTIVITY_LOG", sourceId: log.id },
-      confirmLevelLoss: true, // A new log never takes XP away.
+      confirmMasteryLoss: true, // A new log never takes XP away.
       now,
       rng,
     });
@@ -245,13 +248,13 @@ export function createLog(
 /**
  * Changes the amount of, or deletes, one of today's logs. Recalculates the day, keeps
  * the old and new amounts in the log's history, and asks for confirmation (409
- * LEVEL_LOSS_WARNING) before taking back a level.
+ * MASTERY_LOSS_WARNING) before taking back a level.
  */
 export function correctLog(
   userId: string,
   logId: string,
   change: { amount: number } | { delete: true },
-  confirmLevelLoss: boolean,
+  confirmMasteryLoss: boolean,
   now: Date,
   rng: Rng,
 ) {
@@ -302,7 +305,7 @@ export function correctLog(
       character,
       gameDate,
       xpSource: { sourceType: "LOG_CORRECTION", sourceId: correction.id },
-      confirmLevelLoss,
+      confirmMasteryLoss,
       now,
       rng,
     });

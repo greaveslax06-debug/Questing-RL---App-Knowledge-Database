@@ -18,5 +18,5 @@ export const createLogInput = z.strictObject({
 /** PATCH /api/logs/[id]: the corrected amount. */
 export const correctLogInput = z.strictObject({ amount });
 
-/** ?confirmLevelLoss=true on PATCH and DELETE: the player saw the level-loss warning. */
-export const LEVEL_LOSS_CONFIRM_PARAM = "confirmLevelLoss";
+/** ?confirmMasteryLoss=true on PATCH and DELETE: the player saw the mastery-loss warning. */
+export const MASTERY_LOSS_CONFIRM_PARAM = "confirmMasteryLoss";

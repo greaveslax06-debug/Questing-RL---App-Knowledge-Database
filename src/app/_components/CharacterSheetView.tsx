@@ -399,8 +399,10 @@ function Prompt(props: { text: string; action: string; onClick: () => void }) {
 }
 
 function XpBar({ progress, label }: { progress: LevelView; label: string }) {
-  const { xpIntoLevel, xpForNextLevel } = progress;
+  const { xpIntoLevel, xpForNextLevel, xpOwed } = progress;
   const percent = xpForNextLevel ? Math.min(100, (xpIntoLevel / xpForNextLevel) * 100) : 100;
+  // XP owed (docs/CHARACTER_AND_MASTERY.md): a striped stretch the next XP fills first.
+  const owedPercent = xpOwed > 0 ? Math.min(100, Math.max(6, (xpOwed / (xpForNextLevel ?? xpOwed)) * 100)) : 0;
   return (
     <div className="flex flex-col gap-1">
       <div
@@ -409,12 +411,29 @@ function XpBar({ progress, label }: { progress: LevelView; label: string }) {
         aria-valuemin={0}
         aria-valuemax={xpForNextLevel ?? xpIntoLevel}
         aria-valuenow={xpIntoLevel}
+        aria-valuetext={xpOwed > 0 ? `${xpOwed} XP owed before progress resumes` : undefined}
         className="h-3 overflow-hidden rounded-full bg-current/15"
       >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+        {xpOwed > 0 ? (
+          <div
+            className="h-full rounded-full border border-accent"
+            style={{
+              width: `${owedPercent}%`,
+              backgroundImage:
+                "repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px)",
+              opacity: 0.6,
+            }}
+          />
+        ) : (
+          <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+        )}
       </div>
       <p className="text-xs opacity-70">
-        {xpForNextLevel === null ? "Max level reached" : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
+        {xpOwed > 0
+          ? `${xpOwed} XP owed from a corrected log. Earn it back, and your progress toward the next level resumes.`
+          : xpForNextLevel === null
+            ? "Max level reached"
+            : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
       </p>
     </div>
   );

@@ -4,14 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatGameDate, unitName } from "@/lib/format";
-import { LEVEL_LOSS_CONFIRM_PARAM } from "@/lib/logs";
+import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities } from "@/lib/search";
 import type {
   ActivitiesResponse,
   ActivityOption,
   ApiError,
   GameEvent,
-  LevelLossDetails,
+  MasteryLossDetails,
   LogActionResponse,
   LogView,
   TodayLogs,
@@ -421,13 +421,13 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
   const [amount, setAmount] = useState(String(log.amount));
   const [error, setError] = useState<string | null>(null);
-  const [warning, setWarning] = useState<{ details: LevelLossDetails; pending: Pending } | null>(null);
+  const [warning, setWarning] = useState<{ details: MasteryLossDetails; pending: Pending } | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function send(pending: Pending, confirm: boolean) {
     setSaving(true);
     setError(null);
-    const url = `/api/logs/${encodeURIComponent(log.id)}${confirm ? `?${LEVEL_LOSS_CONFIRM_PARAM}=true` : ""}`;
+    const url = `/api/logs/${encodeURIComponent(log.id)}${confirm ? `?${MASTERY_LOSS_CONFIRM_PARAM}=true` : ""}`;
     try {
       const res = await fetch(url, {
         method: pending.kind === "edit" ? "PATCH" : "DELETE",
@@ -441,8 +441,8 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
         onChanged(body, [pending.kind === "edit" ? `${log.activityName} updated.` : `${log.activityName} removed.`]);
         return;
       }
-      if (body && "error" in body && body.error.code === "LEVEL_LOSS_WARNING") {
-        setWarning({ details: body.error.details as LevelLossDetails, pending });
+      if (body && "error" in body && body.error.code === "MASTERY_LOSS_WARNING") {
+        setWarning({ details: body.error.details as MasteryLossDetails, pending });
       } else {
         setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
       }
@@ -561,10 +561,13 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   );
 }
 
-function lossText(details: LevelLossDetails, pending: Pending): string {
-  const parts: string[] = [];
-  if (details.character) parts.push(`you from Level ${details.character.from} back to Level ${details.character.to}`);
-  for (const s of details.skills) parts.push(`${s.skillName} from Level ${s.from} to Level ${s.to}`);
+function lossText(details: MasteryLossDetails, pending: Pending): string {
+  // Only skill mastery can drop; the character level never does.
+  const parts = details.skills.map((s) =>
+    s.to === 0
+      ? `${s.skillName} back to not started`
+      : `${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
+  );
   const action = pending.kind === "delete" ? "Deleting this log" : "This change";
   return `${action} would take ${parts.join(" and ")}. You can earn it back. Save anyway?`;
 }

@@ -1,18 +1,19 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { LEVEL_LOSS_CONFIRM_PARAM, correctLogInput } from "@/lib/logs";
+import { MASTERY_LOSS_CONFIRM_PARAM, correctLogInput } from "@/lib/logs";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { correctLog } from "@/server/services/logs";
 
 // PATCH: change the amount of one of today's logs. Body: { amount }.
 // DELETE: delete one of today's logs.
-// Both answer 409 LEVEL_LOSS_WARNING (with details) if the change would take back a
-// level; repeat with ?confirmLevelLoss=true once the player has confirmed.
+// Both answer 409 MASTERY_LOSS_WARNING (with details) if the change would lower a skill's
+// mastery; repeat with ?confirmMasteryLoss=true once the player has confirmed. The
+// character level never drops, so taking back character XP needs no confirmation.
 
 const logId = z.string().min(1).max(64);
 
 function confirmed(request: NextRequest): boolean {
-  return request.nextUrl.searchParams.get(LEVEL_LOSS_CONFIRM_PARAM) === "true";
+  return request.nextUrl.searchParams.get(MASTERY_LOSS_CONFIRM_PARAM) === "true";
 }
 
 function respond(result: Awaited<ReturnType<typeof correctLog>>) {

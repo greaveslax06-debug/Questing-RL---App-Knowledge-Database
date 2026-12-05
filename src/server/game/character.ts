@@ -57,9 +57,12 @@ export type CharacterSummary = {
   skillSlots: number;
 };
 
-/** Level, progress to the next level and slot counts, all from total XP. */
-export function characterSummary(totalXp: number): CharacterSummary {
-  const progress = characterProgress(totalXp);
+/**
+ * Level, progress to the next level and slot counts, from total XP and the highest level
+ * reached. Slots come from the level, which never goes down, so they're never taken away.
+ */
+export function characterSummary(totalXp: number, levelReached: number = 1): CharacterSummary {
+  const progress = characterProgress(totalXp, levelReached);
   return {
     progress,
     standardQuestSlots: standardQuestSlots(progress.level),

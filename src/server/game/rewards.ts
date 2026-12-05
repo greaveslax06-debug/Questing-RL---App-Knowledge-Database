@@ -71,30 +71,33 @@ export type SkillChange = {
   unlockedAfter: boolean;
 };
 
-export type LevelLoss = {
-  character: { from: number; to: number } | null;
+/** Skill levels (mastery) a correction would take away. The character level never drops. */
+export type MasteryLoss = {
   skills: { skillId: string; skillName: string; from: number; to: number }[];
 };
 
 /**
  * The moments to show for an XP change (XP gained, level up, new skill, skill level up),
- * and any levels lost, which the player is warned about before a correction is saved.
+ * the character level afterwards, and any mastery lost, which the player is warned about
+ * before a correction is saved. The character level is the higher of `levelReached` and
+ * the level the XP gives, so a correction never lowers it (docs/CHARACTER_AND_MASTERY.md);
+ * XP it takes back becomes XP owed.
  */
 export function progressEvents(params: {
   characterXpBefore: number;
   characterXpAfter: number;
+  levelReached: number;
   skills: readonly SkillChange[];
-}): { events: GameEvent[]; levelLoss: LevelLoss | null } {
+}): { events: GameEvent[]; levelReached: number; masteryLoss: MasteryLoss | null } {
   const events: GameEvent[] = [];
-  const loss: LevelLoss = { character: null, skills: [] };
+  const loss: MasteryLoss = { skills: [] };
 
   const gained = params.characterXpAfter - params.characterXpBefore;
   if (gained > 0) events.push({ type: "XP_GAINED", amount: gained });
 
-  const from = characterProgress(params.characterXpBefore).level;
-  const to = characterProgress(params.characterXpAfter).level;
+  const from = characterProgress(params.characterXpBefore, params.levelReached).level;
+  const to = characterProgress(params.characterXpAfter, from).level;
   if (to > from) events.push({ type: "LEVEL_UP", from, to, unlocks: slotsUnlocked(from, to) });
-  if (to < from) loss.character = { from, to };
 
   for (const s of params.skills) {
     const before = skillProgress(s.xpBefore, s.unlockedBefore).level;
@@ -110,8 +113,7 @@ export function progressEvents(params: {
     if (after < before) loss.skills.push({ skillId: s.skillId, skillName: s.skillName, from: before, to: after });
   }
 
-  const lost = loss.character !== null || loss.skills.length > 0;
-  return { events, levelLoss: lost ? loss : null };
+  return { events, levelReached: to, masteryLoss: loss.skills.length > 0 ? loss : null };
 }
 
 /**

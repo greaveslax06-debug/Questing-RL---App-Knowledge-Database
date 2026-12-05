@@ -53,8 +53,8 @@ describe("character levels", () => {
     expect(capped).toMatchObject({ level: 30, isMaxLevel: true, xpForNextLevel: null, totalXp: 40000 });
   });
 
-  it("reports a level lost when a correction lowers total XP", () => {
-    expect(characterLevelChange(52, 48)).toEqual({ from: 2, to: 1, change: -1 });
+  it("never reports a level lost when a correction lowers total XP", () => {
+    expect(characterLevelChange(52, 48)).toEqual({ from: 2, to: 2, change: 0 });
   });
 
   it("treats negative XP as zero", () => {
@@ -95,5 +95,45 @@ describe("skill levels", () => {
 
   it("TC-SKILL-006: stays at the Level 50 cap", () => {
     expect(skillProgress(15860 + 500, true)).toMatchObject({ level: 50, isMaxLevel: true, xpForNextLevel: null });
+  });
+});
+
+// docs/CHARACTER_AND_MASTERY.md, Character Level: the level never goes down, and XP a
+// correction takes back becomes XP owed.
+describe("character level floor and XP owed", () => {
+  it("keeps the level reached when total XP drops below it, and shows the XP owed", () => {
+    // Level 3 at 170 XP; a correction takes 20 XP back.
+    expect(characterProgress(150, 3)).toEqual({
+      level: 3,
+      totalXp: 150,
+      xpIntoLevel: 0,
+      xpForNextLevel: 150,
+      isMaxLevel: false,
+      xpOwed: 20,
+    });
+  });
+
+  it("repays the XP owed before the bar moves toward the next level", () => {
+    expect(characterProgress(165, 3)).toMatchObject({ level: 3, xpIntoLevel: 0, xpOwed: 5 });
+    expect(characterProgress(170, 3)).toMatchObject({ level: 3, xpIntoLevel: 0, xpOwed: 0 });
+    expect(characterProgress(182, 3)).toMatchObject({ level: 3, xpIntoLevel: 12, xpOwed: 0 });
+  });
+
+  it("owes nothing when the XP still covers the level reached", () => {
+    expect(characterProgress(200, 3)).toMatchObject({ level: 3, xpIntoLevel: 30, xpOwed: 0 });
+    expect(characterProgress(200, 1)).toMatchObject({ level: 3, xpOwed: 0 });
+  });
+
+  it("levels up again once the XP passes the next level, whatever was owed before", () => {
+    expect(characterProgress(320, 3)).toMatchObject({ level: 4, xpIntoLevel: 0, xpOwed: 0 });
+  });
+
+  it("can owe more than one level's worth without dropping a level", () => {
+    // Level 4 needs 320; everything taken back.
+    expect(characterProgress(0, 4)).toMatchObject({ level: 4, xpOwed: 320, xpForNextLevel: 195 });
+  });
+
+  it("holds the level at the cap", () => {
+    expect(characterProgress(30000, 30)).toMatchObject({ level: 30, isMaxLevel: true, xpForNextLevel: null, xpOwed: 3750 });
   });
 });

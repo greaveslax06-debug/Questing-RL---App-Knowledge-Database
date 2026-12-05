@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { gameDayAt } from "@/server/game/gameDay";
+import { characterProgress } from "@/server/game/levels";
 import { newDayChoiceQuests, resolveNewDayChoices, type NewDayChoice } from "@/server/game/newDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
@@ -63,7 +64,7 @@ export async function submitNewDayChoice(
       });
       return dealMissingOffers(tx, {
         characterId: character.id,
-        totalXp: character.totalXp,
+        level: characterProgress(character.totalXp, character.levelReached).level,
         alsoSlots: resolved.swap.map((q) => q.slotIndex),
         rng,
       });

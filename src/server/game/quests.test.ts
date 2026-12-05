@@ -97,9 +97,13 @@ describe("eligibleStandardActivities", () => {
   });
 
   it("never deals any Sleep skill activity, even if the catalog marked it", () => {
-    // Morning light and Screens off before bed are STANDARD in the catalog today.
-    expect(CATALOG.some((a) => a.skillName === "Sleep" && a.questKinds.includes("STANDARD"))).toBe(true);
-    expect(eligible.filter((a) => a.skillName === "Sleep")).toEqual([]);
+    // The catalog no longer marks any Sleep activity STANDARD (sync of 2026-12-05), so
+    // mark them here to check the rule still holds if a row is marked again.
+    const marked = CATALOG.map((a) =>
+      a.skillName === "Sleep" ? { ...a, questKinds: [...new Set([...a.questKinds, "STANDARD" as const])] } : a,
+    );
+    expect(marked.some((a) => a.skillName === "Sleep" && a.questKinds.includes("STANDARD"))).toBe(true);
+    expect(eligibleStandardActivities(marked, STARTER_SKILLS).filter((a) => a.skillName === "Sleep")).toEqual([]);
   });
 
   it("skips retired activities", () => {

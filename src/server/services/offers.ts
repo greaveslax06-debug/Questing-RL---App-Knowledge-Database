@@ -1,6 +1,6 @@
 import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
-import { characterSummary } from "@/server/game/character";
+import { standardQuestSlots } from "@/server/game/slots";
 import { STANDARD_QUESTS } from "@/server/game/config";
 import {
   dealOffer,
@@ -139,13 +139,13 @@ export async function dealStandardOffer(
 
 /**
  * Deals an offer for every Standard slot that has neither an active quest nor an open
- * offer: the slots the character's level has unlocked, plus any slot named in
- * `alsoSlots` (a slot whose quest was just completed, which keeps its slot even if a
- * correction lowered the level). An empty slot always has an offer waiting.
+ * offer: the slots the character's level has unlocked (the level never goes down, so
+ * neither do the slots), plus any slot named in `alsoSlots` (a slot whose quest was just
+ * completed). An empty slot always has an offer waiting.
  */
 export async function dealMissingOffers(
   tx: Tx,
-  params: { characterId: string; totalXp: number; alsoSlots?: readonly number[]; rng: Rng },
+  params: { characterId: string; level: number; alsoSlots?: readonly number[]; rng: Rng },
 ): Promise<GameEvent[]> {
   const { characterId } = params;
   const [quests, offers] = await Promise.all([
@@ -153,7 +153,7 @@ export async function dealMissingOffers(
     tx.questOffer.findMany({ where: { characterId, kind: "STANDARD", status: "OPEN" }, select: { slotIndex: true } }),
   ]);
   const occupied = new Set([...quests, ...offers].map((r) => r.slotIndex));
-  const levelSlots = characterSummary(params.totalXp).standardQuestSlots;
+  const levelSlots = standardQuestSlots(params.level);
   const toDeal = new Set(emptyQuestSlots(levelSlots, occupied));
   for (const slot of params.alsoSlots ?? []) if (!occupied.has(slot)) toDeal.add(slot);
 

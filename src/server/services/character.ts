@@ -125,7 +125,7 @@ export async function fillEmptySkillSlot(
     const result = await prisma.$transaction(async (tx) => {
       const character = await tx.character.findUnique({
         where: { userId },
-        select: { id: true, totalXp: true, skillSlots: { select: { slotIndex: true, skillId: true } } },
+        select: { id: true, totalXp: true, levelReached: true, skillSlots: { select: { slotIndex: true, skillId: true } } },
       });
       if (!character) return noCharacter();
 
@@ -135,7 +135,7 @@ export async function fillEmptySkillSlot(
       }
 
       const check = fillSkillSlot({
-        level: characterSummary(character.totalXp).progress.level,
+        level: characterSummary(character.totalXp, character.levelReached).progress.level,
         slotIndex: input.slotIndex,
         skillId: input.skillId,
         filled: character.skillSlots,
@@ -218,7 +218,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
   });
   if (!character) return null;
 
-  const summary = characterSummary(character.totalXp);
+  const summary = characterSummary(character.totalXp, character.levelReached);
 
   // A time zone or sleep change whose first day is over becomes the current setting.
   const settings = await settlePendingSettings(prisma, character, now);

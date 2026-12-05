@@ -4,12 +4,12 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** the vertical slice is complete and live at https://questing-rl-app-knowledge-database.vercel.app. Next is post-slice work: take the open questions below to the design chat, and pick up the ideas listed here once the docs are updated.
-- **Before the next session's work:** make sure the M8 pull request (`m8-deploy`) is merged into `main` on GitHub, then switch to `main` and pull (`git checkout main`, `git pull`), and create a new branch.
+- **Next step:** Round 1 (R1.1 to R1.5 in `docs/IMPLEMENTATION_SPEC.md`). R1.1 is built on branch `r1-1-level-floor`. Once its pull request is merged, run `npm run db:live:migrate` (it adds `Character.levelReached`), then start R1.2 (mastery naming) on a new branch from `main`.
+- **Live catalog:** the 2026-12-05 sync changed `activities.csv` (Sleep activities no longer have `quest_types`) and `mentor_lines.csv` (50 final lines added, 60 in all). The live database still has the old catalog. Run `npm run db:live:seed` with R2.5, when the app starts using only the FINAL lines; until then, cards may show any line, final or placeholder.
 - **Live app:** Vercel deploys `main` automatically. It has its own Supabase database, separate from the local one. After merging a migration into `main`, run `npm run db:live:migrate`; after a catalog CSV update, run `npm run db:live:seed`. Both read `.env.live` (one line, the live session-pooler URL on port 5432; never committed). The app's settings (`DATABASE_URL` on the transaction pooler, port 6543, with `?pgbouncer=true&connection_limit=1`, plus `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) are set in the Vercel project. The Google OAuth client lists the live address as an origin and a redirect URI.
 - **Ideas for after the slice:** a "Turn in" button on each active quest that opens the log screen with that quest's activity already chosen and the amount still needed filled in (requested 2026-12-02). UI only: the log screen would read the activity from the link (for example `/log?activity=FIT_WALK_L`), and completion still happens through the log as it does now, so nothing built so far needs to change.
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so pull requests are opened on the website.
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-05
 
 ## Milestones
 
@@ -25,6 +25,16 @@ Where the build stands. Claude Code updates this file at the end of every milest
 | M7: Feedback and polish | Done | Built: moments for quest complete, achievement unlocked, level up (with the slots it opens and the next unlock) and new skill or skill level-up, one at a time from the events each log action returns (`Moments.tsx`). RPG theme: parchment by day, a lantern-lit tavern by night, Cinzel headings (`globals.css`, `layout.tsx`). The Character tab shows the next slot unlock. `LEVEL_UP` events now carry the slots opened (`slotsUnlocked`, `nextSlotUnlock` in `game/slots.ts`). 163 tests pass. The user played through "Done When" as a new player and everything works. |
 | M8: Deploy (optional) | Done | Live on Vercel at https://questing-rl-app-knowledge-database.vercel.app with a separate Supabase database (migrations applied, catalog seeded: 40 skills, 375 activities, 25 mentor lines, 1 achievement). Added `npm run db:live:migrate` and `npm run db:live:seed` (they read `.env.live`). The user signed in with Google on their phone, created their real character, and logging and quests work on the live app. |
 
+### Round 1
+
+| Milestone | Status | Notes |
+|---|---|---|
+| R1.1: Character level never goes down | In progress | Built and checked on branch `r1-1-level-floor`; waiting for merge and `npm run db:live:migrate`. New column `Character.levelReached` (migration `character_level_reached`, which sets each existing character's value from its XP). The level is the higher of `levelReached` and the level its XP gives. XP owed is worked out, not stored: the XP the current level needs minus total XP. `totalXp` stays the true total, so new XP repays what's owed first. Quest slots come from the level, so they stay. Corrections warn only about mastery: 409 `MASTERY_LOSS_WARNING`, confirmed with `?confirmMasteryLoss=true`. The XP bar shows a striped "XP owed" piece. 173 tests pass. |
+| R1.2: Mastery naming | Not started | |
+| R1.3: Quick picks and quest cards | Not started | |
+| R1.4: Waiting settings changes | Not started | |
+| R1.5: CLAUDE.md and PROGRESS.md | Not started | |
+
 Status values: Not started, In progress, Done.
 
 ## Open questions
@@ -36,7 +46,7 @@ Design questions waiting for a decision, and decisions waiting to be written int
 - Decided 2026-12-02: the limit of 2 rewarded logs per activity per game day counts all versions of the activity together (its activity_group), so alternating Light, Moderate and Heavy can't give 6 rewarded logs. Update ACTIVITY_CATALOG (Proposed Reward Values).
 - Decided 2026-12-02: when a time zone or sleep schedule change would make the first day under the new settings shorter than 20 hours, that day runs on to the following day change (it can last up to about 44 hours). Game dates never repeat or go backwards. Update DAYS_AND_TIME_ZONES (The Game Day).
 - Implementation spec: M2 lists TC-QUEST-014 to 019, but 018 tests Elite sessions and 019 tests diminishing returns, both outside the slice. Deferred until those systems are built; the spec should say 014 to 017.
-- Decided 2026-12-02: no activity of the Sleep skill is ever dealt as a quest (Morning light, Screens off before bed and so on, not only sleep and naps). Built as `STANDARD_QUESTS.neverQuestSkills` in `config.ts`. Update QUEST_SYSTEM and ACTIVITY_CATALOG (Sleep), and consider clearing `quest_types` on those rows in the sheet.
+- Decided 2026-12-02: no activity of the Sleep skill is ever dealt as a quest (Morning light, Screens off before bed and so on, not only sleep and naps). Built as `STANDARD_QUESTS.neverQuestSkills` in `config.ts`. Update QUEST_SYSTEM and ACTIVITY_CATALOG (Sleep). The sheet's `quest_types` on those rows were cleared in the 2026-12-05 sync.
 - Decided 2026-12-02: at character creation the player picks 1 to 5 starter skills from any categories, not one per category. Starter slots left unfilled stay empty, and the character sheet prompts the player to fill them whenever they're ready (any time, not only at a level-up). Built in M3. Update CHARACTER_CREATION (Screen 5: drop "one skill per life category" and the per-category pre-fill) and LEVEL_UNLOCKS (Skill slots, Level 1: "5 skill slots, one per category").
 - Decided 2026-12-02: quest cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories as the slotted skills, then from the whole catalog. Rerolls follow the same order. Built in M3 (`standardQuestCandidates` in `quests.ts`). Update VERTICAL_SLICE_SCOPE (Quests: "dealt at random from Standard activities for the player's slotted skills"), ADAPTIVE_QUESTING_SYSTEM (Eligibility: "the activity's skill is in one of the player's skill slots") and LEVEL_UNLOCKS (Activities for skills that aren't in a slot: "The player gets no quests for that skill"). Also decide whether a card for a skill that isn't slotted should show the skill name, since LEVEL_UNLOCKS hides those names elsewhere.
 - Decided 2026-12-02: the skill picker (at creation and when filling an empty slot) has two ways to choose: search by activity ("rock climbing" finds Climbing, matching activity names, aliases, skill names and specializations), or open a category dropdown and browse all its skills. Update CHARACTER_CREATION (Screen 5).
@@ -51,7 +61,6 @@ Design questions waiting for a decision, and decisions waiting to be written int
 
 - Decided in M5 (confirm): a quest just completed can be dealt again in its slot's next offer; QUEST_SYSTEM doesn't rule it out. Decide whether the next offer should skip it.
 - Decided in M5 (confirm): when a reroll has nothing new to deal (every candidate is already on show or in use), it's refused with "pick one of these cards" and the card keeps its reroll. QUEST_SYSTEM (Choosing a Quest) doesn't cover it.
-- Decided in M5 (confirm): when a correction takes back the level that unlocked a quest slot, a slot holding a quest or offer stays ("slots are never taken away"), and completing that quest deals a new offer for it. QUEST_SYSTEM says slots are never taken away but not how this interacts with corrections.
 - Implementation spec: M5 added completed quests to `GET /api/character` and `GET /api/quests` (the 20 most recent; a display limit, not a game rule), and the QUEST_COMPLETED event carries the activity name. Note it in the API Routes table.
 
 - Decided in M6 (confirm): the new-day choice covers quests picked before the current game day started; a quest picked today waits until tomorrow. A quest left out of the answer is kept. Note it in QUEST_SYSTEM (Running a Quest).
@@ -64,6 +73,8 @@ Design questions waiting for a decision, and decisions waiting to be written int
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
+
+- 2026-12-05: R1.1 built on branch `r1-1-level-floor`. Removed the old `docs/later/STREAK_SYSTEM.md` on `main` (a one-time exception the user approved). Checked in the app: a Short walk took the local character from 168 to 170 XP (Level 3, second quest slot offer dealt); deleting it warned only about Endurance going back to not started, kept Level 3 and the second slot, and the bar showed "2 XP owed"; logging again repaid it with no second level-up moment. Afterwards the local character was put back to 82 XP (its XP log total) at Level 2 and the test offer removed. Two tests updated for the 12-05 catalog sync (Sleep no longer marked STANDARD; 60 mentor lines). Left: merge, then `npm run db:live:migrate`.
 
 - 2026-12-02: M8 done on branch `m8-deploy`. Created the live Supabase project, applied the migrations and the seed through `.env.live`, imported the repository into Vercel with the app's settings, and added the live address to the Google OAuth client. The user signed in on their phone, created their character and played: the live database shows 1 user, 1 character, 3 logs, 1 quest and 5 XP log entries. Nothing is half-finished.
 

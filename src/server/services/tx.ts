@@ -27,6 +27,6 @@ export async function lockCharacter(tx: Tx, userId: string) {
   await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${found.id} FOR UPDATE`;
   return tx.character.findUniqueOrThrow({
     where: { id: found.id },
-    select: { id: true, totalXp: true, ...DAY_SETTINGS_SELECT },
+    select: { id: true, totalXp: true, levelReached: true, ...DAY_SETTINGS_SELECT },
   });
 }
