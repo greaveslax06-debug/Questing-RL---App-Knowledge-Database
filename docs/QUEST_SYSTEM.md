@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-05 -->
 
 # **Quest System**
 
-**Version: 0.2**  
+**Version: 0.3**  
 **Status:** Draft  
-**Last Updated: 12/03/2026**  
+**Last Updated: 12/04/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM, \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]XP\_TABLES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -35,7 +35,7 @@ Every quest has two parts:
 > * **Objectives:** what the player has to do. Each objective is one activity from the catalog, at a set version (Light, Moderate or Heavy), with a target amount in that activity's unit. For example, "Walk for 15 minutes" is the Short walk (FIT\_WALK\_L) with a target of 15 minutes.
 
 A quest's category and skill come from its first objective's activity. They're never set separately, so they can't disagree with the activity.  
-In the MVP, flavor text comes from a set of written lines for each mentor, kept on the MentorLines tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The objective is shown separately on the card, so lines don't need the activity or target filled in. Each card picks a line at random for its category. The current lines are placeholders (added 12/01/2026) and Hobbies uses a neutral narrator until its mentor is created. AI-written flavor text is post-MVP.
+In the MVP, flavor text comes from a set of written lines for each mentor, kept on the MentorLines tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The objective is shown separately on the card, so lines don't need the activity or target filled in. Each card picks a line at random for its category. The final lines, 10 per mentor, were decided 12/04/2026, and the Hobbies mentor is Bard Wren (\[PROGRESSION\]LIFE\_CATEGORIES, Mentor Voices). Lines still marked PLACEHOLDER are kept only for cards already dealt. AI-written flavor text is post-MVP.
 
 ### **Standard quests**
 
@@ -190,7 +190,6 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 
 > * **Skill XP from completing a quest:** decided 11/29/2026. A quest gives character XP only. See Rewards.  
 > * **Which logs count toward an objective:** decided 11/30/2026. See Quest Progress.  
-> * **Flavor text:** who writes the MVP lines for each mentor, and how many per activity. Hobbies still needs a mentor.  
 > * **Catalog columns:** quest\_types, elite\_target and related\_activities were filled in on 11/29/2026 as a first draft for review. Some related activities don't exist yet (for example, "Build a campfire").  
 > * **Tuning:** the fill bands, the multipliers and the 10% floor are first estimates.  
 > * **Pacing:** with one starting slot, refills on completion and no daily quest limit, the "about 650 XP a week" pacing in \[PROGRESSION\]XP\_TABLES needs remodeling.
@@ -200,4 +199,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 11/29/2026: v0.1 created. Standard and Elite quests replace Daily and Weekly quests. Milestone quests moved to a later phase. Separate Standard slots (1 at Level 1, one more every 3 levels) and Elite slots (Level 5 and Level 20). Hearthstone-style card offers: 3 cards, 4 from Level 11, one reroll per card, two from Level 20\. Upgrades are rolled after the pick: heavier versions for Standard quests, related activities for Elite quests. Quests stay until completed or swapped at the new-day choice, and Elite quests expire after 7 days. Diminishing returns and the room check use load pools. The grey rarity is renamed Common.  
 > * 11/30/2026: Quest Progress added. Logs add up toward a quest. Any version of the same activity counts when versions differ by amount, and the same or a heavier version when they're different actions. Other activities count when they train the same skill, use the same time unit and are at least as intense. Only logs after the pick count, extra is dropped, and an Elite session is one day. Diminishing returns now leave out the quest's own logs. Quests give character XP only, and skill XP comes from the logs (decided 11/29/2026).  
 > * 12/03/2026: v0.2. No Sleep skill activity is ever dealt as a quest. Flavor text comes from the MentorLines tab (placeholders, added 12/01/2026).  
-> * 12/03/2026: Rerolls with nothing new are refused and kept. A completed quest's activity is skipped in the slot's next offer. Cards for unslotted skills show the skill name. New-day choice covers quests picked before today and doesn't block play.
+> * 12/03/2026: Rerolls with nothing new are refused and kept. A completed quest's activity is skipped in the slot's next offer. Cards for unslotted skills show the skill name. New-day choice covers quests picked before today and doesn't block play.  
+> * 12/04/2026: v0.3. Final flavor lines decided: 10 per mentor, marked FINAL on the MentorLines tab. The Hobbies mentor is Bard Wren. The flavor text open decision is closed.

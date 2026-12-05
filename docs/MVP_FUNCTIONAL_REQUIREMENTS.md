@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-05 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.3  
+Version: 0.4  
 Status: Draft  
-Last Updated: 11/30/2026  
+Last Updated: 12/04/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -362,7 +362,7 @@ Examples:
 
 ### **REQ-STREAK-001**
 
-The system shall maintain a daily activity streak. A game day counts when the user logs at least one activity (proposed 11/30/2026). Rules: \[PROGRESSION\]STREAK\_SYSTEM.
+The system shall maintain a daily activity streak. A game day counts when the user logs at least one activity (decided 12/04/2026). Rules: \[PROGRESSION\]STREAK\_SYSTEM.
 
 ### **REQ-STREAK-002**
 
@@ -465,4 +465,8 @@ The MVP shall be considered functionally complete when a user can:
 10. Receive personalized quest recommendations.  
 11. Observe buffs and debuffs affecting progression.  
 12. Return on a later day and continue progression from the previous state.
+
+## **Change Log**
+
+* 12/04/2026: v0.4. REQ-STREAK-001 decided: a game day counts when the player logs at least one activity (\[PROGRESSION\]STREAK\_SYSTEM).
 

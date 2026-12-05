@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-05 -->
 
 # **MVP Test Plan**
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Draft  
-**Last Updated:** 11/29/2026  
+**Last Updated:** 12/04/2026  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -153,9 +153,13 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * **Quest types:** RESOLVED 11/29/2026. Standard and Elite are the MVP quest types, and Milestone quests are a later phase. Rules are in \[PROGRESSION\]QUEST\_SYSTEM. Quest upgrades (Uncommon, Rare, Epic) are in the MVP and covered by the TC-UPG tests.  
 > * **Skill XP curve:** no XP thresholds exist yet for skill levels 1 to 50 (blocks TC-SKILL-005).  
 > * **XP split:** RESOLVED 11/29/2026. A completed quest gives character XP only. Skill XP comes from the activity logs that progress it (\[PROGRESSION\]QUEST\_SYSTEM).  
-> * **Minimum daily activity: PROPOSED 11/30/2026. At least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).**  
+> * **Minimum daily activity:** RESOLVED 12/04/2026. At least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).  
 > * **Streak-at-risk time: PROPOSED 11/30/2026. The logout prompt near bedtime doubles as the warning when the day isn't marked yet. It needs notifications, so it comes after the vertical slice.**  
 > * **Currency values:** moved to a later phase on 11/24/2026. The TC-CUR tests are kept for that phase and are not run for the MVP. Streak protection no longer needs currency: RESOLVED 11/30/2026, Ilyra's Grace is earned through streaks (\[PROGRESSION\]STREAK\_SYSTEM).  
 > * **Buff durations and stacking:** how long buffs last and whether two buffs stack is not defined (blocks TC-BUFF tests).  
 > * **Debuff triggers:** what causes Burnout Warning is not defined (blocks TC-BUFF-002).  
 > * **Exploration rate:** RESOLVED 11/29/2026. 10% of quest cards come from the discovery group (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).
+
+## **Change Log**
+
+> * 12/04/2026: v0.3. Minimum daily activity resolved: at least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).

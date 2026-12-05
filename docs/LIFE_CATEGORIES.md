@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit | Exported 2026-12-05 -->
 
 # **Life Categories**
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Approved for MVP  
-**Last Updated:** 11/29/2026  
+**Last Updated:** 12/04/2026  
 **Owner:** Travis
 
 ## **Purpose**
@@ -19,7 +19,7 @@ This is the single source of truth for Questing RL's life categories. Other docu
 | Health | Maintaining the body and mind. | Keeper Elowen |
 | Career | Professional output and growth. | Quartermaster Thorne |
 | Education | Learning and earning credentials. | Master Arcanist Sol |
-| Hobbies | Pursuits done for enjoyment and mastery. | To be created |
+| Hobbies | Pursuits done for enjoyment and mastery. | Bard Wren |
 
 Loremancer Kren (Behavioral Science) works across all categories and explains why the systems work, rather than owning a category.
 
@@ -110,7 +110,17 @@ Use these tie-breakers when an activity could fit more than one category.
 > * Elite: Go on a fishing trip  
 > * Milestone (later phase): Learn to play a full song from start to finish
 
-**Mentor:** To be created. Hobbies is the only category without a mentor.
+**Mentor:** Bard Wren (Play and Craft), decided 12/04/2026
+
+## **Mentor Voices**
+
+Each mentor's flavor lines follow these voices. The lines are on the MentorLines tab of \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG, 10 per mentor. A line has to fit any activity in its category, because the card shows the objective separately (decided 12/04/2026).
+
+> * **Ranger Vale:** a weathered ranger who has walked every trail. Short, practical sentences that value steady effort over heroics. Calls the player "adventurer".  
+> * **Keeper Elowen:** the calm keeper of a hillside sanctuary. Gentle and unhurried, never scolds, and treats care as part of strength. Calls the player "traveler".  
+> * **Quartermaster Thorne:** keeps the guild's stores and schedules. Dry and a little gruff, likes lists and finished work, and respects honest effort. No nickname for the player.  
+> * **Master Arcanist Sol:** an old scholar of the tower library. Curious, warm and a little theatrical, treats learning as magic and mistakes as part of study. Calls the player "apprentice".  
+> * **Bard Wren:** a wandering bard who has tried a little of everything, from lute and sketchbook to fishing rod and racket. Light and playful, puts no pressure on being good, and reminds the player that hobbies are done for joy. Calls the player "friend".
 
 ## **Removed Categories**
 
@@ -125,4 +135,5 @@ Use these tie-breakers when an activity could fit more than one category.
 ## **Change Log**
 
 > * 11/22/2026: v1.0 created. Five MVP categories confirmed. Hygiene removed. Certifications placed in Education. Relationships and Finance listed as future categories.  
-> * 11/29/2026: v1.1. Example quests relabeled Standard and Elite. Milestone quests are a later phase (see \[PROGRESSION\]QUEST\_SYSTEM).
+> * 11/29/2026: v1.1. Example quests relabeled Standard and Elite. Milestone quests are a later phase (see \[PROGRESSION\]QUEST\_SYSTEM).  
+> * 12/04/2026: v1.2. Hobbies mentor created: Bard Wren (Play and Craft). Added Mentor Voices, one line on each mentor's voice for writing flavor text.

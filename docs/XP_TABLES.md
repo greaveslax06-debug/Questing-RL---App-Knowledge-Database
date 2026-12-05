@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-05 -->
 
 # **XP TABLES.xlsx (Initial Draft)**
 
@@ -76,9 +76,15 @@ Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon
 
 | Achievement | XP |
 | ----- | ----- |
-| Challenge Accepted | 50 |
-| 7 Day Streak | 100 |
-| 30 Day Streak | 500 |
-| Level 10 | 250 |
-| Level 25 | 1000 |
+| Challenge Accepted (first quest) | 50 |
+| Quests: Bounty Hunter (10), Veteran Adventurer (100), World Walker (1,000) | 50, 250, 1,000 |
+| Streak: Showing Up (3 days), Building Momentum (7), Relentless (30), Iron Will (100), Unbreakable (365) | 25, 100, 500, 1,000, 2,500 |
+| Comeback Story (a new 30-day streak after one ends) | 250 |
+| Each category: first quest, then mastery 10, 25 and 50 | 25, 100, 250, 500 |
+| Level 10, 20 and 30 (Adventurer, Seasoned Hero, Living Legend) | None |
 
+Achievement names and conditions are in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM (decided 12/04/2026). Level achievements give no XP, because the level-up is the reward.
+
+## **Change Log**
+
+* 12/04/2026: Achievement XP updated for the R3 achievement list.

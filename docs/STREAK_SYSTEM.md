@@ -1,0 +1,120 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-05 -->
+
+# **Streak System**
+
+Version: 0.2  
+Status: Draft  
+Last Updated: 12/04/2026  
+Owner: Travis  
+Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
+
+## **Purpose**
+
+Streaks reward showing up consistently. They should never feel like a trap. Missing a day now and then is part of real life, so the game forgives occasional misses with Ilyra's Grace and saves its best rewards for steady consistency.
+
+## **What a Streak Is**
+
+Each streak has:
+
+> * **Name:** for example "Well Rested\!"  
+> * **Condition:** what has to happen, for example a sleep score of Moderate or better.  
+> * **Period:** a day or a week.  
+> * **Target:** how many times per period. Most daily streaks need 1\. "3 gym sessions a week" needs 3\.  
+> * **Active message:** shown while the streak is going, for example "Well Rested\! You have been getting good sleep every night."  
+> * **Broken message:** shown when it ends, and always gentle, for example "Your Well Rested streak ended at 12 nights. Tonight is a fresh start."
+
+## **Marks**
+
+> * Each period that meets the condition earns a mark, and the streak count goes up by 1\.  
+> * A period is judged when it ends: at the day change for daily streaks, and at the end of Sunday for weekly streaks, in the player's time zone (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). Until then it's still open, never a miss.  
+> * Meeting the condition more than once in a period still earns one mark.
+
+## **Streaks in the MVP**
+
+> * **The main streak:** a game day with at least one logged activity (decided 12/04/2026). Any log counts, even one past the daily reward limits or for a skill that isn't in a slot. A log deleted before the day change no longer counts. This is the streak tracked by the 3, 7, 30, 100 and 365-day achievements in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM.  
+> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. Which ones ship in the MVP is an open decision.
+
+## **Ilyra's Grace**
+
+Ilyra, goddess of the dawn, gives a second chance to those who keep showing up. One Grace covers one missed period without breaking the streak.
+
+### **Earning Grace**
+
+Marks in a row earn Grace. The first takes 3 marks. After that, each Grace takes longer, depending on how many the player is already holding:
+
+| Grace held now | Marks needed for the next one |
+| :---- | :---- |
+| 0 | 3 |
+| 1 | 6 |
+| 2 | 12 |
+| 3 | 21 |
+| 4 | 33 |
+| 5 | 48 |
+
+Each step adds 3 more marks than the step before (+3, \+6, \+9, \+12, \+15, and so on), so after 48 come 66, 87 and 111 (decided 12/04/2026). There's no cap, because the rising cost limits how much Grace builds up.
+
+### **Rules**
+
+> * **Automatic.** A missed period uses one Grace automatically. There is nothing to buy or equip.  
+> * **A covered period is paused, not counted.** It keeps the streak alive, but it doesn't add to the streak count or to progress toward the next Grace. Progress isn't reset either.  
+> * **Using Grace lowers the bar.** After a Grace is used, the requirement for the next one drops to match the Grace now held. If the progress already made meets the lower requirement, a Grace is earned straight away.  
+> * **Extra progress carries over.** When a Grace is earned, marks beyond the requirement count toward the next one.  
+> * **Each streak has its own Grace.** Grace earned on one streak can't be used on another.
+
+### **Worked Example (daily streak)**
+
+> * Days 1 to 3: 3 marks. First Grace (holding 1). The next one needs 6\.  
+> * Days 4 to 9: 6 more marks. Second Grace (holding 2). The next one needs 12\.  
+> * Days 10 to 16: 7 marks toward 12\. The streak count is 16\.  
+> * Day 17: missed. A Grace is used (holding 1), so the next one needs only 6\. The 7 marks already made meet that, so a Grace is earned straight away (holding 2 again) and the 1 extra mark carries over toward the next 12\. The streak count stays at 16\.  
+> * Day 18: marked. The streak count is 17, and the player is 2 of 12 toward the next Grace.
+
+Note: because a Grace can be re-earned straight away, a player who marks 3 days and misses 1, over and over, keeps a daily streak going. Their count grows by 3 every 4 days. This is intended: the system forgives an imperfect but steady routine, and the count only shows the days actually marked.
+
+## **Breaking**
+
+> * A missed period with no Grace held ends the streak. The count and the progress toward Grace go back to 0\.  
+> * The longest streak is kept as a personal best.  
+> * The broken message is gentle, and nothing else is lost: no XP, levels or items.
+
+## **Weekly Streaks**
+
+> * Weekly streaks use the same rules, counted in weeks. A week runs Monday to Sunday by game date, in the player's time zone.  
+> * Example: "3 gym sessions a week" earns a mark for each week with 3 or more gym sessions, so the first Grace takes 3 weeks.  
+> * A session is a day whose qualifying logs add up to the activity's default amount, and only one session counts per day, the same as Elite quest sessions (\[PROGRESSION\]QUEST\_SYSTEM, Quest Progress).
+
+## **Filled-In Days**
+
+> * Streaks are worked out on the server from the day-by-day record.  
+> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored.  
+> * When streaks first go live, each character's streak is worked out from every game day since the character was created, so days logged before then count (decided 12/04/2026).
+
+## **Display**
+
+> * The streak shows its count with a small Grace icon and the number held. There is no explanation unless the player opens the streak.  
+> * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.
+
+## **Streak at Risk**
+
+Proposed: when the day isn't marked yet, the logout prompt near bedtime doubles as the streak-at-risk reminder. This needs notifications, so it comes after the vertical slice.
+
+## **Replaces Resolve**
+
+Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11/30/2026). Grace is earned through streaks and never bought.
+
+## **Data Needed**
+
+> * Streak (catalog): code, name, condition, period (DAY or WEEK), target, active message, broken message.  
+> * UserStreak: user, streak, current count, longest count, Grace held, progress toward the next Grace, last period judged.  
+> * StreakPeriod (history): user, streak, period date, result (MARKED, GRACE or MISSED). The server uses it to recalculate after a filled-in day.  
+> * Remove resolve, and the single currentStreak and longestStreak fields on User, which UserStreak replaces.
+
+## **Open Decisions**
+
+> * Which named streaks ship in the MVP.  
+> * Streak-at-risk timing.
+
+## **Change Log**
+
+> * 11/30/2026: v0.1 created. Streaks have a condition, a period (day or week), a target and two messages. Ilyra's Grace is earned from marks in a row (3, 6, 12, 21 and so on, depending on how many are held), used automatically, and re-earned straight away when progress already meets the lower requirement. Breaking keeps the personal best and costs nothing else. Grace replaces Resolve.  
+> * 12/04/2026: v0.2. Main streak condition decided: any logged activity in the game day. Grace costs keep adding 3 per step after 48 (66, 87, 111). When streaks go live, each character's streak is worked out from its whole history.
