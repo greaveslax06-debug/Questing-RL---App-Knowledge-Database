@@ -10,6 +10,7 @@ import {
   dealOffer,
   emptyQuestSlots,
   eligibleStandardActivities,
+  justCompletedGroups,
   logCountsToward,
   objectiveProgress,
   rerollCard,
@@ -372,6 +373,42 @@ describe("quest slots", () => {
     expect(emptyQuestSlots(2, [0])).toEqual([1]);
     expect(emptyQuestSlots(3, [2, 0])).toEqual([1]);
     expect(emptyQuestSlots(2, [0, 1])).toEqual([]);
+  });
+
+  describe("a completed quest's activity is skipped in the slot's next offer", () => {
+    const at = (hour: number) => new Date(Date.UTC(2026, 11, 5, hour));
+
+    it("skips the activity of the slot's latest quest when it was completed", () => {
+      expect(
+        justCompletedGroups([
+          { status: "SWAPPED", endedAt: at(8), activityGroups: ["FIT_GYM"] },
+          { status: "COMPLETED", endedAt: at(9), activityGroups: ["FIT_WALK"] },
+        ]),
+      ).toEqual(["FIT_WALK"]);
+    });
+
+    it("skips nothing when the slot's latest quest was swapped, or the slot has none", () => {
+      expect(
+        justCompletedGroups([
+          { status: "COMPLETED", endedAt: at(8), activityGroups: ["FIT_WALK"] },
+          { status: "SWAPPED", endedAt: at(9), activityGroups: ["FIT_GYM"] },
+        ]),
+      ).toEqual([]);
+      expect(justCompletedGroups([])).toEqual([]);
+    });
+
+    it("never deals the completed activity, even when it's the slotted skill's best fit", () => {
+      const eligible = eligibleStandardActivities(CATALOG, new Set(["Endurance"]));
+      const walk = activity("FIT_WALK_L");
+      expect(eligible.some((a) => a.activityGroup === walk.activityGroup)).toBe(true);
+      const excludedGroups = new Set(
+        justCompletedGroups([{ status: "COMPLETED", endedAt: at(9), activityGroups: [walk.activityGroup] }]),
+      );
+      for (let seed = 1; seed <= 50; seed++) {
+        const cards = dealOffer({ eligible, excludedGroups, mentorLines: MENTOR_LINES, rng: seededRng(seed) });
+        expect(cards.map((c) => c.activityGroup)).not.toContain(walk.activityGroup);
+      }
+    });
   });
 
   it("never hides a slot that holds something, even after a level is taken back", () => {

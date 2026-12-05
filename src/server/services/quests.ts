@@ -95,7 +95,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
       refuse(409, "NO_REROLLS_LEFT", "That card has already been rerolled. Pick it, or try another card.");
     }
 
-    const context = await loadDealContext(tx, character.id);
+    const context = await loadDealContext(tx, character.id, offer.slotIndex);
     const result = rerollCard({
       rerollsLeft: card.rerollsLeft,
       shownGroups: new Set(offer.cards.map((c) => c.activity.activityGroup)),
