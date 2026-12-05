@@ -7,7 +7,7 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 
 | File | Version | Exported | Source |
 |---|---|---|---|
-| IMPLEMENTATION_SPEC.md | 0.6 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit) |
+| IMPLEMENTATION_SPEC.md | 0.7 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit) |
 | VERTICAL_SLICE_SCOPE.md | 0.2 | 2026-12-03 | [Drive](https://docs.google.com/document/d/17XTRbGRrB6gp2RVGEwyWvsm5vPrPn99Ox1-_WPBQ-Dk/edit) |
 | QUEST_SYSTEM.md | 0.3 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit) |
 | ACTIVITY_CATALOG.md | 0.3 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit) |
@@ -21,7 +21,7 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 | MVP_TEST_PLAN.md | 0.3 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit) |
 | EXPLOIT_AND_ABUSE_CHECKLIST.md | 0.2 | 2026-12-01 | [Drive](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit) |
 | CORE_DESIGN_PRINCIPLES.md | - | 2026-12-01 | [Drive](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit) |
-| ACHIEVEMENT_SYSTEM.md | 0.3 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit) |
+| ACHIEVEMENT_SYSTEM.md | 0.4 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit) |
 | CHARACTER_AND_MASTERY.md | 0.1 | 2026-12-03 | [Drive](https://docs.google.com/document/d/19SrS3DK3ZywcwtGcVKIeVBD21mhs-JQZfgU0Etf5-WY/edit) |
 | later/SLEEP_SYSTEM.md | 0.2 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit) |
 | later/ADAPTIVE_QUESTING_SYSTEM.md | 0.3 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit) |

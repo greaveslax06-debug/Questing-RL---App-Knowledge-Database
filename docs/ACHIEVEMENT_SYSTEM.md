@@ -1,7 +1,7 @@
 <!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-05 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.3  
+**Version:** 0.4  
 **Status:** Draft  
 **Last Updated:** 12/05/2026  
 **Owner:** Travis  
@@ -163,8 +163,8 @@ Decided 12/04/2026. The Achievements tab:
 * Shows only achievements with progress started, so a new player doesn't face a wall of locked goals. For example, the quest achievements appear once the first quest is completed. Hidden achievements appear only once earned.  
 * Sorts them by how much progress is done, closest to finished first.  
 * Shows progress as a fill bar, like the XP bar. Hovering over the bar, or tapping it on a phone, shows the numbers, for example "7/10".  
-* Measures progress in each achievement's own terms (decided 12/05/2026). Level achievements use an XP bar like the character's own: total character XP toward the total that level needs, for example 1,415/2,350 XP toward Level 10\. A new character starts at 0 XP, so the bar starts empty. Mastery achievements fill by mastery level toward their target, using the category's best skill: mastery 13 shows 13/25 toward Battle-Hardened and 13/50 toward Titan. Streak and quest achievements count days and quests.  
-* Gives each kind of bar its own color (character XP, mastery, streak and quests), so it's clear what each one tracks. The colors come from the shared theme (decided 12/05/2026).  
+* Measures progress in each achievement's own terms (decided 12/05/2026). Level achievements fill by character level toward their target, for example Level 7 shows 7/10 toward Adventurer. Every character starts at Level 1, so level achievements show from Level 2\. Mastery achievements fill by mastery level toward their target, using the category's best skill: mastery 13 shows 13/25 toward Battle-Hardened and 13/50 toward Titan. Streak and quest achievements count days and quests.  
+* Gives each kind of bar its own color (level, mastery, streak and quests), so it's clear what each one tracks. The colors come from the shared theme (decided 12/05/2026).  
 * Follows the current streak for streak achievements, so their bars empty when a streak ends.  
 * Lists earned achievements separately, newest first, with the date earned.
 
@@ -239,6 +239,6 @@ The player should feel like they are building a legendary character through real
 # **Change Log**
 
 * 11/16/2026: v0.1 created. First draft of the achievement list.  
-* 12/04/2026: v0.2. R3 list decided: 33 achievements for character level, the main streak, quests and the five life categories, with XP. Existing characters get the achievements they already qualify for, with XP, when R3 goes live. Achievements are permanent. The Achievements tab shows only started achievements, sorted by progress, with fill bars. Some draft achievements moved to later rounds and five were dropped.
-
-12/05/2026: v0.3. Level achievements use an XP bar toward the level, starting empty at 0 XP. Mastery achievements fill by mastery level toward their target (13/50). Each kind of bar gets its own color.
+* 12/04/2026: v0.2. R3 list decided: 33 achievements for character level, the main streak, quests and the five life categories, with XP. Existing characters get the achievements they already qualify for, with XP, when R3 goes live. Achievements are permanent. The Achievements tab shows only started achievements, sorted by progress, with fill bars. Some draft achievements moved to later rounds and five were dropped.  
+* 12/05/2026: v0.3. Level achievements use an XP bar toward the level, starting empty at 0 XP. Mastery achievements fill by mastery level toward their target (13/50). Each kind of bar gets its own color.  
+* 12/05/2026: v0.4. Level achievements no longer use an XP bar. They fill by character level toward their target (7/10), the same way mastery does, and show from Level 2\.

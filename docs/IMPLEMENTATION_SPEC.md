@@ -2,9 +2,9 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.6  
+Version: 0.7  
 Status: Draft  
-Last Updated: 12/04/2026  
+Last Updated: 12/05/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -90,6 +90,49 @@ Pure functions in src/server/game with unit tests, no database. Building these f
 
 > * Deploy to Vercel with a hosted PostgreSQL database, so you can use it on your phone day to day.
 
+## **Round 1: Decisions Made After the Slice**
+
+Round 1 builds the decisions made on 12/02 and 12/03/2026, after the slice went live (backlog B-001, \[ROADMAP\]MVP\_PHASE\_2). Some of them may already be in place, from the slice or from earlier Round 1 work. For each milestone, check its Done when first and build only what's missing.  
+Run each milestone the same way as M0 to M8, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R1.1." R1.1 changes the database, so after it's merged, apply it to the live database with npm run db:live:migrate.
+
+### **R1.1: Character level never goes down**
+
+> * Follows \[PROGRESSION\]CHARACTER\_AND\_MASTERY (decided 12/03/2026). The character level is the highest level reached. It never goes down, so slots and other unlocks are never taken away.  
+> * XP owed: when a log correction takes back character XP that the current level needed, the level stays and the difference becomes XP owed. New character XP repays what's owed before it counts toward the next level.  
+> * The character XP bar shows the XP owed whenever there is any.  
+> * Corrections no longer warn about losing a character level. The warning before saving covers mastery only: a correction that lowers a skill's mastery, or takes a skill back to not started, still warns.  
+> * Database: store the highest level reached and the XP owed, or what's needed to work them out. Existing characters keep their current level with nothing owed.  
+> * **Done when:** a correction that would have dropped a level keeps the level and shows the XP owed, the next logs repay it before the bar moves toward the next level, the level-loss warning is gone while the mastery warning still shows, a slot unlocked at a level stays after a correction, and the live database is migrated.
+
+### **R1.2: Mastery naming**
+
+> * Skills have mastery, not levels (\[PROGRESSION\]CHARACTER\_AND\_MASTERY, Naming, decided 12/03/2026). "Level" in the app always means the character level.  
+> * Rename skill levels to mastery in every screen, moment and message: "Climbing, Mastery 7", "Mastery up" instead of "Skill level up", and mastery XP instead of skill XP. The tier names (Beginner to Master) stay.  
+> * Code and database names can stay as they are. This milestone changes only what the player reads.  
+> * **Done when:** no text shown to the player calls a skill's progress a level, and the Skills tab, skill moments and log results all say mastery.
+
+### **R1.3: Quick picks and quest cards**
+
+> * Quick picks: 8 one-tap buttons on the log screen. First, activities that count toward one of the player's open quests; then the most logged; then the most recent. Remaining spots are filled from the catalog's default set (\[PRODUCT\]ACTIVITY\_CATALOG, decided 12/03/2026).  
+> * After a quest is completed, its activity is skipped in that slot's next offer (\[PROGRESSION\]QUEST\_SYSTEM, decided 12/03/2026).  
+> * A quest card for a skill that isn't in one of the player's skill slots shows the skill's name. Activities for unslotted skills show their real activity and skill names everywhere (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/03/2026).  
+> * A reroll with nothing new to deal is refused with a prompt to pick one of the cards, and the card keeps its reroll (\[PROGRESSION\]QUEST\_SYSTEM, decided 12/02/2026).  
+> * **Done when:** with an open walk quest, its walk is the first quick pick; a completed quest's activity never comes back in that slot's next offer; a card for an unslotted skill shows the skill's name; and a refused reroll leaves the card's reroll unused.
+
+### **R1.4: Waiting settings changes**
+
+> * Follows \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES (decided 12/03/2026). A change to the time zone or sleep schedule waits until the next day change. While it waits, the player can cancel it or replace it at no cost.  
+> * Only changes that take effect count toward the once-per-day limit.  
+> * Saving the same values again shows "Nothing changed" instead of an error.  
+> * The settings screen shows a waiting change, when it takes effect, and a way to cancel it.  
+> * **Done when:** a waiting change can be cancelled (the current settings stay) or replaced (the new values wait instead), a replaced change counts once toward the daily limit, saving the same values shows "Nothing changed", and TC-STREAK-010 still passes.
+
+### **R1.5: CLAUDE.md and PROGRESS.md**
+
+> * Update CLAUDE.md: the project is past the vertical slice and building Phase 2 in rounds (docs/ROADMAP\_PHASE\_2.md). Its rules summary matches the docs after Round 1: level never goes down (XP owed), mastery naming, 1 to 5 starter skills, quick picks and the card rules above.  
+> * Update PROGRESS.md: clear the open questions the docs now answer, and add the Round 1 and Round 2 milestones to the milestone table.  
+> * **Done when:** CLAUDE.md describes the project as it is now, and every open question left in PROGRESS.md is still open in the docs.
+
 ## **Round 2: Main Streak and Small Wins**
 
 Phase 2 rounds are added here as they're decided (\[ROADMAP\]MVP\_PHASE\_2). Round 2 covers backlog items B-004 to B-007 and B-037: the shared theme, the Turn in button, the main streak with Ilyra's Grace, and the final mentor lines with the Hobbies mentor (decided 12/04/2026).  
@@ -166,4 +209,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/02/2026: v0.3. Added GET /api/skills to the route table.  
 > * 12/03/2026: v0.4. Updated from the build: M2 tests are TC-QUEST-014 to 017; GET /api/activities and POST /api/skill-slots were built in M3; completed quests and richer events added to the route notes.  
 > * 12/04/2026: v0.5. Added Round 2 (R2.1 to R2.5): shared theme, Turn in button, the main streak with Ilyra's Grace, and the final mentor lines with the Hobbies mentor. Streak events added to the route notes.  
-> * 12/04/2026: v0.6. R2.5 is ready to build: the Hobbies mentor is Bard Wren and the MentorLines tab holds the final lines.
+> * 12/04/2026: v0.6. R2.5 is ready to build: the Hobbies mentor is Bard Wren and the MentorLines tab holds the final lines.  
+> * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.
