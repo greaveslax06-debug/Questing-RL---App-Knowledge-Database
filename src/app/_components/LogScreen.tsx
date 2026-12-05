@@ -127,9 +127,9 @@ function eventLines(events: GameEvent[]): string[] {
       case "LEVEL_UP":
         return [`Level up! You reached Level ${e.to}.`];
       case "NEW_SKILL":
-        return [`New skill! ${e.skillName} reached Level 1.`];
+        return [`New skill! ${e.skillName} reached Mastery 1.`];
       case "SKILL_LEVEL_UP":
-        return [`${e.skillName} reached Level ${e.to}!`];
+        return [`Mastery up! ${e.skillName} reached Mastery ${e.to}.`];
       case "QUEST_COMPLETED":
         return [`Quest complete: ${e.activityName}! +${e.xpReward} XP`];
       case "ACHIEVEMENT_UNLOCKED":
@@ -149,8 +149,8 @@ function logNotes(log: LogView): string[] {
   }
   const notes: string[] = [];
   if (log.characterXp === 0) notes.push("You've earned today's character XP from activities. Quests can still give more.");
-  if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no skill XP.`);
-  if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} XP`);
+  if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no mastery XP.`);
+  if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
   return notes;
 }
 
@@ -453,7 +453,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   }
 
   const xpText = log.rewarded
-    ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} XP` : null]
+    ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
         .join(" · ") || "No XP (daily limit reached)"
     : "Counts toward quests (no XP: 2 logs already rewarded today)";
