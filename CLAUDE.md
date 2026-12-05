@@ -3,13 +3,15 @@
 
 Questing RL turns real-life self-improvement into an RPG. The player's character levels up from things they actually do: logging activities (a gym session, a study block) and completing quests built from those activities. Real life is the game world; the app is the quest log and character sheet.
 
-## Current goal: the vertical slice
+## Current goal: MVP Phase 2, in rounds
 
-We are building the **vertical slice**: the smallest version that works end to end. Read `docs/VERTICAL_SLICE_SCOPE.md` before starting any task. The build order, milestone by milestone, is in `docs/IMPLEMENTATION_SPEC.md`.
+The vertical slice is done and live. Phase 2 grows it into the full MVP one round at a time (`docs/ROADMAP_PHASE_2.md`). Each round is one bigger item plus a few small wins, built milestone by milestone from `docs/IMPLEMENTATION_SPEC.md`. Read both, and `PROGRESS.md`, before starting any task.
 
-**In the slice:** Google sign-in, short character creation, activity logging with corrections, character XP and levels, skill XP and skill levels with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, and game days based on the player's time zone.
+**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, game days based on the player's time zone, and waiting settings changes.
 
-**Not in the slice. Do not build these, even though other docs describe them:** Elite quests, quest upgrades and rarity, the 4th card and second reroll, adaptive questing and interest scores, attributes, load pools, diminishing returns, buffs and debuffs, streaks, the sleep system, the logout ritual, notifications, avatars, currency, other achievements, and the other level unlocks.
+**Round 2 (next):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), the final mentor lines and the Hobbies mentor.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** more achievements (R3); the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -37,7 +39,9 @@ npm run db:live:migrate                  # apply migrations to the live database
 npm run db:live:seed                     # load the catalog into the live database
 ```
 
-**Live app:** deployed on Vercel from `main`, with its own Supabase database (separate from the local one). The live connection string lives in `.env.live` (never committed), which only the two `db:live` scripts read. After merging a migration into `main`, run `npm run db:live:migrate`; after a catalog CSV update, run `npm run db:live:seed`. The app's own settings (database URL, Auth.js and Google values) are set in the Vercel project, not in files.
+`npm run build` and the dev server share the `.next` folder. If the dev server reports that a new function "is not a function" after a build, restart it.
+
+**Live app:** deployed on Vercel from `main`, with its own Supabase database (separate from the local one). The app holds real characters, so database changes are tested locally first. The live connection string lives in `.env.live` (never committed), which only the two `db:live` scripts read. After merging a migration into `main`, run `npm run db:live:migrate` straight away; after a catalog CSV update, run `npm run db:live:seed`. Say which of these a pull request needs in its description. The app's own settings (database URL, Auth.js and Google values) are set in the Vercel project, not in files.
 
 ## Project structure
 
@@ -68,47 +72,60 @@ PROGRESS.md               where the build stands and what's next
 7. **Time:** store every timestamp in UTC. Work out the game date from the player's named time zone (for example `America/New_York`) and sleep schedule. Never use the server's local time.
 8. **No magic numbers in game rules.** Tunable values live in `config.ts`.
 
-## Game rules for the slice
+## Game rules built so far
 
-This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch.
+This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch. Add each round's rules here as they're built.
 
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
 - The day changes halfway through the player's sleep schedule: bed at 23:00 and up at 07:00 means it changes at 03:00. With no schedule, it changes at 04:00.
-- The game date is the calendar date the game day started on.
-- A change to the time zone or sleep schedule takes effect at the next day change. Allow at most one change per day, and a game day always lasts at least 20 hours.
-- Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed in the slice.
+- The game date is the calendar date the game day started on. Game dates never repeat or go backwards.
+- **Settings changes:**
+  - A change to the time zone or sleep schedule waits until the next day change.
+  - While it waits, the player can replace it or cancel it at no cost. Saving the current settings again cancels it.
+  - Only changes that take effect count toward the once-per-day limit: on the game day a change takes effect, no new change can be made (decided 12/05/2026).
+  - Saving the settings that would apply anyway shows "Nothing changed", not an error.
+  - A game day always lasts at least 20 hours. If a change would make the first day under the new settings shorter, that day runs on to the following day change.
+- Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
 
-### Character (`docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
-- Levels 1 to 30. Store total XP and work out the level from it.
+### Character (`docs/CHARACTER_AND_MASTERY.md`, `docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
+- "Level" always means the character level. Levels 1 to 30.
 - Level 2 needs 50 XP. For Level 3 and up, XP for that level = 100 + 17.81 × (L − 2)^1.5, rounded to the nearest 5.
-- Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)).
+- **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
+- **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
+- Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
+- The "next unlock" line and the level-up moment name only quest and skill slot unlocks until the other unlocks are built.
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event before checking for a level-up.
 
-### Skills (`docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
-- Character creation picks five starter skills, one per category: FITNESS, HEALTH, CAREER, EDUCATION, HOBBIES. Each new skill slot is filled by the player's choice.
-- A skill in a slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2.
-- For Level 2 and up, skill XP for that level = 15 × 1.1^(L − 2), rounded half up. The cap is Level 50.
-- Logs for skills that aren't in a slot are saved but give no skill XP.
+### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
+- Skills have **mastery**, not levels: "Climbing, Mastery 7", "Mastery up", "mastery XP". Code and database names (`skillXp`, `SKILL_LEVEL_UP`) can stay. The tier names (Beginner to Master) stay.
+- Character creation picks 1 to 5 starter skills from any categories. Empty skill slots stay open, and the player fills them whenever they're ready.
+- A skill in a slot reaches Mastery 1 with its first log, and that log's mastery XP counts toward Mastery 2. Mastery 1 comes from the earliest remaining log made while the skill was slotted.
+- For Mastery 2 and up, mastery XP for that mastery = 15 × 1.1^(M − 2), rounded half up. The cap is Mastery 50.
+- Logs for skills that aren't in a slot are saved but give no mastery XP. Their activity and skill names are shown as normal.
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - Each log gives the catalog row's `character_xp` and `skill_xp`.
-- Only the first 2 logs of each activity per game day give XP. Later logs still count toward quests.
+- Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
 - A night's sleep (`HLT_SLEEP_*`) is not logged through the activity log.
+- **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections:**
   - The player can change the amount of, or delete, logs from the current game day only.
-  - Recalculate XP, the daily limits and quest progress afterwards. A correction can lower a level, so warn the player before saving.
+  - Recalculate XP, the daily limits and quest progress afterwards.
+  - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started", so warn the player before saving.
   - Logs that counted toward a completed quest are locked.
   - Keep a history of every change.
 
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
 - **Offers:**
   - An empty slot gets an offer of 3 cards, saved on the server.
-  - Each card is one activity at its Light version: a catalog row whose `quest_types` includes `STANDARD`. The target is the row's `default_amount`.
-  - Each card shows flavor text and a character XP reward, rolled at random from 10 to 25 when the card is dealt.
-  - Cards come only from the player's slotted skills. A card is never dealt for an activity that's already in an active quest or in another open offer, and an offer never repeats an activity.
-- **Rerolls:** each card can be rerolled once. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again.
+  - Each card is one activity at its Light version: a catalog row whose `quest_types` includes `STANDARD`. The target is the row's `default_amount`. Activities of the Sleep skill are never dealt.
+  - Each card shows flavor text, its skill's name, and a character XP reward rolled at random from 10 to 25 when the card is dealt.
+  - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
+  - A card is never dealt for an activity that's already in an active quest or in another open offer, and an offer never repeats an activity.
+  - After a quest is completed, its activity is skipped in that slot's next offer.
+- **Rerolls:** each card can be rerolled once, following the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused with a prompt to pick a card, and the card keeps its reroll.
 - **Picking:** the picked card fills the slot. The other cards are discarded.
 - **Which logs count:** only logs made after the pick.
   - Same activity:
@@ -118,18 +135,22 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - COUNT, REPS, PAGES and LITERS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP, write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
-- **New-day choice:** at the first request of a new game day, the player chooses keep or swap for each unfinished quest. Swapping drops its progress and deals a new offer. Quests can only be swapped here, once per slot per game day.
+- **New-day choice:**
+  - At the first request of a new game day, the player chooses keep or swap for each unfinished quest picked before that day started. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
+  - It doesn't block play: logging and picking still work while it waits.
+  - Swapping drops the quest's progress and deals a new offer. Quests can only be swapped here, once per slot per game day.
 - **Flavor text:**
-  - Each card gets one line, picked at random from `prisma/data/mentor_lines.csv` for the card's category.
-  - Lines are plain text with no fill-ins, because the card shows the objective separately. The current lines are placeholders.
+  - Each card gets one line, picked at random from the mentor lines for the card's category (`prisma/data/mentor_lines.csv`).
+  - Lines are plain text with no fill-ins, because the card shows the objective separately.
+  - The final lines (10 per mentor, status FINAL) are in the CSV. From R2.5, new cards use only FINAL lines; PLACEHOLDER lines stay for cards already dealt.
 
 ## Catalog data
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.
-- **Columns used in the slice:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `character_xp`, `skill_xp`, `intensity_score`, `quest_types`, `versions_differ_by`, `active`.
-- **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces.
+- **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `quest_types`, `versions_differ_by`, `default_quick_pick`, `active`.
+- **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).
-- **Mentor lines:** the MentorLines tab of the same sheet is exported to `prisma/data/mentor_lines.csv`. Columns: `line_id`, `category`, `speaker`, `line`, `status`.
+- **Mentor lines:** the MentorLines tab of the same sheet is exported to `prisma/data/mentor_lines.csv`. Columns: `line_id`, `category`, `speaker`, `line`, `status` (FINAL or PLACEHOLDER).
 
 ## Design docs
 
@@ -140,29 +161,36 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ## How to work here
 
 - **Start every session by pulling.** Before anything else, run `git pull` so you have the latest docs and catalog data from GitHub (the weekly sync updates them). If the pull reports a conflict, stop and ask.
+- **One milestone per branch.** Start each milestone on a new branch from an up-to-date `main`. The user opens and merges pull requests on GitHub themselves; give them the title and a description to paste.
 - **Keep `PROGRESS.md` current.** Read it at the start of every session. When a milestone is done, or a session stops partway, update the milestone table, the next step, any open design questions and the session log, then commit it with the rest of the work.
-- **Docs are the source of truth.** If something you need isn't in `docs/`, or two docs disagree, stop and ask. Don't invent game rules. Once a decision is made, note it so the doc can be updated.
-- **Stay inside the slice.** If a task seems to need something on the "not in the slice" list, ask first.
-- **Work in small steps.** Before calling a step done, run `npm run lint`, `npm test` and `npm run build`.
+- **Docs are the source of truth.** If something you need isn't in `docs/`, or two docs disagree, stop and ask. Don't invent game rules. Once a decision is made, note it in `PROGRESS.md` so the doc can be updated. Changes that only affect how the app looks or feels can be built without a doc change; note them in `PROGRESS.md`.
+- **Stay inside the current round.** If a task seems to need something from a later round, ask first.
+- **Work in small steps.** Before calling a step done, run `npm run lint`, `npm test` and `npm run build`, and check the change in the running app when it's visible there.
 - **Tests:**
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
-- **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied.
+- **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Player-facing text:**
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".
   - Be encouraging and never shame the player. Misses are always handled gently.
+  - "Level" is only the character's; skills have mastery.
 
 ## Glossary
 
 - **Activity:** a catalog entry the player can log, such as `FIT_WALK_L`, the Short walk.
 - **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version.
 - **Log:** one record of doing an activity, with an amount in the activity's unit.
+- **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
+- **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.
 - **Standard quest:** one activity with one target. It has no timer and stays until it's completed or swapped.
 - **Offer:** the set of cards dealt for an empty slot. A **card** is one possible quest in an offer.
+- **Quick picks:** the one-tap activity buttons at the top of the log screen.
 - **Slot:**
   - A quest slot holds one active quest.
-  - A skill slot holds one skill the player is leveling.
+  - A skill slot holds one skill the player is building mastery in.
 - **Game day:** the player's day. It changes halfway through their sleep schedule, not at midnight.
+- **Waiting change:** a time zone or sleep schedule change saved for the next day change. It can be replaced or cancelled until then.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.
+- **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.
