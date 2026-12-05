@@ -23,7 +23,6 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 | CORE_DESIGN_PRINCIPLES.md | - | 2026-12-01 | [Drive](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit) |
 | ACHIEVEMENT_SYSTEM.md | 0.3 | 2026-12-05 | [Drive](https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit) |
 | CHARACTER_AND_MASTERY.md | 0.1 | 2026-12-03 | [Drive](https://docs.google.com/document/d/19SrS3DK3ZywcwtGcVKIeVBD21mhs-JQZfgU0Etf5-WY/edit) |
-| later/STREAK_SYSTEM.md | 0.1 | 2026-12-01 | [Drive](https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit) |
 | later/SLEEP_SYSTEM.md | 0.2 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit) |
 | later/ADAPTIVE_QUESTING_SYSTEM.md | 0.3 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit) |
 | later/ATTRIBUTES.md | 0.3 | 2026-12-01 | [Drive](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit) |
