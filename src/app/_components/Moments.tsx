@@ -35,10 +35,56 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
   return `Next: Level ${next.level} brings ${what}.`;
 }
 
+type StreakEvent = Extract<GameEvent, { type: "STREAK_GRACE_USED" | "STREAK_GRACE_EARNED" | "STREAK_BROKEN" }>;
+
+function isStreakEvent(e: GameEvent): e is StreakEvent {
+  return e.type === "STREAK_GRACE_USED" || e.type === "STREAK_GRACE_EARNED" || e.type === "STREAK_BROKEN";
+}
+
+/** One moment that sums up the streak's judged days (R2.4). Always gentle. */
+function streakMoment(events: readonly StreakEvent[], key: string): Moment {
+  const used = events.find((e) => e.type === "STREAK_GRACE_USED");
+  const earned = events.find((e) => e.type === "STREAK_GRACE_EARNED");
+  const broken = events.find((e) => e.type === "STREAK_BROKEN");
+  const usedLine = used
+    ? used.used === 1
+      ? "Ilyra's Grace covered a missed day."
+      : `Ilyra's Grace covered ${used.used} missed days.`
+    : null;
+
+  if (broken) {
+    return {
+      key,
+      icon: "🌄",
+      eyebrow: "A fresh start",
+      title: "Today begins anew",
+      detail: broken.message,
+      lines: usedLine ? [usedLine] : [],
+    };
+  }
+  const after = earned ?? used;
+  const heldLine = (held: number) =>
+    held === 0 ? "Keep showing up to earn her Grace again." : held === 1 ? "You hold 1 Grace." : `You hold ${held} Grace.`;
+  const lines = after ? [heldLine(after.graceHeld), after.message] : [];
+  const earnedLine = earned
+    ? earned.earned === 1
+      ? "Ilyra grants you her Grace."
+      : `Ilyra grants you ${earned.earned} Grace.`
+    : null;
+  if (usedLine) {
+    // A used Grace can be re-earned at once; say so after the cover.
+    return { key, icon: "🌅", eyebrow: "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };
+  }
+  return { key, icon: "🌅", eyebrow: "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
+}
+
 /** The events worth a moment, in the order they arrived. XP and new offers show elsewhere. */
 export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock = null): Moment[] {
+  // The streak's judged days add up to one moment, where the first of them arrived.
+  const streakEvents = events.filter(isStreakEvent);
   return events.flatMap((e, i): Moment[] => {
     const key = `${e.type}-${i}`;
+    if (isStreakEvent(e)) return e === streakEvents[0] ? [streakMoment(streakEvents, key)] : [];
     switch (e.type) {
       case "QUEST_COMPLETED":
         return [{ key, icon: "⚔️", eyebrow: "Quest complete", title: e.activityName, detail: `+${e.xpReward} XP` }];

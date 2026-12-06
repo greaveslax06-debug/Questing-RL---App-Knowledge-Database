@@ -79,6 +79,21 @@ export const ILYRAS_GRACE = {
   stepIncrease: 3,
 } as const;
 
+/**
+ * docs/STREAK_SYSTEM.md, Streaks in the MVP: a game day with at least one log. The
+ * messages are placeholders from docs/IMPLEMENTATION_SPEC.md (R2.4) until final text is
+ * written; "{count}" is filled in on the server.
+ */
+export const MAIN_STREAK = {
+  code: "MAIN",
+  name: "Main streak",
+  condition: "A game day with at least one logged activity.",
+  period: "DAY",
+  target: 1,
+  activeMessage: "You've shown up {count} days running.",
+  brokenMessage: "Your streak ended at {count} days. Today is a fresh start.",
+} as const;
+
 /** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
 export const CHALLENGE_ACCEPTED = {
   code: "CHALLENGE_ACCEPTED",

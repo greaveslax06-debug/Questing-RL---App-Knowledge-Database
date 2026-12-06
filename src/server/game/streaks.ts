@@ -107,3 +107,25 @@ export function judgeDays(params: {
   }
   return { days, state };
 }
+
+/** What a run of judged days adds up to, for one moment that sums them up (R2.4). */
+export type JudgingSummary = {
+  graceEarned: number;
+  graceUsed: number;
+  /** The count the streak ended at, when one of the days broke it; otherwise null. */
+  endedAt: number | null;
+};
+
+export function summarizeJudging(days: readonly JudgedDay[]): JudgingSummary {
+  return {
+    graceEarned: days.reduce((sum, d) => sum + d.graceEarned, 0),
+    graceUsed: days.filter((d) => d.result === "GRACE").length,
+    // Once broken, later missed days have no streak to end, so the first break is the one.
+    endedAt: days.find((d) => d.endedAt !== null)?.endedAt ?? null,
+  };
+}
+
+/** Fills "{count}" in a streak message. */
+export function streakMessage(template: string, count: number): string {
+  return template.replaceAll("{count}", String(count));
+}

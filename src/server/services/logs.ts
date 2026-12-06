@@ -8,6 +8,7 @@ import { getCharacterSheet, type ServiceError } from "@/server/services/characte
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import type { GameEvent, MasteryLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
 
@@ -182,7 +183,10 @@ async function runLogAction(
     throw error;
   }
 
-  const [character, today] = await Promise.all([getCharacterSheet(userId, now), getTodayLogs(userId, now)]);
+  const [character, today] = await Promise.all([
+    getCharacterSheet(userId, now, outcome.events),
+    getTodayLogs(userId, now),
+  ]);
   if (!character || !today) throw new Error("Character missing after a log action");
   return {
     ok: true,
@@ -241,6 +245,8 @@ export function createLog(
       now,
       rng,
     });
+    // Today's first log means today will count toward the main streak once it's judged.
+    if (await markedDayJustNow(tx, character.id, gameDate)) events.push({ type: "STREAK_DAY_MARKED" });
     return { events, logId: log.id };
   });
 }

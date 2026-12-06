@@ -74,7 +74,7 @@ export async function submitNewDayChoice(
     throw error;
   }
 
-  const character = await getCharacterSheet(userId, now);
+  const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after the new-day choice");
   return { ok: true, response: { character, events } };
 }

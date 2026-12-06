@@ -5,7 +5,7 @@ import { cardAtPosition, rerollCard, type Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { loadDealContext, openSlotKey } from "@/server/services/offers";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import type { CharacterResponse } from "@/lib/types";
+import type { CharacterResponse, GameEvent } from "@/lib/types";
 
 // Picking and rerolling quest cards (docs/QUEST_SYSTEM.md, Choosing a Quest and Server
 // Rules). The client sends only the offer and a card position; the server decides the
@@ -25,9 +25,10 @@ async function runQuestAction(userId: string, now: Date, action: (tx: Tx) => Pro
     }
     throw error;
   }
-  const character = await getCharacterSheet(userId, now);
+  const events: GameEvent[] = [];
+  const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after a quest action");
-  return { ok: true, response: { character, events: [] } };
+  return { ok: true, response: { character, events } };
 }
 
 /** The character's open offer with its cards on show, or "not found". */

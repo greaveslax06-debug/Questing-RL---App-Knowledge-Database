@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
@@ -22,8 +22,11 @@ import type {
   SettingsOutcome,
   SettingsResponse,
   SkillSlotView,
+  GameEvent,
+  StreakView,
 } from "@/lib/types";
 import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
+import { MomentOverlay } from "./Moments";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 import { Button, Card, ErrorNotice, Eyebrow, Panel, ProgressBar, Tabs, ToggleButton, buttonClass, type TabItem } from "./ui";
 
@@ -43,6 +46,9 @@ export function CharacterSheetView() {
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("character");
+  // Moments from loading the sheet: at a new game day, the streak's judged days.
+  const [events, setEvents] = useState<GameEvent[]>([]);
+  const closeMoments = useCallback(() => setEvents([]), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +64,10 @@ export function CharacterSheetView() {
           throw new Error(body?.error.message);
         }
         const body = (await res.json()) as CharacterResponse;
+        // Only the request that judged the streak's days carries their moments, and it may
+        // be one this effect has since replaced (React runs it twice in development), so
+        // its moments are kept even then.
+        if (body.events.length > 0) setEvents(body.events);
         if (!cancelled) setSheet(body.character);
       } catch (e) {
         if (!cancelled) {
@@ -74,14 +84,23 @@ export function CharacterSheetView() {
   if (!sheet) return <p className="py-12 text-center opacity-60">Unrolling your character sheet…</p>;
 
   const openSkillSlots = sheet.skillSlots.empty.length;
+  const moments = events.length > 0 && (
+    <MomentOverlay events={events} nextUnlock={sheet.nextUnlock} onDone={closeMoments} />
+  );
 
   // The new-day choice comes first: keep or swap each unfinished quest.
   if (sheet.newDayChoice) {
-    return <NewDayChoicePanel choice={sheet.newDayChoice} onDone={setSheet} />;
+    return (
+      <>
+        {moments}
+        <NewDayChoicePanel choice={sheet.newDayChoice} onDone={setSheet} />
+      </>
+    );
   }
 
   return (
     <div className="flex flex-col gap-5">
+      {moments}
       <Link href="/log" className={buttonClass("primary", "lg", "text-center")}>
         Log an activity
       </Link>
@@ -123,6 +142,8 @@ function CharacterTab(props: {
         {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
       </header>
 
+      <StreakCard streak={sheet.streak} />
+
       {offersWaiting > 0 && (
         <Prompt
           text={offersWaiting === 1 ? "A new quest awaits. Choose your path." : `${offersWaiting} new quests await. Choose your paths.`}
@@ -144,6 +165,46 @@ function CharacterTab(props: {
 
       <YourDay day={sheet.day} onUpdate={onUpdate} />
     </div>
+  );
+}
+
+/**
+ * The main streak: the count, a small Grace icon with the number held, and whether today
+ * counts yet. Opening it shows the rest. The count goes up when a day is judged.
+ */
+function StreakCard({ streak }: { streak: StreakView }) {
+  const days = streak.count === 1 ? "1 day" : `${streak.count} days`;
+  return (
+    <Card as="details" className="flex flex-col gap-2">
+      <summary className="cursor-pointer">
+        <span className="font-semibold">
+          <span aria-hidden="true">🔥 </span>Streak: {days}
+        </span>
+        <span className="ml-3 text-sm opacity-80" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
+          <span aria-hidden="true">🌅 {streak.graceHeld}</span>
+        </span>
+        <span className="block text-sm opacity-70">
+          {streak.todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your streak going."}
+        </span>
+      </summary>
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <dt className="opacity-70">Current streak</dt>
+        <dd>{days}</dd>
+        <dt className="opacity-70">Personal best</dt>
+        <dd>{streak.best === 1 ? "1 day" : `${streak.best} days`}</dd>
+        <dt className="opacity-70">Ilyra&apos;s Grace held</dt>
+        <dd>{streak.graceHeld}</dd>
+        <dt className="opacity-70">Next Grace</dt>
+        <dd>
+          {streak.graceProgress} of {streak.graceNeeded} days
+        </dd>
+      </dl>
+      {streak.message && <p className="mt-2 text-sm">{streak.message}</p>}
+      <p className="mt-2 text-sm italic opacity-80">
+        Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed day, so your
+        streak lives on.
+      </p>
+    </Card>
   );
 }
 

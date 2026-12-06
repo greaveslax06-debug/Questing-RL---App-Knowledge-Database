@@ -12,7 +12,27 @@ export type GameEvent =
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpReward: number }
   | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; xpReward: number }
-  | { type: "NEW_OFFER"; slotIndex: number; offerId: string };
+  | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
+  /** The first log of a game day: today will count toward the streak once it's judged. */
+  | { type: "STREAK_DAY_MARKED" }
+  /** Days judged at a day change. `graceHeld` and `count` are after the judging. */
+  | { type: "STREAK_GRACE_EARNED"; earned: number; graceHeld: number; count: number; message: string }
+  | { type: "STREAK_GRACE_USED"; used: number; graceHeld: number; count: number; message: string }
+  | { type: "STREAK_BROKEN"; endedAt: number; message: string };
+
+/** The main streak on the character sheet (R2.4). The count goes up when a day is judged. */
+export type StreakView = {
+  count: number;
+  best: number;
+  graceHeld: number;
+  graceProgress: number;
+  /** Marks needed for the next Grace ("7 of 12"). */
+  graceNeeded: number;
+  /** Whether today has a log yet, so it will count once judged. */
+  todayMarked: boolean;
+  /** The streak's active message with the count filled in, or null with no streak running. */
+  message: string | null;
+};
 
 export type SkillOption = {
   id: string;
@@ -184,6 +204,7 @@ export type CharacterSheet = {
   /** Keep or swap for unfinished quests, at the first visit of a new game day. Null when none waits. */
   newDayChoice: NewDayChoiceView | null;
   achievements: { code: string; title: string; unlockedAt: string }[];
+  streak: StreakView;
 };
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };
