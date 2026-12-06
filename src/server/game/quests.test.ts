@@ -151,6 +151,47 @@ describe("dealOffer", () => {
   });
 });
 
+describe("mentor lines on new cards (R2.5)", () => {
+  // Every Standard quest activity in the catalog, so every category gets dealt.
+  const { fallbacks } = standardQuestCandidates(CATALOG, new Set());
+  const everything = fallbacks.flat();
+  const line = (id: string) => MENTOR_LINES.find((l) => l.id === id)!;
+
+  it("deals only FINAL lines, in every category", () => {
+    const categoriesSeen = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const card of dealOffer({ eligible: everything, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(seed) })) {
+        expect(line(card.mentorLineId).status).toBe("FINAL");
+        categoriesSeen.add(line(card.mentorLineId).category);
+      }
+    }
+    expect([...categoriesSeen].sort()).toEqual(["CAREER", "EDUCATION", "FITNESS", "HEALTH", "HOBBIES"]);
+  });
+
+  it("gives a new Hobbies card a line from Bard Wren", () => {
+    const hobbies = everything.filter((a) => a.category === "HOBBIES");
+    for (let seed = 1; seed <= 50; seed++) {
+      for (const card of dealOffer({ eligible: hobbies, excludedGroups: new Set(), mentorLines: MENTOR_LINES, rng: seededRng(seed) })) {
+        expect(line(card.mentorLineId).speaker).toBe("Bard Wren");
+      }
+    }
+  });
+
+  it("deals only FINAL lines on a reroll", () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = rerollCard({ rerollsLeft: 1, shownGroups: new Set(), excludedGroups: new Set(), eligible: everything, mentorLines: MENTOR_LINES, rng: seededRng(seed) });
+      expect(result.ok && line(result.card.mentorLineId).status).toBe("FINAL");
+    }
+  });
+
+  it("refuses to deal a card from placeholder lines alone", () => {
+    const placeholdersOnly = MENTOR_LINES.filter((l) => l.status === "PLACEHOLDER");
+    expect(() =>
+      dealOffer({ eligible: everything, excludedGroups: new Set(), mentorLines: placeholdersOnly, rng: seededRng(1) }),
+    ).toThrow(/No FINAL mentor lines/);
+  });
+});
+
 describe("slotted skills first, then fallbacks", () => {
   // Guitar has one quest activity, so it can't fill an offer on its own.
   const guitarOnly = new Set(["Guitar"]);

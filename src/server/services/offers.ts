@@ -98,7 +98,7 @@ export async function loadDealContext(tx: Tx, characterId: string, slotIndex: nu
       include: { skill: { select: { name: true } } },
       orderBy: { code: "asc" }, // Stable order so the rng alone decides the cards.
     }),
-    tx.mentorLine.findMany({ select: { id: true, category: true }, orderBy: { id: "asc" } }),
+    tx.mentorLine.findMany({ select: { id: true, category: true, status: true }, orderBy: { id: "asc" } }),
     excludedGroups(tx, characterId),
     endedQuestsInSlot(tx, characterId, slotIndex),
   ]);
