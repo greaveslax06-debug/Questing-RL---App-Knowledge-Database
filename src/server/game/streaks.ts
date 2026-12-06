@@ -1,0 +1,109 @@
+// Streaks and Ilyra's Grace (docs/STREAK_SYSTEM.md). Pure rules: no database, no clock.
+//
+// A day is judged once it has ended. A day with at least one log is MARKED: the count
+// and the progress toward the next Grace go up by 1. A day without one uses a Grace if
+// one is held (GRACE: the streak is paused, nothing counts and nothing resets) or ends
+// the streak (MISSED: the count and progress go back to 0, the personal best stays).
+// Using a Grace lowers the requirement for the next one, so progress already made can
+// earn one straight away, and progress beyond a requirement carries over.
+//
+// The same walk rebuilds a streak from the start of its history, for R2.4's first
+// judging and for Missed Day Entry in R4.
+
+import { ILYRAS_GRACE } from "./config";
+import { shiftGameDate, type GameDate } from "./gameDay";
+
+export type StreakState = {
+  /** Marked days in the current streak. Grace days don't add to it. */
+  count: number;
+  /** The longest count reached. Never goes down. */
+  best: number;
+  graceHeld: number;
+  /** Marks toward the next Grace. */
+  graceProgress: number;
+};
+
+export const NEW_STREAK: StreakState = { count: 0, best: 0, graceHeld: 0, graceProgress: 0 };
+
+export type DayResult = "MARKED" | "GRACE" | "MISSED";
+
+export type JudgedDay = {
+  gameDate: GameDate;
+  result: DayResult;
+  /** Graces earned while judging this day (a used Grace can be re-earned at once). */
+  graceEarned: number;
+  /** The count a streak ended at, when a MISSED day broke one; otherwise null. */
+  endedAt: number | null;
+  /** The streak after this day. */
+  state: StreakState;
+};
+
+/**
+ * Marks needed for the next Grace while holding `graceHeld`: 3, 6, 12, 21, 33, 48,
+ * then 3 more per step than the step before (66, 87, 111…).
+ */
+export function graceRequirement(graceHeld: number): number {
+  if (!Number.isInteger(graceHeld) || graceHeld < 0) throw new Error(`Invalid Grace held: ${graceHeld}`);
+  const { firstRequirement, stepIncrease } = ILYRAS_GRACE;
+  // Step h adds stepIncrease × h, so the total added after h steps is stepIncrease × h(h+1)/2.
+  return firstRequirement + (stepIncrease * graceHeld * (graceHeld + 1)) / 2;
+}
+
+/** Earns every Grace the progress already pays for, carrying the rest over. */
+function earnGrace(state: StreakState): { state: StreakState; earned: number } {
+  let { graceHeld, graceProgress } = state;
+  let earned = 0;
+  while (graceProgress >= graceRequirement(graceHeld)) {
+    graceProgress -= graceRequirement(graceHeld);
+    graceHeld += 1;
+    earned += 1;
+  }
+  return { state: { ...state, graceHeld, graceProgress }, earned };
+}
+
+/** Judges one ended period: `met` is whether it earned a mark. */
+export function judgePeriod(
+  state: StreakState,
+  met: boolean,
+): { result: DayResult; graceEarned: number; endedAt: number | null; state: StreakState } {
+  if (met) {
+    const count = state.count + 1;
+    const marked = { ...state, count, best: Math.max(state.best, count), graceProgress: state.graceProgress + 1 };
+    const { state: next, earned } = earnGrace(marked);
+    return { result: "MARKED", graceEarned: earned, endedAt: null, state: next };
+  }
+  if (state.graceHeld > 0) {
+    const { state: next, earned } = earnGrace({ ...state, graceHeld: state.graceHeld - 1 });
+    return { result: "GRACE", graceEarned: earned, endedAt: null, state: next };
+  }
+  return {
+    result: "MISSED",
+    graceEarned: 0,
+    endedAt: state.count > 0 ? state.count : null,
+    state: { count: 0, best: state.best, graceHeld: 0, graceProgress: 0 },
+  };
+}
+
+/**
+ * Judges every game date from `from` to `to` (both included, in order) for the main
+ * streak: a date is marked when it's in `loggedDates`. Pass NEW_STREAK and the first
+ * logged date as `from` to rebuild a streak from the start. Nothing is judged when
+ * `from` is after `to`.
+ */
+export function judgeDays(params: {
+  state: StreakState;
+  loggedDates: Iterable<GameDate>;
+  from: GameDate;
+  to: GameDate;
+}): { days: JudgedDay[]; state: StreakState } {
+  const logged = new Set(params.loggedDates);
+  const days: JudgedDay[] = [];
+  let state = params.state;
+  // shiftGameDate validates both dates; "YYYY-MM-DD" strings compare in date order.
+  for (let date = shiftGameDate(params.from, 0); date <= shiftGameDate(params.to, 0); date = shiftGameDate(date, 1)) {
+    const judged = judgePeriod(state, logged.has(date));
+    state = judged.state;
+    days.push({ gameDate: date, ...judged });
+  }
+  return { days, state };
+}

@@ -69,6 +69,16 @@ export const STANDARD_QUESTS = {
   turnInDecimals: 2,
 } as const;
 
+/**
+ * docs/STREAK_SYSTEM.md, Ilyra's Grace. Marks needed for the next Grace, by Grace held:
+ * the first takes `firstRequirement`, and each step adds `stepIncrease` more than the
+ * step before (3, 6, 12, 21, 33, 48, 66, 87, 111…, decided 12/04/2026). No cap.
+ */
+export const ILYRAS_GRACE = {
+  firstRequirement: 3,
+  stepIncrease: 3,
+} as const;
+
 /** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
 export const CHALLENGE_ACCEPTED = {
   code: "CHALLENGE_ACCEPTED",
