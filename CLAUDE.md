@@ -148,6 +148,14 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
   - The final lines (10 per mentor, status FINAL) are in the CSV. From R2.5, new cards use only FINAL lines; PLACEHOLDER lines stay for cards already dealt.
 
+### Main streak (`docs/STREAK_SYSTEM.md`)
+- Rules are in `src/server/game/streaks.ts` (R2.3). Showing the streak in the app comes in R2.4.
+- A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark. Days are judged only once they've ended.
+- **Ilyra's Grace:** marks needed for the next Grace depend on the Grace held: 3, 6, 12, 21, 33, 48, then 3 more per step (66, 87, 111). No cap.
+- A day with no log uses a Grace automatically if one is held. That day keeps the streak alive but adds nothing to the count or the progress, and resets nothing.
+- Using a Grace lowers the requirement to match the Grace now held. If the progress already meets it, a Grace is earned straight away. Progress beyond a requirement carries over.
+- A day with no log and no Grace ends the streak: the count and progress go back to 0, and the personal best stays. Nothing else is lost.
+
 ## Catalog data
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.

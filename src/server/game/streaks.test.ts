@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { shiftGameDate } from "./gameDay";
+import { NEW_STREAK, graceRequirement, judgeDays, judgePeriod, type StreakState } from "./streaks";
+
+const START = "2026-12-01";
+
+/** Game date of day `n`, counting the first day as day 1. */
+function day(n: number): string {
+  return shiftGameDate(START, n - 1);
+}
+
+/** Judges a run of days from day 1: "M" is a day with a log, "-" a day without. */
+function run(pattern: string, state: StreakState = NEW_STREAK) {
+  const loggedDates = [...pattern].flatMap((c, i) => (c === "M" ? [day(i + 1)] : []));
+  return judgeDays({ state, loggedDates, from: day(1), to: day(pattern.length) });
+}
+
+describe("Ilyra's Grace requirements", () => {
+  it("needs 3, 6, 12, 21, 33 and 48 marks while holding 0 to 5 Grace", () => {
+    expect([0, 1, 2, 3, 4, 5].map(graceRequirement)).toEqual([3, 6, 12, 21, 33, 48]);
+  });
+
+  it("keeps adding 3 more per step after 48: 66, 87, 111", () => {
+    expect([6, 7, 8].map(graceRequirement)).toEqual([66, 87, 111]);
+    for (let held = 1; held < 20; held++) {
+      const step = graceRequirement(held) - graceRequirement(held - 1);
+      expect(step).toBe(3 * held);
+    }
+  });
+
+  it("refuses a Grace count that can't exist", () => {
+    expect(() => graceRequirement(-1)).toThrow();
+    expect(() => graceRequirement(1.5)).toThrow();
+  });
+});
+
+describe("main streak", () => {
+  it("TC-STREAK-001: logging on two game days in a row takes the streak from 1 to 2", () => {
+    const { days, state } = run("MM");
+    expect(days.map((d) => d.state.count)).toEqual([1, 2]);
+    expect(days.map((d) => d.result)).toEqual(["MARKED", "MARKED"]);
+    expect(state.count).toBe(2);
+  });
+
+  it("TC-STREAK-002: logging twice in the same day adds one mark", () => {
+    const { days, state } = judgeDays({ state: NEW_STREAK, loggedDates: [day(1), day(1)], from: day(1), to: day(1) });
+    expect(days).toHaveLength(1);
+    expect(state.count).toBe(1);
+    expect(state.graceProgress).toBe(1);
+  });
+
+  it("TC-STREAK-003: a missed day with no Grace held resets the streak and keeps the personal best", () => {
+    const { days, state } = run("MM-");
+    expect(days[2]).toMatchObject({ result: "MISSED", endedAt: 2 });
+    expect(state).toEqual({ count: 0, best: 2, graceHeld: 0, graceProgress: 0 });
+  });
+
+  it("TC-STREAK-005: after 3 days in a row earn a Grace, a missed day uses it and adds nothing", () => {
+    const { days, state } = run("MMM-");
+    expect(days[2]).toMatchObject({ result: "MARKED", graceEarned: 1 });
+    expect(days[2].state.graceHeld).toBe(1);
+    expect(days[3]).toMatchObject({ result: "GRACE", graceEarned: 0, endedAt: null });
+    expect(state).toEqual({ count: 3, best: 3, graceHeld: 0, graceProgress: 0 });
+  });
+
+  it("TC-STREAK-008: a first Grace after 3 marks, a second on day 9, then the next needs 12", () => {
+    const { days, state } = run("MMMMMMMMM");
+    const earnedOn = days.filter((d) => d.graceEarned > 0).map((d) => d.gameDate);
+    expect(earnedOn).toEqual([day(3), day(9)]);
+    expect(state).toMatchObject({ count: 9, graceHeld: 2, graceProgress: 0 });
+    expect(graceRequirement(state.graceHeld)).toBe(12);
+  });
+
+  it("TC-STREAK-009: holding 2 Grace with 7 of 12, a missed day re-earns the Grace at once", () => {
+    const before: StreakState = { count: 16, best: 16, graceHeld: 2, graceProgress: 7 };
+    const judged = judgePeriod(before, false);
+    expect(judged).toMatchObject({ result: "GRACE", graceEarned: 1, endedAt: null });
+    expect(judged.state).toEqual({ count: 16, best: 16, graceHeld: 2, graceProgress: 1 });
+    expect(graceRequirement(judged.state.graceHeld)).toBe(12);
+  });
+
+  it("follows the worked example in STREAK_SYSTEM (days 1 to 18)", () => {
+    const { days } = run("MMMMMMMMMMMMMMMM-M");
+    const after = (n: number) => days[n - 1].state;
+
+    expect(after(3)).toMatchObject({ count: 3, graceHeld: 1, graceProgress: 0 });
+    expect(graceRequirement(after(3).graceHeld)).toBe(6);
+
+    expect(after(9)).toMatchObject({ count: 9, graceHeld: 2, graceProgress: 0 });
+    expect(graceRequirement(after(9).graceHeld)).toBe(12);
+
+    expect(after(16)).toMatchObject({ count: 16, graceHeld: 2, graceProgress: 7 });
+
+    expect(days[16]).toMatchObject({ result: "GRACE", graceEarned: 1 });
+    expect(after(17)).toMatchObject({ count: 16, graceHeld: 2, graceProgress: 1 });
+
+    expect(days[17].result).toBe("MARKED");
+    expect(after(18)).toMatchObject({ count: 17, best: 17, graceHeld: 2, graceProgress: 2 });
+  });
+
+  it("keeps a mark 3, miss 1 routine going, growing by 3 every 4 days", () => {
+    const { days, state } = run("MMM-".repeat(10));
+    expect(days.some((d) => d.result === "MISSED")).toBe(false);
+    expect(days.filter((d) => d.result === "GRACE")).toHaveLength(10);
+    for (let block = 1; block <= 10; block++) expect(days[block * 4 - 1].state.count).toBe(block * 3);
+    expect(state).toEqual({ count: 30, best: 30, graceHeld: 0, graceProgress: 0 });
+  });
+
+  it("pauses progress on a Grace day without resetting it", () => {
+    // Holding 1 with 2 of 6: the Grace is used and the bar drops to 3, which 2 doesn't meet yet.
+    const judged = judgePeriod({ count: 5, best: 5, graceHeld: 1, graceProgress: 2 }, false);
+    expect(judged).toMatchObject({ result: "GRACE", graceEarned: 0 });
+    expect(judged.state).toEqual({ count: 5, best: 5, graceHeld: 0, graceProgress: 2 });
+  });
+
+  it("carries extra progress over when a Grace is earned", () => {
+    // Holding 0 with 4 of 3 can only come from a lowered bar; 1 mark carries over.
+    const judged = judgePeriod({ count: 9, best: 9, graceHeld: 1, graceProgress: 4 }, false);
+    expect(judged.state).toMatchObject({ graceHeld: 1, graceProgress: 1 });
+  });
+
+  it("keeps the personal best through a break and a shorter new streak", () => {
+    const { state } = run("MMMMM--MM");
+    // Days 1 to 3 earn a Grace, which covers day 6; day 7 breaks the streak at 5.
+    expect(state).toMatchObject({ count: 2, best: 5 });
+  });
+
+  it("names no ended streak for a missed day with no streak running", () => {
+    const { days } = run("--M");
+    expect(days.map((d) => d.result)).toEqual(["MISSED", "MISSED", "MARKED"]);
+    expect(days.map((d) => d.endedAt)).toEqual([null, null, null]);
+  });
+
+  it("judges nothing when the range is empty, as on a second request the same day", () => {
+    const state: StreakState = { count: 4, best: 4, graceHeld: 1, graceProgress: 1 };
+    const result = judgeDays({ state, loggedDates: [day(5)], from: day(5), to: day(4) });
+    expect(result.days).toEqual([]);
+    expect(result.state).toBe(state);
+  });
+
+  it("gives the same streak whether judged in one walk or day by day", () => {
+    const pattern = "MMMM-MM--MMMMMMM-M-MMM";
+    const whole = run(pattern).state;
+    let state = NEW_STREAK;
+    const logged = [...pattern].flatMap((c, i) => (c === "M" ? [day(i + 1)] : []));
+    for (let n = 1; n <= pattern.length; n++) {
+      state = judgeDays({ state, loggedDates: logged, from: day(n), to: day(n) }).state;
+    }
+    expect(state).toEqual(whole);
+  });
+
+  it("walks across month and year ends", () => {
+    const { days } = judgeDays({ state: NEW_STREAK, loggedDates: [], from: "2026-12-30", to: "2027-01-02" });
+    expect(days.map((d) => d.gameDate)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
+  });
+
+  it("refuses a malformed game date", () => {
+    expect(() => judgeDays({ state: NEW_STREAK, loggedDates: [], from: "12/01/2026", to: day(2) })).toThrow();
+  });
+});
+
+describe("game date shifting", () => {
+  it("moves across leap days, months and years", () => {
+    expect(shiftGameDate("2028-02-28", 1)).toBe("2028-02-29");
+    expect(shiftGameDate("2027-02-28", 1)).toBe("2027-03-01");
+    expect(shiftGameDate("2027-01-01", -1)).toBe("2026-12-31");
+    expect(shiftGameDate("2026-12-05", 0)).toBe("2026-12-05");
+  });
+});

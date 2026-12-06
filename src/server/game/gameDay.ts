@@ -92,6 +92,15 @@ function compareDates(a: GameDate, b: GameDate): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+const GAME_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** The game date `days` after `date` (negative goes back). Calendar math, no time zone. */
+export function shiftGameDate(date: GameDate, days: number): GameDate {
+  const match = GAME_DATE_PATTERN.exec(date);
+  if (!match) throw new Error(`Invalid game date: ${date}`);
+  return formatDate(addDays({ year: Number(match[1]), month: Number(match[2]) - 1, day: Number(match[3]) }, days));
+}
+
 /**
  * The instant the game day for `date` starts. A local time skipped by daylight saving
  * moves forward; a repeated one uses its first occurrence.
