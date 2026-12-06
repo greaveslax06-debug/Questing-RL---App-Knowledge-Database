@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { daySettingsInput } from "@/lib/character";
 import { formatAmount, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
+import { turnInHref } from "@/lib/turnIn";
 import type {
   ActiveQuestView,
   ApiError,
@@ -24,18 +25,18 @@ import type {
 } from "@/lib/types";
 import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
+import { Button, Card, ErrorNotice, Eyebrow, Panel, ProgressBar, Tabs, ToggleButton, buttonClass, type TabItem } from "./ui";
 
 // The character sheet, in tabs. Renders what the API returns; it works nothing out.
 
-const TABS = [
+type TabId = "character" | "quests" | "skills" | "achievements";
+
+const TABS: readonly TabItem<TabId>[] = [
   { id: "character", label: "Character" },
   { id: "quests", label: "Quest log" },
   { id: "skills", label: "Skills" },
   { id: "achievements", label: "Achievements" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
-
-const alertClass = "rounded-lg border border-accent/50 bg-accent/10 px-4 py-3 text-sm";
+];
 
 export function CharacterSheetView() {
   const router = useRouter();
@@ -69,7 +70,7 @@ export function CharacterSheetView() {
     };
   }, [router]);
 
-  if (error) return <p role="alert" className={alertClass}>{error}</p>;
+  if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">Unrolling your character sheet…</p>;
 
   const openSkillSlots = sheet.skillSlots.empty.length;
@@ -81,31 +82,15 @@ export function CharacterSheetView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        href="/log"
-        className="rounded-lg bg-foreground px-5 py-3 text-center font-semibold text-background"
-      >
+      <Link href="/log" className={buttonClass("primary", "lg", "text-center")}>
         Log an activity
       </Link>
-      <nav role="tablist" aria-label="Character sheet" className="grid grid-cols-4 gap-1 rounded-lg bg-current/5 p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`relative rounded-md px-1 py-2 text-xs font-semibold sm:text-sm ${
-              tab === t.id ? "bg-background shadow-sm" : "opacity-70 hover:opacity-100"
-            }`}
-          >
-            {t.label}
-            {t.id === "skills" && openSkillSlots > 0 && (
-              <span aria-label="Open skill slots" className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" />
-            )}
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        label="Character sheet"
+        items={TABS.map((t) => (t.id === "skills" && openSkillSlots > 0 ? { ...t, badge: "Open skill slots" } : t))}
+        selected={tab}
+        onSelect={setTab}
+      />
 
       <div role="tabpanel">
         {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} onUpdate={setSheet} />}
@@ -128,7 +113,7 @@ function CharacterTab(props: {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
-        <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(sheet.gameDate)}</p>
+        <Eyebrow>{formatGameDate(sheet.gameDate)}</Eyebrow>
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="break-words text-2xl font-bold">{sheet.name}</h1>
           <p className="shrink-0 text-lg font-semibold">Level {sheet.character.level}</p>
@@ -202,16 +187,16 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Your day</h2>
         {!editing && !day.changeLockedUntil && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => {
               setNotice(null);
               setEditing(true);
             }}
-            className="rounded-md border border-current/40 px-3 py-1 text-sm"
           >
             Change
-          </button>
+          </Button>
         )}
       </div>
       <p className="opacity-80">
@@ -219,23 +204,18 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
         {day.timeZone.replaceAll("_", " ")}
       </p>
       {day.pending && (
-        <div className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface px-3 py-2">
+        <Card flat padding="sm" className="flex flex-col gap-2">
           <p className="opacity-90">
             Waiting for {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep{" "}
             {formatTimeOfDay(day.pending.bedtime)} to {formatTimeOfDay(day.pending.wakeTime)},{" "}
             {day.pending.timeZone.replaceAll("_", " ")}.
           </p>
           {!editing && (
-            <button
-              type="button"
-              onClick={cancelChange}
-              disabled={cancelling}
-              className="self-start text-xs underline opacity-80 disabled:opacity-40"
-            >
+            <Button variant="link" onClick={cancelChange} disabled={cancelling} className="self-start text-xs">
               {cancelling ? "Cancelling…" : "Cancel this change"}
-            </button>
+            </Button>
           )}
-        </div>
+        </Card>
       )}
       {day.changeLockedUntil && (
         <p className="opacity-70">
@@ -244,7 +224,7 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
         </p>
       )}
       {notice && <p role="status" className="opacity-80">{notice}</p>}
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
       {editing && <DaySettingsEditor day={day} onCancel={() => setEditing(false)} onSaved={saved} />}
     </section>
   );
@@ -289,7 +269,7 @@ function DaySettingsEditor(props: {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-current/30 p-3">
+    <Panel className="flex flex-col gap-3">
       <p className="opacity-80">
         Changes take effect at your next day change, so today keeps its shape. Until then you can change your mind
         or cancel at no cost.
@@ -297,30 +277,25 @@ function DaySettingsEditor(props: {
       <div className="flex flex-col gap-1">
         <label htmlFor="settingsTimeZone">Time zone</label>
         <TimeZoneSelect id="settingsTimeZone" value={timeZone} onChange={setTimeZone} />
-        <button type="button" onClick={() => setTimeZone(detectTimeZone())} className="self-start text-xs underline opacity-70">
+        <Button variant="quietLink" onClick={() => setTimeZone(detectTimeZone())} className="self-start text-xs">
           Use this device&apos;s time zone
-        </button>
+        </Button>
       </div>
       <div className="flex gap-4">
         <TimeField id="settingsBedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
         <TimeField id="settingsWakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />
       </div>
       <SleepLength bedtime={bedtime} wakeTime={wakeTime} />
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
       <div className="flex gap-2">
-        <button type="button" onClick={props.onCancel} className="rounded-md border border-current/40 px-3 py-2">
+        <Button variant="secondary" onClick={props.onCancel}>
           Cancel
-        </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="flex-1 rounded-md bg-foreground px-3 py-2 font-semibold text-background disabled:opacity-40"
-        >
+        </Button>
+        <Button onClick={save} disabled={saving} className="flex-1">
           {saving ? "Saving…" : "Save for my next day"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -365,9 +340,9 @@ function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: Ch
   }
 
   return (
-    <section aria-labelledby="new-day-title" className="flex flex-col gap-3 rounded-lg border border-accent/40 bg-accent/10 p-3">
+    <Panel as="section" tone="accent" aria-labelledby="new-day-title" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <p className="text-xs uppercase tracking-widest opacity-60">{formatGameDate(props.choice.gameDate)}</p>
+        <Eyebrow>{formatGameDate(props.choice.gameDate)}</Eyebrow>
         <h2 id="new-day-title" className="text-lg font-semibold">A new day dawns</h2>
         <p className="text-sm opacity-80">
           {single
@@ -376,49 +351,47 @@ function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: Ch
         </p>
       </div>
       {props.choice.quests.map((q) => (
-        <fieldset key={q.id} className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3">
+        <Card as="fieldset" flat key={q.id} className="flex flex-col gap-2">
           <legend className="sr-only">{q.activityName}</legend>
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">{q.activityName}</span>
-            <span className="shrink-0 text-sm font-semibold text-accent">{q.xpReward} XP</span>
+            <XpReward xp={q.xpReward} />
           </div>
           <p className="text-sm opacity-80">
             {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} so far
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <ChoiceButton selected={!swaps.has(q.id)} onClick={() => toggle(q.id, false)} label="Keep" />
-            <ChoiceButton selected={swaps.has(q.id)} onClick={() => toggle(q.id, true)} label="Swap" />
+            <ToggleButton selected={!swaps.has(q.id)} onClick={() => toggle(q.id, false)}>
+              Keep
+            </ToggleButton>
+            <ToggleButton selected={swaps.has(q.id)} onClick={() => toggle(q.id, true)}>
+              Swap
+            </ToggleButton>
           </div>
           {swaps.has(q.id) && q.progress > 0 && (
             <p className="text-xs opacity-70">Swapping lets this quest go, along with its progress.</p>
           )}
-        </fieldset>
+        </Card>
       ))}
-      {error && <p role="alert" className={alertClass}>{error}</p>}
-      <button
-        type="button"
-        onClick={submit}
-        disabled={saving}
-        className="rounded-lg bg-foreground px-5 py-3 font-semibold text-background disabled:opacity-40"
-      >
+      <ErrorNotice>{error}</ErrorNotice>
+      <Button size="lg" onClick={submit} disabled={saving}>
         {saving ? "Setting out…" : "Begin the day"}
-      </button>
-    </section>
+      </Button>
+    </Panel>
   );
 }
 
-function ChoiceButton(props: { selected: boolean; onClick: () => void; label: string }) {
+/** A quest's character XP reward, in the accent. */
+function XpReward({ xp }: { xp: number }) {
+  return <span className="shrink-0 text-sm font-semibold text-accent">{xp} XP</span>;
+}
+
+/** A quest card's flavor line and who says it. */
+function MentorLine({ mentor }: { mentor: { line: string; speaker: string } }) {
   return (
-    <button
-      type="button"
-      aria-pressed={props.selected}
-      onClick={props.onClick}
-      className={`rounded-md border px-3 py-1.5 text-sm font-semibold ${
-        props.selected ? "border-foreground bg-foreground text-background" : "border-current/40"
-      }`}
-    >
-      {props.label}
-    </button>
+    <p className="text-sm italic opacity-80">
+      “{mentor.line}” <span className="not-italic opacity-70">— {mentor.speaker}</span>
+    </p>
   );
 }
 
@@ -436,16 +409,12 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
 
 function Prompt(props: { text: string; action: string; onClick: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-3">
+    <Panel tone="accent" className="flex items-center justify-between gap-3">
       <p className="text-sm">{props.text}</p>
-      <button
-        type="button"
-        onClick={props.onClick}
-        className="shrink-0 rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background"
-      >
+      <Button size="sm" onClick={props.onClick} className="shrink-0">
         {props.action}
-      </button>
-    </div>
+      </Button>
+    </Panel>
   );
 }
 
@@ -457,29 +426,14 @@ function XpBar({ progress, label, mastery = false }: { progress: LevelView; labe
   const owedPercent = xpOwed > 0 ? Math.min(100, Math.max(6, (xpOwed / (xpForNextLevel ?? xpOwed)) * 100)) : 0;
   return (
     <div className="flex flex-col gap-1">
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={xpForNextLevel ?? xpIntoLevel}
-        aria-valuenow={xpIntoLevel}
-        aria-valuetext={xpOwed > 0 ? `${xpOwed} XP owed before progress resumes` : undefined}
-        className="h-3 overflow-hidden rounded-full bg-current/15"
-      >
-        {xpOwed > 0 ? (
-          <div
-            className="h-full rounded-full border border-accent"
-            style={{
-              width: `${owedPercent}%`,
-              backgroundImage:
-                "repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px)",
-              opacity: 0.6,
-            }}
-          />
-        ) : (
-          <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
-        )}
-      </div>
+      <ProgressBar
+        label={label}
+        value={xpIntoLevel}
+        max={xpForNextLevel ?? xpIntoLevel}
+        percent={xpOwed > 0 ? owedPercent : percent}
+        striped={xpOwed > 0}
+        valueText={xpOwed > 0 ? `${xpOwed} XP owed before progress resumes` : undefined}
+      />
       <p className="text-xs opacity-70">
         {xpOwed > 0
           ? `${xpOwed} XP owed from a corrected log. Earn it back, and your progress toward the next level resumes.`
@@ -520,29 +474,30 @@ function QuestSlot({ slot, onUpdate }: { slot: QuestSlotView; onUpdate: (sheet: 
 function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
   const percent = q.targetAmount > 0 ? Math.min(100, (q.progress / q.targetAmount) * 100) : 0;
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
+    <Card as="article" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{q.activityName}</h3>
-        <span className="shrink-0 text-sm font-semibold text-accent">{q.xpReward} XP</span>
+        <XpReward xp={q.xpReward} />
       </div>
-      <div
-        role="progressbar"
-        aria-label={`${q.activityName} quest progress`}
-        aria-valuemin={0}
-        aria-valuemax={q.targetAmount}
-        aria-valuenow={q.progress}
-        className="h-3 overflow-hidden rounded-full bg-current/15"
-      >
-        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
-      </div>
+      <ProgressBar
+        label={`${q.activityName} quest progress`}
+        value={q.progress}
+        max={q.targetAmount}
+        percent={percent}
+      />
       <p className="text-sm">
         {formatAmount(q.progress, q.unit)} of {formatAmount(q.targetAmount, q.unit)} · {q.skillName}
       </p>
       <p className="text-xs opacity-60">Activities logged from now on count toward this quest.</p>
-      <p className="text-sm italic opacity-80">
-        “{q.mentor.line}” <span className="not-italic opacity-70">— {q.mentor.speaker}</span>
-      </p>
-    </article>
+      <MentorLine mentor={q.mentor} />
+      <Link
+        href={turnInHref(q.activityCode, q.remaining)}
+        aria-label={`Turn in ${q.activityName}`}
+        className={buttonClass("secondary", "sm", "self-start")}
+      >
+        Turn in
+      </Link>
+    </Card>
   );
 }
 
@@ -583,7 +538,7 @@ function QuestOffer({ offer, onUpdate }: { offer: QuestOfferView; onUpdate: (she
           onReroll={() => act("reroll", card.position)}
         />
       ))}
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
     </div>
   );
 }
@@ -591,36 +546,29 @@ function QuestOffer({ offer, onUpdate }: { offer: QuestOfferView; onUpdate: (she
 function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: () => void; onReroll: () => void }) {
   const { card, busy } = props;
   return (
-    <article className="flex flex-col gap-2 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
+    <Card as="article" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{card.activityName}</h3>
-        <span className="shrink-0 text-sm font-semibold text-accent">{card.xpReward} XP</span>
+        <XpReward xp={card.xpReward} />
       </div>
       <p className="text-sm">
         {formatAmount(card.targetAmount, card.unit)} · {card.skillName} ({CATEGORY_LABELS[card.category]})
       </p>
-      <p className="text-sm italic opacity-80">
-        “{card.mentor.line}” <span className="not-italic opacity-70">— {card.mentor.speaker}</span>
-      </p>
+      <MentorLine mentor={card.mentor} />
       <div className="flex gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={props.onReroll}
           disabled={busy !== null || card.rerollsLeft <= 0}
-          className="rounded-md border border-current/40 px-3 py-1.5 text-sm disabled:opacity-40"
         >
           {busy === `reroll-${card.position}` ? "Rerolling…" : card.rerollsLeft > 0 ? "Reroll" : "Rerolled"}
-        </button>
-        <button
-          type="button"
-          onClick={props.onPick}
-          disabled={busy !== null}
-          className="flex-1 rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background disabled:opacity-40"
-        >
+        </Button>
+        <Button size="sm" onClick={props.onPick} disabled={busy !== null} className="flex-1">
           {busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
-        </button>
+        </Button>
       </div>
-    </article>
+    </Card>
   );
 }
 
@@ -672,20 +620,12 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (shee
             }}
           />
         ) : (
-          <div
-            key={slotIndex}
-            className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-current/30 p-3"
-          >
+          <Panel key={slotIndex} tone="dashed" className="flex items-center justify-between gap-3">
             <span className="text-sm opacity-70">Open skill slot</span>
-            <button
-              type="button"
-              disabled={filling !== null}
-              onClick={() => setFilling(slotIndex)}
-              className="rounded-md bg-foreground px-3 py-1.5 text-sm font-semibold text-background disabled:opacity-40"
-            >
+            <Button size="sm" disabled={filling !== null} onClick={() => setFilling(slotIndex)}>
               Choose a skill
-            </button>
-          </div>
+            </Button>
+          </Panel>
         ),
       )}
     </section>
@@ -726,7 +666,7 @@ function FillSlot(props: {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-current/30 p-3">
+    <Panel className="flex flex-col gap-3">
       <p className="font-semibold">Choose a skill for this slot</p>
       {catalog ? (
         <SkillChooser
@@ -739,27 +679,22 @@ function FillSlot(props: {
       ) : (
         <p className="text-sm opacity-60">{catalogError ?? "Gathering the skill scrolls…"}</p>
       )}
-      {error && <p role="alert" className={alertClass}>{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
       <div className="flex gap-2">
-        <button type="button" onClick={props.onCancel} className="rounded-md border border-current/40 px-3 py-2 text-sm">
+        <Button variant="secondary" onClick={props.onCancel} className="text-sm">
           Not now
-        </button>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!picked || saving}
-          className="flex-1 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background disabled:opacity-40"
-        >
+        </Button>
+        <Button onClick={save} disabled={!picked || saving} className="flex-1 text-sm">
           {saving ? "Saving…" : "Train this skill"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Panel>
   );
 }
 
 function SkillRow({ skill }: { skill: SkillSlotView }) {
   return (
-    <li className="flex flex-col gap-1 rounded-lg border border-current/20 bg-surface p-3 shadow-sm">
+    <Card as="li" className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{skill.name}</span>
         <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
@@ -770,7 +705,7 @@ function SkillRow({ skill }: { skill: SkillSlotView }) {
       ) : (
         <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
       )}
-    </li>
+    </Card>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatTimeOfDay } from "@/lib/format";
+import { Input, Select } from "./ui";
 
 // Time zone and sleep schedule inputs, shared by character creation and the settings
 // editor on the character sheet. Display only: the server works out the game day.
@@ -20,18 +21,17 @@ function timeZoneOptions(selected: string): string[] {
 
 export function TimeZoneSelect(props: { id: string; value: string; onChange: (v: string) => void }) {
   return (
-    <select
+    <Select
       id={props.id}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
-      className="rounded-lg border border-current/30 bg-background px-3 py-2"
     >
       {timeZoneOptions(props.value).map((z) => (
         <option key={z} value={z}>
           {z.replaceAll("_", " ")}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -62,12 +62,11 @@ export function TimeField(props: { id: string; label: string; value: string; onC
       <label htmlFor={props.id} className="text-sm">
         {props.label}
       </label>
-      <input
+      <Input
         id={props.id}
         type="time"
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
-        className="rounded-lg border border-current/30 bg-transparent px-3 py-2"
       />
     </div>
   );

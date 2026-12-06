@@ -5,6 +5,7 @@ import { parseActivities, parseMentorLines } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import { characterProgress } from "./levels";
 import {
+  amountStillNeeded,
   cardAtPosition,
   completionRewards,
   dealOffer,
@@ -501,5 +502,24 @@ describe("cardAtPosition", () => {
     expect(cardAtPosition(cards, 0)?.id).toBe("b");
     expect(cardAtPosition(cards, 1)?.id).toBe("c");
     expect(cardAtPosition(cards, 2)).toBeNull();
+  });
+});
+
+describe("Turn in amount (R2.2)", () => {
+  it("is the target minus what has counted so far", () => {
+    expect(amountStillNeeded(10, 0)).toBe(10);
+    expect(amountStillNeeded(10, 4)).toBe(6);
+  });
+
+  it("is never below zero", () => {
+    expect(amountStillNeeded(10, 10)).toBe(0);
+    expect(amountStillNeeded(10, 12)).toBe(0);
+  });
+
+  it("rounds up uneven decimal sums so turning it in always completes the quest", () => {
+    expect(amountStillNeeded(1, 0.3 + 0.3)).toBe(0.4);
+    expect(amountStillNeeded(1, 0.1 + 0.2)).toBe(0.7);
+    expect(amountStillNeeded(1, 0.333)).toBe(0.67);
+    expect(0.333 + amountStillNeeded(1, 0.333)).toBeGreaterThanOrEqual(1);
   });
 });

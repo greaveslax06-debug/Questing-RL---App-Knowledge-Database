@@ -1,0 +1,71 @@
+import type { KeyboardEvent, Ref } from "react";
+import { Button } from "./Button";
+import { cx } from "./cx";
+
+export type MomentContent = {
+  icon: string;
+  eyebrow: string;
+  title: string;
+  detail?: string;
+  lines?: string[];
+  /** Level-ups get a bigger icon and title. */
+  big?: boolean;
+};
+
+/**
+ * One moment: a celebration card over a dimmed screen, with one button to move on.
+ * Moments.tsx decides which moments to show and in what order.
+ */
+export function MomentDialog({
+  moment,
+  momentKey,
+  counter,
+  actionLabel,
+  onAction,
+  buttonRef,
+}: {
+  moment: MomentContent;
+  /** Changes for each moment, so the card pops in again while the dimmed screen stays. */
+  momentKey: string;
+  /** "2 of 3" when there are several. */
+  counter?: string;
+  actionLabel: string;
+  onAction: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim px-4 motion-safe:animate-fade-in"
+      onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && onAction()}
+    >
+      <div
+        key={momentKey}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="moment-title"
+        aria-describedby="moment-detail"
+        className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-accent bg-surface px-6 py-8 text-center shadow-2xl motion-safe:animate-moment-pop"
+      >
+        <span aria-hidden className={cx(moment.big ? "text-6xl" : "text-5xl", "motion-safe:animate-moment-glow")}>
+          {moment.icon}
+        </span>
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-accent">{moment.eyebrow}</p>
+        <h2 id="moment-title" className={cx("font-display font-bold", moment.big ? "text-4xl" : "text-2xl")}>
+          {moment.title}
+        </h2>
+        <div id="moment-detail" className="flex flex-col gap-1">
+          {moment.detail && <p className="text-lg font-semibold">{moment.detail}</p>}
+          {moment.lines?.map((line) => (
+            <p key={line} className="text-sm opacity-85">
+              {line}
+            </p>
+          ))}
+        </div>
+        {counter && <p className="text-xs opacity-60">{counter}</p>}
+        <Button ref={buttonRef} size="lg" onClick={onAction} className="mt-2 w-full">
+          {actionLabel}
+        </Button>
+      </div>
+    </div>
+  );
+}

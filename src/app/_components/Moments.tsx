@@ -2,20 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GameEvent } from "@/lib/types";
+import { MomentDialog, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
 // at a time from the events an API call returns (M7 of docs/IMPLEMENTATION_SPEC.md). The
-// server decides what happened; this only shows it, in the order the server sent it.
+// server decides what happened; this only shows it, in the order the server sent it. The
+// card itself is the shared MomentDialog.
 
-type Moment = {
-  key: string;
-  icon: string;
-  eyebrow: string;
-  title: string;
-  detail?: string;
-  lines?: string[];
-  big?: boolean;
-};
+type Moment = MomentContent & { key: string };
 
 type CharacterUnlock = { level: number; questSlots: number; skillSlots: number } | null;
 
@@ -102,47 +96,13 @@ export function MomentOverlay(props: {
   const advance = () => (last ? onDone() : setIndex(index + 1));
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 motion-safe:animate-[fade-in_200ms_ease-out]"
-      onKeyDown={(e) => e.key === "Escape" && advance()}
-    >
-      <div
-        key={moment.key}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="moment-title"
-        aria-describedby="moment-detail"
-        className="moment-card flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-accent bg-surface px-6 py-8 text-center shadow-2xl motion-safe:animate-[moment-pop_450ms_cubic-bezier(0.2,0.9,0.3,1.3)]"
-      >
-        <span aria-hidden className={`${moment.big ? "text-6xl" : "text-5xl"} motion-safe:animate-[moment-glow_1.6s_ease-in-out_infinite]`}>
-          {moment.icon}
-        </span>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">{moment.eyebrow}</p>
-        <h2 id="moment-title" className={`font-display font-bold ${moment.big ? "text-4xl" : "text-2xl"}`}>
-          {moment.title}
-        </h2>
-        <div id="moment-detail" className="flex flex-col gap-1">
-          {moment.detail && <p className="text-lg font-semibold">{moment.detail}</p>}
-          {moment.lines?.map((line) => (
-            <p key={line} className="text-sm opacity-85">
-              {line}
-            </p>
-          ))}
-        </div>
-        {moments.length > 1 && (
-          <p className="text-xs opacity-60">
-            {index + 1} of {moments.length}
-          </p>
-        )}
-        <button
-          ref={button}
-          type="button"
-          onClick={advance}
-          className="mt-2 w-full rounded-lg bg-foreground px-5 py-3 font-semibold text-background"
-        >
-          {last ? "Onward" : "Continue"}
-        </button>
-      </div>
-    </div>
+    <MomentDialog
+      moment={moment}
+      momentKey={moment.key}
+      counter={moments.length > 1 ? `${index + 1} of ${moments.length}` : undefined}
+      actionLabel={last ? "Onward" : "Continue"}
+      onAction={advance}
+      buttonRef={button}
+    />
   );
 }

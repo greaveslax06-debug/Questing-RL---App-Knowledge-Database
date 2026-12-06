@@ -47,6 +47,9 @@ npm run db:live:seed                     # load the catalog into the live databa
 
 ```
 src/app/                  pages, plus API route handlers in src/app/api/
+src/app/globals.css       the theme: every color, size and spacing value, as Tailwind tokens
+src/app/fonts.ts          the theme's fonts
+src/app/_components/ui/   shared components (Button, Card, Panel, Notice, Tabs, ProgressBar, MomentDialog...)
 src/server/game/          game rules: pure functions, no database or framework imports
 src/server/game/config.ts every tunable number (XP ranges, curves, limits, slot formulas)
 src/server/services/      loads data, calls game rules, saves results in one transaction
@@ -135,6 +138,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - COUNT, REPS, PAGES and LITERS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP, write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
+- **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
 - **New-day choice:**
   - At the first request of a new game day, the player chooses keep or swap for each unfinished quest picked before that day started. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
   - It doesn't block play: logging and picking still work while it waits.
@@ -172,6 +176,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
+- **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
 - **Player-facing text:**
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".
   - Be encouraging and never shame the player. Misses are always handled gently.
