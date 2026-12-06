@@ -10,6 +10,7 @@ import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayView, daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
+import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
   ActiveQuestView,
@@ -162,9 +163,10 @@ export async function fillEmptySkillSlot(
     throw error;
   }
 
-  const character = await getCharacterSheet(userId, now);
+  const events: GameEvent[] = [];
+  const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after filling a skill slot");
-  return { ok: true, character, events: [] };
+  return { ok: true, character, events };
 }
 
 function noCharacter(): ServiceError {
@@ -185,8 +187,13 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
   return { ok: false, status: 409, code: reason, message: messages[reason] };
 }
 
-/** Everything the character sheet shows, or null if the user has no character yet. */
-export async function getCharacterSheet(userId: string, now: Date): Promise<CharacterSheet | null> {
+/**
+ * Everything the character sheet shows, or null if the user has no character yet.
+ * Loading it is also where a new game day's effects are worked out: a waiting settings
+ * change becomes current and the main streak's ended days are judged. The streak's
+ * moments are added to `events` when given, so the request that judged them shows them.
+ */
+export async function getCharacterSheet(userId: string, now: Date, events?: GameEvent[]): Promise<CharacterSheet | null> {
   const character = await prisma.character.findUnique({
     where: { userId },
     include: {
@@ -224,6 +231,10 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
   const settings = await settlePendingSettings(prisma, character, now);
   const today = gameDayAt(now, daySchedule(settings));
   const gameDate = today.gameDate;
+
+  const streakEvents = await judgeMainStreak(character.id, now);
+  events?.push(...streakEvents);
+  const streak = await mainStreakView(character.id, gameDate);
 
   const choiceQuests = newDayChoiceQuests({
     gameDate,
@@ -284,6 +295,7 @@ export async function getCharacterSheet(userId: string, now: Date): Promise<Char
       title: a.achievement.title,
       unlockedAt: a.unlockedAt.toISOString(),
     })),
+    streak,
   };
 }
 

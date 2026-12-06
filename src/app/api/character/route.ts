@@ -1,5 +1,5 @@
 import { createCharacterInput } from "@/lib/character";
-import type { CharacterResponse } from "@/lib/types";
+import type { CharacterResponse, GameEvent } from "@/lib/types";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { createCharacter, getCharacterSheet } from "@/server/services/character";
 
@@ -9,11 +9,13 @@ export async function GET() {
   const userId = await sessionUserId();
   if (!userId) return unauthorized();
 
-  const character = await getCharacterSheet(userId, new Date());
+  // The first request of a new game day judges the streak's ended days and returns their moments.
+  const events: GameEvent[] = [];
+  const character = await getCharacterSheet(userId, new Date(), events);
   if (!character) {
     return jsonError(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
   }
-  return Response.json({ character, events: [] } satisfies CharacterResponse);
+  return Response.json({ character, events } satisfies CharacterResponse);
 }
 
 export async function POST(request: Request) {

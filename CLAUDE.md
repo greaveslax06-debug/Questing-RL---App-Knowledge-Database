@@ -9,7 +9,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, game days based on the player's time zone, and waiting settings changes.
 
-**Round 2 (next):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), the final mentor lines and the Hobbies mentor.
+**Round 2 (in progress):** built so far: a shared theme (design tokens and reusable components), the Turn in button, and the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`). Still to build: the final mentor lines and the Hobbies mentor (R2.5).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** more achievements (R3); the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -149,7 +149,9 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - The final lines (10 per mentor, status FINAL) are in the CSV. From R2.5, new cards use only FINAL lines; PLACEHOLDER lines stay for cards already dealt.
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
-- Rules are in `src/server/game/streaks.ts` (R2.3). Showing the streak in the app comes in R2.4.
+- Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
+- **Judging:** at the first request of a new game day (wherever the character sheet loads), every day from the last one judged up to yesterday is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
+- **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
 - A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark. Days are judged only once they've ended.
 - **Ilyra's Grace:** marks needed for the next Grace depend on the Grace held: 3, 6, 12, 21, 33, 48, then 3 more per step (66, 87, 111). No cap.
 - A day with no log uses a Grace automatically if one is held. That day keeps the streak alive but adds nothing to the count or the progress, and resets nothing.

@@ -111,6 +111,7 @@ model Character {
   quests       Quest[]
   achievements CharacterAchievement[]
   xpLogs       XpLog[]
+  streaks      CharacterStreak[]
 }
 
 // ------------------------------------------------------
@@ -450,4 +451,68 @@ model XpLog {
 
   @@unique([sourceType, sourceId])
   @@index([characterId, gameDate])
+}
+
+// ------------------------------------------------------
+// STREAKS (docs/STREAK_SYSTEM.md, R2.4). STREAK_SYSTEM keys these by user; the app keys
+// game data by character, so they belong to the character.
+// ------------------------------------------------------
+
+enum StreakPeriodKind {
+  DAY
+  WEEK
+}
+
+enum StreakResult {
+  MARKED
+  GRACE
+  MISSED
+}
+
+// The streak catalog. The main streak ("MAIN") is the only one so far.
+model Streak {
+  id            String           @id @default(cuid())
+  code          String           @unique
+  name          String
+  condition     String
+  period        StreakPeriodKind
+  target        Int              @default(1)
+  activeMessage String // "{count}" is replaced with the streak count
+  brokenMessage String // "{count}" is replaced with the count the streak ended at
+
+  characterStreaks CharacterStreak[]
+}
+
+// One character's run of a streak, with Ilyra's Grace.
+model CharacterStreak {
+  id             String    @id @default(cuid())
+  characterId    String
+  streakId       String
+  count          Int       @default(0)
+  best           Int       @default(0)
+  graceHeld      Int       @default(0)
+  graceProgress  Int       @default(0) // Marks toward the next Grace
+  lastJudgedDate DateTime? @db.Date // The last game date judged; today is never judged
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  character Character      @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  streak    Streak         @relation(fields: [streakId], references: [id])
+  periods   StreakPeriod[]
+
+  @@unique([characterId, streakId])
+}
+
+// One judged period (a game date for daily streaks) and its result. Kept so a filled-in
+// day (R4) can rebuild the streak.
+model StreakPeriod {
+  id                String       @id @default(cuid())
+  characterStreakId String
+  periodDate        DateTime     @db.Date
+  result            StreakResult
+  judgedAt          DateTime     @default(now())
+
+  characterStreak CharacterStreak @relation(fields: [characterStreakId], references: [id], onDelete: Cascade)
+
+  @@unique([characterStreakId, periodDate])
 }

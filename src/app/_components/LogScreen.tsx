@@ -148,6 +148,8 @@ function eventLines(events: GameEvent[]): string[] {
         return [`Achievement unlocked: ${e.title}! +${e.xpReward} XP`];
       case "NEW_OFFER":
         return ["New quest cards await in your quest log."];
+      case "STREAK_DAY_MARKED":
+        return ["Today counts toward your streak."];
       default:
         return [];
     }

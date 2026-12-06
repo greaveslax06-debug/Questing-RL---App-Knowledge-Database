@@ -5,7 +5,7 @@ import { getCharacterSheet, type ServiceError } from "@/server/services/characte
 import { daySchedule, settlePendingSettings } from "@/server/services/day";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import type { DaySettingsInput } from "@/lib/character";
-import type { CharacterResponse, SettingsOutcome } from "@/lib/types";
+import type { CharacterResponse, GameEvent, SettingsOutcome } from "@/lib/types";
 
 // Changing the time zone or sleep schedule (docs/DAYS_AND_TIME_ZONES.md). A change waits
 // for the next day change and never reopens a past day. While it waits it can be
@@ -33,9 +33,10 @@ async function loadSchedule(tx: Tx, userId: string, now: Date) {
 }
 
 async function respond(userId: string, now: Date, outcome: SettingsOutcome): Promise<Result> {
-  const character = await getCharacterSheet(userId, now);
+  const events: GameEvent[] = [];
+  const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after a settings change");
-  return { ok: true, response: { character, events: [], outcome } };
+  return { ok: true, response: { character, events, outcome } };
 }
 
 /** PATCH: save new settings to wait for the next day change (or replace the waiting ones). */

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { parseCsv } from "../src/server/catalog/csv";
 import { deriveSkills, parseActivities, parseMentorLines } from "../src/server/catalog/catalog";
-import { CHALLENGE_ACCEPTED } from "../src/server/game/config";
+import { CHALLENGE_ACCEPTED, MAIN_STREAK } from "../src/server/game/config";
 
 const prisma = new PrismaClient();
 const BATCH_SIZE = 50;
@@ -75,6 +75,14 @@ async function main() {
     where: { code: CHALLENGE_ACCEPTED.code },
     create: { ...CHALLENGE_ACCEPTED },
     update: { ...CHALLENGE_ACCEPTED },
+  });
+
+  // Streak catalog (the app also creates the main streak on first use, so a database
+  // that was only migrated still works).
+  await prisma.streak.upsert({
+    where: { code: MAIN_STREAK.code },
+    create: { ...MAIN_STREAK },
+    update: { ...MAIN_STREAK },
   });
 
   // Rows in the database that the exports no longer list are left alone (history may

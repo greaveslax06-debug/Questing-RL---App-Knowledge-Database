@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { shiftGameDate } from "./gameDay";
-import { NEW_STREAK, graceRequirement, judgeDays, judgePeriod, type StreakState } from "./streaks";
+import {
+  NEW_STREAK,
+  graceRequirement,
+  judgeDays,
+  judgePeriod,
+  streakMessage,
+  summarizeJudging,
+  type StreakState,
+} from "./streaks";
 
 const START = "2026-12-01";
 
@@ -165,5 +173,33 @@ describe("game date shifting", () => {
     expect(shiftGameDate("2027-02-28", 1)).toBe("2027-03-01");
     expect(shiftGameDate("2027-01-01", -1)).toBe("2026-12-31");
     expect(shiftGameDate("2026-12-05", 0)).toBe("2026-12-05");
+  });
+});
+
+describe("summing up judged days", () => {
+  it("adds up Graces earned and used across several days", () => {
+    // Day 18 of the worked example, judged with days 16 and 17 in one request.
+    const { days } = run("MMMMMMMMMMMMMMMM-M");
+    expect(summarizeJudging(days.slice(15))).toEqual({ graceEarned: 1, graceUsed: 1, endedAt: null });
+  });
+
+  it("names the count the streak ended at, once, after several missed days", () => {
+    const { days } = run("MM---");
+    expect(summarizeJudging(days.slice(2))).toEqual({ graceEarned: 0, graceUsed: 0, endedAt: 2 });
+  });
+
+  it("covers missed days with Grace before a break", () => {
+    const { days } = run("MMMMM---");
+    expect(summarizeJudging(days.slice(5))).toEqual({ graceEarned: 0, graceUsed: 1, endedAt: 5 });
+  });
+
+  it("is empty for nothing judged", () => {
+    expect(summarizeJudging([])).toEqual({ graceEarned: 0, graceUsed: 0, endedAt: null });
+  });
+});
+
+describe("streak messages", () => {
+  it("fills in the count", () => {
+    expect(streakMessage("You've shown up {count} days running.", 7)).toBe("You've shown up 7 days running.");
   });
 });
