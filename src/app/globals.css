@@ -16,6 +16,11 @@
   --surface: #fbf6ec;
   --accent: #a35d0b;
   --scrim: rgb(0 0 0 / 0.6);
+  /* Achievement bars, one per kind of progress (docs/ACHIEVEMENT_SYSTEM.md, Display). */
+  --progress-level: #a35d0b;
+  --progress-streak: #b4462a;
+  --progress-quests: #3f7a3a;
+  --progress-mastery: #4b5ea6;
   --backdrop: radial-gradient(ellipse at top, #fbf3e2 0%, #efe3cb 70%);
 }
 
@@ -25,6 +30,10 @@
     --foreground: #efe5d2;
     --surface: #211a12;
     --accent: #e5a54a;
+    --progress-level: #e5a54a;
+    --progress-streak: #eb8059;
+    --progress-quests: #85c072;
+    --progress-mastery: #95a8ec;
     --backdrop: radial-gradient(ellipse at top, #241b11 0%, #110d09 70%);
   }
 }
@@ -36,6 +45,10 @@
   --color-surface: var(--surface);
   --color-accent: var(--accent);
   --color-scrim: var(--scrim);
+  --color-progress-level: var(--progress-level);
+  --color-progress-streak: var(--progress-streak);
+  --color-progress-quests: var(--progress-quests);
+  --color-progress-mastery: var(--progress-mastery);
 
   /* Body text, numbers and headings (Cinzel: a carved-stone serif for the RPG feel). */
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;

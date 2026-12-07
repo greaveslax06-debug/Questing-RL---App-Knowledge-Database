@@ -1,8 +1,20 @@
 import { cx } from "./cx";
 
+/** Bar colors: the accent, or one per kind of achievement progress (R3.4). */
+export type ProgressTone = "accent" | "level" | "streak" | "quests" | "mastery";
+
+const TONE_CLASS: Record<ProgressTone, string> = {
+  accent: "bg-accent",
+  level: "bg-progress-level",
+  streak: "bg-progress-streak",
+  quests: "bg-progress-quests",
+  mastery: "bg-progress-mastery",
+};
+
 /**
- * A progress bar: quest progress, character XP and mastery XP. `percent` is how full it
- * is (0 to 100); the aria values say what it measures. `striped` draws XP owed.
+ * A progress bar: quest progress, character XP, mastery XP and achievements. `percent` is
+ * how full it is (0 to 100); the aria values say what it measures. `striped` draws XP
+ * owed; `tone` picks the fill color (the accent unless given).
  */
 export function ProgressBar(props: {
   label: string;
@@ -11,6 +23,7 @@ export function ProgressBar(props: {
   percent: number;
   valueText?: string;
   striped?: boolean;
+  tone?: ProgressTone;
 }) {
   const width = `${Math.min(100, Math.max(0, props.percent))}%`;
   return (
@@ -26,7 +39,7 @@ export function ProgressBar(props: {
       <div
         className={cx(
           "h-full rounded-full",
-          props.striped ? "border border-accent bg-owed opacity-60" : "bg-accent",
+          props.striped ? "border border-accent bg-owed opacity-60" : TONE_CLASS[props.tone ?? "accent"],
         )}
         style={{ width }}
       />

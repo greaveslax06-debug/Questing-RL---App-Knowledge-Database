@@ -29,6 +29,27 @@ export type GameEvent =
   | { type: "STREAK_GRACE_USED"; used: number; graceHeld: number; count: number; message: string }
   | { type: "STREAK_BROKEN"; endedAt: number; message: string };
 
+/** Which bar color an achievement uses: one per kind of progress (R3.4). */
+export type AchievementProgressKind = "level" | "streak" | "quests" | "mastery";
+
+/**
+ * The Achievements tab (docs/ACHIEVEMENT_SYSTEM.md, Display). `inProgress` holds the
+ * achievements with progress started, closest to finished first, measured in their own
+ * terms (Level 7 of 10, 13 of 25 mastery). `earned` is newest first.
+ */
+export type AchievementsView = {
+  inProgress: {
+    code: string;
+    title: string;
+    description: string;
+    xpReward: number;
+    progressKind: AchievementProgressKind;
+    current: number;
+    target: number;
+  }[];
+  earned: { code: string; title: string; description: string; xpReward: number; unlockedAt: string }[];
+};
+
 /** The main streak on the character sheet (R2.4). The count goes up when a day is judged. */
 export type StreakView = {
   count: number;
@@ -212,7 +233,7 @@ export type CharacterSheet = {
   completedQuests: CompletedQuestView[];
   /** Keep or swap for unfinished quests, at the first visit of a new game day. Null when none waits. */
   newDayChoice: NewDayChoiceView | null;
-  achievements: { code: string; title: string; unlockedAt: string }[];
+  achievements: AchievementsView;
   streak: StreakView;
 };
 
