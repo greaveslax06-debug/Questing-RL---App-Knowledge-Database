@@ -1,9 +1,9 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-07 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.4  
+**Version:** 0.5  
 **Status:** Draft  
-**Last Updated:** 12/05/2026  
+**Last Updated:** 12/07/2026  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]CHARACTER\_AND\_MASTERY, \[PROGRESSION\]LIFE\_CATEGORIES
 
@@ -47,7 +47,10 @@ Achievements should avoid:
 * An achievement's XP is added in the same step as whatever unlocked it, before the level-up check (\[PROGRESSION\]XP\_TABLES).  
 * Achievements are permanent (decided 12/04/2026). Nothing takes one back, not even a same-day log correction that lowers the mastery that earned it.  
 * When the R3 achievements go live, each character gets every achievement it already qualifies for, with its XP (decided 12/04/2026). These show together in one moment instead of one after another.  
-* Hidden achievements stay out of sight until they're earned.
+* Hidden achievements stay out of sight until they're earned.  
+* Streak achievements are earned by the personal best, not only the current count, in the backfill and every later check (decided 12/07/2026).  
+* Comeback Story: a streak has ended only if it had at least 1 day, so a missed day with no streak running doesn't count (decided 12/07/2026).  
+* Mastery achievements use the highest mastery of any skill in the category, even a skill that has since left its slot (decided 12/07/2026).
 
 # **Achievements in the MVP**
 
@@ -158,15 +161,14 @@ The same four achievements in each life category (\[PROGRESSION\]LIFE\_CATEGORIE
 
 # **Display**
 
-Decided 12/04/2026. The Achievements tab:
+Decided 12/04/2026, made minimal 12/07/2026. The Achievements tab:
 
-* Shows only achievements with progress started, so a new player doesn't face a wall of locked goals. For example, the quest achievements appear once the first quest is completed. Hidden achievements appear only once earned.  
-* Sorts them by how much progress is done, closest to finished first.  
-* Shows progress as a fill bar, like the XP bar. Hovering over the bar, or tapping it on a phone, shows the numbers, for example "7/10".  
+* Shows two short lists: the last 3 achievements earned, newest first with the date earned, and under them the 3 started achievements closest to finished. A "See all" link opens the full list: every started achievement, closest to finished first, then every earned one, newest first.  
+* The started achievements are greyed out with a slim fill bar, so they read differently from earned ones and from the quest log. Each shows only its title and bar; tapping it shows its description, its XP and the numbers, for example "7/10".  
+* An achievement counts as started once its own measure is above zero (decided 12/07/2026): level achievements from Level 2, and a streak achievement once any streak day has been marked, so it stays, with an empty bar, after a streak ends. Category first-quest achievements are all or nothing, so they appear only once earned, and hidden achievements appear only once earned. A new player doesn't face a wall of locked goals.  
 * Measures progress in each achievement's own terms (decided 12/05/2026). Level achievements fill by character level toward their target, for example Level 7 shows 7/10 toward Adventurer. Every character starts at Level 1, so level achievements show from Level 2\. Mastery achievements fill by mastery level toward their target, using the category's best skill: mastery 13 shows 13/25 toward Battle-Hardened and 13/50 toward Titan. Streak and quest achievements count days and quests.  
-* Gives each kind of bar its own color (level, mastery, streak and quests), so it's clear what each one tracks. The colors come from the shared theme (decided 12/05/2026).  
-* Follows the current streak for streak achievements, so their bars empty when a streak ends.  
-* Lists earned achievements separately, newest first, with the date earned.
+* Gives each kind of bar its own color (level, mastery, streak and quests), so it's clear what each one tracks. The colors come from the shared theme (decided 12/05/2026). On the greyed-out achievements the colors are muted.  
+* Follows the current streak for streak achievements, so their bars empty when a streak ends.
 
 # **Later Rounds**
 
@@ -241,4 +243,5 @@ The player should feel like they are building a legendary character through real
 * 11/16/2026: v0.1 created. First draft of the achievement list.  
 * 12/04/2026: v0.2. R3 list decided: 33 achievements for character level, the main streak, quests and the five life categories, with XP. Existing characters get the achievements they already qualify for, with XP, when R3 goes live. Achievements are permanent. The Achievements tab shows only started achievements, sorted by progress, with fill bars. Some draft achievements moved to later rounds and five were dropped.  
 * 12/05/2026: v0.3. Level achievements use an XP bar toward the level, starting empty at 0 XP. Mastery achievements fill by mastery level toward their target (13/50). Each kind of bar gets its own color.  
-* 12/05/2026: v0.4. Level achievements no longer use an XP bar. They fill by character level toward their target (7/10), the same way mastery does, and show from Level 2\.
+* 12/05/2026: v0.4. Level achievements no longer use an XP bar. They fill by character level toward their target (7/10), the same way mastery does, and show from Level 2\.  
+* 12/07/2026: v0.5. How Achievements Work: streak achievements are earned by the personal best, Comeback Story needs a streak of at least 1 day to have ended, and mastery achievements count skills that have left their slot. Display made minimal: the last 3 earned and the 3 closest to finished, greyed out, with a See all link. What counts as started is written down.
