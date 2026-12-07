@@ -236,5 +236,13 @@ function achievement(code: string): AchievementDefinition {
   return found;
 }
 
+/**
+ * docs/ACHIEVEMENT_SYSTEM.md, Display: every character starts at Level 1, so level
+ * achievements show from Level 2 (decided 12/05/2026).
+ */
+export const ACHIEVEMENT_DISPLAY = {
+  levelShownFrom: 2,
+} as const;
+
 /** Unlocked by the first quest completion, already built in the slice (M5). */
 export const CHALLENGE_ACCEPTED = achievement("CHALLENGE_ACCEPTED");
