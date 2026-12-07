@@ -52,3 +52,8 @@ export function formatInstant(iso: string, timeZone: string): string {
     minute: "2-digit",
   });
 }
+
+/** An ISO instant's calendar date in a named time zone: "December 7, 2026". */
+export function formatDate(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { timeZone, month: "long", day: "numeric", year: "numeric" });
+}

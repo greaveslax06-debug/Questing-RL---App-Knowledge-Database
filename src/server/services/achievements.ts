@@ -1,12 +1,15 @@
 import "server-only";
-import { comebackStreak, settleAchievements, type AchievementFacts } from "@/server/game/achievements";
+import { achievementBoard, comebackStreak, settleAchievements, type AchievementFacts } from "@/server/game/achievements";
 import { ACHIEVEMENTS, MAIN_STREAK, type AchievementCategory, type AchievementDefinition } from "@/server/game/config";
 import { characterProgress, skillProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
 import { progressEvents } from "@/server/game/rewards";
 import { dealMissingOffers } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
-import type { GameEvent } from "@/lib/types";
+import type { AchievementsView, GameEvent } from "@/lib/types";
+
+/** A transaction, or the plain client for read-only work. */
+type Db = Pick<Tx, "characterStreak" | "quest" | "questObjective" | "characterSkill" | "characterAchievement">;
 
 // Unlocking achievements (docs/ACHIEVEMENT_SYSTEM.md, R3.3). The rules are in
 // game/achievements.ts; this loads a character's facts, saves what they earn and builds
@@ -18,7 +21,7 @@ import type { GameEvent } from "@/lib/types";
 // change (streak days judged), plus once per character for the backfill as R3 goes live.
 
 /** What the character has done, as the achievement rules read it, and what it already holds. */
-async function loadState(tx: Tx, characterId: string) {
+async function loadState(tx: Db, characterId: string) {
   const [streak, questsCompleted, questCategories, skills, unlocks] = await Promise.all([
     tx.characterStreak.findFirst({
       where: { characterId, streak: { code: MAIN_STREAK.code } },
@@ -34,7 +37,10 @@ async function loadState(tx: Tx, characterId: string) {
       where: { characterId },
       select: { totalXp: true, firstLoggedAt: true, skill: { select: { category: true } } },
     }),
-    tx.characterAchievement.findMany({ where: { characterId }, select: { achievement: { select: { code: true } } } }),
+    tx.characterAchievement.findMany({
+      where: { characterId },
+      select: { unlockedAt: true, achievement: { select: { code: true } } },
+    }),
   ]);
 
   // Every skill counts, slotted or not (decided 2026-12-07).
@@ -51,7 +57,39 @@ async function loadState(tx: Tx, characterId: string) {
     categoriesWithQuest: new Set(questCategories.map((o) => o.activity.category)),
     bestMastery,
   };
-  return { facts, unlocked: new Set(unlocks.map((u) => u.achievement.code)) };
+  return {
+    facts,
+    unlocked: new Set(unlocks.map((u) => u.achievement.code)),
+    unlocks: unlocks.map((u) => ({ code: u.achievement.code, unlockedAt: u.unlockedAt })),
+  };
+}
+
+/**
+ * The Achievements tab (R3.4): what's in progress and what's earned, from the same facts
+ * the unlocking reads. `level` is the character level the sheet shows. Read-only, so it
+ * runs outside a transaction.
+ */
+export async function loadAchievementsView(db: Db, characterId: string, level: number): Promise<AchievementsView> {
+  const { facts, unlocks } = await loadState(db, characterId);
+  const board = achievementBoard(ACHIEVEMENTS, { ...facts, level }, unlocks);
+  return {
+    inProgress: board.inProgress.map((p) => ({
+      code: p.code,
+      title: p.title,
+      description: p.description,
+      xpReward: p.xpReward,
+      progressKind: p.progressKind,
+      current: p.current,
+      target: p.target,
+    })),
+    earned: board.earned.map((e) => ({
+      code: e.code,
+      title: e.title,
+      description: e.description,
+      xpReward: e.xpReward,
+      unlockedAt: e.unlockedAt.toISOString(),
+    })),
+  };
 }
 
 export type AchievementPlan = {

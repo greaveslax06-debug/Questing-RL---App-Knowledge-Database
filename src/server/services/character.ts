@@ -11,6 +11,7 @@ import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayView, daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
+import { loadAchievementsView } from "@/server/services/achievements";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
   ActiveQuestView,
@@ -226,7 +227,6 @@ export async function getCharacterSheet(
           },
         },
       },
-      achievements: { include: { achievement: true }, orderBy: { unlockedAt: "desc" } },
     },
   });
   if (!character) return null;
@@ -301,11 +301,7 @@ export async function getCharacterSheet(
     nextUnlock: nextSlotUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     completedQuests: await completedQuests(character.id),
     newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map(questView) } : null,
-    achievements: character.achievements.map((a) => ({
-      code: a.achievement.code,
-      title: a.achievement.title,
-      unlockedAt: a.unlockedAt.toISOString(),
-    })),
+    achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     streak,
   };
 }

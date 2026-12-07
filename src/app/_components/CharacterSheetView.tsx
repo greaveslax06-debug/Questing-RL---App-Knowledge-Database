@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { daySettingsInput } from "@/lib/character";
-import { formatAmount, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
+import { formatAmount, formatDate, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
 import { turnInHref } from "@/lib/turnIn";
 import type {
+  AchievementProgressKind,
+  AchievementsView,
   ActiveQuestView,
   ApiError,
   CharacterResponse,
@@ -774,21 +776,106 @@ function SkillRow({ skill }: { skill: SkillSlotView }) {
 // Achievements
 // ---------------------------------------------------------------------------
 
+// docs/ACHIEVEMENT_SYSTEM.md, Display: only started achievements, closest to finished first,
+// each kind of bar in its own color; earned ones listed apart, newest first. The server
+// works out the order and the numbers; this only draws them.
+
 function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
+  const { inProgress, earned } = sheet.achievements;
+  return (
+    <section className="flex flex-col gap-5">
+      <h2 className="text-lg font-semibold">Achievements</h2>
+      {inProgress.length === 0 && earned.length === 0 ? (
+        <p className="text-sm opacity-70">
+          Your deeds will be recorded here. Complete quests, keep your streak and grow your skills, and the
+          achievements you&apos;re working toward will appear.
+        </p>
+      ) : null}
+      {inProgress.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h3 className="font-semibold">In progress</h3>
+          {inProgress.map((a) => (
+            <AchievementInProgress key={a.code} achievement={a} />
+          ))}
+        </section>
+      ) : null}
+      {earned.length > 0 ? <EarnedAchievements earned={earned} timeZone={sheet.day.timeZone} /> : null}
+    </section>
+  );
+}
+
+/** "Level 7 of 10", read out for the bar. */
+function achievementValueText(kind: AchievementProgressKind, current: number, target: number): string {
+  switch (kind) {
+    case "level":
+      return `Level ${current} of ${target}`;
+    case "streak":
+      return `${current} of ${target} streak days`;
+    case "quests":
+      return `${current} of ${target} quests completed`;
+    case "mastery":
+      return `Mastery ${current} of ${target}`;
+  }
+}
+
+function AchievementInProgress({ achievement: a }: { achievement: AchievementsView["inProgress"][number] }) {
+  // The numbers show on hover or keyboard focus, and a tap keeps them shown (for phones).
+  const [shown, setShown] = useState(false);
+  const valueText = achievementValueText(a.progressKind, a.current, a.target);
+  return (
+    <Card as="article" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className="font-semibold">{a.title}</h4>
+        {a.xpReward > 0 ? <XpReward xp={a.xpReward} /> : null}
+      </div>
+      <p className="text-sm opacity-80">{a.description}</p>
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-pressed={shown}
+        aria-label={`${a.title}: ${valueText}`}
+        className="group flex items-center gap-3 rounded-full text-left"
+      >
+        <span className="flex-1">
+          <ProgressBar
+            label={`${a.title} progress`}
+            value={a.current}
+            max={a.target}
+            percent={a.target > 0 ? (a.current / a.target) * 100 : 0}
+            valueText={valueText}
+            tone={a.progressKind}
+          />
+        </span>
+        <span
+          className={
+            shown
+              ? "shrink-0 text-xs tabular-nums"
+              : "invisible shrink-0 text-xs tabular-nums group-hover:visible group-focus-visible:visible"
+          }
+        >
+          {a.current}/{a.target}
+        </span>
+      </button>
+    </Card>
+  );
+}
+
+function EarnedAchievements({ earned, timeZone }: { earned: AchievementsView["earned"]; timeZone: string }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Achievements</h2>
-      {sheet.achievements.length === 0 ? (
-        <p className="text-sm opacity-70">None yet. Your first completed quest earns one.</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {sheet.achievements.map((a) => (
-            <li key={a.code} className="text-sm">
-              🏆 {a.title}
-            </li>
-          ))}
-        </ul>
-      )}
+      <h3 className="font-semibold">Earned</h3>
+      <ul className="flex flex-col gap-3">
+        {earned.map((a) => (
+          <li key={a.code} className="flex flex-col gap-0.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-semibold">🏆 {a.title}</span>
+              {a.xpReward > 0 ? <span className="shrink-0 text-sm opacity-70">+{a.xpReward} XP</span> : null}
+            </div>
+            <p className="text-sm opacity-80">{a.description}</p>
+            <p className="text-xs opacity-60">Earned {formatDate(a.unlockedAt, timeZone)}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

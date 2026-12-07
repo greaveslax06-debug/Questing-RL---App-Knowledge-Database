@@ -11,7 +11,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
-**Round 3 (in progress): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec). Built so far: the achievement catalog (R3.1), the rules library (R3.2) and unlocking in the app with the backfill (R3.3). Still to build: the Achievements tab (R3.4).
+**Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec): the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -167,6 +167,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
 - Each achievement unlocks once per character and is never taken back.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.
+- **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. Each kind of bar has its own theme color (`bg-progress-level` and so on); hover or a tap shows "7/10".
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 
 ## Catalog data
