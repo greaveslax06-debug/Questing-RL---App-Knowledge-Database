@@ -99,10 +99,142 @@ export const MAIN_STREAK = {
   brokenMessage: "Your streak ended at {count} days. Today is a fresh start.",
 } as const;
 
-/** docs/ACHIEVEMENT_SYSTEM.md (Quest Completion) and docs/XP_TABLES.md (Achievement XP). */
-export const CHALLENGE_ACCEPTED = {
-  code: "CHALLENGE_ACCEPTED",
-  title: "Challenge Accepted",
-  description: "Complete your first quest.",
-  xpReward: 50,
-} as const;
+/**
+ * What an achievement counts (docs/ACHIEVEMENT_SYSTEM.md, Data Needed):
+ * - CHARACTER_LEVEL: the character level reaches `target`.
+ * - STREAK: the main streak count reaches `target` days.
+ * - STREAK_COMEBACK: after a streak ends, a new streak reaches `target` days.
+ * - QUESTS_COMPLETED: `target` quests completed, of any type.
+ * - CATEGORY_FIRST_QUEST: the first quest completed in `category` (`target` is 1).
+ * - CATEGORY_MASTERY: a skill in `category` reaches mastery `target`.
+ */
+export const ACHIEVEMENT_KINDS = [
+  "CHARACTER_LEVEL",
+  "STREAK",
+  "STREAK_COMEBACK",
+  "QUESTS_COMPLETED",
+  "CATEGORY_FIRST_QUEST",
+  "CATEGORY_MASTERY",
+] as const;
+export type AchievementKind = (typeof ACHIEVEMENT_KINDS)[number];
+
+export type AchievementCategory = "FITNESS" | "HEALTH" | "CAREER" | "EDUCATION" | "HOBBIES";
+
+export type AchievementDefinition = {
+  code: string;
+  title: string;
+  description: string;
+  xpReward: number;
+  kind: AchievementKind;
+  target: number;
+  category: AchievementCategory | null;
+  hidden: boolean;
+  sortOrder: number;
+};
+
+type AchievementRow = Omit<AchievementDefinition, "sortOrder" | "category" | "hidden"> & {
+  category?: AchievementCategory;
+  hidden?: boolean;
+};
+
+const CATEGORY_LABELS: Record<AchievementCategory, string> = {
+  FITNESS: "Fitness",
+  HEALTH: "Health",
+  CAREER: "Career",
+  EDUCATION: "Education",
+  HOBBIES: "Hobbies",
+};
+
+/** docs/ACHIEVEMENT_SYSTEM.md, Categories: the same four in each category. */
+const CATEGORY_ACHIEVEMENT_XP = { firstQuest: 25, mastery: [100, 250, 500] } as const;
+const CATEGORY_MASTERY_TARGETS = [10, 25, 50] as const;
+
+function categoryAchievements(
+  category: AchievementCategory,
+  titles: [first: string, mastery10: string, mastery25: string, mastery50: string],
+): AchievementRow[] {
+  const label = CATEGORY_LABELS[category];
+  const [firstTitle, ...masteryTitles] = titles;
+  return [
+  {
+      code: toCode(firstTitle),
+      title: firstTitle,
+      description: `Complete your first ${label} quest.`,
+      xpReward: CATEGORY_ACHIEVEMENT_XP.firstQuest,
+      kind: "CATEGORY_FIRST_QUEST",
+      target: 1,
+      category,
+  },
+    ...masteryTitles.map((title, i): AchievementRow => ({
+      code: toCode(title),
+      title,
+      description: `Reach Mastery ${CATEGORY_MASTERY_TARGETS[i]} in ${/^[AEIOU]/.test(label) ? "an" : "a"} ${label} skill.`,
+      xpReward: CATEGORY_ACHIEVEMENT_XP.mastery[i],
+      kind: "CATEGORY_MASTERY",
+      target: CATEGORY_MASTERY_TARGETS[i],
+      category,
+    })),
+  ];
+}
+
+function toCode(title: string): string {
+  return title.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+}
+
+/**
+ * The achievement catalog: docs/ACHIEVEMENT_SYSTEM.md (Achievements in the MVP, decided
+ * 12/04/2026) and docs/XP_TABLES.md (Achievement XP). The seed loads it; sortOrder is
+ * the order listed here, the order of the doc.
+ */
+const ACHIEVEMENT_ROWS: AchievementRow[] = [
+  // Character Progression: no XP, the level-up is the reward.
+  { code: "ADVENTURER", title: "Adventurer", description: "Reach Level 10.", xpReward: 0, kind: "CHARACTER_LEVEL", target: 10 },
+  { code: "SEASONED_HERO", title: "Seasoned Hero", description: "Reach Level 20.", xpReward: 0, kind: "CHARACTER_LEVEL", target: 20 },
+  { code: "LIVING_LEGEND", title: "Living Legend", description: "Reach Level 30, the level cap.", xpReward: 0, kind: "CHARACTER_LEVEL", target: 30 },
+  // Daily Consistency: the main streak count (days covered by Ilyra's Grace don't add to it).
+  { code: "SHOWING_UP", title: "Showing Up", description: "Reach a 3-day streak.", xpReward: 25, kind: "STREAK", target: 3 },
+  { code: "BUILDING_MOMENTUM", title: "Building Momentum", description: "Reach a 7-day streak.", xpReward: 100, kind: "STREAK", target: 7 },
+  { code: "RELENTLESS", title: "Relentless", description: "Reach a 30-day streak.", xpReward: 500, kind: "STREAK", target: 30 },
+  { code: "IRON_WILL", title: "Iron Will", description: "Reach a 100-day streak.", xpReward: 1000, kind: "STREAK", target: 100 },
+  { code: "UNBREAKABLE", title: "Unbreakable", description: "Reach a 365-day streak.", xpReward: 2500, kind: "STREAK", target: 365 },
+  {
+    code: "COMEBACK_STORY",
+    title: "Comeback Story",
+    description: "After a streak ends, build a new 30-day streak.",
+    xpReward: 250,
+    kind: "STREAK_COMEBACK",
+    target: 30,
+    hidden: true,
+  },
+  // Quest Completion: quests of any type.
+  { code: "CHALLENGE_ACCEPTED", title: "Challenge Accepted", description: "Complete your first quest.", xpReward: 50, kind: "QUESTS_COMPLETED", target: 1 },
+  { code: "BOUNTY_HUNTER", title: "Bounty Hunter", description: "Complete 10 quests.", xpReward: 50, kind: "QUESTS_COMPLETED", target: 10 },
+  { code: "VETERAN_ADVENTURER", title: "Veteran Adventurer", description: "Complete 100 quests.", xpReward: 250, kind: "QUESTS_COMPLETED", target: 100 },
+  { code: "WORLD_WALKER", title: "World Walker", description: "Complete 1,000 quests.", xpReward: 1000, kind: "QUESTS_COMPLETED", target: 1000 },
+  // Categories
+  ...categoryAchievements("FITNESS", ["Trailhead", "Stronger Than Yesterday", "Battle-Hardened", "Titan"]),
+  ...categoryAchievements("HEALTH", ["Sanctuary Found", "Steady Vessel", "Deep Roots", "Evergreen"]),
+  ...categoryAchievements("CAREER", ["Ambitious", "Climbing the Ladder", "Trusted Hand", "Master Craftsman"]),
+  ...categoryAchievements("EDUCATION", ["Student", "Scholar", "Sage", "Archmage"]),
+  ...categoryAchievements("HOBBIES", ["Curious Explorer", "Dedicated Practitioner", "Passion Pursued", "Master of the Craft"]),
+];
+
+/**
+ * The achievement catalog, in the doc's order (sortOrder). Codes are database keys:
+ * once live, never change one (the tests list them all, so a renamed title shows up).
+ */
+export const ACHIEVEMENTS: readonly AchievementDefinition[] = ACHIEVEMENT_ROWS.map((a, i) => ({
+  ...a,
+  category: a.category ?? null,
+  hidden: a.hidden ?? false,
+  sortOrder: i + 1,
+}));
+
+function achievement(code: string): AchievementDefinition {
+  const found = ACHIEVEMENTS.find((a) => a.code === code);
+  if (!found) throw new Error(`No achievement ${code} in the catalog`);
+  return found;
+}
+
+/** Unlocked by the first quest completion, already built in the slice (M5). */
+export const CHALLENGE_ACCEPTED = achievement("CHALLENGE_ACCEPTED");
