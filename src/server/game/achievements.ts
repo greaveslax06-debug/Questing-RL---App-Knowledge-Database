@@ -20,6 +20,7 @@ import {
   type AchievementDefinition,
   type AchievementKind,
 } from "./config";
+import { characterProgress } from "./levels";
 import type { DayResult } from "./streaks";
 
 export type ComebackStreak = {
@@ -145,6 +146,34 @@ export function newlyEarned(
 /** XP for a set of achievements earned together (added before the level-up check). */
 export function achievementXp(earned: readonly AchievementDefinition[]): number {
   return earned.reduce((sum, a) => sum + a.xpReward, 0);
+}
+
+/**
+ * Everything one event earns, with its XP added before the level-up check
+ * (docs/XP_TABLES.md): first the achievements that don't depend on the level, whose XP
+ * joins the event's other XP; then the level achievements, for the level that total
+ * reaches. Level achievements give no XP, so they can't move the level further.
+ *
+ * `characterXp` is the character's XP after the event's other XP (logs, quests);
+ * `levelReached` is the highest level stored before the event.
+ */
+export function settleAchievements(params: {
+  catalog: readonly AchievementDefinition[];
+  facts: Omit<AchievementFacts, "level">;
+  unlocked: ReadonlySet<string>;
+  characterXp: number;
+  levelReached: number;
+}): { earned: AchievementDefinition[]; xp: number; characterXpAfter: number; level: number } {
+  const { catalog, facts, unlocked } = params;
+  const isLevel = (a: AchievementDefinition) => a.kind === "CHARACTER_LEVEL";
+
+  // The level doesn't matter here: these kinds never read it.
+  const first = newlyEarned(catalog.filter((a) => !isLevel(a)), { ...facts, level: 0 }, unlocked);
+  const xp = achievementXp(first);
+  const characterXpAfter = params.characterXp + xp;
+  const level = characterProgress(characterXpAfter, params.levelReached).level;
+  const levelOnes = newlyEarned(catalog.filter(isLevel), { ...facts, level }, unlocked);
+  return { earned: [...first, ...levelOnes], xp, characterXpAfter, level };
 }
 
 export type BoardEntry = AchievementProgress & {

@@ -11,7 +11,16 @@ export type GameEvent =
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpReward: number }
-  | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; xpReward: number }
+  | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; description: string; xpReward: number }
+  /**
+   * Everything a character already qualified for as R3 went live, given at once (R3.3).
+   * Shown as one moment. `xpTotal` is the XP they add up to.
+   */
+  | {
+      type: "ACHIEVEMENTS_BACKFILLED";
+      achievements: { code: string; title: string; xpReward: number }[];
+      xpTotal: number;
+    }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
   /** The first log of a game day: today will count toward the streak once it's judged. */
   | { type: "STREAK_DAY_MARKED" }

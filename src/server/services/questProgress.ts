@@ -1,5 +1,4 @@
 import "server-only";
-import { CHALLENGE_ACCEPTED } from "@/server/game/config";
 import { settleQuests, type QuestSettlement } from "@/server/game/quests";
 import { toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
@@ -20,23 +19,17 @@ export type QuestPlan = {
 };
 
 export async function planQuestProgress(tx: Tx, characterId: string): Promise<QuestPlan> {
-  const [quests, owned] = await Promise.all([
-    tx.quest.findMany({
-      where: { characterId, kind: "STANDARD", status: "ACTIVE" },
-      include: {
-        objectives: {
-          include: {
-            activity: { include: { skill: { select: { name: true } } } },
-            progress: { select: { logId: true, amountCounted: true } },
-          },
+  const quests = await tx.quest.findMany({
+    where: { characterId, kind: "STANDARD", status: "ACTIVE" },
+    include: {
+      objectives: {
+        include: {
+          activity: { include: { skill: { select: { name: true } } } },
+          progress: { select: { logId: true, amountCounted: true } },
         },
       },
-    }),
-    tx.characterAchievement.findFirst({
-      where: { characterId, achievement: { code: CHALLENGE_ACCEPTED.code } },
-      select: { id: true },
-    }),
-  ]);
+    },
+  });
 
   const earliestPick = quests.reduce<Date | null>(
     (min, q) => (min === null || q.pickedAt < min ? q.pickedAt : min),
@@ -71,7 +64,6 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
       amount: l.amount,
       activity: toQuestActivity(l.activity),
     })),
-    hasChallengeAccepted: owned !== null,
   });
 
   const stored = new Map(
@@ -90,9 +82,9 @@ function sameProgress(stored: Map<string, number> | undefined, next: { logId: st
 }
 
 /**
- * Saves a planned settlement: progress rows, then each completed quest with its XP,
- * locked logs and (on the first completion ever) Challenge Accepted. The caller has
- * already added `settlement.totalXp` to the character. Every reward gets an XpLog entry,
+ * Saves a planned settlement: progress rows, then each completed quest with its XP and
+ * locked logs. The caller adds `settlement.totalXp` to the character; the achievements
+ * the completions earn (Challenge Accepted and the rest) come from services/achievements.ts. Every reward gets an XpLog entry,
  * whose unique source makes a second payout fail.
  */
 export async function applyQuestProgress(
@@ -131,29 +123,6 @@ export async function applyQuestProgress(
       questId: done.questId,
       activityName: plan.names.get(done.questId) ?? "Quest",
       xpReward: done.xpReward,
-    });
-  }
-
-  if (settlement.unlocksChallengeAccepted) {
-    const achievement = await tx.achievement.findUniqueOrThrow({ where: { code: CHALLENGE_ACCEPTED.code } });
-    const unlocked = await tx.characterAchievement.create({
-      data: { characterId, achievementId: achievement.id, unlockedAt: now },
-      select: { id: true },
-    });
-    await tx.xpLog.create({
-      data: {
-        characterId,
-        sourceType: "ACHIEVEMENT",
-        sourceId: unlocked.id,
-        amount: settlement.achievementXp,
-        gameDate,
-      },
-    });
-    events.push({
-      type: "ACHIEVEMENT_UNLOCKED",
-      code: achievement.code,
-      title: achievement.title,
-      xpReward: settlement.achievementXp,
     });
   }
   return events;

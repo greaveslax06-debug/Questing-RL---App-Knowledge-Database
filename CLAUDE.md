@@ -11,7 +11,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
-**Round 3 (in progress): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec). Built so far: the achievement catalog (R3.1) and the rules library (R3.2). Still to build: unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
+**Round 3 (in progress): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec). Built so far: the achievement catalog (R3.1), the rules library (R3.2) and unlocking in the app with the backfill (R3.3). Still to build: the Achievements tab (R3.4).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -99,7 +99,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
 - The "next unlock" line and the level-up moment name only quest and skill slot unlocks until the other unlocks are built.
-- "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event before checking for a level-up.
+- "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
 - Skills have **mastery**, not levels: "Climbing, Mastery 7", "Mastery up", "mastery XP". Code and database names (`skillXp`, `SKILL_LEVEL_UP`) can stay. The tier names (Beginner to Master) stay.
@@ -166,7 +166,8 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
 - Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
 - Each achievement unlocks once per character and is never taken back.
-- Only Challenge Accepted unlocks in the app so far. The other unlocks come in R3.3.
+- **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.
+- **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 
 ## Catalog data
 
