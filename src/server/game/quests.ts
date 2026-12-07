@@ -1,6 +1,6 @@
 // Standard quest offers, quest progress and completion rewards (docs/QUEST_SYSTEM.md).
 
-import { CHALLENGE_ACCEPTED, STANDARD_QUESTS } from "./config";
+import { STANDARD_QUESTS } from "./config";
 
 /** Returns a number in [0, 1). Pass Math.random in production, a seeded one in tests. */
 export type Rng = () => number;
@@ -254,24 +254,6 @@ export function objectiveProgress(params: {
 }
 
 // ---------------------------------------------------------------------------
-// Completion
-// ---------------------------------------------------------------------------
-
-/**
- * Character XP for completing a quest. The first completion also unlocks Challenge
- * Accepted (+50). The caller adds `totalXp` in one go, before checking for a level-up.
- */
-export function completionRewards(params: { questXp: number; isFirstCompletion: boolean }) {
-  const achievementXp = params.isFirstCompletion ? CHALLENGE_ACCEPTED.xpReward : 0;
-  return {
-    questXp: params.questXp,
-    achievementXp,
-    unlocksChallengeAccepted: params.isFirstCompletion,
-    totalXp: params.questXp + achievementXp,
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Slots
 // ---------------------------------------------------------------------------
 
@@ -333,22 +315,21 @@ export type QuestSettlement = {
   }[];
   /** Quests whose target is now reached, by slot. Their logs get locked. */
   completed: { questId: string; slotIndex: number; xpReward: number; lockedLogIds: string[] }[];
-  /** Challenge Accepted: unlocked by this settlement's first completion, if not owned yet. */
-  unlocksChallengeAccepted: boolean;
-  achievementXp: number;
-  /** Quest XP plus achievement XP, added in one go before the level-up check. */
+  /**
+   * Quest XP. Achievements the completions earn (Challenge Accepted and the rest) come from
+   * game/achievements.ts and are added with it before the level-up check.
+   */
   totalXp: number;
 };
 
 /**
  * Recalculates every active quest from the character's logs (pass the non-deleted ones)
  * and works out which quests complete and what they pay. One log can count toward
- * several quests. Challenge Accepted is granted once, on the first completion ever.
+ * several quests.
  */
 export function settleQuests(params: {
   quests: readonly ActiveQuestInput[];
   logs: readonly ProgressLog[];
-  hasChallengeAccepted: boolean;
 }): QuestSettlement {
   const progress: QuestSettlement["progress"] = [];
   const completed: QuestSettlement["completed"] = [];
@@ -376,16 +357,7 @@ export function settleQuests(params: {
     }
   }
 
-  const questXp = completed.reduce((sum, q) => sum + q.xpReward, 0);
-  const unlocksChallengeAccepted = completed.length > 0 && !params.hasChallengeAccepted;
-  const rewards = completionRewards({ questXp, isFirstCompletion: unlocksChallengeAccepted });
-  return {
-    progress,
-    completed,
-    unlocksChallengeAccepted,
-    achievementXp: rewards.achievementXp,
-    totalXp: rewards.totalXp,
-  };
+  return { progress, completed, totalXp: completed.reduce((sum, q) => sum + q.xpReward, 0) };
 }
 
 /** Finds the card at `position` among an offer's cards on show. */

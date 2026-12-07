@@ -5,11 +5,13 @@ import {
   achievementXp,
   comebackStreak,
   newlyEarned,
+  settleAchievements,
   type AchievementFacts,
 } from "./achievements";
 import { ACHIEVEMENTS, type AchievementCategory } from "./config";
 import { judgeDays, NEW_STREAK, type DayResult } from "./streaks";
 import { shiftGameDate } from "./gameDay";
+import { characterTotalXpForLevel } from "./levels";
 
 const byCode = (code: string) => {
   const found = ACHIEVEMENTS.find((a) => a.code === code);
@@ -223,5 +225,59 @@ describe("achievementBoard", () => {
 
   it("shows a new character nothing", () => {
     expect(achievementBoard(ACHIEVEMENTS, NEW_CHARACTER, [])).toEqual({ inProgress: [], earned: [] });
+  });
+});
+
+describe("settleAchievements", () => {
+  it("TC-ACH-002: the first quest unlocks Challenge Accepted, and its XP comes before the level check", () => {
+    // The smallest first quest: a 2 XP Short walk log plus a 10 XP quest, from 0 XP.
+    const result = settleAchievements({
+      catalog: ACHIEVEMENTS,
+      facts: { ...NEW_CHARACTER, questsCompleted: 1, categoriesWithQuest: new Set<AchievementCategory>(["FITNESS"]) },
+      unlocked: new Set(),
+      characterXp: 12,
+      levelReached: 1,
+    });
+    expect(codes(result.earned)).toEqual(["CHALLENGE_ACCEPTED", "TRAILHEAD"]);
+    expect(result.xp).toBe(75);
+    expect(result.characterXpAfter).toBe(87);
+    expect(result.level).toBe(2); // docs/XP_TABLES.md: the first quest always reaches Level 2.
+  });
+
+  it("unlocks a level achievement when an achievement's own XP reaches the level", () => {
+    const justShort = characterTotalXpForLevel(10) - 50;
+    const result = settleAchievements({
+      catalog: ACHIEVEMENTS,
+      facts: { ...NEW_CHARACTER, streak: { count: 7, best: 7 } },
+      unlocked: new Set(["SHOWING_UP"]),
+      characterXp: justShort,
+      levelReached: 9,
+    });
+    expect(codes(result.earned)).toEqual(["BUILDING_MOMENTUM", "ADVENTURER"]);
+    expect(result.xp).toBe(100); // Adventurer adds nothing.
+    expect(result.level).toBe(10);
+  });
+
+  it("uses the level reached, so XP owed doesn't hold back a level achievement", () => {
+    const result = settleAchievements({
+      catalog: ACHIEVEMENTS,
+      facts: NEW_CHARACTER,
+      unlocked: new Set(),
+      characterXp: characterTotalXpForLevel(10) - 5,
+      levelReached: 10,
+    });
+    expect(codes(result.earned)).toEqual(["ADVENTURER"]);
+    expect(result.xp).toBe(0);
+  });
+
+  it("earns nothing twice and adds no XP when nothing is new", () => {
+    const result = settleAchievements({
+      catalog: ACHIEVEMENTS,
+      facts: { ...NEW_CHARACTER, questsCompleted: 3 },
+      unlocked: new Set(["CHALLENGE_ACCEPTED"]),
+      characterXp: 140,
+      levelReached: 2,
+    });
+    expect(result).toEqual({ earned: [], xp: 0, characterXpAfter: 140, level: 2 });
   });
 });

@@ -78,6 +78,23 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
   return { key, icon: "🌅", eyebrow: "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
 }
 
+const BACKFILL_LINES = 8;
+
+/** Everything a character had already earned as achievements arrived, in one moment (R3.3). */
+function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" }>, key: string): Moment {
+  const count = e.achievements.length;
+  const shown = e.achievements.slice(0, BACKFILL_LINES).map((a) => (a.xpReward > 0 ? `${a.title} · +${a.xpReward} XP` : a.title));
+  const more = count - shown.length;
+  return {
+    key,
+    icon: "🏆",
+    eyebrow: count === 1 ? "Achievement unlocked" : `${count} achievements unlocked`,
+    title: "Your deeds are remembered",
+    detail: e.xpTotal > 0 ? `For the adventures you've already had. +${e.xpTotal} XP` : "For the adventures you've already had.",
+    lines: more > 0 ? [...shown, `…and ${more} more on the Achievements tab.`] : shown,
+  };
+}
+
 /** The events worth a moment, in the order they arrived. XP and new offers show elsewhere. */
 export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock = null): Moment[] {
   // The streak's judged days add up to one moment, where the first of them arrived.
@@ -89,7 +106,19 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
       case "QUEST_COMPLETED":
         return [{ key, icon: "⚔️", eyebrow: "Quest complete", title: e.activityName, detail: `+${e.xpReward} XP` }];
       case "ACHIEVEMENT_UNLOCKED":
-        return [{ key, icon: "🏆", eyebrow: "Achievement unlocked", title: e.title, detail: `+${e.xpReward} XP` }];
+        return [
+          {
+            key,
+            icon: "🏆",
+            eyebrow: "Achievement unlocked",
+            title: e.title,
+            detail: e.description,
+            // Level achievements give no XP: the level-up is the reward.
+            lines: e.xpReward > 0 ? [`+${e.xpReward} XP`] : [],
+          },
+        ];
+      case "ACHIEVEMENTS_BACKFILLED":
+        return [backfillMoment(e, key)];
       case "LEVEL_UP": {
         const next = nextUnlockLine(nextUnlock);
         return [

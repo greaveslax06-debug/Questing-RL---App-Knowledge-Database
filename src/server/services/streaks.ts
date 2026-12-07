@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { MAIN_STREAK } from "@/server/game/config";
 import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
+import type { Rng } from "@/server/game/quests";
 import {
   NEW_STREAK,
   graceRequirement,
@@ -12,6 +13,7 @@ import {
   type StreakState,
 } from "@/server/game/streaks";
 import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { awardAtDayChange } from "@/server/services/achievements";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { GameEvent, StreakView } from "@/lib/types";
 
@@ -22,6 +24,9 @@ import type { GameEvent, StreakView } from "@/lib/types";
 // the character row locked. Today is never judged, so a log made or deleted today only
 // decides whether today will count. A character with no streak record yet is judged from
 // the game date of its first log, and that first judging shows no moments.
+//
+// Achievements are checked in the same transaction once days are judged (R3.3), since a
+// judged day can complete a streak achievement.
 
 type StreakRow = { id: string; activeMessage: string; brokenMessage: string };
 
@@ -57,65 +62,100 @@ async function firstLoggedDate(db: Pick<Tx, "activityLog">, characterId: string,
 }
 
 /**
- * Judges every main streak day from the last one judged up to yesterday and returns the
- * moments to show. Safe to call on every request: a day already judged is never judged
- * again, and the quick check before the transaction skips the lock on most requests.
+ * The day-change work done wherever the character sheet loads: judges every main streak
+ * day from the last one judged up to yesterday, then checks achievements (the streak
+ * ones can unlock now) in the same transaction with the character row locked. A
+ * character that existed before R3 went live gets its achievement backfill here once.
+ * Returns the moments to show. Safe to call on every request: a day already judged is
+ * never judged again, and the quick check before the transaction skips the lock on most
+ * requests.
  */
-export async function judgeMainStreak(characterId: string, now: Date): Promise<GameEvent[]> {
+export async function judgeMainStreak(characterId: string, now: Date, rng: Rng): Promise<GameEvent[]> {
   const streak = await mainStreak();
 
   const before = await prisma.character.findUniqueOrThrow({
     where: { id: characterId },
-    select: { ...DAY_SETTINGS_SELECT, streaks: { where: { streakId: streak.id }, select: { lastJudgedDate: true } } },
+    select: {
+      ...DAY_SETTINGS_SELECT,
+      achievementsBackfilledAt: true,
+      streaks: { where: { streakId: streak.id }, select: { lastJudgedDate: true } },
+    },
   });
   const yesterday = shiftGameDate(currentGameDate(before, now), -1);
   const last = before.streaks[0]?.lastJudgedDate;
-  if (last && gameDateFromDb(last) >= yesterday) return [];
-  if (!last && !(await firstLoggedDate(prisma, characterId, yesterday))) return [];
+  const needsJudging = last
+    ? gameDateFromDb(last) < yesterday
+    : (await firstLoggedDate(prisma, characterId, yesterday)) !== null;
+  if (!needsJudging && before.achievementsBackfilledAt !== null) return [];
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${characterId} FOR UPDATE`;
-    // Read again under the lock: another request may have judged these days already.
-    const character = await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_SETTINGS_SELECT });
+    // Read again under the lock: another request may have done this already.
+    const character = await tx.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { ...DAY_SETTINGS_SELECT, achievementsBackfilledAt: true },
+    });
     const today = currentGameDate(character, now);
-    const to = shiftGameDate(today, -1);
-    const record = await tx.characterStreak.findUnique({
-      where: { characterId_streakId: { characterId, streakId: streak.id } },
+    const judging = await judgeDaysIn(tx, characterId, streak, today);
+
+    const backfill = character.achievementsBackfilledAt === null;
+    if (!judging.judged && !backfill) return judging.events;
+    const achievementEvents = await awardAtDayChange(tx, {
+      characterId,
+      gameDate: gameDateToDb(today),
+      now,
+      backfill,
+      rng,
     });
-
-    let from: GameDate;
-    let state: StreakState;
-    if (record?.lastJudgedDate) {
-      from = shiftGameDate(gameDateFromDb(record.lastJudgedDate), 1);
-      state = { count: record.count, best: record.best, graceHeld: record.graceHeld, graceProgress: record.graceProgress };
-    } else {
-      const first = await firstLoggedDate(tx, characterId, to);
-      if (!first) return [];
-      from = first;
-      state = NEW_STREAK;
-    }
-    if (from > to) return [];
-
-    const logged = await tx.activityLog.findMany({
-      where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(from), lte: gameDateToDb(to) } },
-      select: { gameDate: true },
-      distinct: ["gameDate"],
-    });
-    const judged = judgeDays({ state, loggedDates: logged.map((l) => gameDateFromDb(l.gameDate)), from, to });
-
-    const data = { ...judged.state, lastJudgedDate: gameDateToDb(to) };
-    const saved = record
-      ? await tx.characterStreak.update({ where: { id: record.id }, data, select: { id: true } })
-      : await tx.characterStreak.create({ data: { characterId, streakId: streak.id, ...data }, select: { id: true } });
-    // The unique (streak, date) pair is the backstop against judging a day twice.
-    await tx.streakPeriod.createMany({
-      data: judged.days.map((d) => ({ characterStreakId: saved.id, periodDate: gameDateToDb(d.gameDate), result: d.result })),
-    });
-
-    // The first judging of a character's history shows no moments.
-    if (!record?.lastJudgedDate) return [];
-    return judgingEvents(judged.days, judged.state, streak);
+    return [...judging.events, ...achievementEvents];
   }, TRANSACTION_OPTIONS);
+}
+
+/** Judges the days from the last one judged up to yesterday, inside the caller's lock. */
+async function judgeDaysIn(
+  tx: Tx,
+  characterId: string,
+  streak: StreakRow,
+  today: GameDate,
+): Promise<{ judged: boolean; events: GameEvent[] }> {
+  const nothing = { judged: false, events: [] };
+  const to = shiftGameDate(today, -1);
+  const record = await tx.characterStreak.findUnique({
+    where: { characterId_streakId: { characterId, streakId: streak.id } },
+  });
+
+  let from: GameDate;
+  let state: StreakState;
+  if (record?.lastJudgedDate) {
+    from = shiftGameDate(gameDateFromDb(record.lastJudgedDate), 1);
+    state = { count: record.count, best: record.best, graceHeld: record.graceHeld, graceProgress: record.graceProgress };
+  } else {
+    const first = await firstLoggedDate(tx, characterId, to);
+    if (!first) return nothing;
+    from = first;
+    state = NEW_STREAK;
+  }
+  if (from > to) return nothing;
+
+  const logged = await tx.activityLog.findMany({
+    where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(from), lte: gameDateToDb(to) } },
+    select: { gameDate: true },
+    distinct: ["gameDate"],
+  });
+  const judged = judgeDays({ state, loggedDates: logged.map((l) => gameDateFromDb(l.gameDate)), from, to });
+
+  const data = { ...judged.state, lastJudgedDate: gameDateToDb(to) };
+  const saved = record
+    ? await tx.characterStreak.update({ where: { id: record.id }, data, select: { id: true } })
+    : await tx.characterStreak.create({ data: { characterId, streakId: streak.id, ...data }, select: { id: true } });
+  // The unique (streak, date) pair is the backstop against judging a day twice.
+  await tx.streakPeriod.createMany({
+    data: judged.days.map((d) => ({ characterStreakId: saved.id, periodDate: gameDateToDb(d.gameDate), result: d.result })),
+  });
+
+  // The first judging of a character's history shows no streak moments.
+  if (!record?.lastJudgedDate) return { judged: true, events: [] };
+  return { judged: true, events: judgingEvents(judged.days, judged.state, streak) };
 }
 
 function judgingEvents(days: Parameters<typeof summarizeJudging>[0], after: StreakState, streak: StreakRow): GameEvent[] {

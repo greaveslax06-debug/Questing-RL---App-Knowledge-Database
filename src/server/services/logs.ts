@@ -1,12 +1,14 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
+import { characterProgress } from "@/server/game/levels";
 import { progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
 import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
+import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
 import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
@@ -32,8 +34,9 @@ class MasteryLossWarning extends Error {
 
 /**
  * Recalculates one game day after a change and saves the difference: each log's reward,
- * character XP, skill XP, which skills have reached Level 1 and quest progress. Writes
- * one XpLog entry for the change in log XP, plus one per quest or achievement reward.
+ * character XP, skill XP, which skills have reached Level 1, quest progress and the
+ * achievements all of that earns. Writes one XpLog entry for the change in log XP, plus
+ * one per quest or achievement reward.
  * The character level never drops (XP taken back becomes XP owed); a loss of skill
  * mastery the player hasn't confirmed is refused (rolled back).
  */
@@ -104,35 +107,22 @@ async function settleDay(
   );
 
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
-  // and Challenge Accepted are added together before the level-up check.
+  // and achievement XP are added together before the level-up check.
   const questPlan = await planQuestProgress(tx, character.id);
+  const skills = skillChanges.map((s) => s.change);
+  const xpBeforeAchievements = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
 
-  const characterXpAfter = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
-  // The character level never goes down; XP a correction takes back becomes XP owed.
-  const { events, levelReached, masteryLoss } = progressEvents({
+  // A loss of skill mastery the player hasn't confirmed is refused before anything is saved.
+  const { masteryLoss } = progressEvents({
     characterXpBefore: character.totalXp,
-    characterXpAfter,
+    characterXpAfter: xpBeforeAchievements,
     levelReached: character.levelReached,
-    skills: skillChanges.map((s) => s.change),
+    skills,
   });
   if (masteryLoss && !params.confirmMasteryLoss) throw new MasteryLossWarning(masteryLoss);
 
   for (const u of recalc.updates) {
     await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
-  }
-  if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
-    await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
-  }
-  if (recalc.characterXpDelta !== 0) {
-    await tx.xpLog.create({
-      data: {
-        characterId: character.id,
-        sourceType: params.xpSource.sourceType,
-        sourceId: params.xpSource.sourceId,
-        amount: recalc.characterXpDelta,
-        gameDate: dbDate,
-      },
-    });
   }
   for (const s of skillChanges) {
     const firstChanged = (s.row.firstLoggedAt?.getTime() ?? null) !== (s.firstLoggedAt?.getTime() ?? null);
@@ -150,6 +140,39 @@ async function settleDay(
     gameDate: dbDate,
     now: params.now,
   });
+
+  // Achievements read what was just saved (quests completed, mastery). Their XP joins the
+  // rest before the one level-up check; the level never goes down (XP owed instead).
+  const achievements = await planAchievements(tx, {
+    characterId: character.id,
+    characterXp: xpBeforeAchievements,
+    levelReached: characterProgress(character.totalXp, character.levelReached).level,
+  });
+  const characterXpAfter = achievements.characterXpAfter;
+  const { events, levelReached } = progressEvents({
+    characterXpBefore: character.totalXp,
+    characterXpAfter,
+    levelReached: character.levelReached,
+    skills,
+  });
+  if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
+    await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
+  }
+  if (recalc.characterXpDelta !== 0) {
+    await tx.xpLog.create({
+      data: {
+        characterId: character.id,
+        sourceType: params.xpSource.sourceType,
+        sourceId: params.xpSource.sourceId,
+        amount: recalc.characterXpDelta,
+        gameDate: dbDate,
+      },
+    });
+  }
+  const unlocks = splitLevelEvents(
+    await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
+  );
+
   // A completed quest's slot gets a new offer, and so does any slot a level-up unlocked.
   const offerEvents = await dealMissingOffers(tx, {
     characterId: character.id,
@@ -157,7 +180,9 @@ async function settleDay(
     alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
     rng: params.rng,
   });
-  return [...questEvents, ...events, ...offerEvents];
+  // Moments in order: quests, their achievements, the level-up and mastery, then any
+  // level achievement the level-up brought.
+  return [...questEvents, ...unlocks.first, ...events, ...unlocks.afterLevelUp, ...offerEvents];
 }
 
 /** Runs a log action and turns refusals and level-loss warnings into service errors. */

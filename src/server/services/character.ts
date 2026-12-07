@@ -193,7 +193,13 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
  * change becomes current and the main streak's ended days are judged. The streak's
  * moments are added to `events` when given, so the request that judged them shows them.
  */
-export async function getCharacterSheet(userId: string, now: Date, events?: GameEvent[]): Promise<CharacterSheet | null> {
+export async function getCharacterSheet(
+  userId: string,
+  now: Date,
+  events?: GameEvent[],
+  // Only used when the day change's achievements open a quest slot that needs an offer.
+  rng: Rng = Math.random,
+): Promise<CharacterSheet | null> {
   const character = await prisma.character.findUnique({
     where: { userId },
     include: {
@@ -232,8 +238,13 @@ export async function getCharacterSheet(userId: string, now: Date, events?: Game
   const today = gameDayAt(now, daySchedule(settings));
   const gameDate = today.gameDate;
 
-  const streakEvents = await judgeMainStreak(character.id, now);
-  events?.push(...streakEvents);
+  const dayChangeEvents = await judgeMainStreak(character.id, now, rng);
+  events?.push(...dayChangeEvents);
+  // Achievements unlocked at the day change change XP, level, unlocks and maybe offers:
+  // load the sheet again (nothing is left to judge, so this returns straight away).
+  if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
+    return getCharacterSheet(userId, now, undefined, rng);
+  }
   const streak = await mainStreakView(character.id, gameDate);
 
   const choiceQuests = newDayChoiceQuests({
