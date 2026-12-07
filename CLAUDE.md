@@ -11,7 +11,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
-**Round 3 (in progress): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec). Built so far: the achievement catalog (R3.1). Still to build: the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
+**Round 3 (in progress): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec). Built so far: the achievement catalog (R3.1) and the rules library (R3.2). Still to build: unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -163,7 +163,10 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Achievements (`docs/ACHIEVEMENT_SYSTEM.md`, `docs/XP_TABLES.md`)
 - The catalog is `ACHIEVEMENTS` in `config.ts` (33 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
 - Each has a kind (CHARACTER_LEVEL, STREAK, STREAK_COMEBACK, QUESTS_COMPLETED, CATEGORY_FIRST_QUEST, CATEGORY_MASTERY), a target, a category for the two category kinds, and `hidden` (Comeback Story only). Level achievements give no XP.
-- Only Challenge Accepted unlocks so far. The other unlocks come in R3.3.
+- Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
+- Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
+- Each achievement unlocks once per character and is never taken back.
+- Only Challenge Accepted unlocks in the app so far. The other unlocks come in R3.3.
 
 ## Catalog data
 
