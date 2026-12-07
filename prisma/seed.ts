@@ -1,5 +1,6 @@
 // Loads the activity catalog and starter data. Safe to run again: every row is
 // upserted by its natural key (skill name, activity code, line id, achievement code).
+// Achievements come from ACHIEVEMENTS in src/server/game/config.ts, not a CSV.
 // Run with: npx prisma db seed
 
 import { readFileSync } from "node:fs";
@@ -7,7 +8,8 @@ import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { parseCsv } from "../src/server/catalog/csv";
 import { deriveSkills, parseActivities, parseMentorLines } from "../src/server/catalog/catalog";
-import { CHALLENGE_ACCEPTED, MAIN_STREAK } from "../src/server/game/config";
+import { validateAchievements } from "../src/server/catalog/achievements";
+import { ACHIEVEMENTS, MAIN_STREAK } from "../src/server/game/config";
 
 const prisma = new PrismaClient();
 const BATCH_SIZE = 50;
@@ -27,6 +29,7 @@ async function main() {
   const activities = parseActivities(readData("activities.csv"));
   const skills = deriveSkills(activities);
   const mentorLines = parseMentorLines(readData("mentor_lines.csv"));
+  validateAchievements(ACHIEVEMENTS);
 
   for (const skill of skills) {
     if (skill.otherSpecializations.length > 0) {
@@ -70,12 +73,10 @@ async function main() {
     ),
   );
 
-  // Achievement
-  await prisma.achievement.upsert({
-    where: { code: CHALLENGE_ACCEPTED.code },
-    create: { ...CHALLENGE_ACCEPTED },
-    update: { ...CHALLENGE_ACCEPTED },
-  });
+  // Achievements (unlocks point at these rows by id, so they're updated in place)
+  await prisma.$transaction(
+    ACHIEVEMENTS.map((a) => prisma.achievement.upsert({ where: { code: a.code }, create: a, update: a })),
+  );
 
   // Streak catalog (the app also creates the main streak on first use, so a database
   // that was only migrated still works).

@@ -400,15 +400,30 @@ model QuestProgress {
 }
 
 // ------------------------------------------------------
-// 7. ACHIEVEMENTS (slice: "Challenge Accepted" only)
+// 7. ACHIEVEMENTS (docs/ACHIEVEMENT_SYSTEM.md; the catalog is ACHIEVEMENTS in config.ts)
 // ------------------------------------------------------
 
+/// What an achievement counts. Kept in step with ACHIEVEMENT_KINDS in config.ts.
+enum AchievementKind {
+  CHARACTER_LEVEL
+  STREAK
+  STREAK_COMEBACK
+  QUESTS_COMPLETED
+  CATEGORY_FIRST_QUEST
+  CATEGORY_MASTERY
+}
+
 model Achievement {
-  id          String @id @default(cuid())
-  code        String @unique // e.g. "CHALLENGE_ACCEPTED"
+  id          String          @id @default(cuid())
+  code        String          @unique // e.g. "CHALLENGE_ACCEPTED"
   title       String
   description String
   xpReward    Int
+  kind        AchievementKind
+  target      Int // Level, streak days, quests or mastery to reach
+  category    Category? // Only for the CATEGORY_* kinds
+  hidden      Boolean         @default(false) // Out of sight until earned
+  sortOrder   Int // The catalog's order (docs/ACHIEVEMENT_SYSTEM.md)
 
   unlocks CharacterAchievement[]
 }
