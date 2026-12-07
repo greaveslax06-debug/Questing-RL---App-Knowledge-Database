@@ -23,7 +23,7 @@ export type QuestActivity = {
   active: boolean;
 };
 
-export type MentorLineRef = { id: string; category: string };
+export type MentorLineRef = { id: string; category: string; status: string };
 
 export type DealtCard = {
   activityCode: string;
@@ -100,10 +100,16 @@ export function standardQuestCandidates(
   return { eligible, fallbacks: [sameCategory, rest] };
 }
 
+/**
+ * Each card gets one of its category's FINAL mentor lines (R2.5). Retired PLACEHOLDER
+ * lines are never dealt again; cards already dealt keep pointing at theirs.
+ */
 function dealCard(activity: QuestActivity, mentorLines: readonly MentorLineRef[], rng: Rng): DealtCard {
-  const lines = mentorLines.filter((l) => l.category === activity.category);
+  const lines = mentorLines.filter(
+    (l) => l.category === activity.category && l.status === STANDARD_QUESTS.dealtMentorLineStatus,
+  );
   if (lines.length === 0) {
-    throw new Error(`No mentor lines for category ${activity.category}`);
+    throw new Error(`No ${STANDARD_QUESTS.dealtMentorLineStatus} mentor lines for category ${activity.category}`);
   }
   return {
     activityCode: activity.code,

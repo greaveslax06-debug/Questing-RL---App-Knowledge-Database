@@ -9,7 +9,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, game days based on the player's time zone, and waiting settings changes.
 
-**Round 2 (in progress):** built so far: a shared theme (design tokens and reusable components), the Turn in button, and the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`). Still to build: the final mentor lines and the Hobbies mentor (R2.5).
+**Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** more achievements (R3); the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -146,7 +146,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Flavor text:**
   - Each card gets one line, picked at random from the mentor lines for the card's category (`prisma/data/mentor_lines.csv`).
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
-  - The final lines (10 per mentor, status FINAL) are in the CSV. From R2.5, new cards use only FINAL lines; PLACEHOLDER lines stay for cards already dealt.
+  - New cards and rerolls use only FINAL lines (10 per mentor; the Hobbies mentor is Bard Wren). PLACEHOLDER lines stay in the database for cards already dealt.
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.

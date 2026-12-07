@@ -213,7 +213,8 @@ const mentorLineRowSchema = z.object({
   category: z.enum(CATEGORIES),
   speaker: text,
   line: text,
-  status: text,
+  // FINAL lines are dealt on new cards; PLACEHOLDER lines are kept for cards already dealt.
+  status: z.enum(["FINAL", "PLACEHOLDER"]),
 });
 
 export function parseMentorLines(rows: CsvRow[]): MentorLineSeed[] {

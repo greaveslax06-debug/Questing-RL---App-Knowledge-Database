@@ -67,6 +67,11 @@ export const STANDARD_QUESTS = {
   neverQuestSkills: ["Sleep"],
   /** The Turn in amount is rounded up to this many decimals, so turning it in always completes. */
   turnInDecimals: 2,
+  /**
+   * New cards take their flavor line only from mentor lines with this status (R2.5).
+   * PLACEHOLDER lines stay in the database for cards already dealt.
+   */
+  dealtMentorLineStatus: "FINAL",
 } as const;
 
 /**

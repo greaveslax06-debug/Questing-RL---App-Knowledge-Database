@@ -146,6 +146,11 @@ describe("parseMentorLines", () => {
     expect(() => parseMentorLines([{ ...row, line: " " }])).toThrow(/bad row/);
     expect(() => parseMentorLines([row, row])).toThrow(/duplicate line_id/);
   });
+
+  it("accepts only FINAL or PLACEHOLDER as a status", () => {
+    expect(parseMentorLines([{ ...row, status: "FINAL" }])[0].status).toBe("FINAL");
+    expect(() => parseMentorLines([{ ...row, status: "DRAFT" }])).toThrow(/bad row/);
+  });
 });
 
 // The real exports, so a bad re-export from the sheet fails the tests.
@@ -175,6 +180,20 @@ describe("catalog exports in prisma/data", () => {
     expect(mentorLines).toHaveLength(60);
     for (const category of ["FITNESS", "HEALTH", "CAREER", "EDUCATION", "HOBBIES"]) {
       expect(mentorLines.filter((l) => l.category === category && l.status === "FINAL")).toHaveLength(10);
+    }
+  });
+
+  it("gives each category's final lines to its mentor, with Bard Wren for Hobbies", () => {
+    // docs/LIFE_CATEGORIES.md, the mentor of each category.
+    const mentors: Record<string, string> = {
+      FITNESS: "Ranger Vale",
+      HEALTH: "Keeper Elowen",
+      CAREER: "Quartermaster Thorne",
+      EDUCATION: "Master Arcanist Sol",
+      HOBBIES: "Bard Wren",
+    };
+    for (const line of mentorLines.filter((l) => l.status === "FINAL")) {
+      expect(line.speaker, line.id).toBe(mentors[line.category]);
     }
   });
 });
