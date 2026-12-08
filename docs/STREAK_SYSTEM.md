@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-08 -->
 
 # **Streak System**
 
-Version: 0.2  
+Version: 0.3  
 Status: Draft  
-Last Updated: 12/04/2026  
+Last Updated: 12/07/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -26,8 +26,9 @@ Each streak has:
 ## **Marks**
 
 > * Each period that meets the condition earns a mark, and the streak count goes up by 1\.  
-> * A period is judged when it ends: at the day change for daily streaks, and at the end of Sunday for weekly streaks, in the player's time zone (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). Until then it's still open, never a miss.  
-> * Meeting the condition more than once in a period still earns one mark.
+> * A period is judged when it ends: at the day change for daily streaks, and at the end of Sunday for weekly streaks, in the player's time zone (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). Until then it's still open, never a miss. A day isn't judged until its late-night window closes at 3:00 AM, because a log made after midnight can still count for it (decided 12/07/2026).  
+> * Meeting the condition more than once in a period still earns one mark.  
+> * A calendar date skipped when the player's time zone moves east is passed over: it's neither marked nor missed, so it uses no Grace and never shows up for Missed Day Entry (decided 12/07/2026).
 
 ## **Streaks in the MVP**
 
@@ -117,4 +118,5 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 ## **Change Log**
 
 > * 11/30/2026: v0.1 created. Streaks have a condition, a period (day or week), a target and two messages. Ilyra's Grace is earned from marks in a row (3, 6, 12, 21 and so on, depending on how many are held), used automatically, and re-earned straight away when progress already meets the lower requirement. Breaking keeps the personal best and costs nothing else. Grace replaces Resolve.  
-> * 12/04/2026: v0.2. Main streak condition decided: any logged activity in the game day. Grace costs keep adding 3 per step after 48 (66, 87, 111). When streaks go live, each character's streak is worked out from its whole history.
+> * 12/04/2026: v0.2. Main streak condition decided: any logged activity in the game day. Grace costs keep adding 3 per step after 48 (66, 87, 111). When streaks go live, each character's streak is worked out from its whole history.  
+> * 12/07/2026: v0.3. Days run from midnight to midnight, with a late-night window to 3:00 AM (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), so a day is judged once that window closes. A calendar date skipped by a time zone change is passed over.

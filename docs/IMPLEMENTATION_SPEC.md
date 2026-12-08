@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-08 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.7  
+Version: 0.8  
 Status: Draft  
-Last Updated: 12/05/2026  
+Last Updated: 12/07/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -177,14 +177,45 @@ Start Round 2 once Round 1 is merged and live. Run each milestone the same way a
 > * Hobbies cards show the new mentor's name instead of Narrator.  
 > * **Done when:** new cards use only FINAL lines, a new Hobbies card shows the new mentor, older cards still show their lines, and the live database is seeded.
 
+## **Round 3: More Achievements**
+
+Round 3 covers backlog item B-008: the 33 achievements in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, with unlocking and an Achievements tab (decided 12/04/2026). Claude Code proposed this split and it was approved on 12/07/2026; it was written here after the round was built.  
+Run each milestone the same way as Round 2, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R3.1." R3.1 and R3.3 change the database, so the live database is migrated for both (npm run db:live:migrate) and seeded after R3.1 (npm run db:live:seed).
+
+### **R3.1: Achievement catalog**
+
+> * All 33 achievements live in config.ts (ACHIEVEMENTS), in the order of ACHIEVEMENT\_SYSTEM, each with a fixed code. Codes are database keys and never change once they're live.  
+> * Each achievement has a kind (CHARACTER\_LEVEL, STREAK, STREAK\_COMEBACK, QUESTS\_COMPLETED, CATEGORY\_FIRST\_QUEST or CATEGORY\_MASTERY), a target, a category for the two category kinds, a hidden flag (Comeback Story only) and a sort order. XP comes from \[PROGRESSION\]XP\_TABLES; level achievements give none.  
+> * The seed checks the catalog and upserts every row by code. Challenge Accepted is looked up from the catalog like the rest.  
+> * **Done when:** the seed runs twice with 33 achievements both times, a broken catalog entry stops the seed, and an existing Challenge Accepted unlock still shows.
+
+### **R3.2: Achievement rules library**
+
+> * Pure functions in src/server/game/achievements.ts with unit tests and no database: each achievement's progress in its own terms, what a set of facts newly earns, the XP an unlock pays, and the order of the Achievements tab.  
+> * Streak achievements are earned by the personal best, and their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM).  
+> * **Done when:** unit tests cover every kind, including a personal best above the current streak, a missed day with no streak running, and a skill that has left its slot.
+
+### **R3.3: Unlocking in the app**
+
+> * Achievements are checked after every log action and at the day change, once streak days are judged, in the same locked transaction. Achievements that pay XP come first, and their XP joins the event's other XP before the one level-up check. Level achievements are then checked for the level reached.  
+> * Each unlock is saved once per character and never taken back, with an XpLog entry (none for 0 XP), and returns ACHIEVEMENT\_UNLOCKED with its moment. Challenge Accepted unlocks the same way as the rest.  
+> * Backfill: a character that existed before Round 3 gets every achievement it already qualifies for at its next sheet load, shown as one moment ("Your deeds are remembered"). New column Character.achievementsBackfilledAt: empty for existing characters, set for new ones.  
+> * **Done when:** the backfill runs once and a second load gives nothing, a log that earns an achievement shows its moment and XP, deleting that log keeps the achievement and the level, and the XpLog total matches the character's XP.
+
+### **R3.4: Achievements tab**
+
+> * The server sends the board: started achievements (\[PROGRESSION\]ACHIEVEMENT\_SYSTEM, Display), closest to finished first, with each one's numbers in its own terms, and earned achievements newest first with the date earned in the player's time zone.  
+> * Each started achievement shows its title, description, XP when it pays any, and a fill bar in its kind's theme color. Hovering, keyboard focus or a tap shows the numbers ("7/10"). A gentle line shows when nothing has started yet.  
+> * **Done when:** started achievements show with the right numbers, earned ones are listed newest first with their dates, and the tab works at phone width in light and dark.
+
 ## **API Routes**
 
-All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN.
+All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
 
 | Route | Does |
 | :---- | :---- |
 | POST /api/character | Create the character (M3) |
-| GET /api/character | Character sheet, slots, today's game date, pending new-day choice, the 20 most recent completed quests and the main streak (R2) |
+| GET /api/character | Character sheet, slots, today's game date, pending new-day choice, the 20 most recent completed quests, the main streak (R2) and the achievements board (R3) |
 | PATCH /api/character/settings | Time zone and sleep schedule (M6) |
 | GET /api/skills | Skill list for the starter-skill picks in character creation (M3) |
 | GET /api/activities | Catalog for the log screen and the skill search (built in M3) |
@@ -210,4 +241,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/03/2026: v0.4. Updated from the build: M2 tests are TC-QUEST-014 to 017; GET /api/activities and POST /api/skill-slots were built in M3; completed quests and richer events added to the route notes.  
 > * 12/04/2026: v0.5. Added Round 2 (R2.1 to R2.5): shared theme, Turn in button, the main streak with Ilyra's Grace, and the final mentor lines with the Hobbies mentor. Streak events added to the route notes.  
 > * 12/04/2026: v0.6. R2.5 is ready to build: the Hobbies mentor is Bard Wren and the MentorLines tab holds the final lines.  
-> * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.
+> * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.  
+> * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.

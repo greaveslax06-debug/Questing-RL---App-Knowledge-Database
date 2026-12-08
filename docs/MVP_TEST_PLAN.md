@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-08 -->
 
 # **MVP Test Plan**
 
-**Version:** 0.3  
+**Version:** 0.4  
 **Status:** Draft  
-**Last Updated:** 12/04/2026  
+**Last Updated:** 12/07/2026  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -109,7 +109,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-STREAK-007 | REQ-STREAK-002 | With a sleep schedule of 11 PM to 7 AM, log activity at 2:58 AM and 3:02 AM local time. | Counted as two separate game days (the day changes at 3 AM), based on the user's time zone, not the server's. | Not Run |
 | TC-STREAK-008 | REQ-STREAK-004 | Earn a first Grace with 3 marks in a row, then mark 6 more days in a row. | A second Grace is earned on day 9\. The next one needs 12 more marks. | Not Run |
 | TC-STREAK-009 | REQ-STREAK-004 | While holding 2 Graces with 7 of 12 marks toward the next one, miss a day. | One Grace is used and the requirement drops to 6, so a Grace is earned straight away. The player still holds 2, with 1 mark toward the next 12, and the streak count doesn't change. | Not Run |
-| TC-STREAK-010 | REQ-TIME-002 | Change the time zone in settings, log an activity, then try a second time zone change the same day. | The log uses the old time zone. The new one applies from the next day change, and the second change is refused. | Not Run |
+| TC-STREAK-010 | REQ-TIME-002 | Between 12:00 and 3:00 AM, log an activity and answer yes to "It's late. Did this happen on \[date\]?", then log another and answer no. Log once more after 3:00 AM. | The first log counts for the day that just ended (its streak, daily limits and quests), and the second counts for today. After 3:00 AM no question is asked. (Round 4\) | Not Run |
 | TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
 | TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. | Not Run |
 | TC-BUFF-003 | REQ-BUFF-005 | View Character Sheet with one buff and one debuff active. | Both are shown with time remaining. | Not Run |
@@ -162,4 +162,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 
 ## **Change Log**
 
-> * 12/04/2026: v0.3. Minimum daily activity resolved: at least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).
+> * 12/04/2026: v0.3. Minimum daily activity resolved: at least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).  
+> * 12/07/2026: v0.4. TC-STREAK-010 rewritten for the late-night question that comes with midnight days (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, Round 4).
