@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { auth, signIn, signOut } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { CharacterSheetView } from "./_components/CharacterSheetView";
-import { Button, Notice } from "./_components/ui";
+import { GoogleSignInButton } from "./_components/GoogleSignInButton";
+import { Button, Eyebrow, Notice, Panel } from "./_components/ui";
 
 // Signed out: the sign-in screen. Signed in without a character: off to character
 // creation. Otherwise: the character sheet, which loads from GET /api/character.
@@ -49,29 +50,39 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/">["searchPara
   );
 }
 
+// The sign-in screen speaks of the adventure. Google appears only on Google's own button.
 function SignIn({ failed }: { failed: boolean }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 py-12 text-center">
-      <h1 className="text-3xl font-bold">Questing RL</h1>
+      <div className="flex flex-col items-center gap-2">
+        <Eyebrow>A new legend awaits</Eyebrow>
+        <h1 className="text-3xl font-bold">Questing RL</h1>
+      </div>
       <p className="text-base opacity-80">
         Your real life is the game world. Every walk, study block and gym session moves your
         adventurer forward.
       </p>
-      {failed && (
-        <Notice role="status">
-          The sign-in didn&apos;t go through, so nothing was saved. Try again whenever you&apos;re ready.
-        </Notice>
-      )}
-      <form
-        action={async () => {
-          "use server";
-          await signIn("google", { redirectTo: "/" });
-        }}
-      >
-        <Button type="submit" size="lg">
-          Begin your adventure with Google
-        </Button>
-      </form>
+      <Panel tone="accent" padding="lg" className="flex w-full flex-col items-center gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-bold">Begin your adventure</h2>
+          <p className="text-sm opacity-80">
+            New here? Your character awaits. Returning? Your quest log is right where you left it.
+          </p>
+        </div>
+        {failed && (
+          <Notice role="status">
+            The gates didn&apos;t open that time, so nothing was saved. Try again whenever you&apos;re ready.
+          </Notice>
+        )}
+        <form
+          action={async () => {
+            "use server";
+            await signIn("google", { redirectTo: "/" });
+          }}
+        >
+          <GoogleSignInButton />
+        </form>
+      </Panel>
     </div>
   );
 }

@@ -21,6 +21,14 @@
   --progress-streak: #b4462a;
   --progress-quests: #3f7a3a;
   --progress-mastery: #4b5ea6;
+  /* Google's own sign-in button, as Google's branding guidelines set it. Don't restyle. */
+  --google-button-fill: #ffffff;
+  --google-button-stroke: #747775;
+  --google-button-text: #1f1f1f;
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
   --backdrop: radial-gradient(ellipse at top, #fbf3e2 0%, #efe3cb 70%);
 }
 
@@ -34,6 +42,9 @@
     --progress-streak: #eb8059;
     --progress-quests: #85c072;
     --progress-mastery: #95a8ec;
+    --google-button-fill: #131314;
+    --google-button-stroke: #8e918f;
+    --google-button-text: #e3e3e3;
     --backdrop: radial-gradient(ellipse at top, #241b11 0%, #110d09 70%);
   }
 }
@@ -49,11 +60,20 @@
   --color-progress-streak: var(--progress-streak);
   --color-progress-quests: var(--progress-quests);
   --color-progress-mastery: var(--progress-mastery);
+  --color-google-button-fill: var(--google-button-fill);
+  --color-google-button-stroke: var(--google-button-stroke);
+  --color-google-button-text: var(--google-button-text);
+  --color-google-blue: var(--google-blue);
+  --color-google-green: var(--google-green);
+  --color-google-yellow: var(--google-yellow);
+  --color-google-red: var(--google-red);
 
   /* Body text, numbers and headings (Cinzel: a carved-stone serif for the RPG feel). */
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-display: var(--font-cinzel), Georgia, serif;
+  /* Only Google's own sign-in button, which Google sets in Roboto. */
+  --font-google: var(--font-roboto), Arial, sans-serif;
 }
 
 /*

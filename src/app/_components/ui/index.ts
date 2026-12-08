@@ -11,4 +11,5 @@ export { ErrorNotice, Notice } from "./Notice";
 export { Panel } from "./Panel";
 export { ProgressBar } from "./ProgressBar";
 export { Tabs } from "./Tabs";
+export { Tag } from "./Tag";
 export type { TabItem } from "./Tabs";

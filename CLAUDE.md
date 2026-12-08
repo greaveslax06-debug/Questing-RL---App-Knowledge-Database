@@ -13,7 +13,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec): the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Later rounds. Do not build these until their round, even though other docs describe them:** midnight days with the late-night window, the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -82,6 +82,7 @@ PROGRESS.md               where the build stands and what's next
 This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch. Add each round's rules here as they're built.
 
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
+DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which come in Round 4. Until then the app keeps the rules below (the doc's v0.3 rules).
 - The day changes halfway through the player's sleep schedule: bed at 23:00 and up at 07:00 means it changes at 03:00. With no schedule, it changes at 04:00.
 - The game date is the calendar date the game day started on. Game dates never repeat or go backwards.
 - **Settings changes:**
@@ -167,7 +168,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
 - Each achievement unlocks once per character and is never taken back.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.
-- **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. Each kind of bar has its own theme color (`bg-progress-level` and so on); hover or a tap shows "7/10".
+- **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Started ones are greyed out with a slim, muted bar in their kind's theme color (`bg-progress-level` and so on) and show only the title; a tap shows the description, XP and "7/10".
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 
 ## Catalog data
