@@ -125,7 +125,12 @@ export function summarizeJudging(days: readonly JudgedDay[]): JudgingSummary {
   };
 }
 
-/** Fills "{count}" in a streak message. */
+/**
+ * Fills "{count}" in a streak message. A count of 1 takes the singular of the word after
+ * it ("1 day", "1 night"), so "ended at {count} days" never reads "1 days".
+ */
 export function streakMessage(template: string, count: number): string {
-  return template.replaceAll("{count}", String(count));
+  return template
+    .replace(/\{count\} (\p{L}+)s\b/gu, (_match, word: string) => (count === 1 ? `1 ${word}` : `${count} ${word}s`))
+    .replaceAll("{count}", String(count));
 }

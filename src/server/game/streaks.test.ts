@@ -202,4 +202,15 @@ describe("streak messages", () => {
   it("fills in the count", () => {
     expect(streakMessage("You've shown up {count} days running.", 7)).toBe("You've shown up 7 days running.");
   });
+
+  it("says 1 day, not 1 days", () => {
+    expect(streakMessage("Your streak ended at {count} days. Today is a fresh start.", 1)).toBe(
+      "Your streak ended at 1 day. Today is a fresh start.",
+    );
+    expect(streakMessage("You've shown up {count} days running.", 1)).toBe("You've shown up 1 day running.");
+    expect(streakMessage("Your Well Rested streak ended at {count} nights.", 1)).toBe(
+      "Your Well Rested streak ended at 1 night.",
+    );
+    expect(streakMessage("Your streak ended at {count} days.", 2)).toBe("Your streak ended at 2 days.");
+  });
 });
