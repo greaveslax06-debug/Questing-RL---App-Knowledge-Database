@@ -1,0 +1,99 @@
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-09 -->
+
+# **Logout Ritual**
+
+Version: 0.5  
+**Status:** Draft  
+Last Updated: 12/09/2026  
+**Owner:** Travis  
+**Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
+
+## **Purpose**
+
+Logging out of Questing RL ends the player's day, the way logging out of an MMO ends a play session. Core Design Principle \#2 calls for a logout ritual instead of a habit review. This document covers what happens when a player logs out, and how the ritual will grow after the MVP.
+
+## **MVP: End the Day (Round 4\)**
+
+> * **End the day:** the player ends their day with an "End the day" button, which opens the logout log first and asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option.  
+> * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
+> * Skipping is always allowed and costs nothing.  
+> * After the logout log, a short close sums up the day, such as the XP earned, quests completed and the streak. Logging still works afterward: ending the day doesn't lock it.
+
+**Known MVP limitation:** a player who never taps End the day doesn't see the logout log for that day. Their logs, quests and streak still count. A log made between midnight and 3:00 AM can still count for the day before (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), and Missed Day Entry covers days that weren't logged. Automatic logout (Phase A) comes in Round 9\.
+
+## **Phase A (Round 9): Automatic Logout with Entered Bedtime**
+
+### **Bedtime**
+
+> * The player's sleep schedule (bedtime and wake time) is set at character creation and can be changed in settings. It's a standing target, not something logged each night (\[PROGRESSION\]SLEEP\_SYSTEM).  
+> * Bedtime uses the player's account time zone.  
+> * **Logout prompt:** shortly before bedtime, the app prompts the player to log out. If the day isn't marked for the main streak yet, the prompt says so (\[PROGRESSION\]STREAK\_SYSTEM).
+
+### **Automatic logout**
+
+> * If the player hasn't ended the day one hour after bedtime, the app ends it for them automatically.  
+> * The server records that the logout was automatic and when it happened.
+
+### **Next login**
+
+> * The app tells the player their day was ended automatically: "Your day was closed at 11:30 PM last night."  
+> * It asks whether they want to finish yesterday's logout before starting today.  
+> * **Yes:** the logout log opens for the previous day. Anything logged is dated to that day by the server, and counts toward quests that were active that day.  
+> * **Skip:** the player goes straight into today's login.  
+> * Either way, the normal login for the new day follows.  
+> * **Login reminder:** if notifications are on, a reminder is sent a little after the player's wake time.
+
+## **Future Phase B (Post-MVP): Bedtime from the Device**
+
+> * Read bedtime from the player's device or sleep settings instead of asking for it, for example the phone's bedtime or sleep schedule, or a connected wearable.  
+> * The player can still override it manually.  
+> * If no device bedtime is available, fall back to the bedtime the player entered in Phase A.
+
+## **Rules for Finishing Yesterday's Logout (Round 9\)**
+
+> * Only available after an automatic logout, so it comes with Phase A in Round 9 (decided 12/09/2026). A player who ended their day already had their logout log.  
+> * Only for the day right before, and only once. It can't be reopened later.  
+> * The server assigns the previous day's date. The app never sends a date.  
+> * All normal logging limits apply to that day, including the per-activity daily reward limit and the daily character XP cap.  
+> * **Counts as if it was done on time.** Activities logged count toward the quests that were active that day, save yesterday's streak and build attributes, with full rewards. The app reflects the player's real life, not when they remembered to log it.  
+> * **Offered only at a login on the** next game day**.** For example, if the player is automatically logged out on day 3, doesn't log in on day 4 and logs in on day 5, day 3's logout can no longer be finished and day 4 was never opened. Both days can be filled in with Missed Day Entry instead.
+
+## **Missed Day Entry**
+
+Missed Day Entry lets a player record what they did on a day the app didn't capture: a day they never opened the app, or a late logout they didn't finish in time. Real life still happened on those days, so the character should still reflect it, but quests stay tied to the days they were active.
+
+> * **What it gives:** full rewards, as if the activities had been logged on that day (decided 12/09/2026): character XP and mastery XP within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored: \[PROGRESSION\]STREAK\_SYSTEM), and any achievements or level-ups that follow. Attribute points join from Round 5\. The logs are saved to the player's history and count toward interest scores.  
+> * **What it doesn't give:** quest credit. Quests that were active that day aren't completed or advanced.  
+> * **Which days:** the app lists the eligible days and the player picks one. A day is eligible if it's one of the 3 days before today (decided 12/09/2026), its late-night window has closed, it's on or after the day the character was created, it wasn't ended with End the day, and it hasn't been filled in already. Dates passed over by a time zone change are never listed. The server sets the date from that list; the app never sends a date.  
+> * **Once per day:** each missed day can be entered once and can't be reopened afterward.  
+> * **Same limits:** every normal logging limit applies to that day, including the maximum amount per log, the per-activity daily reward limit and the daily character XP cap, shared with any logs the day already has.  
+> * **Where it lives:** a "Fill in a missed day" option on the character sheet when eligible days exist, and in the logout log.
+
+## **Data Needed**
+
+> * User: bedtime and wake time (times of day), set at character creation. Time zone is already stored.  
+> * A record of each automatic logout and whether the player finished or skipped that day's logout (Round 9).  
+> * A record of each day ended with End the day, and of each day filled in through Missed Day Entry, one per character per day (Round 4).  
+> * Logs entered through Missed Day Entry are marked as such, so they never count toward quests (Round 4).
+
+## **Before Building**
+
+> * Exploit checks for finishing a late logout and for Missed Day Entry are in section 9 of \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST (EX-BACKFILL-001 to EX-BACKFILL-006).
+
+## **Open Decisions**
+
+> * **Streaks:** decided 11/24/2026. Yes. A finished late logout counts as if it was done on time, so it can save yesterday's streak. The app reflects the player's real life: if they went to the gym, they have the gym streak whether or not they logged it that night.  
+> * **Quests:** decided 11/24/2026. Updated 11/29/2026. Activities logged when finishing yesterday's logout count toward the quests that were active that day, with full rewards. Quests no longer reset each day (see \[PROGRESSION\]QUEST\_SYSTEM).  
+> * **Sleep schedule changes:** decided 11/24/2026, updated 12/07/2026. The player can change it at any time, and the change applies straight away. It no longer moves the day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
+> * **Missed Day Entry phase:** decided 12/09/2026. In the MVP, built in Round 4\.  
+> * **Missed Day Entry rewards:** decided 12/09/2026. Full rewards, including character and mastery XP, within the day's normal limits. Still no quest credit.  
+> * **Missed Day Entry window:** decided 12/09/2026. The 3 days before today.  
+> * **Logout:** decided 12/09/2026. In the MVP, logging out means End the day: the logout log runs and the player stays signed in.
+
+## **Change Log**
+
+> * 11/22/2026: v0.1 created. Manual logout log in the MVP. Automatic logout one hour after bedtime, with the option to finish yesterday's logout at next login, planned as Future Phase A. Bedtime from the device planned as Future Phase B.  
+> * 11/24/2026: v0.2. Finishing yesterday's logout now counts as if it was done on time (saves streaks, completes yesterday's daily quests). It's offered only at a login on the next calendar day. Bedtime can change any time. Missed Day Entry added for older days: no quest credit, but it keeps streaks and builds attributes.  
+> * 11/29/2026: v0.3. Quests no longer reset daily (see \[PROGRESSION\]QUEST\_SYSTEM), so finishing yesterday's logout counts toward the quests that were active that day. Missed Day Entry still gives no quest credit.  
+> * 11/30/2026: v0.4. Bedtime is now part of a sleep schedule (bedtime and wake time) set at character creation. Phase A adds a logout prompt before bedtime and a login reminder after wake time. Schedule changes take effect at the next day change.  
+> * 12/09/2026: v0.5. The MVP logout is End the day: the logout log runs and the player stays signed in. Missed Day Entry is in the MVP (Round 4), with full rewards except quest credit, for the 3 days before today. Finishing yesterday's logout moves to Round 9 with automatic logout (Phase A). Sleep schedule changes apply straight away.

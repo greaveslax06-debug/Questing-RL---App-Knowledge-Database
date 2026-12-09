@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-08 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-09 -->
 
 # **MVP Phase 2 Roadmap**
 
@@ -32,12 +32,12 @@ The order follows what each system depends on. Small wins can slot into any roun
 | R1 | Build the decisions made after the slice: character level never drops (XP owed), mastery naming, quick picks, card and offer rules, pending settings | Already decided; settles the core before anything is added |
 | R2 | Main streak and Ilyra's Grace, plus small wins: Turn in button, final mentor lines, Hobbies mentor, and a shared theme (design tokens and reusable components) | Streaks are the round's bigger item, and many later systems use them. Quick improvements to daily use; the shared theme makes the later restyle mostly a theme swap |
 | R3 | More achievements, including the streak and level achievements | Small and motivating; the streak achievements need the main streak from R2 |
-| R4 | Midnight days with a late-night window, logout ritual, finishing yesterday's logout, Missed Day Entry | Completes the daily loop; streaks use filled-in days, and the logout ritual needs to know when a day ends |
+| R4 | Midnight days with a late-night window, the logout ritual (End the day), Missed Day Entry | Completes the daily loop; streaks use filled-in days, and the logout ritual needs to know when a day ends |
 | R5 | Character creation intake, attributes, load pools, diminishing returns | Attributes and load pools underpin buffs, Elite quests and adaptive questing |
 | R6 | Buffs and debuffs, sleep system | Builds on attributes; opens the Level 2 unlock |
 | R7 | Elite quests, upgrades and rarity, 4th card, second reroll, XP pacing check | Bigger quests need load pools; pacing is best tuned once all XP sources exist |
 | R8 | Adaptive questing and hide similar quests | Needs interests (R5) and enough logging history |
-| R9 | Notifications and automatic logout | Needs streaks, sleep and the logout ritual in place |
+| R9 | Notifications, automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place |
 | R10 | Remaining level unlocks, skill swaps, identity titles, avatars | Fills in the level journey once the systems behind it exist |
 | R11 | Design system and restyle | Done once every screen exists, before anyone else starts using the app |
 
@@ -59,4 +59,4 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/03/2026: v0.1 created. Eleven rounds from the slice to the full MVP, with the work flow and the backlog.  
 > * 12/04/2026: v0.2. Features before looks: the design system and restyle moved to R11. R2 is now small wins plus a shared theme, and the other rounds each moved up one.  
 > * 12/04/2026: v0.3. The main streak and Ilyra's Grace moved from R3 to R2, so R2 has a bigger item along with its small wins. R3 is now more achievements, including the streak ones.  
-> * 12/07/2026: v0.4. How Work Flows: one question to route every note, small things noticed in the app go on the Polish notes tab, polish passes between milestones, and focus rounds for refining one system. R4 now starts with midnight days and a late-night window (decided 12/07/2026).
+> * 12/07/2026: v0.4. How Work Flows: one question to route every note, small things noticed in the app go on the Polish notes tab, polish passes between milestones, and focus rounds for refining one system. R4 now starts with midnight days and a late-night window (decided 12/07/2026). Finishing yesterday's logout moved from R4 to R9, with automatic logout (decided 12/09/2026).

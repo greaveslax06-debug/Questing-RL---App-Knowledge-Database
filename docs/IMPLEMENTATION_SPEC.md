@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-08 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-09 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.8  
+Version: 0.9  
 Status: Draft  
-Last Updated: 12/07/2026  
+Last Updated: 12/09/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -208,6 +208,40 @@ Run each milestone the same way as Round 2, on its own branch, starting the sess
 > * Each started achievement shows its title, description, XP when it pays any, and a fill bar in its kind's theme color. Hovering, keyboard focus or a tap shows the numbers ("7/10"). A gentle line shows when nothing has started yet.  
 > * **Done when:** started achievements show with the right numbers, earned ones are listed newest first with their dates, and the tab works at phone width in light and dark.
 
+## **Round 4: The Daily Loop**
+
+Round 4 covers backlog items B-041 (midnight days with a late-night window, decided 12/07/2026), B-009 (the logout ritual as End the day) and B-010 (Missed Day Entry), decided 12/09/2026. The rules are in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.4, \[PROGRESSION\]STREAK\_SYSTEM v0.3 and \[PRODUCT\]LOGOUT\_RITUAL v0.5, with checks in \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST (EX-STREAK, EX-BACKFILL). Finishing yesterday's logout moved to Round 9, with automatic logout.  
+Run each milestone the same way as Round 3, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R4.1." R4.2, R4.3 and R4.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate).
+
+### **R4.1: Midnight days rules library**
+
+> * Pure functions with unit tests in src/server/game/gameDay.ts: a game date is the calendar date in the player's time zone; the late-night window (12:00 to 3:00 AM, its end in config.ts) and the date its question names; when a date closes (the end of its window); and the date after a time zone change, which never goes backward and lists any date it skips so that date can be passed over.  
+> * Streak rules in src/server/game/streaks.ts: a day is judged only once it closes, and a passed-over date is neither marked nor missed.  
+> * Missed Day Entry eligibility as a pure function: the 3 days before today (in config.ts), closed, on or after the day the character was created, not ended with End the day, not already filled in, and not passed over.  
+> * The app keeps using the current day rules until R4.2. This milestone also removes docs/later/LOGOUT\_RITUAL.md: the weekly sync now writes the doc to docs/LOGOUT\_RITUAL.md.  
+> * **Done when:** unit tests cover 11:59 PM, 12:30 AM with yes and with no, 3:00 AM exactly, a daylight saving change, a time zone move west (the date doesn't go back) and east (a skipped date is passed over), and the eligible-days list.
+
+### **R4.2: Midnight days in the app**
+
+> * Every game date comes from the new rules. Existing logs keep their stored game dates; nothing is moved.  
+> * Late-night question: between 12:00 and 3:00 AM, logging asks "It's late. Did this happen on Monday, December 7?" The app sends only yes or no; the server checks the window and sets the date. A yes log uses that day's limits and counts only toward quests picked before midnight. The day that just ended keeps its corrections open until 3:00 AM.  
+> * Streak judging and the new-day choice move to the first request after 3:00 AM.  
+> * Time zone from the phone: the app sends the device's time zone when the character sheet loads. If it's valid and differs from the saved one, the server saves it straight away and returns a one-line notice ("Your time zone is now America/Chicago"). Bedtime and wake time changes also apply straight away.  
+> * Waiting settings changes are retired: their rules, the once-per-day limit and the 20-hour minimum day. A migration applies any change still waiting, then drops the pending fields. CLAUDE.md's game day rules and glossary are updated.  
+> * **Done when:** with a faked clock, logs at 11:50 PM and at 12:30 AM (yes, then no) land on the right dates (TC-STREAK-010); yesterday isn't judged before 3:00 AM; a new device time zone shows the notice; settings save straight away; and the live database is migrated after merging.
+
+### **R4.3: End the day**
+
+> * An "End the day" button on the character sheet opens the logout log ("What else did you do today?") with quick picks and search, and skipping is always allowed. A short close then sums up the day: XP earned, quests completed and the streak. The player stays signed in; signing out stays in the account options.  
+> * The server records each ended day once per character. Ending it again changes nothing, and logging still works afterward. Between 12:00 and 3:00 AM, End the day asks the same late-night question, so the ritual can close the day that just ended.  
+> * **Done when:** ending the day shows the logout log and the close, logs from it count like any other log, the player is still signed in, and an ended day can't be filled in with Missed Day Entry.
+
+### **R4.4: Missed Day Entry**
+
+> * "Fill in a missed day" shows on the character sheet and in the logout log when eligible days exist. The server lists the days; the player picks one of them (the app never sends a date), adds that day's activities and saves them together in one request. The day is then closed to entry.  
+> * The logs get that day's date and are marked as missed-day entries: quest progress skips them. They give full XP within that day's limits, and achievements and level-ups follow as usual. The streak is judged again from that day on: a Grace used that day is given back, and a streak the day broke is restored (\[PROGRESSION\]STREAK\_SYSTEM, Filled-In Days). Achievements already earned stay.  
+> * **Done when:** EX-BACKFILL-003 to 006 pass; filling in a missed day 2 days back restores the streak it broke and gives its XP; a day 4 days back isn't listed; a quest active that day doesn't move; and filling the same day twice is refused.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -242,4 +276,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/04/2026: v0.5. Added Round 2 (R2.1 to R2.5): shared theme, Turn in button, the main streak with Ilyra's Grace, and the final mentor lines with the Hobbies mentor. Streak events added to the route notes.  
 > * 12/04/2026: v0.6. R2.5 is ready to build: the Hobbies mentor is Bard Wren and the MentorLines tab holds the final lines.  
 > * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.  
-> * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.
+> * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.  
+> * 12/09/2026: v0.9. Added Round 4 (R4.1 to R4.4): midnight days with the late-night window, End the day, and Missed Day Entry.
