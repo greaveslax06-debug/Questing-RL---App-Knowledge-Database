@@ -26,7 +26,6 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 | later/SLEEP_SYSTEM.md | 0.2 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit) |
 | later/ADAPTIVE_QUESTING_SYSTEM.md | 0.3 | 2026-12-03 | [Drive](https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit) |
 | later/ATTRIBUTES.md | 0.3 | 2026-12-01 | [Drive](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit) |
-| later/LOGOUT_RITUAL.md | 0.4 | 2026-12-01 | [Drive](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit) |
 | ROADMAP_PHASE_2.md | 0.4 | 2026-12-09 | [Drive](https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit) |
 | STREAK_SYSTEM.md | 0.3 | 2026-12-08 | [Drive](https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit) |
 | LOGOUT_RITUAL.md | 0.5 | 2026-12-09 | [Drive](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit) |

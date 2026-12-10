@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { shiftGameDate } from "./gameDay";
+import { dayStateAt, logGameDate, shiftGameDate, type DayClock } from "./gameDay";
 import {
   NEW_STREAK,
   graceRequirement,
   judgeDays,
   judgePeriod,
+  judgingRange,
   streakMessage,
   summarizeJudging,
   type StreakState,
@@ -212,5 +213,56 @@ describe("streak messages", () => {
       "Your Well Rested streak ended at 1 night.",
     );
     expect(streakMessage("Your streak ended at {count} days.", 2)).toBe("Your streak ended at 2 days.");
+  });
+});
+
+describe("midnight days (R4.1)", () => {
+  it("a passed-over date is neither marked nor missed", () => {
+    const judged = judgeDays({
+      state: NEW_STREAK,
+      loggedDates: [day(1)],
+      from: day(1),
+      to: day(2),
+      passedOver: [day(2)],
+    });
+    expect(judged.days.map((d) => d.gameDate)).toEqual([day(1)]);
+    expect(judged.state).toEqual({ count: 1, best: 1, graceHeld: 0, graceProgress: 1 });
+  });
+
+  it("a passed-over date uses no Grace and resets nothing", () => {
+    const judged = judgeDays({
+      state: NEW_STREAK,
+      loggedDates: [day(1), day(2), day(3), day(5)],
+      from: day(1),
+      to: day(5),
+      passedOver: [day(4)],
+    });
+    expect(judged.days.map((d) => d.result)).toEqual(["MARKED", "MARKED", "MARKED", "MARKED"]);
+    expect(judged.state).toEqual({ count: 4, best: 4, graceHeld: 1, graceProgress: 1 });
+  });
+
+  it("a day still in its late-night window isn't judged; it is once it closes", () => {
+    const ny: DayClock = { timeZone: "America/New_York", floorDate: null };
+    const lastJudged = "2026-12-06";
+    // 12:30 AM December 8: December 7 is still open.
+    const late = dayStateAt(new Date("2026-12-08T05:30:00Z"), ny);
+    expect(judgingRange({ lastJudged, firstLogged: null, closedThrough: late.closedThrough })).toBeNull();
+    // A yes at 12:30 AM logs for December 7, then at 3:00 AM December 7 is judged as marked.
+    const lateLog = logGameDate(new Date("2026-12-08T05:30:00Z"), ny, "YES");
+    expect(lateLog).toMatchObject({ ok: true, gameDate: "2026-12-07" });
+    const closed = dayStateAt(new Date("2026-12-08T08:00:00Z"), ny);
+    const range = judgingRange({ lastJudged, firstLogged: null, closedThrough: closed.closedThrough });
+    expect(range).toEqual({ from: "2026-12-07", to: "2026-12-07" });
+    const judged = judgeDays({ state: NEW_STREAK, loggedDates: ["2026-12-07"], ...range! });
+    expect(judged.days).toMatchObject([{ gameDate: "2026-12-07", result: "MARKED" }]);
+  });
+
+  it("a streak with no record is judged from its first logged date", () => {
+    expect(judgingRange({ lastJudged: null, firstLogged: "2026-12-03", closedThrough: "2026-12-07" })).toEqual({
+      from: "2026-12-03",
+      to: "2026-12-07",
+    });
+    expect(judgingRange({ lastJudged: null, firstLogged: null, closedThrough: "2026-12-07" })).toBeNull();
+    expect(judgingRange({ lastJudged: "2026-12-07", firstLogged: "2026-12-03", closedThrough: "2026-12-07" })).toBeNull();
   });
 });

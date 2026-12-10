@@ -9,6 +9,10 @@
 //
 // The same walk rebuilds a streak from the start of its history, for R2.4's first
 // judging and for Missed Day Entry in R4.
+//
+// Midnight days (R4.1, used by the app from R4.2): a day is judged only once it closes,
+// at the end of its late-night window (`judgingRange` with `DayState.closedThrough`), and
+// a date skipped by a time zone change is passed over: neither marked nor missed.
 
 import { ILYRAS_GRACE } from "./config";
 import { shiftGameDate, type GameDate } from "./gameDay";
@@ -88,24 +92,44 @@ export function judgePeriod(
  * Judges every game date from `from` to `to` (both included, in order) for the main
  * streak: a date is marked when it's in `loggedDates`. Pass NEW_STREAK and the first
  * logged date as `from` to rebuild a streak from the start. Nothing is judged when
- * `from` is after `to`.
+ * `from` is after `to`. Dates in `passedOver` are skipped: they leave the streak as it
+ * was and aren't in `days`.
  */
 export function judgeDays(params: {
   state: StreakState;
   loggedDates: Iterable<GameDate>;
   from: GameDate;
   to: GameDate;
+  passedOver?: Iterable<GameDate>;
 }): { days: JudgedDay[]; state: StreakState } {
   const logged = new Set(params.loggedDates);
+  const passedOver = new Set(params.passedOver ?? []);
   const days: JudgedDay[] = [];
   let state = params.state;
   // shiftGameDate validates both dates; "YYYY-MM-DD" strings compare in date order.
   for (let date = shiftGameDate(params.from, 0); date <= shiftGameDate(params.to, 0); date = shiftGameDate(date, 1)) {
+    if (passedOver.has(date)) continue;
     const judged = judgePeriod(state, logged.has(date));
     state = judged.state;
     days.push({ gameDate: date, ...judged });
   }
   return { days, state };
+}
+
+/**
+ * The days ready to judge: from the day after the last one judged (or from the first
+ * logged date, for a streak with no record) up to the latest closed date. Null when
+ * there's nothing to judge, so a day still in its late-night window waits.
+ */
+export function judgingRange(params: {
+  lastJudged: GameDate | null;
+  firstLogged: GameDate | null;
+  closedThrough: GameDate;
+}): { from: GameDate; to: GameDate } | null {
+  const from = params.lastJudged !== null ? shiftGameDate(params.lastJudged, 1) : params.firstLogged;
+  const to = shiftGameDate(params.closedThrough, 0);
+  if (from === null || shiftGameDate(from, 0) > to) return null;
+  return { from, to };
 }
 
 /** What a run of judged days adds up to, for one moment that sums them up (R2.4). */
