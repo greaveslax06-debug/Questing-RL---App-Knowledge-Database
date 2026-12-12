@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createCharacterInput } from "./character";
+import { createCharacterInput, daySettingsInput, readDeviceTimeZone } from "./character";
 
 const VALID = {
   name: "  Aria the Bold  ",
@@ -57,5 +57,22 @@ describe("character creation input", () => {
     expect(createCharacterInput.safeParse({ ...VALID, bedtime: "07:00" }).success).toBe(false);
     // Overnight and daytime sleepers are both fine.
     expect(createCharacterInput.safeParse({ ...VALID, bedtime: "09:00", wakeTime: "17:00" }).success).toBe(true);
+  });
+});
+
+describe("sleep schedule input", () => {
+  it("takes only a bedtime and a wake time: the time zone comes from the device", () => {
+    expect(daySettingsInput.safeParse({ bedtime: "22:30", wakeTime: "06:30" }).success).toBe(true);
+    expect(daySettingsInput.safeParse({ bedtime: "22:30", wakeTime: "22:30" }).success).toBe(false);
+    expect(daySettingsInput.safeParse({ bedtime: "22:30", wakeTime: "06:30", timeZone: "UTC" }).success).toBe(false);
+  });
+});
+
+describe("the device's time zone", () => {
+  it("reads a named zone and ignores anything else", () => {
+    expect(readDeviceTimeZone("America/Chicago")).toBe("America/Chicago");
+    for (const bad of [null, "", "+05:00", "Mars/Olympus_Mons", "x".repeat(100)]) {
+      expect(readDeviceTimeZone(bad)).toBeNull();
+    }
   });
 });

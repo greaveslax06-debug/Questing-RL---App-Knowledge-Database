@@ -10,9 +10,9 @@
 // The same walk rebuilds a streak from the start of its history, for R2.4's first
 // judging and for Missed Day Entry in R4.
 //
-// Midnight days (R4.1, used by the app from R4.2): a day is judged only once it closes,
-// at the end of its late-night window (`judgingRange` with `DayState.closedThrough`), and
-// a date skipped by a time zone change is passed over: neither marked nor missed.
+// A day is judged only once it closes, at the end of its late-night window (`judgingRange`
+// with `DayState.closedThrough`), and a date skipped by a time zone change is passed over:
+// neither marked nor missed.
 
 import { ILYRAS_GRACE } from "./config";
 import { shiftGameDate, type GameDate } from "./gameDay";

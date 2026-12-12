@@ -1,17 +1,17 @@
 import "server-only";
 import { prisma } from "@/server/db";
-import { gameDayAt } from "@/server/game/gameDay";
 import { characterProgress } from "@/server/game/levels";
 import { newDayChoiceQuests, resolveNewDayChoices, type NewDayChoice } from "@/server/game/newDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
-import { daySchedule, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { dealMissingOffers } from "@/server/services/offers";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
-// The new-day choice (docs/QUEST_SYSTEM.md, Running a Quest). At the first visit of a new
-// game day the player keeps or swaps each unfinished Standard quest. Swapping drops the
+// The new-day choice (docs/QUEST_SYSTEM.md, Running a Quest). At the first visit after a
+// new game day's late-night window closes (3:00 AM), the player keeps or swaps each
+// unfinished Standard quest. Swapping drops the
 // quest and its progress and deals a new offer for the slot. It's the only way to swap,
 // and it's made once per game day.
 
@@ -27,20 +27,19 @@ export async function submitNewDayChoice(
   try {
     events = await prisma.$transaction(async (tx) => {
       const character = await lockCharacter(tx, userId);
-      const today = gameDayAt(now, daySchedule(character));
+      const day = dayState(character, now);
       const [state, active] = await Promise.all([
         tx.character.findUniqueOrThrow({ where: { id: character.id }, select: { lastNewDayGameDate: true } }),
         tx.quest.findMany({
           where: { characterId: character.id, kind: "STANDARD", status: "ACTIVE" },
-          select: { id: true, slotIndex: true, pickedAt: true },
+          select: { id: true, slotIndex: true, pickedOn: true },
         }),
       ]);
 
       const quests = newDayChoiceQuests({
-        gameDate: today.gameDate,
-        dayStartsAt: today.startsAt,
+        day,
         lastChoiceGameDate: state.lastNewDayGameDate ? gameDateFromDb(state.lastNewDayGameDate) : null,
-        activeQuests: active,
+        activeQuests: active.map((q) => ({ ...q, pickedOn: gameDateFromDb(q.pickedOn) })),
       });
       if (quests.length === 0) {
         refuse(409, "NO_CHOICE_WAITING", "There's no new-day choice waiting. Your quests carry on as they are.");
@@ -60,7 +59,7 @@ export async function submitNewDayChoice(
       }
       await tx.character.update({
         where: { id: character.id },
-        data: { lastNewDayGameDate: gameDateToDb(today.gameDate) },
+        data: { lastNewDayGameDate: gameDateToDb(day.gameDate) },
       });
       return dealMissingOffers(tx, {
         characterId: character.id,

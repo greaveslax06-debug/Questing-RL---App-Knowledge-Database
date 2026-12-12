@@ -2,7 +2,7 @@ import type { TodayLogs } from "@/lib/types";
 import { jsonError, sessionUserId, unauthorized } from "@/server/http";
 import { getTodayLogs } from "@/server/services/logs";
 
-// GET: the current game day's logs.
+// GET: the current game day's logs, plus those of the day that just ended until 3:00 AM.
 
 export async function GET() {
   const userId = await sessionUserId();

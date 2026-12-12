@@ -5,10 +5,10 @@ import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/gam
 import { skillProgress } from "@/server/game/levels";
 import { amountStillNeeded, visibleQuestSlots, type Rng } from "@/server/game/quests";
 import { CHARACTER_LEVELS } from "@/server/game/config";
-import { gameDayAt } from "@/server/game/gameDay";
+import { calendarDateIn } from "@/server/game/gameDay";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
-import { dayView, daySchedule, gameDateFromDb, settlePendingSettings } from "@/server/services/day";
+import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -82,6 +82,8 @@ export async function createCharacter(
           timeZone: input.timeZone,
           bedtime: input.bedtime,
           wakeTime: input.wakeTime,
+          // Their first game date. No earlier date is ever theirs.
+          floorDate: gameDateToDb(calendarDateIn(now, input.timeZone)),
           skillSlots: {
             create: slots.slots.map((s) => ({ slotIndex: s.slotIndex, skillId: s.skillId, assignedAt: now })),
           },
@@ -190,9 +192,8 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
 
 /**
  * Everything the character sheet shows, or null if the user has no character yet.
- * Loading it is also where a new game day's effects are worked out: a waiting settings
- * change becomes current and the main streak's ended days are judged. The streak's
- * moments are added to `events` when given, so the request that judged them shows them.
+ * Loading it is also where a new game day's effects are worked out: the main streak's
+ * closed days are judged and the new-day choice is offered. The streak's moments are added to `events` when given, so the request that judged them shows them.
  */
 export async function getCharacterSheet(
   userId: string,
@@ -233,10 +234,8 @@ export async function getCharacterSheet(
 
   const summary = characterSummary(character.totalXp, character.levelReached);
 
-  // A time zone or sleep change whose first day is over becomes the current setting.
-  const settings = await settlePendingSettings(prisma, character, now);
-  const today = gameDayAt(now, daySchedule(settings));
-  const gameDate = today.gameDate;
+  const day = dayState(character, now);
+  const gameDate = day.gameDate;
 
   const dayChangeEvents = await judgeMainStreak(character.id, now, rng);
   events?.push(...dayChangeEvents);
@@ -248,10 +247,14 @@ export async function getCharacterSheet(
   const streak = await mainStreakView(character.id, gameDate);
 
   const choiceQuests = newDayChoiceQuests({
-    gameDate,
-    dayStartsAt: today.startsAt,
+    day,
     lastChoiceGameDate: character.lastNewDayGameDate ? gameDateFromDb(character.lastNewDayGameDate) : null,
-    activeQuests: character.quests,
+    activeQuests: character.quests.map((q) => ({
+      id: q.id,
+      slotIndex: q.slotIndex,
+      pickedOn: gameDateFromDb(q.pickedOn),
+      view: questView(q),
+    })),
   });
 
   const skillXp = new Map(character.skills.map((s) => [s.skillId, s]));
@@ -289,7 +292,7 @@ export async function getCharacterSheet(
     name: character.name,
     character: summary.progress,
     gameDate,
-    day: dayView(settings, now),
+    day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
     skillSlots: {
       unlocked: summary.skillSlots,
       slots: skillSlots,
@@ -300,7 +303,7 @@ export async function getCharacterSheet(
     questSlots,
     nextUnlock: nextSlotUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     completedQuests: await completedQuests(character.id),
-    newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map(questView) } : null,
+    newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map((q) => q.view) } : null,
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     streak,
   };

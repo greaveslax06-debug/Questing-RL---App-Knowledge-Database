@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHARACTER_NAME_MAX_LENGTH, MAX_STARTER_SKILLS, createCharacterInput } from "@/lib/character";
+import { formatTimeZone } from "@/lib/format";
 import type { ApiError } from "@/lib/types";
-import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
+import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
 import { Button, Card, Chip, ErrorNotice, Eyebrow, Input } from "./ui";
 
@@ -40,7 +41,7 @@ export function CreateCharacterForm() {
       setError("Choose at least one starter skill.");
       return;
     }
-    if (step === 1 && !timeZone) setTimeZone(detectTimeZone());
+    if (step === 1 && !timeZone) setTimeZone(detectTimeZone() ?? "UTC");
     setStep(step + 1);
   }
 
@@ -143,20 +144,18 @@ export function CreateCharacterForm() {
       {step === 2 && (
         <section className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <label htmlFor="timeZone" className="font-semibold">
-              Your time zone
-            </label>
+            <p className="font-semibold">Your time zone</p>
+            <p>{formatTimeZone(timeZone)}</p>
             <p className="text-sm opacity-70">
-              Your days and the new-day quest choice follow your local time. We detected this one;
-              change it if it&apos;s wrong.
+              Each day of your adventure runs from midnight to midnight, local time. This comes from
+              your device and keeps up with you when you travel.
             </p>
-            <TimeZoneSelect id="timeZone" value={timeZone} onChange={setTimeZone} />
           </div>
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your usual sleep</p>
             <p className="text-sm opacity-70">
-              Your game day changes halfway through your sleep, so a late night still counts toward
-              the day you were living. You can change this later.
+              Your standing target for rest. It doesn&apos;t change when your day begins, and you can
+              change it later.
             </p>
             <div className="flex gap-4">
               <TimeField id="bedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />

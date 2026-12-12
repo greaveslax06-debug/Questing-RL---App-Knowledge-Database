@@ -1,71 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { gameDayAt, type DaySchedule } from "./gameDay";
-import { newDayChoiceQuests, resolveNewDayChoices, sameDaySettings } from "./newDay";
+import { dayStateAt, type DayClock } from "./gameDay";
+import { newDayChoiceQuests, resolveNewDayChoices } from "./newDay";
 
-const SCHEDULE: DaySchedule = {
-  current: { timeZone: "America/New_York", bedtime: "23:00", wakeTime: "07:00" },
-  pending: null,
-};
+const NY: DayClock = { timeZone: "America/New_York", floorDate: null };
 
-// Wednesday Dec 2, 2026, 9:00 AM in New York. The game day started at 3:00 AM local.
-const NOW = new Date("2026-12-02T14:00:00Z");
-const TODAY = gameDayAt(NOW, SCHEDULE);
+// Wednesday, December 2, 2026, 9:00 AM in New York.
+const day = dayStateAt(new Date("2026-12-02T14:00:00Z"), NY);
 
-const yesterdayQuest = { id: "q-old", slotIndex: 1, pickedAt: new Date("2026-12-01T20:00:00Z") };
-const lateNightQuest = { id: "q-late", slotIndex: 0, pickedAt: new Date("2026-12-02T07:30:00Z") }; // 2:30 AM local
-const todayQuest = { id: "q-new", slotIndex: 2, pickedAt: new Date("2026-12-02T13:00:00Z") };
+const yesterdayQuest = { id: "q-old", slotIndex: 1, pickedOn: "2026-12-01" };
+const olderQuest = { id: "q-older", slotIndex: 0, pickedOn: "2026-11-28" };
+const todayQuest = { id: "q-new", slotIndex: 2, pickedOn: "2026-12-02" };
 
 describe("newDayChoiceQuests", () => {
   it("TC-QUEST-008: offers keep or swap for quests left unfinished from an earlier game day", () => {
-    expect(TODAY.gameDate).toBe("2026-12-02");
     const quests = newDayChoiceQuests({
-      gameDate: TODAY.gameDate,
-      dayStartsAt: TODAY.startsAt,
+      day,
       lastChoiceGameDate: "2026-12-01",
-      activeQuests: [yesterdayQuest, todayQuest, lateNightQuest],
+      activeQuests: [yesterdayQuest, todayQuest, olderQuest],
     });
-    // A quest picked at 2:30 AM belongs to the day before (the day changes at 3:00 AM).
-    expect(quests.map((q) => q.id)).toEqual(["q-late", "q-old"]);
+    expect(quests.map((q) => q.id)).toEqual(["q-older", "q-old"]);
+  });
+
+  it("waits for the late-night window to close at 3:00 AM", () => {
+    const params = { lastChoiceGameDate: "2026-12-01", activeQuests: [yesterdayQuest] };
+    const at = (iso: string) => dayStateAt(new Date(iso), NY);
+    expect(newDayChoiceQuests({ ...params, day: at("2026-12-02T05:30:00Z") })).toEqual([]); // 12:30 AM
+    expect(newDayChoiceQuests({ ...params, day: at("2026-12-02T07:59:00Z") })).toEqual([]); // 2:59 AM
+    expect(newDayChoiceQuests({ ...params, day: at("2026-12-02T08:00:00Z") })).toEqual([yesterdayQuest]); // 3:00 AM
   });
 
   it("is made once per game day", () => {
-    expect(
-      newDayChoiceQuests({
-        gameDate: TODAY.gameDate,
-        dayStartsAt: TODAY.startsAt,
-        lastChoiceGameDate: "2026-12-02",
-        activeQuests: [yesterdayQuest],
-      }),
-    ).toEqual([]);
+    expect(newDayChoiceQuests({ day, lastChoiceGameDate: "2026-12-02", activeQuests: [yesterdayQuest] })).toEqual([]);
   });
 
   it("waits for the first visit even after days away", () => {
-    expect(
-      newDayChoiceQuests({
-        gameDate: TODAY.gameDate,
-        dayStartsAt: TODAY.startsAt,
-        lastChoiceGameDate: "2026-11-20",
-        activeQuests: [yesterdayQuest],
-      }).map((q) => q.id),
-    ).toEqual(["q-old"]);
+    expect(newDayChoiceQuests({ day, lastChoiceGameDate: "2026-11-20", activeQuests: [yesterdayQuest] })).toEqual([
+      yesterdayQuest,
+    ]);
   });
 
   it("has nothing to ask on a new character's first day or when every quest is new today", () => {
-    const params = { gameDate: TODAY.gameDate, dayStartsAt: TODAY.startsAt, activeQuests: [todayQuest] };
+    const params = { day, activeQuests: [todayQuest] };
     expect(newDayChoiceQuests({ ...params, lastChoiceGameDate: null })).toEqual([]);
     expect(newDayChoiceQuests({ ...params, lastChoiceGameDate: "2026-11-30" })).toEqual([]);
   });
 });
 
 describe("resolveNewDayChoices", () => {
-  const quests = [lateNightQuest, yesterdayQuest];
+  const quests = [olderQuest, yesterdayQuest];
 
   it("TC-QUEST-008: splits the quests into kept and swapped", () => {
     const result = resolveNewDayChoices(quests, [
       { questId: "q-old", choice: "SWAP" },
-      { questId: "q-late", choice: "KEEP" },
+      { questId: "q-older", choice: "KEEP" },
     ]);
-    expect(result).toEqual({ ok: true, keep: [lateNightQuest], swap: [yesterdayQuest] });
+    expect(result).toEqual({ ok: true, keep: [olderQuest], swap: [yesterdayQuest] });
   });
 
   it("keeps any quest the player didn't answer for", () => {
@@ -83,13 +72,5 @@ describe("resolveNewDayChoices", () => {
         { questId: "q-old", choice: "KEEP" },
       ]),
     ).toEqual({ ok: false, reason: "DUPLICATE_QUEST" });
-  });
-});
-
-describe("sameDaySettings", () => {
-  it("compares time zone and sleep schedule", () => {
-    expect(sameDaySettings(SCHEDULE.current, { ...SCHEDULE.current })).toBe(true);
-    expect(sameDaySettings(SCHEDULE.current, { ...SCHEDULE.current, wakeTime: "07:30" })).toBe(false);
-    expect(sameDaySettings(SCHEDULE.current, { ...SCHEDULE.current, timeZone: "Europe/London" })).toBe(false);
   });
 });

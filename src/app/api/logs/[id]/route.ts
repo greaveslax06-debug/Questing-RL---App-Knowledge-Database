@@ -6,6 +6,7 @@ import { correctLog } from "@/server/services/logs";
 
 // PATCH: change the amount of one of today's logs. Body: { amount }.
 // DELETE: delete one of today's logs.
+// Until 3:00 AM the logs of the day that just ended can be changed too.
 // Both answer 409 MASTERY_LOSS_WARNING (with details) if the change would lower a skill's
 // mastery; repeat with ?confirmMasteryLoss=true once the player has confirmed. The
 // character level never drops, so taking back character XP needs no confirmation.

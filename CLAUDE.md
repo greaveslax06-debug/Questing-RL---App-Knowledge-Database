@@ -7,13 +7,13 @@ Questing RL turns real-life self-improvement into an RPG. The player's character
 
 The vertical slice is done and live. Phase 2 grows it into the full MVP one round at a time (`docs/ROADMAP_PHASE_2.md`). Each round is one bigger item plus a few small wins, built milestone by milestone from `docs/IMPLEMENTATION_SPEC.md`. Read both, and `PROGRESS.md`, before starting any task.
 
-**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, game days based on the player's time zone, and waiting settings changes.
+**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, and game days based on the player's time zone.
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2), End the day (R4.3) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
+**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -76,7 +76,7 @@ PROGRESS.md               where the build stands and what's next
 4. **Never trust the client.** The client only sends choices and amounts ("reroll card 1", "log 30 MINUTES of FIT_WALK_L"). The server decides dates, XP, rewards and card contents, and ignores any date, XP, rarity or reward the client sends.
 5. **Rewards are granted once.** Every action that grants a reward runs in one Prisma transaction, backed by unique constraints and an `XpLog` entry, so it can't pay twice.
 6. **Ownership:** every query is scoped to the signed-in user. A record that belongs to someone else returns "not found".
-7. **Time:** store every timestamp in UTC. Work out the game date from the player's named time zone (for example `America/New_York`) and sleep schedule. Never use the server's local time.
+7. **Time:** store every timestamp in UTC. Work out the game date from the player's named time zone (for example `America/New_York`). Never use the server's local time.
 8. **No magic numbers in game rules.** Tunable values live in `config.ts`.
 
 ## Game rules built so far
@@ -84,16 +84,15 @@ PROGRESS.md               where the build stands and what's next
 This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch. Add each round's rules here as they're built.
 
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
-DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which come in Round 4. Until R4.2 the app keeps the rules below (the doc's v0.3 rules).
-- **Midnight days rules (R4.1, not used by the app until R4.2):** in `gameDay.ts` beside the old rules. A `DayClock` is the time zone plus a `floorDate`; `dayStateAt` gives today's game date (the calendar date, never below the floor), the late-night window's date (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`) and `closedThrough`. `logGameDate` turns a yes or no into a date, `changeTimeZone` moves zones (the date never goes back; skipped dates are listed as passed over), `judgingRange` and `judgeDays({ passedOver })` in `streaks.ts` judge only closed days, and `missedDayEntryDates` (`missedDays.ts`) lists the days that can be filled in.
-- The day changes halfway through the player's sleep schedule: bed at 23:00 and up at 07:00 means it changes at 03:00. With no schedule, it changes at 04:00.
-- The game date is the calendar date the game day started on. Game dates never repeat or go backwards.
-- **Settings changes:**
-  - A change to the time zone or sleep schedule waits until the next day change.
-  - While it waits, the player can replace it or cancel it at no cost. Saving the current settings again cancels it.
-  - Only changes that take effect count toward the once-per-day limit: on the game day a change takes effect, no new change can be made (decided 12/05/2026).
-  - Saving the settings that would apply anyway shows "Nothing changed", not an error.
-  - A game day always lasts at least 20 hours. If a change would make the first day under the new settings shorter, that day runs on to the following day change.
+- A day runs from midnight to midnight in the player's time zone. Its game date is its calendar date. Game dates never repeat or go backwards. The sleep schedule doesn't move the day.
+- **Late-night window (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`):** logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. The app sends only `lateNight` YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED` and names the day. Yes: the log counts for that day, with its limits and streak, and only toward quests picked on that day or earlier (`Quest.pickedOn`). No: it counts for today. Outside the window any answer is ignored.
+- A day **closes** when its window ends. Until then its logs can still be changed or deleted. Streak judging and the new-day choice wait for it.
+- **Time zone:** it follows the device and isn't a setting. The character sheet request carries it in the `X-Time-Zone` header; when it's valid and different, the server saves it straight away and returns `TIME_ZONE_CHANGED` (the one-line notice).
+  - After a move west, the player stays on their date until it comes round in the new zone.
+  - A date skipped by a move far east is passed over (`PassedOverDate`): neither marked nor missed, and never offered for Missed Day Entry.
+  - A change closes the day that just ended if it's made during the late-night window (decided 12/11/2026).
+- Bedtime and wake time changes apply straight away, as often as the player likes.
+- **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`, for R4.4) lists the days that can be filled in.
 - Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
 
 ### Character (`docs/CHARACTER_AND_MASTERY.md`, `docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
@@ -120,7 +119,7 @@ DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which co
 - A night's sleep (`HLT_SLEEP_*`) is not logged through the activity log.
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections:**
-  - The player can change the amount of, or delete, logs from the current game day only.
+  - The player can change the amount of, or delete, logs from the current game day only, plus those of the day that just ended until 3:00 AM.
   - Recalculate XP, the daily limits and quest progress afterwards.
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started", so warn the player before saving.
   - Logs that counted toward a completed quest are locked.
@@ -146,7 +145,7 @@ DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which co
 - **Completion:** as soon as the target is reached, grant the quest XP, write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
 - **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
 - **New-day choice:**
-  - At the first request of a new game day, the player chooses keep or swap for each unfinished quest picked before that day started. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
+  - At the first request after a new game day's late-night window closes (3:00 AM), the player chooses keep or swap for each unfinished quest picked on an earlier game date. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
   - It doesn't block play: logging and picking still work while it waits.
   - Swapping drops the quest's progress and deals a new offer. Quests can only be swapped here, once per slot per game day.
 - **Flavor text:**
@@ -156,9 +155,9 @@ DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which co
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
-- **Judging:** at the first request of a new game day (wherever the character sheet loads), every day from the last one judged up to yesterday is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
+- **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
 - **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
-- A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark. Days are judged only once they've ended.
+- A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark.
 - **Ilyra's Grace:** marks needed for the next Grace depend on the Grace held: 3, 6, 12, 21, 33, 48, then 3 more per step (66, 87, 111). No cap.
 - A day with no log uses a Grace automatically if one is held. That day keeps the streak alive but adds nothing to the count or the progress, and resets nothing.
 - Using a Grace lowers the requirement to match the Grace now held. If the progress already meets it, a Grace is earned straight away. Progress beyond a requirement carries over.
@@ -221,7 +220,8 @@ DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which co
 - **Slot:**
   - A quest slot holds one active quest.
   - A skill slot holds one skill the player is building mastery in.
-- **Game day:** the player's day. It changes halfway through their sleep schedule, not at midnight.
-- **Waiting change:** a time zone or sleep schedule change saved for the next day change. It can be replaced or cancelled until then.
+- **Game day:** the player's day, from midnight to midnight in their time zone.
+- **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
+- **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

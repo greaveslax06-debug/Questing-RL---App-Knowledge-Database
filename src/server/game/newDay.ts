@@ -1,28 +1,33 @@
 // The new-day choice (docs/QUEST_SYSTEM.md, Running a Quest; docs/DAYS_AND_TIME_ZONES.md,
-// What Happens at the Day Change). At the first visit of a new game day the player keeps
-// or swaps each unfinished Standard quest. It's worked out on the next request; no timed
-// job is needed. Quests can only be swapped here, once per game day.
+// What Happens at the Day Change). At the first visit after a new game day's late-night
+// window closes (3:00 AM), the player keeps or swaps each unfinished Standard quest. It's
+// worked out on the next request; no timed job is needed. Quests can only be swapped here,
+// once per game day.
 
-import type { GameDate } from "./gameDay";
+import type { DayState, GameDate } from "./gameDay";
 
-export type NewDayQuest = { id: string; slotIndex: number; pickedAt: Date };
+/** `pickedOn` is the game date the quest was picked on. */
+export type NewDayQuest = { id: string; slotIndex: number; pickedOn: GameDate };
 
 export type NewDayChoice = "KEEP" | "SWAP";
 
 /**
- * The quests in today's new-day choice, by slot: every active quest picked before this
- * game day started, unless the choice was already made today. Empty means no choice is
- * waiting. A quest picked today isn't part of it: it hasn't been left unfinished yet.
+ * The quests in today's new-day choice, by slot: every active quest picked on an earlier
+ * game date, unless the choice was already made today. Empty means no choice is waiting.
+ * During the late-night window it waits: a log can still count for the day that just
+ * ended, and finish one of its quests. A quest picked today isn't part of it: it hasn't
+ * been left unfinished yet.
  */
 export function newDayChoiceQuests<Q extends NewDayQuest>(params: {
-  gameDate: GameDate;
-  dayStartsAt: Date;
+  day: DayState;
   lastChoiceGameDate: GameDate | null;
   activeQuests: readonly Q[];
 }): Q[] {
-  if (params.lastChoiceGameDate !== null && params.lastChoiceGameDate >= params.gameDate) return [];
+  const { gameDate, lateNightDate } = params.day;
+  if (lateNightDate !== null) return [];
+  if (params.lastChoiceGameDate !== null && params.lastChoiceGameDate >= gameDate) return [];
   return params.activeQuests
-    .filter((q) => q.pickedAt < params.dayStartsAt)
+    .filter((q) => q.pickedOn < gameDate)
     .sort((a, b) => a.slotIndex - b.slotIndex);
 }
 
@@ -50,6 +55,3 @@ export function resolveNewDayChoices<Q extends NewDayQuest>(
   for (const q of quests) (answers.get(q.id) === "SWAP" ? swap : keep).push(q);
   return { ok: true, keep, swap };
 }
-
-/** Whether new day settings differ from the ones in effect (lives with the day rules). */
-export { sameDaySettings } from "./gameDay";
