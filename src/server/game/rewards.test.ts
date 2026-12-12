@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
+import { newLogXp, progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
 
 const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 
@@ -65,6 +65,23 @@ describe("recalculateDay", () => {
     const result = recalculateDay([log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" })]);
     expect(result.characterXpDelta).toBe(2);
     expect(result.skillXpDelta.size).toBe(0);
+  });
+});
+
+describe("newLogXp", () => {
+  it("EX-BACKFILL-004: splits a missed-day entry's XP between its logs, within limits shared with the day's own", () => {
+    const entry = [log("FIT_WALK"), log("FIT_WALK"), log("FIT_GYM")];
+    const recalc = recalculateDay([log("FIT_WALK", { stored: PAID }), ...entry]);
+    expect(newLogXp(recalc, entry.map((l) => l.id)).map((s) => s.amount)).toEqual([2, 0, 2]);
+    expect(recalc.characterXpDelta).toBe(4);
+  });
+
+  it("still adds up when a log saved second sorts before one already rewarded", () => {
+    // Two requests at once: the earlier-timed walk was saved last and takes the last rewarded place.
+    const late = log("FIT_WALK");
+    const recalc = recalculateDay([log("FIT_WALK", { stored: PAID }), late, log("FIT_WALK", { stored: PAID })]);
+    expect(recalc.characterXpDelta).toBe(0);
+    expect(newLogXp(recalc, [late.id])).toEqual([{ logId: late.id, amount: 0 }]);
   });
 });
 

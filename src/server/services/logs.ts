@@ -1,15 +1,16 @@
 import "server-only";
+import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
-import { progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
-import { logGameDate, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
+import { newLogXp, progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
+import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
-import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { formatGameDate } from "@/lib/format";
@@ -56,17 +57,18 @@ class MasteryLossWarning extends Error {
 /**
  * Recalculates one game day after a change and saves the difference: each log's reward,
  * character XP, skill XP, which skills have reached Level 1, quest progress and the
- * achievements all of that earns. Writes one XpLog entry for the change in log XP, plus
- * one per quest or achievement reward.
+ * achievements all of that earns. Writes an XpLog entry for the XP of each new log (or one
+ * for a correction's change), plus one per quest or achievement reward.
  * The character level never drops (XP taken back becomes XP owed); a loss of skill
  * mastery the player hasn't confirmed is refused (rolled back).
  */
-async function settleDay(
+export async function settleDay(
   tx: Tx,
   params: {
     character: { id: string; totalXp: number; levelReached: number };
     gameDate: GameDate;
-    xpSource: { sourceType: "ACTIVITY_LOG" | "LOG_CORRECTION"; sourceId: string };
+    /** The logs just made, or the correction. */
+    xpSource: { newLogIds: readonly string[] } | { correctionId: string };
     confirmMasteryLoss: boolean;
     now: Date;
     rng: Rng;
@@ -179,17 +181,19 @@ async function settleDay(
   if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
     await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
   }
-  if (recalc.characterXpDelta !== 0) {
-    await tx.xpLog.create({
-      data: {
-        characterId: character.id,
-        sourceType: params.xpSource.sourceType,
-        sourceId: params.xpSource.sourceId,
-        amount: recalc.characterXpDelta,
-        gameDate: dbDate,
-      },
-    });
-  }
+  const xpEntries =
+    "correctionId" in params.xpSource
+      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.xpSource.correctionId, amount: recalc.characterXpDelta }]
+      : newLogXp(recalc, params.xpSource.newLogIds).map((e) => ({
+          sourceType: "ACTIVITY_LOG" as const,
+          sourceId: e.logId,
+          amount: e.amount,
+        }));
+  await tx.xpLog.createMany({
+    data: xpEntries
+      .filter((e) => e.amount !== 0)
+      .map((e) => ({ ...e, characterId: character.id, gameDate: dbDate })),
+  });
   const unlocks = splitLevelEvents(
     await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
   );
@@ -268,14 +272,7 @@ export function createLog(
     const character = await lockCharacter(tx, userId);
 
     const activity = await tx.activity.findUnique({ where: { code: input.activityCode } });
-    if (!activity || !activity.active) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in the catalog.");
-    if (!isLoggableActivity(activity.activityGroup)) {
-      refuse(400, "NOT_LOGGABLE", "A night's sleep isn't logged here.");
-    }
-    const amountCheck = checkLogAmount(input.amount, activity.maxAmountPerLog);
-    if (!amountCheck.ok) {
-      refuse(400, "INVALID_AMOUNT", amountMessage(amountCheck.reason, activity.maxAmountPerLog));
-    }
+    checkLoggable(activity, input.amount);
 
     const date = logGameDate(now, dayClock(character), input.lateNight ?? null);
     if (!date.ok) throw new LateNightQuestion(date.askAbout);
@@ -301,7 +298,7 @@ export function createLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
-      xpSource: { sourceType: "ACTIVITY_LOG", sourceId: log.id },
+      xpSource: { newLogIds: [log.id] },
       confirmMasteryLoss: true, // A new log never takes XP away.
       now,
       rng,
@@ -374,13 +371,23 @@ export function correctLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
-      xpSource: { sourceType: "LOG_CORRECTION", sourceId: correction.id },
+      xpSource: { correctionId: correction.id },
       confirmMasteryLoss,
       now,
       rng,
     });
     return { events, logId: "amount" in change ? log.id : null };
   });
+}
+
+/** Refuses an activity that can't be logged, or an amount outside what one log can hold. */
+export function checkLoggable(activity: Activity | null | undefined, amount: number): asserts activity is Activity {
+  if (!activity || !activity.active) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in the catalog.");
+  if (!isLoggableActivity(activity.activityGroup)) {
+    refuse(400, "NOT_LOGGABLE", "A night's sleep isn't logged here.");
+  }
+  const check = checkLogAmount(amount, activity.maxAmountPerLog);
+  if (!check.ok) refuse(400, "INVALID_AMOUNT", amountMessage(check.reason, activity.maxAmountPerLog));
 }
 
 function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): string {
@@ -405,45 +412,49 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
   const logs = await prisma.activityLog.findMany({
     where: { characterId: character.id, gameDate: { in: openDates.map(gameDateToDb) }, deletedAt: null },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
-    include: {
-      activity: { include: { skill: { select: { name: true } } } },
-      corrections: { orderBy: { changedAt: "asc" } },
-    },
+    include: LOG_VIEW_INCLUDE,
   });
 
   const logsOn = (gameDate: GameDate) =>
-    logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l): LogView => {
-      const block = correctionBlock(
-        { gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt },
-        day,
-      );
-      return {
-        id: l.id,
-        gameDate,
-        activityCode: l.activity.code,
-        activityGroup: l.activity.activityGroup,
-        activityName: l.activity.name,
-        intensity: l.activity.intensity,
-        skillName: l.activity.skill.name,
-        unit: l.activity.unit,
-        amount: l.amount,
-        loggedAt: l.loggedAt.toISOString(),
-        rewarded: l.rewarded,
-        characterXp: l.characterXpAwarded,
-        skillXp: l.skillXpAwarded,
-        skillSlotted: l.skillSlotted,
-        correctionBlock: block === "DELETED" ? null : block,
-        history: l.corrections.map((c) => ({
-          oldAmount: c.oldAmount,
-          newAmount: c.newAmount,
-          changedAt: c.changedAt.toISOString(),
-        })),
-      };
-    });
+    logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => logView(l, day));
 
   return {
     gameDate: day.gameDate,
     logs: logsOn(day.gameDate),
     lateNight: day.lateNightDate === null ? null : { gameDate: day.lateNightDate, logs: logsOn(day.lateNightDate) },
+    missedDays: await fillableDates(prisma, character.id, now),
+  };
+}
+
+export const LOG_VIEW_INCLUDE = {
+  activity: { include: { skill: { select: { name: true } } } },
+  corrections: { orderBy: { changedAt: "asc" } },
+} satisfies Prisma.ActivityLogInclude;
+
+/** One log as the screens show it, at the day state `day`. */
+export function logView(l: Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>, day: DayState): LogView {
+  const gameDate = gameDateFromDb(l.gameDate);
+  const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
+  return {
+    id: l.id,
+    gameDate,
+    activityCode: l.activity.code,
+    activityGroup: l.activity.activityGroup,
+    activityName: l.activity.name,
+    intensity: l.activity.intensity,
+    skillName: l.activity.skill.name,
+    unit: l.activity.unit,
+    amount: l.amount,
+    loggedAt: l.loggedAt.toISOString(),
+    rewarded: l.rewarded,
+    characterXp: l.characterXpAwarded,
+    skillXp: l.skillXpAwarded,
+    skillSlotted: l.skillSlotted,
+    correctionBlock: block === "DELETED" ? null : block,
+    history: l.corrections.map((c) => ({
+      oldAmount: c.oldAmount,
+      newAmount: c.newAmount,
+      changedAt: c.changedAt.toISOString(),
+    })),
   };
 }

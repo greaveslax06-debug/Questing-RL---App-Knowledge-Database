@@ -9,8 +9,10 @@ import {
   graceRequirement,
   judgeDays,
   judgingRange,
+  rejudgeFilledDay,
   streakMessage,
   summarizeJudging,
+  type FilledDayEffect,
   type StreakState,
 } from "@/server/game/streaks";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb, passedOverDates } from "@/server/services/day";
@@ -35,7 +37,7 @@ type StreakRow = { id: string; activeMessage: string; brokenMessage: string };
 let mainStreakRow: StreakRow | null = null;
 
 /** The main streak's catalog row, created from config the first time it's needed. */
-async function mainStreak(): Promise<StreakRow> {
+export async function mainStreak(): Promise<StreakRow> {
   if (mainStreakRow) return mainStreakRow;
   const select = { id: true, activeMessage: true, brokenMessage: true } as const;
   try {
@@ -167,6 +169,59 @@ async function judgeDaysIn(
   // The first judging of a character's history shows no streak moments.
   if (!record?.lastJudgedDate) return { judged: true, events: [] };
   return { judged: true, events: judgingEvents(judged.days, judged.state, streak) };
+}
+
+/**
+ * Puts a day filled in through Missed Day Entry into the main streak (docs/STREAK_SYSTEM.md,
+ * Filled-In Days), inside the caller's lock and after the day's logs are saved. A day
+ * already judged is judged again, with every judged day after it; then any closed day not
+ * judged yet is judged as usual, the filled day included if it was one of them.
+ * `hadLogs` is whether the day had a log before the entry. Get `streak` from
+ * `mainStreak` before the transaction starts.
+ */
+export async function countFilledDay(
+  tx: Tx,
+  params: { characterId: string; streak: StreakRow; gameDate: GameDate; hadLogs: boolean; day: DayState },
+): Promise<{ effect: FilledDayEffect; events: GameEvent[] }> {
+  const { characterId, streak, gameDate, day } = params;
+  const record = await tx.characterStreak.findUnique({
+    where: { characterId_streakId: { characterId, streakId: streak.id } },
+    include: { periods: { select: { periodDate: true, result: true }, orderBy: { periodDate: "asc" } } },
+  });
+
+  let effect: FilledDayEffect = params.hadLogs ? "ALREADY_MARKED" : "COUNTED";
+  const events: GameEvent[] = [];
+  const lastJudged = record?.lastJudgedDate ? gameDateFromDb(record.lastJudgedDate) : null;
+  if (record && lastJudged !== null && gameDate <= lastJudged) {
+    const history = record.periods.map((p) => ({ gameDate: gameDateFromDb(p.periodDate), result: p.result }));
+    const first = history[0] && history[0].gameDate < gameDate ? history[0].gameDate : gameDate;
+    const rejudged = rejudgeFilledDay({
+      history,
+      filled: gameDate,
+      through: lastJudged,
+      best: record.best,
+      passedOver: await passedOverDates(tx, characterId, first, lastJudged),
+    });
+    effect = rejudged.effect;
+
+    const stored = new Map(history.map((h) => [h.gameDate, h.result]));
+    const changed = rejudged.days.filter((d) => stored.get(d.gameDate) !== d.result);
+    await tx.streakPeriod.deleteMany({
+      where: { characterStreakId: record.id, periodDate: { in: changed.map((d) => gameDateToDb(d.gameDate)) } },
+    });
+    await tx.streakPeriod.createMany({
+      data: changed.map((d) => ({ characterStreakId: record.id, periodDate: gameDateToDb(d.gameDate), result: d.result })),
+    });
+    await tx.characterStreak.update({ where: { id: record.id }, data: rejudged.state });
+
+    const { count, graceHeld } = rejudged.state;
+    const message = streakMessage(streak.activeMessage, count);
+    if (effect === "RESTORED") events.push({ type: "STREAK_RESTORED", graceHeld, count, message });
+    if (effect === "GRACE_RETURNED") events.push({ type: "STREAK_GRACE_RETURNED", graceHeld, count, message });
+  }
+
+  const judging = await judgeDaysIn(tx, characterId, streak, day);
+  return { effect, events: [...events, ...judging.events] };
 }
 
 function judgingEvents(days: Parameters<typeof summarizeJudging>[0], after: StreakState, streak: StreakRow): GameEvent[] {

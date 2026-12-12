@@ -41,6 +41,11 @@ function isStreakEvent(e: GameEvent): e is StreakEvent {
   return e.type === "STREAK_GRACE_USED" || e.type === "STREAK_GRACE_EARNED" || e.type === "STREAK_BROKEN";
 }
 
+function heldLine(held: number): string {
+  if (held === 0) return "Keep showing up to earn her Grace again.";
+  return held === 1 ? "You hold 1 Grace." : `You hold ${held} Grace.`;
+}
+
 /** One moment that sums up the streak's judged days (R2.4). Always gentle. */
 function streakMoment(events: readonly StreakEvent[], key: string): Moment {
   const used = events.find((e) => e.type === "STREAK_GRACE_USED");
@@ -63,8 +68,6 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
     };
   }
   const after = earned ?? used;
-  const heldLine = (held: number) =>
-    held === 0 ? "Keep showing up to earn her Grace again." : held === 1 ? "You hold 1 Grace." : `You hold ${held} Grace.`;
   const lines = after ? [heldLine(after.graceHeld), after.message] : [];
   const earnedLine = earned
     ? earned.earned === 1
@@ -115,6 +118,28 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
             detail: e.description,
             // Level achievements give no XP: the level-up is the reward.
             lines: e.xpReward > 0 ? [`+${e.xpReward} XP`] : [],
+          },
+        ];
+      case "STREAK_RESTORED":
+        return [
+          {
+            key,
+            icon: "🔥",
+            eyebrow: "Streak restored",
+            title: "Your streak lives on",
+            detail: "That day counts after all.",
+            lines: [e.message],
+          },
+        ];
+      case "STREAK_GRACE_RETURNED":
+        return [
+          {
+            key,
+            icon: "🌅",
+            eyebrow: "Grace returned",
+            title: "Ilyra's Grace",
+            detail: "You didn't need it that day after all.",
+            lines: [heldLine(e.graceHeld), e.message],
           },
         ];
       case "ACHIEVEMENTS_BACKFILLED":

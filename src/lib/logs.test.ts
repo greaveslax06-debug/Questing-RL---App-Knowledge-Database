@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLogInput, endDayInput } from "./logs";
+import { MISSED_DAY_MAX_ACTIVITIES, createLogInput, endDayInput, fillMissedDayInput } from "./logs";
 
 const LOG = { activityCode: "FIT_WALK_L", amount: 15 };
 
@@ -27,5 +27,23 @@ describe("End the day input", () => {
 
   it("EX-BACKFILL-003: refuses a date from the client", () => {
     expect(endDayInput.safeParse({ gameDate: "2026-12-01" }).success).toBe(false);
+  });
+});
+
+describe("Missed Day Entry input", () => {
+  const dayId = "0123456789abcdef0123456789abcdef";
+
+  it("takes a listed day's id and that day's activities", () => {
+    expect(fillMissedDayInput.safeParse({ dayId, activities: [LOG, LOG] }).success).toBe(true);
+    expect(fillMissedDayInput.safeParse({ dayId, activities: [] }).success).toBe(false);
+    const many = (n: number) => ({ dayId, activities: Array.from({ length: n }, () => LOG) });
+    expect(fillMissedDayInput.safeParse(many(MISSED_DAY_MAX_ACTIVITIES)).success).toBe(true);
+    expect(fillMissedDayInput.safeParse(many(MISSED_DAY_MAX_ACTIVITIES + 1)).success).toBe(false);
+  });
+
+  it("EX-BACKFILL-003: refuses a date from the client, in place of the id or anywhere else", () => {
+    expect(fillMissedDayInput.safeParse({ dayId: "2026-12-07", activities: [LOG] }).success).toBe(false);
+    expect(fillMissedDayInput.safeParse({ dayId, gameDate: "2026-12-07", activities: [LOG] }).success).toBe(false);
+    expect(fillMissedDayInput.safeParse({ dayId, activities: [{ ...LOG, gameDate: "2026-12-07" }] }).success).toBe(false);
   });
 });
