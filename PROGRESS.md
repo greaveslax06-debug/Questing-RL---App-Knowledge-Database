@@ -8,7 +8,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 - **Live catalog:** up to date with the 2026-12-05 sync (seeded after R2.5 merged: 60 mentor lines). Retired placeholder lines stay for cards already dealt.
 - **Live app:** Vercel deploys `main` automatically. It has its own Supabase database, separate from the local one. After merging a migration into `main`, run `npm run db:live:migrate`; after a catalog CSV update, run `npm run db:live:seed`. Both read `.env.live` (one line, the live session-pooler URL on port 5432; never committed). The app's settings (`DATABASE_URL` on the transaction pooler, port 6543, with `?pgbouncer=true&connection_limit=1`, plus `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) are set in the Vercel project. The Google OAuth client lists the live address as an origin and a redirect URI.
 - **Local setup reminders:** `.env` holds the Supabase and Google values (never committed; the database password is URL-encoded). The dev server is started from `.claude/launch.json` (`dev`). Git is signed in to GitHub through Git Credential Manager; the GitHub CLI isn't installed, so the user opens and merges pull requests on the website (by choice), from a title and description Claude Code gives them.
-- **Last updated:** 2026-12-10
+- **Last updated:** 2026-12-11
 
 ## Milestones
 
@@ -82,13 +82,13 @@ Look-and-feel notes built between milestones (`docs/ROADMAP_PHASE_2.md`, How Wor
 
 Design questions waiting for a decision, and decisions waiting to be written into the Drive docs. Take these to the design chat; once a doc is updated in Drive and reaches `docs/` with the weekly sync, remove the item here. Each item names the doc and section to change.
 
-- **A time zone change during the late-night window (DAYS_AND_TIME_ZONES, Time Zone).** The docs don't say what happens to the day that just ended. R4.1 closes it with the change (the late-night question stops being asked), even if the new zone is also before 3:00 AM, because the day may already have been judged in the old zone and a judged day must never reopen. A move east past midnight still lets the window name the day the player was on. Confirm, or say how it should work, and record it in the doc.
+- **Decided 2026-12-11, waiting to be written into the Drive doc: a time zone change during the late-night window (DAYS_AND_TIME_ZONES, Time Zone).** The change closes the day that just ended (the late-night question stops being asked), even if the new zone is also before 3:00 AM, because the day may already have been judged in the old zone and a judged day must never reopen. A move east past midnight still lets the window name the day the player was on. Built in R4.1 (`changeTimeZone`).
 
 ## Session log
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
 
-- 2026-12-10: Pulled the 2026-12-09 docs sync (IMPLEMENTATION_SPEC v0.9 with Round 4, LOGOUT_RITUAL v0.5 now in `docs/`). R4.1 built on branch `r4-1-midnight-days-rules`: pure rules only, nothing visible in the app, so no app check. Removed `docs/later/LOGOUT_RITUAL.md` and its README row as the spec asks. CLAUDE.md now lists Round 4 as current. One open question added (a time zone change during the late-night window). Nothing is half-finished.
+- 2026-12-10: Pulled the 2026-12-09 docs sync (IMPLEMENTATION_SPEC v0.9 with Round 4, LOGOUT_RITUAL v0.5 now in `docs/`). R4.1 built on branch `r4-1-midnight-days-rules`: pure rules only, nothing visible in the app, so no app check. Removed `docs/later/LOGOUT_RITUAL.md` and its README row as the spec asks. CLAUDE.md now lists Round 4 as current. The user confirmed on 2026-12-11 that a time zone change during the late-night window closes the day that just ended; it still needs to go into DAYS_AND_TIME_ZONES. Nothing is half-finished.
 
 - 2026-12-08: R3.4 merged (pull request #22) and the weekly docs synced. Polish pass built on branch `polish-2026-12-08` and checked in the app at phone width, light and dark: the sign-in screen (and its failed sign-in note); the sheet's Log button; an open skill slot (one of the local character's slots was removed for the check and put back afterwards); the Achievements tab (Trailhead and Challenge Accepted, then Bounty Hunter 4/10, Showing Up and Adventurer; a tap opens one; See all lists all 17 started, then the 2 earned); and the streak card reading "You've shown up 1 day running." The broken-streak moment wasn't triggered in the app; it uses the same fill-in, covered by a unit test. To see the sheet, a short-lived local session row was added and deleted afterwards. CLAUDE.md now lists midnight days under Round 4 and describes the new Achievements tab. Nothing is half-finished.
 

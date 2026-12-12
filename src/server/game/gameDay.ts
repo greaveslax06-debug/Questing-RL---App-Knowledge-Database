@@ -366,7 +366,7 @@ export type TimeZoneChange = {
  *   window can still name it.
  * - Later: the dates in between are passed over, and P closes with them.
  * The day before P closes in every case, even mid-window, so a date that may already be
- * judged never reopens.
+ * judged never reopens (decided 12/11/2026).
  */
 export function changeTimeZone(now: Date, clock: DayClock, timeZone: string): TimeZoneChange {
   if (!isValidTimeZone(timeZone)) throw new Error(`Invalid time zone: ${timeZone}`);
