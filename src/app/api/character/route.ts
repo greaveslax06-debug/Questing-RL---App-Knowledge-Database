@@ -1,17 +1,22 @@
-import { createCharacterInput } from "@/lib/character";
+import { TIME_ZONE_HEADER, createCharacterInput, readDeviceTimeZone } from "@/lib/character";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { createCharacter, getCharacterSheet } from "@/server/services/character";
+import { followDeviceTimeZone } from "@/server/services/settings";
 
-// GET: the character sheet. POST: create the character (M3).
+// GET: the character sheet. The X-Time-Zone header carries the device's time zone; when it
+// differs from the saved one it's saved first, with a TIME_ZONE_CHANGED event.
+// POST: create the character (M3).
 
-export async function GET() {
+export async function GET(request: Request) {
   const userId = await sessionUserId();
   if (!userId) return unauthorized();
 
-  // The first request of a new game day judges the streak's ended days and returns their moments.
-  const events: GameEvent[] = [];
-  const character = await getCharacterSheet(userId, new Date(), events);
+  const now = new Date();
+  const timeZone = readDeviceTimeZone(request.headers.get(TIME_ZONE_HEADER));
+  const events: GameEvent[] = timeZone ? await followDeviceTimeZone(userId, timeZone, now) : [];
+  // The first request after a day closes judges the streak's closed days and returns their moments.
+  const character = await getCharacterSheet(userId, now, events);
   if (!character) {
     return jsonError(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
   }

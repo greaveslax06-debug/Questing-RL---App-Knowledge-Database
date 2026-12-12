@@ -3,18 +3,26 @@ import { prisma } from "@/server/db";
 import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
 import { progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
-import type { GameDate } from "@/server/game/gameDay";
+import { logGameDate, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
-import { DAY_SETTINGS_SELECT, currentGameDate, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import type { GameEvent, MasteryLossDetails, LogActionResponse, LogView, TodayLogs } from "@/lib/types";
+import { formatGameDate } from "@/lib/format";
+import type {
+  GameEvent,
+  LateNightDetails,
+  LogActionResponse,
+  LogView,
+  MasteryLossDetails,
+  TodayLogs,
+} from "@/lib/types";
 
-// Logging activities and correcting today's logs (docs/ACTIVITY_CATALOG.md: What a
+// Logging activities and correcting the logs of the days still open (docs/ACTIVITY_CATALOG.md: What a
 // Logged Activity Gives, Proposed Reward Values, Log corrections; M4 of
 // docs/IMPLEMENTATION_SPEC.md). Every action runs in one transaction that locks the
 // character row, recalculates the whole game day and applies the difference, so two
@@ -23,8 +31,21 @@ import type { GameEvent, MasteryLossDetails, LogActionResponse, LogView, TodayLo
 // Each action also recalculates quest progress (services/questProgress.ts): reaching a
 // target completes the quest, pays its XP, locks the logs that counted (lockedAt, which
 // corrections refuse) and deals a new offer for the slot, all in the same transaction.
+//
+// In the late-night window (docs/DAYS_AND_TIME_ZONES.md, The Game Day) a log needs the
+// player's yes or no: yes counts it for the day that just ended. That day's logs stay open
+// to corrections until the window ends.
 
-type Result = { ok: true; response: LogActionResponse } | (ServiceError & { details?: MasteryLossDetails });
+type Result =
+  | { ok: true; response: LogActionResponse }
+  | (ServiceError & { details?: MasteryLossDetails | LateNightDetails });
+
+/** A log in the late-night window without an answer: ask about `askAbout` first. */
+class LateNightQuestion extends Error {
+  constructor(readonly askAbout: GameDate) {
+    super("LATE_NIGHT_ANSWER_NEEDED");
+  }
+}
 
 class MasteryLossWarning extends Error {
   constructor(readonly loss: MasteryLoss) {
@@ -185,7 +206,7 @@ async function settleDay(
   return [...questEvents, ...unlocks.first, ...events, ...unlocks.afterLevelUp, ...offerEvents];
 }
 
-/** Runs a log action and turns refusals and level-loss warnings into service errors. */
+/** Runs a log action and turns refusals, warnings and questions into service errors. */
 async function runLogAction(
   userId: string,
   now: Date,
@@ -205,6 +226,15 @@ async function runLogAction(
         details: error.loss,
       };
     }
+    if (error instanceof LateNightQuestion) {
+      return {
+        ok: false,
+        status: 409,
+        code: "LATE_NIGHT_ANSWER_NEEDED",
+        message: `It's late. Did this happen on ${formatGameDate(error.askAbout)}?`,
+        details: { gameDate: error.askAbout },
+      };
+    }
     throw error;
   }
 
@@ -219,21 +249,23 @@ async function runLogAction(
       character,
       today,
       events: outcome.events,
-      log: today.logs.find((l) => l.id === outcome.logId) ?? null,
+      log: [...today.logs, ...(today.lateNight?.logs ?? [])].find((l) => l.id === outcome.logId) ?? null,
     },
   };
 }
 
-/** Logs an activity. The client sends only the activity and amount; the server decides the rest. */
+/**
+ * Logs an activity. The client sends only the activity, the amount and, in the late-night
+ * window, yes or no; the server decides the rest, the date included (EX-STREAK-003).
+ */
 export function createLog(
   userId: string,
-  input: { activityCode: string; amount: number },
+  input: { activityCode: string; amount: number; lateNight?: LateNightAnswer },
   now: Date,
   rng: Rng,
 ) {
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
-    const gameDate = currentGameDate(character, now);
 
     const activity = await tx.activity.findUnique({ where: { code: input.activityCode } });
     if (!activity || !activity.active) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in the catalog.");
@@ -244,6 +276,10 @@ export function createLog(
     if (!amountCheck.ok) {
       refuse(400, "INVALID_AMOUNT", amountMessage(amountCheck.reason, activity.maxAmountPerLog));
     }
+
+    const date = logGameDate(now, dayClock(character), input.lateNight ?? null);
+    if (!date.ok) throw new LateNightQuestion(date.askAbout);
+    const { gameDate, lateNight } = date;
 
     const slot = await tx.skillSlot.findUnique({
       where: { characterId_skillId: { characterId: character.id, skillId: activity.skillId } },
@@ -270,14 +306,17 @@ export function createLog(
       now,
       rng,
     });
-    // Today's first log means today will count toward the main streak once it's judged.
-    if (await markedDayJustNow(tx, character.id, gameDate)) events.push({ type: "STREAK_DAY_MARKED" });
+    // A day's first log means the day will count toward the main streak once it's judged.
+    if (await markedDayJustNow(tx, character.id, gameDate)) {
+      events.push({ type: "STREAK_DAY_MARKED", gameDate, today: !lateNight });
+    }
     return { events, logId: log.id };
   });
 }
 
 /**
- * Changes the amount of, or deletes, one of today's logs. Recalculates the day, keeps
+ * Changes the amount of, or deletes, one of today's logs, or one from the day that just
+ * ended while its late-night window is open. Recalculates the log's day, keeps
  * the old and new amounts in the log's history, and asks for confirmation (409
  * MASTERY_LOSS_WARNING) before taking back a level.
  */
@@ -291,7 +330,6 @@ export function correctLog(
 ) {
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
-    const gameDate = currentGameDate(character, now);
 
     // Scoped to the player's own character: someone else's log is "not found".
     const log = await tx.activityLog.findFirst({
@@ -300,9 +338,10 @@ export function correctLog(
     });
     if (!log) refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
 
+    const gameDate = gameDateFromDb(log.gameDate);
     const block = correctionBlock(
-      { gameDate: gameDateFromDb(log.gameDate), lockedAt: log.lockedAt, deletedAt: log.deletedAt },
-      gameDate,
+      { gameDate, lockedAt: log.lockedAt, deletedAt: log.deletedAt },
+      dayState(character, now),
     );
     if (block === "DELETED") refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
     if (block === "NOT_TODAY") {
@@ -350,17 +389,21 @@ function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): strin
     : "Enter an amount above zero.";
 }
 
-/** Today's logs (deleted ones left out), oldest first, or null if there's no character. */
+/**
+ * Today's logs (deleted ones left out), oldest first, plus those of the day that just
+ * ended while its late-night window is open. Null if there's no character.
+ */
 export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs | null> {
   const character = await prisma.character.findUnique({
     where: { userId },
-    select: { id: true, ...DAY_SETTINGS_SELECT },
+    select: { id: true, ...DAY_CLOCK_SELECT },
   });
   if (!character) return null;
-  const gameDate = currentGameDate(character, now);
+  const day = dayState(character, now);
+  const openDates = day.lateNightDate === null ? [day.gameDate] : [day.gameDate, day.lateNightDate];
 
   const logs = await prisma.activityLog.findMany({
-    where: { characterId: character.id, gameDate: gameDateToDb(gameDate), deletedAt: null },
+    where: { characterId: character.id, gameDate: { in: openDates.map(gameDateToDb) }, deletedAt: null },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
     include: {
       activity: { include: { skill: { select: { name: true } } } },
@@ -368,15 +411,15 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     },
   });
 
-  return {
-    gameDate,
-    logs: logs.map((l): LogView => {
+  const logsOn = (gameDate: GameDate) =>
+    logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l): LogView => {
       const block = correctionBlock(
-        { gameDate: gameDateFromDb(l.gameDate), lockedAt: l.lockedAt, deletedAt: l.deletedAt },
-        gameDate,
+        { gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt },
+        day,
       );
       return {
         id: l.id,
+        gameDate,
         activityCode: l.activity.code,
         activityGroup: l.activity.activityGroup,
         activityName: l.activity.name,
@@ -396,6 +439,11 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
           changedAt: c.changedAt.toISOString(),
         })),
       };
-    }),
+    });
+
+  return {
+    gameDate: day.gameDate,
+    logs: logsOn(day.gameDate),
+    lateNight: day.lateNightDate === null ? null : { gameDate: day.lateNightDate, logs: logsOn(day.lateNightDate) },
   };
 }

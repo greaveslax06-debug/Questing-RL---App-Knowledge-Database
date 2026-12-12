@@ -41,16 +41,9 @@ export function formatTimeOfDay(value: string): string {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/** An ISO instant shown in a named time zone: "Thursday, December 3, 3:00 AM". */
-export function formatInstant(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    timeZone,
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+/** "America/New_York" -> "America/New York". */
+export function formatTimeZone(timeZone: string): string {
+  return timeZone.replaceAll("_", " ");
 }
 
 /** An ISO instant's calendar date in a named time zone: "December 7, 2026". */

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { cardAtPosition, rerollCard, type Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
+import { dayState, gameDateToDb } from "@/server/services/day";
 import { loadDealContext, openSlotKey } from "@/server/services/offers";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
@@ -52,7 +53,7 @@ function noCard(): never {
 
 /**
  * Picks a card: it becomes the slot's active quest and the other cards are discarded.
- * Only logs made after this moment count toward it.
+ * Only logs made after this moment count toward it, and none for an earlier game date.
  */
 export function pickCard(userId: string, offerId: string, position: number, now: Date) {
   return runQuestAction(userId, now, async (tx) => {
@@ -76,6 +77,7 @@ export function pickCard(userId: string, offerId: string, position: number, now:
         flavorText: card.mentorLine.line,
         speaker: card.mentorLine.speaker,
         pickedAt: now,
+        pickedOn: gameDateToDb(dayState(character, now).gameDate),
         objectives: { create: { activityId: card.activityId, targetAmount: card.targetAmount } },
       },
     });

@@ -1,5 +1,6 @@
 import "server-only";
 import { settleQuests, type QuestSettlement } from "@/server/game/quests";
+import { gameDateFromDb } from "@/server/services/day";
 import { toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 import type { GameEvent } from "@/lib/types";
@@ -50,6 +51,7 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
         id: q.id,
         slotIndex: q.slotIndex,
         pickedAt: q.pickedAt,
+        pickedOn: gameDateFromDb(q.pickedOn),
         xpReward: q.xpReward,
         objective: {
           id: objective.id,
@@ -61,6 +63,7 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
     logs: logs.map((l) => ({
       id: l.id,
       loggedAt: l.loggedAt,
+      gameDate: gameDateFromDb(l.gameDate),
       amount: l.amount,
       activity: toQuestActivity(l.activity),
     })),

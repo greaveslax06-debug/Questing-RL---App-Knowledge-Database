@@ -2,7 +2,7 @@
 // (docs/ACTIVITY_CATALOG.md: What a Logged Activity Gives, Log corrections, Sleep).
 
 import { LOGGING } from "./config";
-import type { GameDate } from "./gameDay";
+import type { DayState, GameDate } from "./gameDay";
 
 export type DayLog = {
   id: string;
@@ -72,14 +72,15 @@ export type CorrectionBlock = "NOT_TODAY" | "LOCKED" | "DELETED";
 
 /**
  * Why a log can't be edited or deleted, or null if it can. Only logs from the current
- * game day can be corrected, and logs behind a completed quest are locked.
+ * game day can be corrected, and those of the day that just ended while its late-night
+ * window is open. Logs behind a completed quest are locked.
  */
 export function correctionBlock(
   log: { gameDate: GameDate; lockedAt: Date | null; deletedAt: Date | null },
-  currentGameDate: GameDate,
+  day: Pick<DayState, "gameDate" | "lateNightDate">,
 ): CorrectionBlock | null {
   if (log.deletedAt) return "DELETED";
-  if (log.gameDate !== currentGameDate) return "NOT_TODAY";
+  if (log.gameDate !== day.gameDate && log.gameDate !== day.lateNightDate) return "NOT_TODAY";
   if (log.lockedAt) return "LOCKED";
   return null;
 }

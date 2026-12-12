@@ -12,6 +12,7 @@ import type {
   ActivityOption,
   ApiError,
   GameEvent,
+  LateNightDetails,
   MasteryLossDetails,
   LogActionResponse,
   LogView,
@@ -108,10 +109,10 @@ export function LogScreen() {
             setChosen(null);
             setTurnInAmount(null);
           }}
-          onLogged={(result) => {
+          onLogged={(result, answer) => {
             setChosen(null);
             setTurnInAmount(null);
-            applyResult(result, result.log ? logNotes(result.log) : []);
+            applyResult(result, result.log ? logNotes(result.log, result.today.gameDate, answer) : []);
           }}
         />
       ) : (
@@ -122,7 +123,20 @@ export function LogScreen() {
         }} />
       )}
 
-      <TodayList today={today} onChanged={(result, lines) => applyResult(result, lines)} />
+      <LogList
+        title="Today's logs"
+        logs={today.logs}
+        empty="Nothing logged yet today. Every step counts."
+        onChanged={applyResult}
+      />
+      {today.lateNight && today.lateNight.logs.length > 0 && (
+        <LogList
+          title={formatGameDate(today.lateNight.gameDate)}
+          note="This day is still open for a little while, so you can change its logs."
+          logs={today.lateNight.logs}
+          onChanged={applyResult}
+        />
+      )}
     </div>
   );
 }
@@ -149,20 +163,33 @@ function eventLines(events: GameEvent[]): string[] {
       case "NEW_OFFER":
         return ["New quest cards await in your quest log."];
       case "STREAK_DAY_MARKED":
-        return ["Today counts toward your streak."];
+        return [`${e.today ? "Today" : formatGameDate(e.gameDate)} counts toward your streak.`];
       default:
         return [];
     }
   });
 }
 
-/** Gentle notes on why a log gave less than usual. */
-function logNotes(log: LogView): string[] {
-  if (!log.rewarded) {
-    return ["Logged. You've already earned XP from this activity twice today, so this one goes toward quests only."];
-  }
+type LateNightAnswer = "YES" | "NO";
+
+/** Which day a late-night log counts for, and gentle notes on why a log gave less than usual. */
+function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
   const notes: string[] = [];
-  if (log.characterXp === 0) notes.push("You've earned today's character XP from activities. Quests can still give more.");
+  const forToday = log.gameDate === today;
+  if (!forToday) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
+  // The late-night window ended between the question and the answer.
+  else if (answer === "YES") notes.push("That day has now closed, so this counts for today.");
+  if (!log.rewarded) {
+    notes.push(
+      `Logged. You've already earned XP from this activity twice ${forToday ? "today" : "that day"}, so this one goes toward quests only.`,
+    );
+    return notes;
+  }
+  if (log.characterXp === 0) {
+    notes.push(
+      `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
+    );
+  }
   if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no mastery XP.`);
   if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
   return notes;
@@ -279,13 +306,16 @@ function LogForm(props: {
   today: TodayLogs;
   onChange: (a: ActivityOption) => void;
   onCancel: () => void;
-  onLogged: (result: LogActionResponse) => void;
+  /** `answer` is what the player said to the late-night question, or null if it wasn't asked. */
+  onLogged: (result: LogActionResponse, answer: LateNightAnswer | null) => void;
 }) {
   const { activity } = props;
   const [amount, setAmount] = useState(String(props.turnInAmount ?? activity.defaultAmount));
   const [filledFromQuest, setFilledFromQuest] = useState(props.turnInAmount !== null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The day the server's late-night question names, once it has asked. */
+  const [askAbout, setAskAbout] = useState<string | null>(null);
 
   const versions = useMemo(
     () =>
@@ -296,7 +326,7 @@ function LogForm(props: {
   );
   const loggedToday = props.today.logs.filter((l) => l.activityGroup === activity.activityGroup).length;
 
-  async function submit() {
+  async function submit(answer: LateNightAnswer | null) {
     setError(null);
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
@@ -308,11 +338,16 @@ function LogForm(props: {
       const res = await fetch("/api/logs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activityCode: activity.code, amount: value }),
+        body: JSON.stringify({ activityCode: activity.code, amount: value, ...(answer && { lateNight: answer }) }),
       });
       const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
       if (res.ok && body && "today" in body) {
-        props.onLogged(body);
+        props.onLogged(body, answer);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "LATE_NIGHT_ANSWER_NEEDED") {
+        setAskAbout((body.error.details as LateNightDetails).gameDate);
+        setSaving(false);
         return;
       }
       setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
@@ -383,31 +418,72 @@ function LogForm(props: {
 
       <ErrorNotice>{error}</ErrorNotice>
 
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={props.onCancel}>
-          Back
-        </Button>
-        <Button onClick={submit} disabled={saving} className="flex-1">
-          {saving ? "Recording…" : "Log it"}
-        </Button>
-      </div>
+      {askAbout ? (
+        <LateNightQuestion
+          gameDate={askAbout}
+          disabled={saving}
+          onAnswer={submit}
+          onCancel={() => setAskAbout(null)}
+        />
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={props.onCancel}>
+            Back
+          </Button>
+          <Button onClick={() => submit(null)} disabled={saving} className="flex-1">
+            {saving ? "Recording…" : "Log it"}
+          </Button>
+        </div>
+      )}
     </Panel>
   );
 }
 
+/** After midnight, which day a log is for. The server asks, and works out the date from yes or no. */
+function LateNightQuestion(props: {
+  gameDate: string;
+  disabled: boolean;
+  onAnswer: (answer: LateNightAnswer) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Notice role="alert" className="flex flex-col gap-3">
+      <p className="font-semibold">It&apos;s late. Did this happen on {formatGameDate(props.gameDate)}?</p>
+      <div className="flex gap-2">
+        <Button disabled={props.disabled} onClick={() => props.onAnswer("YES")} className="flex-1">
+          Yes
+        </Button>
+        <Button disabled={props.disabled} onClick={() => props.onAnswer("NO")} className="flex-1">
+          No, today
+        </Button>
+      </div>
+      <Button variant="link" onClick={props.onCancel} className="self-start text-sm">
+        Back
+      </Button>
+    </Notice>
+  );
+}
+
 // ---------------------------------------------------------------------------
-// Today's logs, with corrections
+// Logs that are still open, with corrections
 // ---------------------------------------------------------------------------
 
-function TodayList(props: { today: TodayLogs; onChanged: (result: LogActionResponse, lines: string[]) => void }) {
+function LogList(props: {
+  title: string;
+  note?: string;
+  logs: readonly LogView[];
+  empty?: string;
+  onChanged: (result: LogActionResponse, lines: string[]) => void;
+}) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Today&apos;s logs</h2>
-      {props.today.logs.length === 0 ? (
-        <p className="text-sm opacity-70">Nothing logged yet today. Every step counts.</p>
+      <h2 className="text-lg font-semibold">{props.title}</h2>
+      {props.note && <p className="text-sm opacity-70">{props.note}</p>}
+      {props.logs.length === 0 ? (
+        <p className="text-sm opacity-70">{props.empty}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {[...props.today.logs].reverse().map((log) => (
+          {[...props.logs].reverse().map((log) => (
             <LogRow key={log.id} log={log} onChanged={props.onChanged} />
           ))}
         </ul>
@@ -457,7 +533,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
     ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
         .join(" · ") || "No XP (daily limit reached)"
-    : "Counts toward quests (no XP: 2 logs already rewarded today)";
+    : "Counts toward quests (no XP: 2 logs already rewarded that day)";
 
   return (
     <Card as="li" className="flex flex-col gap-2">

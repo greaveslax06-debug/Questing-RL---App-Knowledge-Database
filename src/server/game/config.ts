@@ -31,13 +31,9 @@ export const SLOTS = {
 
 /** docs/DAYS_AND_TIME_ZONES.md, The Game Day. */
 export const GAME_DAY = {
-  /** Day change when no sleep schedule is set, in minutes after local midnight (4:00 AM). */
-  defaultDayChangeMinutes: 4 * 60,
-  /** A game day is never shorter than this. */
-  minDayHours: 20,
   /**
-   * Midnight days (Round 4): the late-night window runs from local midnight to this many
-   * minutes after it (3:00 AM). A date closes when its window ends.
+   * The late-night window runs from local midnight to this many minutes after it
+   * (3:00 AM). A date closes when its window ends.
    */
   lateNightWindowMinutes: 3 * 60,
 } as const;

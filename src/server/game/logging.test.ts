@@ -54,23 +54,33 @@ describe("dayLogRewards", () => {
 
 describe("correctionBlock", () => {
   const today = "2026-12-01";
+  const day = { gameDate: today, lateNightDate: null };
 
   it("allows correcting an unlocked log from today", () => {
-    expect(correctionBlock({ gameDate: today, lockedAt: null, deletedAt: null }, today)).toBeNull();
+    expect(correctionBlock({ gameDate: today, lockedAt: null, deletedAt: null }, day)).toBeNull();
   });
 
   it("TC-LOG-002: refuses a log that counted toward a completed quest", () => {
-    expect(correctionBlock({ gameDate: today, lockedAt: new Date(), deletedAt: null }, today)).toBe("LOCKED");
+    expect(correctionBlock({ gameDate: today, lockedAt: new Date(), deletedAt: null }, day)).toBe("LOCKED");
+  });
+
+  it("keeps the day that just ended open during its late-night window, then closes it", () => {
+    const yesterday = { gameDate: "2026-11-30", lockedAt: null, deletedAt: null };
+    expect(correctionBlock(yesterday, { gameDate: today, lateNightDate: "2026-11-30" })).toBeNull();
+    expect(correctionBlock({ ...yesterday, gameDate: "2026-11-29" }, { gameDate: today, lateNightDate: "2026-11-30" })).toBe(
+      "NOT_TODAY",
+    );
+    expect(correctionBlock(yesterday, day)).toBe("NOT_TODAY");
   });
 
   it("TC-LOG-003: refuses a log from the previous game day", () => {
-    expect(correctionBlock({ gameDate: "2026-11-30", lockedAt: null, deletedAt: null }, today)).toBe(
+    expect(correctionBlock({ gameDate: "2026-11-30", lockedAt: null, deletedAt: null }, day)).toBe(
       "NOT_TODAY",
     );
   });
 
   it("refuses a deleted log", () => {
-    expect(correctionBlock({ gameDate: today, lockedAt: null, deletedAt: new Date() }, today)).toBe("DELETED");
+    expect(correctionBlock({ gameDate: today, lockedAt: null, deletedAt: new Date() }, day)).toBe("DELETED");
   });
 });
 

@@ -21,6 +21,20 @@ function isNamedTimeZone(value: string): boolean {
   }
 }
 
+const timeZone = z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list.");
+
+/**
+ * The request header that carries the device's time zone when the character sheet loads
+ * (R4.2). A header rather than a link parameter, so another site can't change it with a link.
+ */
+export const TIME_ZONE_HEADER = "X-Time-Zone";
+
+/** The device's time zone, or null when it's missing or isn't a named zone (then it's ignored). */
+export function readDeviceTimeZone(header: string | null): string | null {
+  const parsed = timeZone.safeParse(header);
+  return parsed.success ? parsed.data : null;
+}
+
 const skillId = z.string().min(1).max(64);
 
 /**
@@ -42,7 +56,7 @@ export const createCharacterInput = z
       .min(1, "Choose at least one starter skill.")
       .max(MAX_STARTER_SKILLS, `Choose up to ${MAX_STARTER_SKILLS} starter skills.`)
       .refine((ids) => new Set(ids).size === ids.length, "Each starter skill can only be chosen once."),
-    timeZone: z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list."),
+    timeZone,
     bedtime: timeOfDay,
     wakeTime: timeOfDay,
   })
@@ -60,12 +74,11 @@ export const fillSkillSlotInput = z.strictObject({
 });
 
 /**
- * PATCH /api/character/settings: a new time zone and sleep schedule. Takes effect at
- * the next day change, at most one change per game day (the server decides when).
+ * PATCH /api/character/settings: a new sleep schedule, which applies straight away. The
+ * time zone isn't a setting: it follows the player's device.
  */
 export const daySettingsInput = z
   .strictObject({
-    timeZone: z.string().max(64).refine(isNamedTimeZone, "Pick a time zone from the list."),
     bedtime: timeOfDay,
     wakeTime: timeOfDay,
   })

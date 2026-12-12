@@ -1,38 +1,18 @@
 "use client";
 
 import { formatTimeOfDay } from "@/lib/format";
-import { Input, Select } from "./ui";
+import { Input } from "./ui";
 
-// Time zone and sleep schedule inputs, shared by character creation and the settings
-// editor on the character sheet. Display only: the server works out the game day.
+// The device's time zone and the sleep schedule inputs, shared by character creation and
+// the settings editor on the character sheet. Display only: the server works out the game day.
 
-export function detectTimeZone(): string {
+/** The device's time zone, such as "America/New_York", or null when it can't be read. */
+export function detectTimeZone(): string | null {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
   } catch {
-    return "UTC";
+    return null;
   }
-}
-
-function timeZoneOptions(selected: string): string[] {
-  const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  return zones.includes(selected) ? zones : [selected, ...zones];
-}
-
-export function TimeZoneSelect(props: { id: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <Select
-      id={props.id}
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value)}
-    >
-      {timeZoneOptions(props.value).map((z) => (
-        <option key={z} value={z}>
-          {z.replaceAll("_", " ")}
-        </option>
-      ))}
-    </Select>
-  );
 }
 
 /**

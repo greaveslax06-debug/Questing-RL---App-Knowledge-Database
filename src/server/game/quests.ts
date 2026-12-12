@@ -1,6 +1,7 @@
 // Standard quest offers, quest progress and completion rewards (docs/QUEST_SYSTEM.md).
 
 import { STANDARD_QUESTS } from "./config";
+import type { GameDate } from "./gameDay";
 
 /** Returns a number in [0, 1). Pass Math.random in production, a seeded one in tests. */
 export type Rng = () => number;
@@ -215,6 +216,8 @@ export function logCountsToward(objective: QuestActivity, log: QuestActivity): b
 export type ProgressLog = {
   id: string;
   loggedAt: Date;
+  /** The day it counts for. In the late-night window that can be the day that just ended. */
+  gameDate: GameDate;
   amount: number;
   activity: QuestActivity;
 };
@@ -228,17 +231,25 @@ export type ObjectiveProgress = {
 
 /**
  * Adds up the qualifying logs made after the pick, oldest first, and drops anything
- * beyond the target. Pass the non-deleted logs; recalculating after a correction gives
+ * beyond the target. A late-night log for the day that just ended doesn't count toward a
+ * quest picked after midnight (DAYS_AND_TIME_ZONES, The Game Day). Pass the non-deleted logs; recalculating after a correction gives
  * the new progress.
  */
 export function objectiveProgress(params: {
   objective: QuestActivity;
   targetAmount: number;
   pickedAt: Date;
+  /** The game date of the pick. */
+  pickedOn: GameDate;
   logs: readonly ProgressLog[];
 }): ObjectiveProgress {
   const qualifying = params.logs
-    .filter((l) => l.loggedAt > params.pickedAt && logCountsToward(params.objective, l.activity))
+    .filter(
+      (l) =>
+        l.loggedAt > params.pickedAt &&
+        l.gameDate >= params.pickedOn &&
+        logCountsToward(params.objective, l.activity),
+    )
     .sort((a, b) => a.loggedAt.getTime() - b.loggedAt.getTime());
 
   const contributions: ObjectiveProgress["contributions"] = [];
@@ -300,6 +311,7 @@ export type ActiveQuestInput = {
   id: string;
   slotIndex: number;
   pickedAt: Date;
+  pickedOn: GameDate;
   xpReward: number;
   /** Standard quests have exactly one objective. */
   objective: { id: string; activity: QuestActivity; targetAmount: number };
@@ -339,6 +351,7 @@ export function settleQuests(params: {
       objective: quest.objective.activity,
       targetAmount: quest.objective.targetAmount,
       pickedAt: quest.pickedAt,
+      pickedOn: quest.pickedOn,
       logs: params.logs,
     });
     progress.push({

@@ -9,10 +9,15 @@ const amount = z
   .positive("Enter an amount above zero.")
   .max(100_000, "That amount is too large.");
 
-/** POST /api/logs: which activity and how much. The server decides the date and rewards. */
+/**
+ * POST /api/logs: which activity and how much. The server decides the date and rewards.
+ * `lateNight` answers "It's late. Did this happen on …?"; the server asks it only in the
+ * late-night window and ignores it at any other time.
+ */
 export const createLogInput = z.strictObject({
   activityCode: z.string().regex(/^[A-Z0-9_]{1,40}$/, "Pick an activity from the list."),
   amount,
+  lateNight: z.enum(["YES", "NO"]).optional(),
 });
 
 /** PATCH /api/logs/[id]: the corrected amount. */

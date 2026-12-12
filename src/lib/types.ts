@@ -22,8 +22,13 @@ export type GameEvent =
       xpTotal: number;
     }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
-  /** The first log of a game day: today will count toward the streak once it's judged. */
-  | { type: "STREAK_DAY_MARKED" }
+  /**
+   * The first log of a game day: `gameDate` will count toward the streak once it's judged.
+   * `today` is false for a late-night log that counts for the day that just ended.
+   */
+  | { type: "STREAK_DAY_MARKED"; gameDate: string; today: boolean }
+  /** The device's time zone differed from the saved one, so it's now the character's (R4.2). */
+  | { type: "TIME_ZONE_CHANGED"; timeZone: string }
   /** Days judged at a day change. `graceHeld` and `count` are after the judging. */
   | { type: "STREAK_GRACE_EARNED"; earned: number; graceHeld: number; count: number; message: string }
   | { type: "STREAK_GRACE_USED"; used: number; graceHeld: number; count: number; message: string }
@@ -94,6 +99,8 @@ export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: str
 
 export type LogView = {
   id: string;
+  /** The day it counts for, "YYYY-MM-DD". */
+  gameDate: string;
   activityCode: string;
   activityGroup: string;
   activityName: string;
@@ -113,7 +120,12 @@ export type LogView = {
   history: { oldAmount: number; newAmount: number | null; changedAt: string }[];
 };
 
-export type TodayLogs = { gameDate: string; logs: LogView[] };
+export type TodayLogs = {
+  gameDate: string;
+  logs: LogView[];
+  /** In the late-night window: the day that just ended, whose logs can still be changed. */
+  lateNight: { gameDate: string; logs: LogView[] } | null;
+};
 
 /** POST /api/logs, PATCH and DELETE /api/logs/[id]. */
 export type LogActionResponse = {
@@ -131,6 +143,12 @@ export type LogActionResponse = {
 export type MasteryLossDetails = {
   skills: { skillId: string; skillName: string; from: number; to: number }[];
 };
+
+/**
+ * Sent with a 409 LATE_NIGHT_ANSWER_NEEDED: the day "It's late. Did this happen on …?"
+ * names. Send the log again with `lateNight` YES or NO.
+ */
+export type LateNightDetails = { gameDate: string };
 
 export type LevelView = {
   level: number;
@@ -200,20 +218,16 @@ export type QuestSlotView = {
 };
 
 export type DayView = {
-  /** The settings in effect now. */
+  /** Follows the player's device. */
   timeZone: string;
   bedtime: string;
   wakeTime: string;
-  /** A change waiting for the day change at `effectiveAt` (ISO); it can be replaced or cancelled. */
-  pending: { timeZone: string; bedtime: string; wakeTime: string; effectiveAt: string } | null;
-  /** Set on the game day a change took effect: no new change until this day change (ISO). */
-  changeLockedUntil: string | null;
 };
 
-/** What saving or cancelling day settings did. */
-export type SettingsOutcome = "SCHEDULED" | "REPLACED" | "CANCELLED" | "NOTHING_CHANGED";
+/** What saving the sleep schedule did. */
+export type SettingsOutcome = "SAVED" | "NOTHING_CHANGED";
 
-/** PATCH and DELETE /api/character/settings. */
+/** PATCH /api/character/settings. */
 export type SettingsResponse = { character: CharacterSheet; events: GameEvent[]; outcome: SettingsOutcome };
 
 export type NewDayChoiceView = { gameDate: string; quests: ActiveQuestView[] };
@@ -231,7 +245,10 @@ export type CharacterSheet = {
   nextUnlock: { level: number; questSlots: number; skillSlots: number } | null;
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
-  /** Keep or swap for unfinished quests, at the first visit of a new game day. Null when none waits. */
+  /**
+   * Keep or swap for unfinished quests, at the first visit after a new game day's
+   * late-night window closes. Null when none waits.
+   */
   newDayChoice: NewDayChoiceView | null;
   achievements: AchievementsView;
   streak: StreakView;

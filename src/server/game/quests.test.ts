@@ -49,11 +49,13 @@ function seededRng(seed: number): Rng {
 
 const STARTER_SKILLS = new Set(["Strength", "Sleep", "Communication", "Mathematics", "Photography"]);
 const PICKED_AT = new Date("2026-12-01T15:00:00Z");
+const PICKED_ON = "2026-12-01";
 let logCount = 0;
 function logOf(code: string, amount: number, minutesAfterPick = 10): ProgressLog {
   return {
     id: `log${++logCount}`,
     loggedAt: new Date(PICKED_AT.getTime() + minutesAfterPick * 60 * 1000),
+    gameDate: PICKED_ON,
     amount,
     activity: activity(code),
   };
@@ -301,6 +303,7 @@ describe("quest progress", () => {
       objective: gym,
       targetAmount: 30,
       pickedAt: PICKED_AT,
+      pickedOn: PICKED_ON,
       logs: [logOf("FIT_GYM_L", 15, 10), logOf("FIT_KETTLEBELL_L", 15, 60)],
     });
     expect(result.progress).toBe(30);
@@ -313,6 +316,7 @@ describe("quest progress", () => {
       objective: activity("FIT_RUN_L"),
       targetAmount: 15,
       pickedAt: PICKED_AT,
+      pickedOn: PICKED_ON,
       logs: [logOf("FIT_WALK_M", 30)],
     });
     expect(result.progress).toBe(0);
@@ -330,6 +334,7 @@ describe("quest progress", () => {
       objective: activity("FIT_GYM_L"),
       targetAmount: 30,
       pickedAt: PICKED_AT,
+      pickedOn: PICKED_ON,
       logs: [logOf("FIT_GYM_L", 30, -30)],
     });
     expect(result.progress).toBe(0);
@@ -365,6 +370,7 @@ describe("quest progress", () => {
       objective: activity("FIT_GYM_L"),
       targetAmount: 30,
       pickedAt: PICKED_AT,
+      pickedOn: PICKED_ON,
       logs: [logOf("FIT_GYM_L", 20, 10), logOf("FIT_GYM_L", 20, 20), logOf("FIT_GYM_L", 20, 30)],
     });
     expect(result.contributions.map((c) => c.amountCounted)).toEqual([20, 10]);
@@ -374,7 +380,7 @@ describe("quest progress", () => {
   it("adds logs up oldest first, whatever order they arrive in", () => {
     const late = logOf("FIT_GYM_L", 25, 50);
     const early = logOf("FIT_GYM_L", 25, 5);
-    const result = objectiveProgress({ objective: activity("FIT_GYM_L"), targetAmount: 30, pickedAt: PICKED_AT, logs: [late, early] });
+    const result = objectiveProgress({ objective: activity("FIT_GYM_L"), targetAmount: 30, pickedAt: PICKED_AT, pickedOn: PICKED_ON, logs: [late, early] });
     expect(result.contributions).toEqual([
       { logId: early.id, amountCounted: 25 },
       { logId: late.id, amountCounted: 5 },
@@ -384,7 +390,7 @@ describe("quest progress", () => {
   it("TC-LOG-001: recalculating after a correction to 20 minutes shows 20 of 45", () => {
     const log = logOf("FIT_GYM_M", 30);
     const corrected = { ...log, amount: 20 };
-    const result = objectiveProgress({ objective: activity("FIT_GYM_M"), targetAmount: 45, pickedAt: PICKED_AT, logs: [corrected] });
+    const result = objectiveProgress({ objective: activity("FIT_GYM_M"), targetAmount: 45, pickedAt: PICKED_AT, pickedOn: PICKED_ON, logs: [corrected] });
     expect(result.progress).toBe(20);
     expect(result.complete).toBe(false);
   });
@@ -446,6 +452,7 @@ describe("settleQuests", () => {
     id: "q-walk",
     slotIndex: 0,
     pickedAt: PICKED_AT,
+    pickedOn: PICKED_ON,
     xpReward: 12,
     objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: 15 },
   };
@@ -453,6 +460,7 @@ describe("settleQuests", () => {
     id: "q-gym",
     slotIndex: 1,
     pickedAt: PICKED_AT,
+    pickedOn: PICKED_ON,
     xpReward: 20,
     objective: { id: "o-gym", activity: activity("FIT_GYM_L"), targetAmount: 30 },
   };
@@ -492,7 +500,23 @@ describe("settleQuests", () => {
     expect(result.totalXp).toBe(12 + 20);
   });
 
+  it("TC-STREAK-010: a late-night log for yesterday counts toward quests picked before midnight only", () => {
+    // Both quests are picked before the log: the gym quest at 12:10 AM, so on the new day.
+    const beforeMidnight = { ...walkQuest, pickedOn: "2026-12-01" };
+    const afterMidnight = { ...gymQuest, pickedOn: "2026-12-02" };
+    const yes = { walk: logOf("FIT_WALK_L", 10), gym: logOf("FIT_GYM_L", 10) }; // dated 2026-12-01
+    const no = { gym: { ...logOf("FIT_GYM_L", 20), gameDate: "2026-12-02" } };
+    const result = settleQuests({ quests: [beforeMidnight, afterMidnight], logs: [yes.walk, yes.gym, no.gym] });
+    expect(result.progress.map((q) => [q.questId, q.contributions])).toEqual([
+      ["q-walk", [{ logId: yes.walk.id, amountCounted: 10 }]],
+      ["q-gym", [{ logId: no.gym.id, amountCounted: 20 }]],
+    ]);
+  });
 
+  it("keeps counting an unfinished quest's logs on later days", () => {
+    const later = { ...logOf("FIT_WALK_L", 15, 3 * 24 * 60), gameDate: "2026-12-04" };
+    expect(settleQuests({ quests: [walkQuest], logs: [later] }).completed.map((q) => q.questId)).toEqual(["q-walk"]);
+  });
 });
 
 describe("cardAtPosition", () => {

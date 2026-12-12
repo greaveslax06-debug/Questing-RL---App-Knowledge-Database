@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { daySettingsInput } from "@/lib/character";
-import { formatAmount, formatDate, formatGameDate, formatInstant, formatTimeOfDay } from "@/lib/format";
+import { TIME_ZONE_HEADER, daySettingsInput } from "@/lib/character";
+import { formatAmount, formatDate, formatGameDate, formatTimeOfDay, formatTimeZone } from "@/lib/format";
 import { turnInHref } from "@/lib/turnIn";
 import type {
   AchievementProgressKind,
@@ -27,10 +27,10 @@ import type {
   GameEvent,
   StreakView,
 } from "@/lib/types";
-import { SleepLength, TimeField, TimeZoneSelect, detectTimeZone } from "./DayFields";
+import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
 import { MomentOverlay } from "./Moments";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
-import { Button, Card, ErrorNotice, Eyebrow, Panel, ProgressBar, Tabs, Tag, ToggleButton, buttonClass, type TabItem } from "./ui";
+import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, ProgressBar, Tabs, Tag, ToggleButton, buttonClass, type TabItem } from "./ui";
 
 // The character sheet, in tabs. Renders what the API returns; it works nothing out.
 
@@ -51,12 +51,21 @@ export function CharacterSheetView() {
   // Moments from loading the sheet: at a new game day, the streak's judged days.
   const [events, setEvents] = useState<GameEvent[]>([]);
   const closeMoments = useCallback(() => setEvents([]), []);
+  /** Set when this load moved the character to the device's time zone. */
+  const [newTimeZone, setNewTimeZone] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
+  const reload = useCallback(() => setLoads((n) => n + 1), []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/character", { cache: "no-store" });
+        // The device's time zone goes along: the server saves it when it has changed.
+        const timeZone = detectTimeZone();
+        const res = await fetch("/api/character", {
+          cache: "no-store",
+          headers: timeZone ? { [TIME_ZONE_HEADER]: timeZone } : undefined,
+        });
         if (res.status === 404) {
           router.replace("/create");
           return;
@@ -66,10 +75,12 @@ export function CharacterSheetView() {
           throw new Error(body?.error.message);
         }
         const body = (await res.json()) as CharacterResponse;
-        // Only the request that judged the streak's days carries their moments, and it may
-        // be one this effect has since replaced (React runs it twice in development), so
-        // its moments are kept even then.
+        // Only the request that judged the streak's days or saved a new time zone carries
+        // those events, and it may be one this effect has since replaced (React runs it
+        // twice in development), so its events are kept even then.
         if (body.events.length > 0) setEvents(body.events);
+        const moved = body.events.find((e) => e.type === "TIME_ZONE_CHANGED");
+        if (moved) setNewTimeZone(moved.timeZone);
         if (!cancelled) setSheet(body.character);
       } catch (e) {
         if (!cancelled) {
@@ -80,7 +91,7 @@ export function CharacterSheetView() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, loads]);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">Unrolling your character sheet…</p>;
@@ -90,12 +101,19 @@ export function CharacterSheetView() {
     <MomentOverlay events={events} nextUnlock={sheet.nextUnlock} onDone={closeMoments} />
   );
 
+  const timeZoneNotice = newTimeZone && (
+    <Notice role="status" tone="plain">
+      Your time zone is now {formatTimeZone(newTimeZone)}.
+    </Notice>
+  );
+
   // The new-day choice comes first: keep or swap each unfinished quest.
   if (sheet.newDayChoice) {
     return (
       <>
         {moments}
-        <NewDayChoicePanel choice={sheet.newDayChoice} onDone={setSheet} />
+        {timeZoneNotice}
+        <NewDayChoicePanel choice={sheet.newDayChoice} onDone={setSheet} onGone={reload} />
       </>
     );
   }
@@ -103,6 +121,7 @@ export function CharacterSheetView() {
   return (
     <div className="flex flex-col gap-5">
       {moments}
+      {timeZoneNotice}
       <Link href="/log" className={buttonClass("hero", "xl", "flex flex-col items-center gap-1 text-center")}>
         <span>
           <span aria-hidden="true">⚔️ </span>Log an activity
@@ -216,45 +235,25 @@ function StreakCard({ streak }: { streak: StreakView }) {
 }
 
 const SETTINGS_NOTICES: Record<SettingsOutcome, string> = {
-  SCHEDULED: "Saved. Your new day begins at your next day change.",
-  REPLACED: "Saved. These settings wait for your next day change instead.",
-  CANCELLED: "Change cancelled. Your day stays as it is.",
+  SAVED: "Saved.",
   NOTHING_CHANGED: "Nothing changed.",
 };
 
 function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterSheet) => void }) {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
 
   function saved(response: SettingsResponse) {
     setEditing(false);
-    setError(null);
     setNotice(SETTINGS_NOTICES[response.outcome]);
     onUpdate(response.character);
-  }
-
-  async function cancelChange() {
-    setCancelling(true);
-    setNotice(null);
-    setError(null);
-    try {
-      const res = await fetch("/api/character/settings", { method: "DELETE" });
-      const body = (await res.json().catch(() => null)) as SettingsResponse | ApiError | null;
-      if (res.ok && body && "character" in body) saved(body);
-      else setError(body && "error" in body ? body.error.message : "That didn't go through. Try again.");
-    } catch {
-      setError("Couldn't reach the guild hall. Check your connection and try again.");
-    }
-    setCancelling(false);
   }
 
   return (
     <section className="flex flex-col gap-2 text-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Your day</h2>
-        {!editing && !day.changeLockedUntil && (
+        {!editing && (
           <Button
             variant="secondary"
             size="xs"
@@ -263,56 +262,32 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
               setEditing(true);
             }}
           >
-            Change
+            Change sleep
           </Button>
         )}
       </div>
       <p className="opacity-80">
-        Sleep {formatTimeOfDay(day.bedtime)} to {formatTimeOfDay(day.wakeTime)},{" "}
-        {day.timeZone.replaceAll("_", " ")}
+        Sleep {formatTimeOfDay(day.bedtime)} to {formatTimeOfDay(day.wakeTime)}, {formatTimeZone(day.timeZone)}
       </p>
-      {day.pending && (
-        <Card flat padding="sm" className="flex flex-col gap-2">
-          <p className="opacity-90">
-            Waiting for {formatInstant(day.pending.effectiveAt, day.timeZone)}: sleep{" "}
-            {formatTimeOfDay(day.pending.bedtime)} to {formatTimeOfDay(day.pending.wakeTime)},{" "}
-            {day.pending.timeZone.replaceAll("_", " ")}.
-          </p>
-          {!editing && (
-            <Button variant="link" onClick={cancelChange} disabled={cancelling} className="self-start text-xs">
-              {cancelling ? "Cancelling…" : "Cancel this change"}
-            </Button>
-          )}
-        </Card>
-      )}
-      {day.changeLockedUntil && (
-        <p className="opacity-70">
-          Your new day settings took effect today. You can change them again from{" "}
-          {formatInstant(day.changeLockedUntil, day.timeZone)}.
-        </p>
-      )}
       {notice && <p role="status" className="opacity-80">{notice}</p>}
-      <ErrorNotice>{error}</ErrorNotice>
-      {editing && <DaySettingsEditor day={day} onCancel={() => setEditing(false)} onSaved={saved} />}
+      {editing && <SleepEditor day={day} onCancel={() => setEditing(false)} onSaved={saved} />}
     </section>
   );
 }
 
-function DaySettingsEditor(props: {
+function SleepEditor(props: {
   day: DayView;
   onCancel: () => void;
   onSaved: (response: SettingsResponse) => void;
 }) {
-  const start = props.day.pending ?? props.day;
-  const [timeZone, setTimeZone] = useState(start.timeZone);
-  const [bedtime, setBedtime] = useState(start.bedtime);
-  const [wakeTime, setWakeTime] = useState(start.wakeTime);
+  const [bedtime, setBedtime] = useState(props.day.bedtime);
+  const [wakeTime, setWakeTime] = useState(props.day.wakeTime);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
     setError(null);
-    const parsed = daySettingsInput.safeParse({ timeZone, bedtime, wakeTime });
+    const parsed = daySettingsInput.safeParse({ bedtime, wakeTime });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Some details need another look.");
       return;
@@ -339,16 +314,9 @@ function DaySettingsEditor(props: {
   return (
     <Panel className="flex flex-col gap-3">
       <p className="opacity-80">
-        Changes take effect at your next day change, so today keeps its shape. Until then you can change your mind
-        or cancel at no cost.
+        Your usual sleep. It applies straight away and doesn&apos;t change when your day begins: that&apos;s always
+        midnight, in the time zone of your device.
       </p>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="settingsTimeZone">Time zone</label>
-        <TimeZoneSelect id="settingsTimeZone" value={timeZone} onChange={setTimeZone} />
-        <Button variant="quietLink" onClick={() => setTimeZone(detectTimeZone())} className="self-start text-xs">
-          Use this device&apos;s time zone
-        </Button>
-      </div>
       <div className="flex gap-4">
         <TimeField id="settingsBedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
         <TimeField id="settingsWakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />
@@ -360,7 +328,7 @@ function DaySettingsEditor(props: {
           Cancel
         </Button>
         <Button onClick={save} disabled={saving} className="flex-1">
-          {saving ? "Saving…" : "Save for my next day"}
+          {saving ? "Saving…" : "Save"}
         </Button>
       </div>
     </Panel>
@@ -371,7 +339,12 @@ function DaySettingsEditor(props: {
 // New-day choice
 // ---------------------------------------------------------------------------
 
-function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: CharacterSheet) => void }) {
+function NewDayChoicePanel(props: {
+  choice: NewDayChoiceView;
+  onDone: (sheet: CharacterSheet) => void;
+  /** The choice isn't waiting any more: it was answered elsewhere, or midnight passed. */
+  onGone: () => void;
+}) {
   const [swaps, setSwaps] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -398,6 +371,10 @@ function NewDayChoicePanel(props: { choice: NewDayChoiceView; onDone: (sheet: Ch
       const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
       if (res.ok && body && "character" in body) {
         props.onDone(body.character);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "NO_CHOICE_WAITING") {
+        props.onGone();
         return;
       }
       setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");

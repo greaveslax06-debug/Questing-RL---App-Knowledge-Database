@@ -90,12 +90,10 @@ model Character {
   bedtime   String   // "HH:mm" in the player's time zone
   wakeTime  String   // "HH:mm" in the player's time zone
 
-  // A time zone or sleep schedule change waits for the next day change.
-  pendingTimeZone       String?
-  pendingBedtime        String?
-  pendingWakeTime       String?
-  pendingEffectiveAt    DateTime? // UTC instant of the day change when the pending values apply
-  lastSettingsChangeAt  DateTime? // At most one change per game day
+  // The lowest game date the player can be on: their first game date, or the one they were
+  // on when their time zone last changed. Game dates never go backward, and the late-night
+  // window never names a date before this one (DayClock in src/server/game/gameDay.ts).
+  floorDate DateTime @db.Date
 
   // The game day the new-day choice was last handled for
   lastNewDayGameDate    DateTime? @db.Date
@@ -116,6 +114,18 @@ model Character {
   achievements CharacterAchievement[]
   xpLogs       XpLog[]
   streaks      CharacterStreak[]
+  passedOver   PassedOverDate[]
+}
+
+// A calendar date skipped when the player's time zone moved far east. It's neither marked
+// nor missed for streaks, and never offered for Missed Day Entry (docs/DAYS_AND_TIME_ZONES.md).
+model PassedOverDate {
+  characterId String
+  gameDate    DateTime @db.Date
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, gameDate])
 }
 
 // ------------------------------------------------------
@@ -363,6 +373,9 @@ model Quest {
   flavorText  String
   speaker     String
   pickedAt    DateTime    @default(now())
+  // The game date it was picked on. A log counts only for a quest picked on its own game
+  // date or earlier, so a late-night log for yesterday skips quests picked after midnight.
+  pickedOn    DateTime    @db.Date
   completedAt DateTime?
   swappedAt   DateTime?
 

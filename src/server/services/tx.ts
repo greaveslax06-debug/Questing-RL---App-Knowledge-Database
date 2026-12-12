@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import type { ServiceError } from "@/server/services/character";
-import { DAY_SETTINGS_SELECT } from "@/server/services/day";
+import { DAY_CLOCK_SELECT } from "@/server/services/day";
 
 // Shared pieces for game actions that run in one transaction with the character row locked.
 
@@ -27,6 +27,6 @@ export async function lockCharacter(tx: Tx, userId: string) {
   await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${found.id} FOR UPDATE`;
   return tx.character.findUniqueOrThrow({
     where: { id: found.id },
-    select: { id: true, totalXp: true, levelReached: true, ...DAY_SETTINGS_SELECT },
+    select: { id: true, totalXp: true, levelReached: true, ...DAY_CLOCK_SELECT },
   });
 }
