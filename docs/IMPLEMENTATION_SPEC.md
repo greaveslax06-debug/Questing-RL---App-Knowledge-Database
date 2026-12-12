@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-09 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-12 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.9  
+Version: 0.10  
 Status: Draft  
-Last Updated: 12/09/2026  
+Last Updated: 12/12/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -210,7 +210,7 @@ Run each milestone the same way as Round 2, on its own branch, starting the sess
 
 ## **Round 4: The Daily Loop**
 
-Round 4 covers backlog items B-041 (midnight days with a late-night window, decided 12/07/2026), B-009 (the logout ritual as End the day) and B-010 (Missed Day Entry), decided 12/09/2026. The rules are in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.4, \[PROGRESSION\]STREAK\_SYSTEM v0.3 and \[PRODUCT\]LOGOUT\_RITUAL v0.5, with checks in \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST (EX-STREAK, EX-BACKFILL). Finishing yesterday's logout moved to Round 9, with automatic logout.  
+Round 4 covers backlog items B-041 (midnight days with a late-night window, decided 12/07/2026), B-009 (the logout ritual as End the day) and B-010 (Missed Day Entry), decided 12/09/2026. The rules are in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.5, \[PROGRESSION\]STREAK\_SYSTEM v0.3 and \[PRODUCT\]LOGOUT\_RITUAL v0.6, with checks in \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST (EX-STREAK, EX-BACKFILL). Finishing yesterday's logout moved to Round 9, with automatic logout.  
 Run each milestone the same way as Round 3, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R4.1." R4.2, R4.3 and R4.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate).
 
 ### **R4.1: Midnight days rules library**
@@ -232,9 +232,9 @@ Run each milestone the same way as Round 3, on its own branch, starting the sess
 
 ### **R4.3: End the day**
 
-> * An "End the day" button on the character sheet opens the logout log ("What else did you do today?") with quick picks and search, and skipping is always allowed. A short close then sums up the day: XP earned, quests completed and the streak. The player stays signed in; signing out stays in the account options.  
+> * An "End the day" button on the character sheet opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned (buffs and debuffs join it in Round 6). The logout log ("What else did you do today?") follows, with quick picks and search, and skipping is always allowed. A short close then sums up the day: XP earned, quests completed and the streak. The player stays signed in; signing out stays in the account options.  
 > * The server records each ended day once per character. Ending it again changes nothing, and logging still works afterward. Between 12:00 and 3:00 AM, End the day asks the same late-night question, so the ritual can close the day that just ended.  
-> * **Done when:** ending the day shows the logout log and the close, logs from it count like any other log, the player is still signed in, and an ended day can't be filled in with Missed Day Entry.
+> * **Done when:** ending the day shows the recap, the logout log and the close, logs from it count like any other log, the player is still signed in, and an ended day can't be filled in with Missed Day Entry.
 
 ### **R4.4: Missed Day Entry**
 
@@ -277,4 +277,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/04/2026: v0.6. R2.5 is ready to build: the Hobbies mentor is Bard Wren and the MentorLines tab holds the final lines.  
 > * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.  
 > * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.  
-> * 12/09/2026: v0.9. Added Round 4 (R4.1 to R4.4): midnight days with the late-night window, End the day, and Missed Day Entry.
+> * 12/09/2026: v0.9. Added Round 4 (R4.1 to R4.4): midnight days with the late-night window, End the day, and Missed Day Entry.  
+> * 12/12/2026: v0.10. R4.3, as built: End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before the logout log. Round 4 now follows LOGOUT\_RITUAL v0.6 and DAYS\_AND\_TIME\_ZONES v0.5.

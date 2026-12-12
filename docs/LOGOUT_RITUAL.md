@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-09 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-12 -->
 
 # **Logout Ritual**
 
-Version: 0.5  
+Version: 0.6  
 **Status:** Draft  
-Last Updated: 12/09/2026  
+Last Updated: 12/12/2026  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -14,7 +14,8 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 ## **MVP: End the Day (Round 4\)**
 
-> * **End the day:** the player ends their day with an "End the day" button, which opens the logout log first and asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option.  
+> * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option.  
+> * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Buffs and debuffs join the recap in Round 6\.  
 > * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * Skipping is always allowed and costs nothing.  
 > * After the logout log, a short close sums up the day, such as the XP earned, quests completed and the streak. Logging still works afterward: ending the day doesn't lock it.
@@ -96,4 +97,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 11/24/2026: v0.2. Finishing yesterday's logout now counts as if it was done on time (saves streaks, completes yesterday's daily quests). It's offered only at a login on the next calendar day. Bedtime can change any time. Missed Day Entry added for older days: no quest credit, but it keeps streaks and builds attributes.  
 > * 11/29/2026: v0.3. Quests no longer reset daily (see \[PROGRESSION\]QUEST\_SYSTEM), so finishing yesterday's logout counts toward the quests that were active that day. Missed Day Entry still gives no quest credit.  
 > * 11/30/2026: v0.4. Bedtime is now part of a sleep schedule (bedtime and wake time) set at character creation. Phase A adds a logout prompt before bedtime and a login reminder after wake time. Schedule changes take effect at the next day change.  
-> * 12/09/2026: v0.5. The MVP logout is End the day: the logout log runs and the player stays signed in. Missed Day Entry is in the MVP (Round 4), with full rewards except quest credit, for the 3 days before today. Finishing yesterday's logout moves to Round 9 with automatic logout (Phase A). Sleep schedule changes apply straight away.
+> * 12/09/2026: v0.5. The MVP logout is End the day: the logout log runs and the player stays signed in. Missed Day Entry is in the MVP (Round 4), with full rewards except quest credit, for the 3 days before today. Finishing yesterday's logout moves to Round 9 with automatic logout (Phase A). Sleep schedule changes apply straight away.  
+> * 12/12/2026: v0.6. End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before "What else did you do today?". Buffs and debuffs join the recap in Round 6\.

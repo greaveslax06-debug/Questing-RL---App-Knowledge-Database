@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-08 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-12 -->
 
 # **Days and Time Zones**
 
-Version: 0.4  
+Version: 0.5  
 Status: Draft  
-Last Updated: 12/07/2026  
+Last Updated: 12/12/2026  
 Owner: Travis  
 Related: \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -16,7 +16,8 @@ Many rules depend on "today": daily limits, the new-day quest choice, streaks an
 
 > * Each player has a time zone, stored as a named zone such as America/New\_York, not as a fixed offset. Daylight saving time is then handled automatically.  
 > * It comes from the player's phone: it's detected at character creation and checked again at each visit. When the phone's time zone differs from the saved one, the new one applies straight away and the app says so in one line, for example "Your time zone is now America/Chicago" (decided 12/07/2026).  
-> * Game dates never go backward. If a new time zone would put the player on a date they've already had, they stay on their current date until that date comes round in the new zone. If it skips a date (a move far east), the skipped date is passed over: it's neither marked nor missed for streaks (\[PROGRESSION\]STREAK\_SYSTEM) and never offered for Missed Day Entry.
+> * Game dates never go backward. If a new time zone would put the player on a date they've already had, they stay on their current date until that date comes round in the new zone. If it skips a date (a move far east), the skipped date is passed over: it's neither marked nor missed for streaks (\[PROGRESSION\]STREAK\_SYSTEM) and never offered for Missed Day Entry.  
+> * If the time zone changes during the late-night window, the day that just ended closes with the change and the late-night question is no longer asked for it, even if it's before 3:00 AM in the new zone. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).
 
 ## **The Game Day**
 
@@ -69,4 +70,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 11/30/2026: v0.1 created. Days follow the player's named time zone. The day changes halfway through the sleep schedule (4:00 AM by default). Time zone and schedule changes take effect at the next day change, once per day, with a 20-hour minimum day. Day-change effects are worked out on the next request; only notifications need timed jobs.  
 > * 12/03/2026: v0.2. A day that would be shorter than 20 hours after a settings change runs on to the following day change (up to about 44 hours).  
 > * 12/03/2026: v0.3. A waiting change can be cancelled or replaced. Only changes that take effect count toward the once-per-day limit. Saving the same values shows "Nothing changed".  
-> * 12/07/2026: v0.4. Days run from midnight to midnight, with a late-night window to 3:00 AM in which a log can count for the day that just ended. The time zone comes from the phone and applies straight away; game dates never go backward, and a skipped date is passed over. The sleep schedule no longer moves the day and is used for suggestions only. This replaces the day change halfway through sleep, waiting settings changes and the 20-hour minimum day. Built in Round 4\.
+> * 12/07/2026: v0.4. Days run from midnight to midnight, with a late-night window to 3:00 AM in which a log can count for the day that just ended. The time zone comes from the phone and applies straight away; game dates never go backward, and a skipped date is passed over. The sleep schedule no longer moves the day and is used for suggestions only. This replaces the day change halfway through sleep, waiting settings changes and the 20-hour minimum day. Built in Round 4\.  
+> * 12/12/2026: v0.5. A time zone change during the late-night window closes the day that just ended, and the late-night question is no longer asked for it. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).
