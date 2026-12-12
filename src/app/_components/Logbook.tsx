@@ -17,6 +17,7 @@ import type {
   LogView,
   TodayLogs,
 } from "@/lib/types";
+import { DayRecap } from "./DayRecap";
 import { MomentOverlay } from "./Moments";
 import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton } from "./ui";
 
@@ -72,9 +73,15 @@ export function Logbook(props: {
   turnIn?: { activity: ActivityOption; amount: number } | null;
   /**
    * The late-night question already answered for this visit (End the day asks it once), so
-   * each log sends it along and only that day's logs are listed. The server still checks it.
+   * each log sends it along and the recap is that day's. The server still checks it.
    */
   answer?: LateNightAnswer | null;
+  /**
+   * The game date being ended (End the day). The logbook opens with that day's recap, its
+   * logs included, instead of listing the logs at the bottom. The recap steps aside while
+   * an activity is being logged.
+   */
+  recapOf?: string;
   /** Shown above the activity picker, and out of the way while an activity is being logged. */
   children?: ReactNode;
 }) {
@@ -96,6 +103,7 @@ export function Logbook(props: {
 
   // A yes counts only while the day that just ended is still open.
   const forLateNight = answer === "YES" && today.lateNight !== null;
+  const recapDay = today.lateNight && today.lateNight.gameDate === props.recapOf ? today.lateNight : today;
 
   return (
     <>
@@ -129,6 +137,11 @@ export function Logbook(props: {
         />
       ) : (
         <>
+          {props.recapOf && (
+            <DayRecap day={recapDay} isToday={recapDay === today}>
+              <LogList title="Activities" inRecap logs={recapDay.logs} onChanged={applyResult} />
+            </DayRecap>
+          )}
           {props.children}
           <ActivityPicker catalog={catalog} onPick={(a) => {
             setFeedback(null);
@@ -138,7 +151,7 @@ export function Logbook(props: {
         </>
       )}
 
-      {!forLateNight && (
+      {!props.recapOf && (
         <LogList
           title="Today's logs"
           logs={today.logs}
@@ -146,12 +159,11 @@ export function Logbook(props: {
           onChanged={applyResult}
         />
       )}
-      {today.lateNight && (forLateNight || (answer === null && today.lateNight.logs.length > 0)) && (
+      {!props.recapOf && today.lateNight && today.lateNight.logs.length > 0 && (
         <LogList
           title={formatGameDate(today.lateNight.gameDate)}
           note="This day is still open for a little while, so you can change its logs."
           logs={today.lateNight.logs}
-          empty="Nothing logged for this day yet. Every step counts."
           onChanged={applyResult}
         />
       )}
@@ -557,11 +569,17 @@ function LogList(props: {
   note?: string;
   logs: readonly LogView[];
   empty?: string;
+  /** Inside the day recap, where the title is a smaller heading. */
+  inRecap?: boolean;
   onChanged: (result: LogActionResponse, lines: string[]) => void;
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{props.title}</h2>
+      {props.inRecap ? (
+        <h3 className="text-sm font-semibold">{props.title}</h3>
+      ) : (
+        <h2 className="text-lg font-semibold">{props.title}</h2>
+      )}
       {props.note && <p className="text-sm opacity-70">{props.note}</p>}
       {props.logs.length === 0 ? (
         <p className="text-sm opacity-70">{props.empty}</p>

@@ -10,11 +10,19 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   LITERS: ["liter", "liters"],
 };
 
+function formatNumber(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
+}
+
 /** 30, "MINUTES" -> "30 minutes"; 1, "SESSIONS" -> "1 session". */
 export function formatAmount(amount: number, unit: string): string {
   const [one, many] = UNIT_NAMES[unit] ?? [unit.toLowerCase(), unit.toLowerCase()];
-  const shown = Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
-  return `${shown} ${amount === 1 ? one : many}`;
+  return `${formatNumber(amount)} ${amount === 1 ? one : many}`;
+}
+
+/** 20, 30, "MINUTES" -> "20 of 30 minutes". */
+export function formatProgress(progress: number, target: number, unit: string): string {
+  return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;
 }
 
 /** "MINUTES" -> "minutes": the unit's plural name, for labels. */

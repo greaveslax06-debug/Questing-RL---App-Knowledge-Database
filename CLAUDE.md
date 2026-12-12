@@ -13,7 +13,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built) and Missed Day Entry (R4.4, built). Finishing yesterday's logout moved to Round 9.
+**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.6), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
 
 **Round 5 (next)** doesn't have milestones in the spec yet. Don't start it until it does.
 
@@ -98,12 +98,15 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
 
 ### End the day (`docs/LOGOUT_RITUAL.md`)
-- The "End the day" button on the character sheet opens `/end-day`: the logout log ("What else did you do today?", with the same quick picks, search and categories as the log screen), then a close with that day's XP, completed quests and streak. Skipping the log is always allowed. The player stays signed in.
+- The "End the day" button on the character sheet opens `/end-day`: the day recap, then the logout log ("What else did you do today?", with the same quick picks, search and categories as the log screen), then a close with that day's XP, completed quests and streak. Skipping the log is always allowed. The player stays signed in.
 - The day is recorded (`EndedDay`, one row per character per game date) when the player moves on to the close, not when they open the logout log. Ending it again changes nothing and shows the close with the latest numbers. It grants nothing and locks nothing: logging still works.
 - An ended day can't be filled in with Missed Day Entry.
 - **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
-- The close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
-- **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The log screen and the logout log share `Logbook.tsx`.
+- **Day recap ("Today so far"):** quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP and achievements earned. It updates after each log, and shows the day being ended after midnight. Buffs and debuffs join it in R6.
+  - In the late-night window, the day that just ended shows each quest as that day left it, even if a log for the new day has moved or completed it since.
+  - Achievements follow the day their XP is dated to. Level achievements pay no XP, so they follow the log or quest that earned them.
+- The recap's and the close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
+- **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The recap comes with each open day's logs (`services/dayRecap.ts`, `GET /api/logs/today`). The log screen and the logout log share `Logbook.tsx`.
 
 ### Missed Day Entry (`docs/LOGOUT_RITUAL.md`, Missed Day Entry; `docs/STREAK_SYSTEM.md`, Filled-In Days)
 - "Fill in a missed day" shows on the character sheet and in the logout log when the server lists eligible days. It opens `/missed-day`: pick a day, add that day's activities, save them all in one request. Nothing is saved until then.

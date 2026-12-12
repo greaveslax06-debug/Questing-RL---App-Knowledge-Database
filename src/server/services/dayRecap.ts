@@ -1,0 +1,93 @@
+import "server-only";
+import { prisma } from "@/server/db";
+import { achievementsEarnedOn, daySummary, questsMovedForward } from "@/server/game/endDay";
+import type { GameDate } from "@/server/game/gameDay";
+import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import type { DayRecapView } from "@/lib/types";
+
+// The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what a day has added up to so
+// far. Read-only. The activities logged come with the day's logs (services/logs.ts).
+
+/** One recap per date, in the order given. */
+export async function loadDayRecaps(characterId: string, dates: readonly GameDate[]): Promise<DayRecapView[]> {
+  const dbDates = dates.map(gameDateToDb);
+  const entries = await prisma.xpLog.findMany({
+    where: { characterId, gameDate: { in: dbDates } },
+    orderBy: { createdAt: "asc" },
+    select: { sourceType: true, sourceId: true, amount: true, gameDate: true },
+  });
+  const completedIds = entries.filter((e) => e.sourceType === "QUEST").map((e) => e.sourceId);
+
+  const [quests, unlocks, logs] = await Promise.all([
+    prisma.quest.findMany({
+      where: {
+        characterId,
+        status: { not: "SWAPPED" }, // Swapping drops a quest's progress.
+        OR: [
+          { id: { in: completedIds } },
+          { objectives: { some: { progress: { some: { log: { gameDate: { in: dbDates } } } } } } },
+        ],
+      },
+      orderBy: { slotIndex: "asc" },
+      select: {
+        id: true,
+        xpReward: true,
+        completedAt: true,
+        objectives: {
+          select: {
+            targetAmount: true,
+            activity: { select: { name: true, unit: true } },
+            progress: { select: { amountCounted: true, log: { select: { gameDate: true } } } },
+          },
+        },
+      },
+    }),
+    prisma.characterAchievement.findMany({
+      where: { characterId },
+      orderBy: { unlockedAt: "asc" },
+      select: { id: true, unlockedAt: true, achievement: { select: { code: true, title: true, xpReward: true, sortOrder: true } } },
+    }),
+    // Deleted logs too: one can have earned a level achievement before it was deleted.
+    prisma.activityLog.findMany({
+      where: { characterId, gameDate: { in: dbDates } },
+      select: { gameDate: true, loggedAt: true },
+    }),
+  ]);
+
+  const questById = new Map(quests.map((q) => [q.id, q]));
+  const recapQuests = quests.map((q) => ({
+    id: q.id,
+    contributions: q.objectives[0].progress.map((p) => ({
+      gameDate: gameDateFromDb(p.log.gameDate),
+      amountCounted: p.amountCounted,
+    })),
+  }));
+  const earned = unlocks
+    .map((u) => ({ id: u.id, unlockedAt: u.unlockedAt, ...u.achievement }))
+    .sort((a, b) => a.unlockedAt.getTime() - b.unlockedAt.getTime() || a.sortOrder - b.sortOrder);
+
+  return dates.map((gameDate) => {
+    const { xpEarned, questIds, unlockIds } = daySummary(entries.filter((e) => gameDateFromDb(e.gameDate) === gameDate));
+    const completed = questIds.flatMap((id) => questById.get(id) ?? []);
+    return {
+      xpEarned,
+      questsCompleted: completed.map((q) => ({
+        id: q.id,
+        activityName: q.objectives[0].activity.name,
+        xpReward: q.xpReward,
+      })),
+      questsMoved: questsMovedForward(recapQuests, { gameDate, completedIds: questIds }).flatMap((moved) => {
+        const objective = questById.get(moved.id)?.objectives[0];
+        if (!objective) return [];
+        return [{ ...moved, activityName: objective.activity.name, unit: objective.activity.unit, targetAmount: objective.targetAmount }];
+      }),
+      achievements: achievementsEarnedOn(earned, {
+        paidIds: unlockIds,
+        eventTimes: [
+          ...logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => l.loggedAt),
+          ...completed.flatMap((q) => q.completedAt ?? []),
+        ],
+      }).map(({ code, title, xpReward }) => ({ code, title, xpReward })),
+    };
+  });
+}

@@ -11,6 +11,7 @@ import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
 import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { loadDayRecaps } from "@/server/services/dayRecap";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { formatGameDate } from "@/lib/format";
@@ -20,6 +21,7 @@ import type {
   LogActionResponse,
   LogView,
   MasteryLossDetails,
+  OpenDay,
   TodayLogs,
 } from "@/lib/types";
 
@@ -397,8 +399,8 @@ function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): strin
 }
 
 /**
- * Today's logs (deleted ones left out), oldest first, plus those of the day that just
- * ended while its late-night window is open. Null if there's no character.
+ * Today's logs (deleted ones left out), oldest first, with the day's recap, plus those of
+ * the day that just ended while its late-night window is open. Null if there's no character.
  */
 export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs | null> {
   const character = await prisma.character.findUnique({
@@ -415,13 +417,16 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     include: LOG_VIEW_INCLUDE,
   });
 
-  const logsOn = (gameDate: GameDate) =>
-    logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => logView(l, day));
+  const recaps = await loadDayRecaps(character.id, openDates);
+  const openDay = (gameDate: GameDate): OpenDay => ({
+    gameDate,
+    logs: logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => logView(l, day)),
+    recap: recaps[openDates.indexOf(gameDate)],
+  });
 
   return {
-    gameDate: day.gameDate,
-    logs: logsOn(day.gameDate),
-    lateNight: day.lateNightDate === null ? null : { gameDate: day.lateNightDate, logs: logsOn(day.lateNightDate) },
+    ...openDay(day.gameDate),
+    lateNight: day.lateNightDate === null ? null : openDay(day.lateNightDate),
     missedDays: await fillableDates(prisma, character.id, now),
   };
 }

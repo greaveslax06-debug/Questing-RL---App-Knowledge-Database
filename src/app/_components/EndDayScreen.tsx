@@ -10,12 +10,12 @@ import { MissedDayLink } from "./MissedDayLink";
 import { MomentOverlay } from "./Moments";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "./ui";
 
-// End the day (docs/LOGOUT_RITUAL.md): the logout log, then a short close. The day is
+// End the day (docs/LOGOUT_RITUAL.md): the day recap, the logout log, then a short close. The day is
 // recorded as ended when the player moves on to the close, with or without logging more.
 // After midnight it first asks which day is ending. The server works out the date and
 // everything the close shows. Nobody is signed out.
 
-/** Next.js keeps a visited page's state, so the key starts each new visit at the logout log. */
+/** Next.js keeps a visited page's state, so the key starts each new visit at the recap. */
 export function EndDayScreen() {
   return <EndDayVisit key={useRouter().bfcacheId} />;
 }
@@ -107,7 +107,7 @@ function LogoutLog(props: {
           }}
         />
       ) : (
-        <Logbook catalog={props.catalog} today={today} onToday={props.onToday} answer={answer}>
+        <Logbook catalog={props.catalog} today={today} onToday={props.onToday} answer={answer} recapOf={ending ?? today.gameDate}>
           <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
             <p className="text-sm opacity-80">
