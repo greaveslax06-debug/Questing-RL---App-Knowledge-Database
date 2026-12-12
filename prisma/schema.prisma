@@ -115,6 +115,7 @@ model Character {
   xpLogs       XpLog[]
   streaks      CharacterStreak[]
   passedOver   PassedOverDate[]
+  endedDays    EndedDay[]
 }
 
 // A calendar date skipped when the player's time zone moved far east. It's neither marked
@@ -122,6 +123,18 @@ model Character {
 model PassedOverDate {
   characterId String
   gameDate    DateTime @db.Date
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, gameDate])
+}
+
+// A game date the player ended with End the day (docs/LOGOUT_RITUAL.md), recorded once.
+// Logging still works afterward, but the day can't be filled in with Missed Day Entry.
+model EndedDay {
+  characterId String
+  gameDate    DateTime @db.Date
+  endedAt     DateTime @default(now())
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
