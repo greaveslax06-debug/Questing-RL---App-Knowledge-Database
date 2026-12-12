@@ -32,7 +32,11 @@ export type GameEvent =
   /** Days judged at a day change. `graceHeld` and `count` are after the judging. */
   | { type: "STREAK_GRACE_EARNED"; earned: number; graceHeld: number; count: number; message: string }
   | { type: "STREAK_GRACE_USED"; used: number; graceHeld: number; count: number; message: string }
-  | { type: "STREAK_BROKEN"; endedAt: number; message: string };
+  | { type: "STREAK_BROKEN"; endedAt: number; message: string }
+  /** Filling in a missed day undid a break: the streak runs on (R4.4). */
+  | { type: "STREAK_RESTORED"; graceHeld: number; count: number; message: string }
+  /** Filling in a missed day gave back the Grace spent on it. */
+  | { type: "STREAK_GRACE_RETURNED"; graceHeld: number; count: number; message: string };
 
 /** Which bar color an achievement uses: one per kind of progress (R3.4). */
 export type AchievementProgressKind = "level" | "streak" | "quests" | "mastery";
@@ -125,6 +129,8 @@ export type TodayLogs = {
   logs: LogView[];
   /** In the late-night window: the day that just ended, whose logs can still be changed. */
   lateNight: { gameDate: string; logs: LogView[] } | null;
+  /** The days that can be filled in with Missed Day Entry, newest first. */
+  missedDays: string[];
 };
 
 /** POST /api/logs, PATCH and DELETE /api/logs/[id]. */
@@ -167,6 +173,38 @@ export type DayCloseView = {
 
 /** POST /api/day/end. */
 export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView };
+
+/** A day the player can fill in (docs/LOGOUT_RITUAL.md, Missed Day Entry). */
+export type MissedDayView = {
+  /** What the app sends back to pick this day. Never a date. */
+  id: string;
+  gameDate: string;
+  /** The logs the day already has. They share its limits with the entry. */
+  logs: LogView[];
+};
+
+/** GET /api/missed-days: the days that can be filled in, newest first. */
+export type MissedDaysResponse = { days: MissedDayView[] };
+
+/** What a saved missed-day entry did. */
+export type FilledDayView = {
+  gameDate: string;
+  /** The entry's logs, with the XP each one gave. */
+  logs: LogView[];
+  streak: {
+    /** The count now. 0 when a later day without a log still ended the streak. */
+    count: number;
+    effect: "RESTORED" | "GRACE_RETURNED" | "COUNTED" | "ALREADY_MARKED";
+  };
+};
+
+/** POST /api/missed-days. `days` are the ones still left to fill in. */
+export type FillMissedDayResponse = {
+  character: CharacterSheet;
+  events: GameEvent[];
+  filled: FilledDayView;
+  days: MissedDayView[];
+};
 
 export type LevelView = {
   level: number;
@@ -272,6 +310,8 @@ export type CharacterSheet = {
   streak: StreakView;
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;
+  /** The days that can be filled in with Missed Day Entry, newest first. */
+  missedDays: string[];
 };
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };

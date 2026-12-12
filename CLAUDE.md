@@ -13,7 +13,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
+**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built) and Missed Day Entry (R4.4, built). Finishing yesterday's logout moved to Round 9.
+
+**Round 5 (next)** doesn't have milestones in the spec yet. Don't start it until it does.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -92,7 +94,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - A date skipped by a move far east is passed over (`PassedOverDate`): neither marked nor missed, and never offered for Missed Day Entry.
   - A change closes the day that just ended if it's made during the late-night window (decided 12/11/2026).
 - Bedtime and wake time changes apply straight away, as often as the player likes.
-- **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`, for R4.4) lists the days that can be filled in.
+- **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`) lists the days that can be filled in.
 - Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
 
 ### End the day (`docs/LOGOUT_RITUAL.md`)
@@ -102,6 +104,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
 - The close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
 - **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The log screen and the logout log share `Logbook.tsx`.
+
+### Missed Day Entry (`docs/LOGOUT_RITUAL.md`, Missed Day Entry; `docs/STREAK_SYSTEM.md`, Filled-In Days)
+- "Fill in a missed day" shows on the character sheet and in the logout log when the server lists eligible days. It opens `/missed-day`: pick a day, add that day's activities, save them all in one request. Nothing is saved until then.
+- **Eligible days:** the 3 days before today that have closed, on or after the character's first game date (`Character.firstGameDate`), not ended with End the day, not already filled in, and not passed over. A day that already has logs is eligible.
+- The app never sends a date. It sends back the id the server gave the day, and the server matches it against its own list; anything else is refused (409 `DAY_NOT_OPEN`).
+- Each day can be filled in once (`FilledDay`, one row per character per game date). If one activity is refused, nothing is saved and the day stays open.
+- The logs get that day's date and full rewards, with limits shared with the day's other logs. Mastery XP follows the skill slots at the time of saving. They can't be corrected afterward, because the day is closed.
+- **No quest credit:** the logs carry `ActivityLog.missedDayEntry`, and quest progress always skips them.
+- **Streak:** judged again from that day on. A Grace used that day is given back (and can cover a later missed day), and a streak the day broke is restored. The personal best never goes down, and earned achievements stay.
+- **Moments:** STREAK_RESTORED and STREAK_GRACE_RETURNED, then the usual ones.
+- **In code:** `rejudgeFilledDay` (`game/streaks.ts`), `countFilledDay` (`services/streaks.ts`), `fillMissedDay` and `getMissedDays` (`services/missedDays.ts`, `/api/missed-days`).
 
 ### Character (`docs/CHARACTER_AND_MASTERY.md`, `docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
 - "Level" always means the character level. Levels 1 to 30.
@@ -231,6 +244,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - A skill slot holds one skill the player is building mastery in.
 - **Game day:** the player's day, from midnight to midnight in their time zone.
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
+- **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.

@@ -61,6 +61,23 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[]): DayRecalcu
   return { updates, characterXpDelta, skillXpDelta };
 }
 
+/**
+ * A day's change in log XP, split between the logs just made (in order), for the XP audit
+ * log. The shares always add up to the whole change. Usually each log's share is its own
+ * XP; but two requests at once can save a log that sorts before one already rewarded, and
+ * then the last new log's share takes in what that changed.
+ */
+export function newLogXp(
+  recalc: DayRecalculation,
+  newLogIds: readonly string[],
+): { logId: string; amount: number }[] {
+  const awarded = new Map(recalc.updates.map((u) => [u.id, u.reward.characterXpAwarded]));
+  const shares = newLogIds.map((logId) => ({ logId, amount: awarded.get(logId) ?? 0 }));
+  const last = shares.at(-1);
+  if (last) last.amount += recalc.characterXpDelta - shares.reduce((sum, s) => sum + s.amount, 0);
+  return shares;
+}
+
 export type SkillChange = {
   skillId: string;
   skillName: string;

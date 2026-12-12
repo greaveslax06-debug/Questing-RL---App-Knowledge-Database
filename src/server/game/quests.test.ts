@@ -56,6 +56,7 @@ function logOf(code: string, amount: number, minutesAfterPick = 10): ProgressLog
     id: `log${++logCount}`,
     loggedAt: new Date(PICKED_AT.getTime() + minutesAfterPick * 60 * 1000),
     gameDate: PICKED_ON,
+    missedDayEntry: false,
     amount,
     activity: activity(code),
   };
@@ -511,6 +512,17 @@ describe("settleQuests", () => {
       ["q-walk", [{ logId: yes.walk.id, amountCounted: 10 }]],
       ["q-gym", [{ logId: no.gym.id, amountCounted: 20 }]],
     ]);
+  });
+
+  it("EX-BACKFILL-005: a missed-day entry never counts toward a quest, even one active that day", () => {
+    // The quest was picked on the filled-in day or earlier, and the entry was saved after the pick.
+    const entry = { ...logOf("FIT_WALK_L", 15), missedDayEntry: true };
+    const onTime = logOf("FIT_WALK_L", 5, 20);
+    const alone = settleQuests({ quests: [walkQuest], logs: [entry] });
+    expect(alone).toMatchObject({ completed: [], totalXp: 0, progress: [{ progress: 0, contributions: [] }] });
+    // A later recalculation still skips it.
+    const later = settleQuests({ quests: [walkQuest], logs: [entry, onTime] });
+    expect(later.progress[0].contributions).toEqual([{ logId: onTime.id, amountCounted: 5 }]);
   });
 
   it("keeps counting an unfinished quest's logs on later days", () => {

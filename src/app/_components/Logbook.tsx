@@ -229,7 +229,7 @@ function groupActivities(activities: readonly ActivityOption[]): Group[] {
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPick: (a: ActivityOption) => void }) {
+export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPick: (a: ActivityOption) => void }) {
   const [query, setQuery] = useState("");
   const loggable = useMemo(() => catalog.activities.filter((a) => a.loggable), [catalog.activities]);
   const byCode = useMemo(() => new Map(loggable.map((a) => [a.code, a])), [loggable]);
@@ -330,29 +330,16 @@ function LogForm(props: {
   onLogged: (result: LogActionResponse, answer: LateNightAnswer | null) => void;
 }) {
   const { activity } = props;
-  const [amount, setAmount] = useState(String(props.turnInAmount ?? activity.defaultAmount));
-  const [filledFromQuest, setFilledFromQuest] = useState(props.turnInAmount !== null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The day the server's late-night question names, once it has asked. */
   const [askAbout, setAskAbout] = useState<string | null>(null);
 
-  const versions = useMemo(
-    () =>
-      props.catalog
-        .filter((a) => a.activityGroup === activity.activityGroup && a.loggable)
-        .sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]),
-    [props.catalog, activity.activityGroup],
-  );
-  const loggedThatDay = props.dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length;
+  /** The amount waiting for an answer to the late-night question. */
+  const [askedAmount, setAskedAmount] = useState<number | null>(null);
 
-  async function submit(answer: LateNightAnswer | null) {
+  async function submit(value: number, answer: LateNightAnswer | null) {
     setError(null);
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0) {
-      setError("Enter an amount above zero.");
-      return;
-    }
     setSaving(true);
     try {
       const res = await fetch("/api/logs", {
@@ -367,6 +354,7 @@ function LogForm(props: {
       }
       if (body && "error" in body && body.error.code === "LATE_NIGHT_ANSWER_NEEDED") {
         setAskAbout((body.error.details as LateNightDetails).gameDate);
+        setAskedAmount(value);
         setSaving(false);
         return;
       }
@@ -375,6 +363,82 @@ function LogForm(props: {
       setError("Couldn't reach the guild hall. Check your connection and try again.");
     }
     setSaving(false);
+  }
+
+  return (
+    <ActivityForm
+      activity={activity}
+      turnInAmount={props.turnInAmount}
+      catalog={props.catalog}
+      timesThatDay={props.dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length}
+      dayWord={props.dayWord}
+      error={error}
+      saving={saving}
+      submitLabel={saving ? "Recording…" : "Log it"}
+      onChange={props.onChange}
+      onCancel={props.onCancel}
+      onSubmit={(value) => submit(value, props.answer)}
+      question={
+        askAbout !== null &&
+        askedAmount !== null && (
+          <LateNightQuestion
+            question={`Did this happen on ${formatGameDate(askAbout)}?`}
+            disabled={saving}
+            onAnswer={(answer) => submit(askedAmount, answer)}
+            onCancel={() => setAskAbout(null)}
+          />
+        )
+      }
+    />
+  );
+}
+
+/**
+ * One activity's version and amount. Shared by logging, which saves at once, and Missed Day
+ * Entry, which adds it to a list to save together.
+ */
+export function ActivityForm(props: {
+  activity: ActivityOption;
+  catalog: readonly ActivityOption[];
+  /** Filled in by a quest's Turn in button; the player can still change it. */
+  turnInAmount?: number | null;
+  /** How many times the activity is already on the day this is for. */
+  timesThatDay: number;
+  dayWord: "today" | "that day";
+  error: string | null;
+  saving?: boolean;
+  submitLabel: string;
+  onChange: (a: ActivityOption) => void;
+  onCancel: () => void;
+  /** An amount above zero and within one log's limit. */
+  onSubmit: (amount: number) => void;
+  /** Takes the buttons' place, and holds the form as it is, while it's shown. */
+  question?: ReactNode;
+}) {
+  const { activity, turnInAmount = null, timesThatDay } = props;
+  const [amount, setAmount] = useState(String(turnInAmount ?? activity.defaultAmount));
+  const [filledFromQuest, setFilledFromQuest] = useState(turnInAmount !== null);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const held = Boolean(props.question);
+
+  const versions = useMemo(
+    () =>
+      props.catalog
+        .filter((a) => a.activityGroup === activity.activityGroup && a.loggable)
+        .sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]),
+    [props.catalog, activity.activityGroup],
+  );
+
+  function submit() {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return setInvalid("Enter an amount above zero.");
+    if (value > activity.maxAmountPerLog) {
+      return setInvalid(
+        `That's more than one log can hold (up to ${formatAmount(activity.maxAmountPerLog, activity.unit)}). Split a long session into more than one log.`,
+      );
+    }
+    setInvalid(null);
+    props.onSubmit(value);
   }
 
   return (
@@ -395,6 +459,7 @@ function LogForm(props: {
                 type="radio"
                 name="version"
                 checked={v.code === activity.code}
+                disabled={held}
                 onChange={() => {
                   props.onChange(v);
                   setAmount(String(v.defaultAmount));
@@ -421,6 +486,7 @@ function LogForm(props: {
           max={activity.maxAmountPerLog}
           step="any"
           value={amount}
+          disabled={held}
           onChange={(e) => setAmount(e.target.value)}
         />
         {filledFromQuest && (
@@ -429,29 +495,22 @@ function LogForm(props: {
         <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
       </div>
 
-      {loggedThatDay > 0 && (
+      {timesThatDay > 0 && (
         <p className="text-sm">
-          You&apos;ve logged this activity {loggedThatDay === 1 ? "once" : `${loggedThatDay} times`} {props.dayWord}. Log
-          another? Total {props.dayWord}: {loggedThatDay + 1}.
+          You&apos;ve logged this activity {timesThatDay === 1 ? "once" : `${timesThatDay} times`} {props.dayWord}. Log
+          another? Total {props.dayWord}: {timesThatDay + 1}.
         </p>
       )}
 
-      <ErrorNotice>{error}</ErrorNotice>
+      <ErrorNotice>{invalid ?? props.error}</ErrorNotice>
 
-      {askAbout ? (
-        <LateNightQuestion
-          question={`Did this happen on ${formatGameDate(askAbout)}?`}
-          disabled={saving}
-          onAnswer={submit}
-          onCancel={() => setAskAbout(null)}
-        />
-      ) : (
+      {props.question || (
         <div className="flex gap-2">
           <Button variant="secondary" onClick={props.onCancel}>
             Back
           </Button>
-          <Button onClick={() => submit(props.answer)} disabled={saving} className="flex-1">
-            {saving ? "Recording…" : "Log it"}
+          <Button onClick={submit} disabled={props.saving} className="flex-1">
+            {props.submitLabel}
           </Button>
         </div>
       )}

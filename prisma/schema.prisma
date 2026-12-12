@@ -95,6 +95,10 @@ model Character {
   // window never names a date before this one (DayClock in src/server/game/gameDay.ts).
   floorDate DateTime @db.Date
 
+  // The game date the character was created on. No earlier date is ever theirs, so Missed
+  // Day Entry never lists one. Unlike floorDate, it doesn't move with the time zone.
+  firstGameDate DateTime @db.Date
+
   // The game day the new-day choice was last handled for
   lastNewDayGameDate    DateTime? @db.Date
 
@@ -116,6 +120,7 @@ model Character {
   streaks      CharacterStreak[]
   passedOver   PassedOverDate[]
   endedDays    EndedDay[]
+  filledDays   FilledDay[]
 }
 
 // A calendar date skipped when the player's time zone moved far east. It's neither marked
@@ -135,6 +140,18 @@ model EndedDay {
   characterId String
   gameDate    DateTime @db.Date
   endedAt     DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, gameDate])
+}
+
+// A game date filled in through Missed Day Entry (docs/LOGOUT_RITUAL.md). One row per
+// character per date, so a day can be filled in only once.
+model FilledDay {
+  characterId String
+  gameDate    DateTime @db.Date
+  filledAt    DateTime @default(now())
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
@@ -286,6 +303,9 @@ model ActivityLog {
   // Whether the activity's skill was in a skill slot when logged. Decides skill XP, and
   // keeps recalculations after a correction faithful to the moment of logging.
   skillSlotted Boolean @default(false)
+
+  // Added later through Missed Day Entry. Quest progress always skips these logs.
+  missedDayEntry Boolean @default(false)
 
   // Rewards granted (decided by the server)
   rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day

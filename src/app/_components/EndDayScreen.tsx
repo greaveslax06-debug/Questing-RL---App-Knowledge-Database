@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/lib/format";
 import type { ActivitiesResponse, ApiError, DayCloseView, EndDayResponse, LateNightAnswer, TodayLogs } from "@/lib/types";
 import { LateNightQuestion, Logbook, fetchTodayLogs, useLogbook } from "./Logbook";
+import { MissedDayLink } from "./MissedDayLink";
 import { MomentOverlay } from "./Moments";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "./ui";
 
@@ -117,6 +118,7 @@ function LogoutLog(props: {
               {saving ? "Closing the day…" : "That's everything, end the day"}
             </Button>
           </Panel>
+          {today.missedDays.length > 0 && <MissedDayLink days={today.missedDays} from="end-day" />}
         </Logbook>
       )}
     </div>

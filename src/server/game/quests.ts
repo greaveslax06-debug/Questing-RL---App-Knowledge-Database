@@ -218,6 +218,8 @@ export type ProgressLog = {
   loggedAt: Date;
   /** The day it counts for. In the late-night window that can be the day that just ended. */
   gameDate: GameDate;
+  /** Added later through Missed Day Entry: never counts toward a quest. */
+  missedDayEntry: boolean;
   amount: number;
   activity: QuestActivity;
 };
@@ -232,8 +234,9 @@ export type ObjectiveProgress = {
 /**
  * Adds up the qualifying logs made after the pick, oldest first, and drops anything
  * beyond the target. A late-night log for the day that just ended doesn't count toward a
- * quest picked after midnight (DAYS_AND_TIME_ZONES, The Game Day). Pass the non-deleted logs; recalculating after a correction gives
- * the new progress.
+ * quest picked after midnight (DAYS_AND_TIME_ZONES, The Game Day), and a missed-day entry
+ * never counts (LOGOUT_RITUAL, Missed Day Entry). Pass the non-deleted logs; recalculating
+ * after a correction gives the new progress.
  */
 export function objectiveProgress(params: {
   objective: QuestActivity;
@@ -246,6 +249,7 @@ export function objectiveProgress(params: {
   const qualifying = params.logs
     .filter(
       (l) =>
+        !l.missedDayEntry &&
         l.loggedAt > params.pickedAt &&
         l.gameDate >= params.pickedOn &&
         logCountsToward(params.objective, l.activity),

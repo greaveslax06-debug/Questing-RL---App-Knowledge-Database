@@ -64,6 +64,7 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
       id: l.id,
       loggedAt: l.loggedAt,
       gameDate: gameDateFromDb(l.gameDate),
+      missedDayEntry: l.missedDayEntry,
       amount: l.amount,
       activity: toQuestActivity(l.activity),
     })),

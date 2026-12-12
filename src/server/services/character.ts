@@ -8,7 +8,7 @@ import { CHARACTER_LEVELS } from "@/server/game/config";
 import { calendarDateIn } from "@/server/game/gameDay";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
-import { dayState, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
+import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -75,6 +75,7 @@ export async function createCharacter(
         };
       }
 
+      const firstGameDate = gameDateToDb(calendarDateIn(now, input.timeZone));
       const character = await tx.character.create({
         data: {
           userId,
@@ -83,7 +84,8 @@ export async function createCharacter(
           bedtime: input.bedtime,
           wakeTime: input.wakeTime,
           // Their first game date. No earlier date is ever theirs.
-          floorDate: gameDateToDb(calendarDateIn(now, input.timeZone)),
+          floorDate: firstGameDate,
+          firstGameDate,
           skillSlots: {
             create: slots.slots.map((s) => ({ slotIndex: s.slotIndex, skillId: s.skillId, assignedAt: now })),
           },
@@ -307,6 +309,7 @@ export async function getCharacterSheet(
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     streak,
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
+    missedDays: await fillableDates(prisma, character.id, now),
   };
 }
 

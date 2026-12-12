@@ -28,6 +28,7 @@ import type {
   StreakView,
 } from "@/lib/types";
 import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
+import { MissedDayLink } from "./MissedDayLink";
 import { MomentOverlay } from "./Moments";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, ProgressBar, Tabs, Tag, ToggleButton, buttonClass, type TabItem } from "./ui";
@@ -171,6 +172,7 @@ function CharacterTab(props: {
       <StreakCard streak={sheet.streak} />
 
       <EndDay ended={sheet.dayEnded} />
+      {sheet.missedDays.length > 0 && <MissedDayLink days={sheet.missedDays} />}
 
       {offersWaiting > 0 && (
         <Prompt

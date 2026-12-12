@@ -6,6 +6,7 @@ import {
   judgeDays,
   judgePeriod,
   judgingRange,
+  rejudgeFilledDay,
   streakMessage,
   summarizeJudging,
   type StreakState,
@@ -213,6 +214,108 @@ describe("streak messages", () => {
       "Your Well Rested streak ended at 1 night.",
     );
     expect(streakMessage("Your streak ended at {count} days.", 2)).toBe("Your streak ended at 2 days.");
+  });
+});
+
+describe("filled-in days (R4.4)", () => {
+  /** Judges a pattern, then fills in day `n` of it. */
+  function fill(pattern: string, n: number, best?: number) {
+    const { days, state } = run(pattern);
+    const through = day(pattern.length);
+    const filled = rejudgeFilledDay({ history: days, filled: day(n), through, best: best ?? state.best });
+    return { before: state, ...filled };
+  }
+
+  it("restores a streak the day broke, 2 days back", () => {
+    // 2 marks, a miss that ended the streak, then a mark.
+    const { before, state, days, effect } = fill("MM-M", 3);
+    expect(before).toMatchObject({ count: 1, best: 2, graceHeld: 0 });
+    expect(effect).toBe("RESTORED");
+    expect(state).toEqual({ count: 4, best: 4, graceHeld: 1, graceProgress: 1 });
+    expect(days.map((d) => [d.gameDate, d.result])).toEqual([
+      [day(3), "MARKED"],
+      [day(4), "MARKED"],
+    ]);
+  });
+
+  it("gives back a Grace used on the day", () => {
+    const { before, state, effect } = fill("MMM-", 4);
+    expect(before).toEqual({ count: 3, best: 3, graceHeld: 0, graceProgress: 0 });
+    expect(effect).toBe("GRACE_RETURNED");
+    expect(state).toEqual({ count: 4, best: 4, graceHeld: 1, graceProgress: 1 });
+  });
+
+  it("lets a returned Grace cover a later day that broke the streak", () => {
+    // Day 4 used the only Grace, so day 5 ended the streak.
+    const { before, state, days, effect } = fill("MMM--", 4);
+    expect(before.count).toBe(0);
+    expect(effect).toBe("RESTORED");
+    expect(days.map((d) => d.result)).toEqual(["MARKED", "GRACE"]);
+    expect(state.count).toBe(4);
+  });
+
+  it("doesn't restore a streak a later empty day still ends; filling that one in too does", () => {
+    const first = fill("MM--", 3);
+    expect(first.effect).toBe("RESTORED"); // The third mark earns the Grace that covers day 4.
+    const short = fill("M---", 2);
+    expect(short.effect).toBe("COUNTED");
+    expect(short.state).toMatchObject({ count: 0, best: 2 });
+    const history = [{ gameDate: day(1), result: "MARKED" as const }, ...short.days];
+    const second = rejudgeFilledDay({ history, filled: day(3), through: day(4), best: short.state.best });
+    expect(second.effect).toBe("RESTORED");
+    expect(second.state).toMatchObject({ count: 3, best: 3, graceHeld: 0 });
+  });
+
+  it("counts a missed day with no streak running, and one before the first log", () => {
+    expect(fill("M--M", 3)).toMatchObject({ effect: "COUNTED", state: { count: 2, best: 2 } });
+    const { days } = run("M");
+    const history = days.map((d) => ({ ...d, gameDate: day(3) }));
+    const early = rejudgeFilledDay({ history, filled: day(2), through: day(3), best: 1 });
+    expect(early).toMatchObject({ effect: "COUNTED", state: { count: 2, best: 2 } });
+    const gap = rejudgeFilledDay({ history, filled: day(1), through: day(3), best: 1 });
+    expect(gap.days.map((d) => d.result)).toEqual(["MARKED", "MISSED", "MARKED"]);
+  });
+
+  it("changes nothing for a day that already had a log", () => {
+    const { before, state, effect } = fill("MMMM", 2);
+    expect(effect).toBe("ALREADY_MARKED");
+    expect(state).toEqual(before);
+  });
+
+  it("never lowers the personal best", () => {
+    expect(fill("M-M", 2, 40).state).toMatchObject({ count: 3, best: 40 });
+  });
+
+  it("leaves passed-over dates out", () => {
+    const history = [
+      { gameDate: day(1), result: "MARKED" as const },
+      { gameDate: day(3), result: "MISSED" as const },
+    ];
+    const { days, state } = rejudgeFilledDay({ history, filled: day(3), through: day(4), best: 1, passedOver: [day(2), day(4)] });
+    expect(days.map((d) => d.gameDate)).toEqual([day(3)]);
+    expect(state.count).toBe(2);
+  });
+
+  it("refuses a day that hasn't been judged", () => {
+    expect(() => fill("MM", 3)).toThrow();
+  });
+
+  it("EX-BACKFILL-006: filling in one of the last 3 days never leaves a streak worse off, in any history", () => {
+    for (let length = 1; length <= 12; length++) {
+      for (let bits = 0; bits < 2 ** length; bits++) {
+        const pattern = Array.from({ length }, (_, i) => ((bits >> i) & 1 ? "M" : "-")).join("");
+        for (let n = Math.max(1, length - 2); n <= length; n++) {
+          if (pattern[n - 1] === "M") continue;
+          const { before, state } = fill(pattern, n);
+          expect(state.count, pattern).toBeGreaterThanOrEqual(before.count);
+          expect(state.graceHeld, pattern).toBeGreaterThanOrEqual(before.graceHeld);
+          expect(state.best, pattern).toBeGreaterThanOrEqual(before.best);
+          // The same streak as if the day had been logged on time.
+          const onTime = run(pattern.slice(0, n - 1) + "M" + pattern.slice(n)).state;
+          expect({ ...state, best: 0 }, pattern).toEqual({ ...onTime, best: 0 });
+        }
+      }
+    }
   });
 });
 
