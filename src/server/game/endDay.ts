@@ -26,14 +26,64 @@ export function dayToEnd(now: Date, clock: DayClock, answer: LateNightAnswer | n
 
 /**
  * What a day's XP entries add up to: the character XP earned (logs after corrections,
- * quests and achievements) and the quests completed, in the order given.
+ * quests and achievements), the quests completed and the achievement unlocks that paid XP,
+ * in the order given.
  */
 export function daySummary(entries: readonly { sourceType: string; sourceId: string; amount: number }[]): {
   xpEarned: number;
   questIds: string[];
+  unlockIds: string[];
 } {
+  const sources = (type: string) => entries.filter((e) => e.sourceType === type).map((e) => e.sourceId);
   return {
     xpEarned: entries.reduce((sum, e) => sum + e.amount, 0),
-    questIds: entries.filter((e) => e.sourceType === "QUEST").map((e) => e.sourceId),
+    questIds: sources("QUEST"),
+    unlockIds: sources("ACHIEVEMENT"),
   };
+}
+
+// ---------------------------------------------------------------------------
+// The day recap
+// ---------------------------------------------------------------------------
+
+/** One quest's progress, as each log counted toward it. */
+export type RecapQuest = { id: string; contributions: readonly { gameDate: GameDate; amountCounted: number }[] };
+
+/**
+ * The quests that moved forward on `gameDate` without being completed that day: how much
+ * that day's logs added, and the progress they had reached by the end of it. In the
+ * late-night window a quest can have moved again since, or even been completed, by a log
+ * for the new day.
+ */
+export function questsMovedForward(
+  quests: readonly RecapQuest[],
+  params: { gameDate: GameDate; completedIds: readonly string[] },
+): { id: string; movedBy: number; progress: number }[] {
+  const completed = new Set(params.completedIds);
+  const sum = (amounts: readonly { amountCounted: number }[]) => amounts.reduce((total, c) => total + c.amountCounted, 0);
+  return quests
+    .filter((q) => !completed.has(q.id))
+    .map((q) => ({
+      id: q.id,
+      movedBy: sum(q.contributions.filter((c) => c.gameDate === params.gameDate)),
+      progress: sum(q.contributions.filter((c) => c.gameDate <= params.gameDate)),
+    }))
+    .filter((q) => q.movedBy > 0);
+}
+
+/**
+ * The achievements earned on a day, in the order given. One that paid XP has an XP entry
+ * dated to the day (`paidIds`). A level achievement pays none, so it belongs to the day of
+ * the event that earned it: everything one event saves carries the same instant, and
+ * `eventTimes` are the instants of the day's logs and completed quests. An achievement
+ * earned by an older day's entry stays with that day, like its XP.
+ */
+export function achievementsEarnedOn<U extends { id: string; unlockedAt: Date; xpReward: number }>(
+  unlocks: readonly U[],
+  day: { paidIds: readonly string[]; eventTimes: readonly Date[] },
+): U[] {
+  const paid = new Set(day.paidIds);
+  const times = new Set(day.eventTimes.map((t) => t.getTime()));
+  for (const u of unlocks) if (paid.has(u.id)) times.add(u.unlockedAt.getTime());
+  return unlocks.filter((u) => paid.has(u.id) || (u.xpReward === 0 && times.has(u.unlockedAt.getTime())));
 }

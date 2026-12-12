@@ -124,11 +124,22 @@ export type LogView = {
   history: { oldAmount: number; newAmount: number | null; changedAt: string }[];
 };
 
-export type TodayLogs = {
-  gameDate: string;
-  logs: LogView[];
+/** What a day has added up to so far, next to its logs: End the day opens with it. */
+export type DayRecapView = {
+  /** Character XP from that day's logs, quests and achievements. */
+  xpEarned: number;
+  questsCompleted: { id: string; activityName: string; xpReward: number }[];
+  /** Quests that day's logs moved forward. `progress` is where that day left them. */
+  questsMoved: { id: string; activityName: string; unit: string; movedBy: number; progress: number; targetAmount: number }[];
+  achievements: { code: string; title: string; xpReward: number }[];
+};
+
+/** A day that's still open: its logs, oldest first, and its recap. */
+export type OpenDay = { gameDate: string; logs: LogView[]; recap: DayRecapView };
+
+export type TodayLogs = OpenDay & {
   /** In the late-night window: the day that just ended, whose logs can still be changed. */
-  lateNight: { gameDate: string; logs: LogView[] } | null;
+  lateNight: OpenDay | null;
   /** The days that can be filled in with Missed Day Entry, newest first. */
   missedDays: string[];
 };
