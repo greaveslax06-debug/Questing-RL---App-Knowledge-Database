@@ -11,9 +11,11 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
-**Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), split into R3.1 to R3.4 in `PROGRESS.md` (not yet in the spec): the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
+**Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** midnight days with the late-night window, the logout ritual and Missed Day Entry (R4); the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2), End the day (R4.3) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -82,7 +84,8 @@ PROGRESS.md               where the build stands and what's next
 This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch. Add each round's rules here as they're built.
 
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
-DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which come in Round 4. Until then the app keeps the rules below (the doc's v0.3 rules).
+DAYS_AND_TIME_ZONES v0.4 and STREAK_SYSTEM v0.3 describe midnight days, which come in Round 4. Until R4.2 the app keeps the rules below (the doc's v0.3 rules).
+- **Midnight days rules (R4.1, not used by the app until R4.2):** in `gameDay.ts` beside the old rules. A `DayClock` is the time zone plus a `floorDate`; `dayStateAt` gives today's game date (the calendar date, never below the floor), the late-night window's date (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`) and `closedThrough`. `logGameDate` turns a yes or no into a date, `changeTimeZone` moves zones (the date never goes back; skipped dates are listed as passed over), `judgingRange` and `judgeDays({ passedOver })` in `streaks.ts` judge only closed days, and `missedDayEntryDates` (`missedDays.ts`) lists the days that can be filled in.
 - The day changes halfway through the player's sleep schedule: bed at 23:00 and up at 07:00 means it changes at 03:00. With no schedule, it changes at 04:00.
 - The game date is the calendar date the game day started on. Game dates never repeat or go backwards.
 - **Settings changes:**

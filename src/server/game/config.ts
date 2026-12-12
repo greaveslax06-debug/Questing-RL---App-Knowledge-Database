@@ -35,6 +35,17 @@ export const GAME_DAY = {
   defaultDayChangeMinutes: 4 * 60,
   /** A game day is never shorter than this. */
   minDayHours: 20,
+  /**
+   * Midnight days (Round 4): the late-night window runs from local midnight to this many
+   * minutes after it (3:00 AM). A date closes when its window ends.
+   */
+  lateNightWindowMinutes: 3 * 60,
+} as const;
+
+/** docs/LOGOUT_RITUAL.md, Missed Day Entry (decided 12/09/2026). */
+export const MISSED_DAY_ENTRY = {
+  /** How many days before today can be filled in. */
+  daysBefore: 3,
 } as const;
 
 /** docs/ACTIVITY_CATALOG.md, Proposed Reward Values. */
