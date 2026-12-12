@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+const lateNight = z.enum(["YES", "NO"]);
+
 const amount = z
   .number({ error: "Enter how much you did." })
   .finite()
@@ -17,8 +19,11 @@ const amount = z
 export const createLogInput = z.strictObject({
   activityCode: z.string().regex(/^[A-Z0-9_]{1,40}$/, "Pick an activity from the list."),
   amount,
-  lateNight: z.enum(["YES", "NO"]).optional(),
+  lateNight: lateNight.optional(),
 });
+
+/** POST /api/day/end: nothing but the answer to the late-night question, asked in the window. */
+export const endDayInput = z.strictObject({ lateNight: lateNight.optional() });
 
 /** PATCH /api/logs/[id]: the corrected amount. */
 export const correctLogInput = z.strictObject({ amount });

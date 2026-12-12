@@ -170,6 +170,8 @@ function CharacterTab(props: {
 
       <StreakCard streak={sheet.streak} />
 
+      <EndDay ended={sheet.dayEnded} />
+
       {offersWaiting > 0 && (
         <Prompt
           text={offersWaiting === 1 ? "A new quest awaits. Choose your path." : `${offersWaiting} new quests await. Choose your paths.`}
@@ -231,6 +233,22 @@ function StreakCard({ streak }: { streak: StreakView }) {
         streak lives on.
       </p>
     </Card>
+  );
+}
+
+/** The way into the logout ritual. Ending the day locks nothing, so it stays open afterward. */
+function EndDay({ ended }: { ended: boolean }) {
+  return (
+    <div className="flex flex-col gap-1 text-center">
+      <Link href="/end-day" className={buttonClass("secondary", "lg")}>
+        <span aria-hidden="true">🌙 </span>End the day
+      </Link>
+      <p className="text-sm opacity-70">
+        {ended
+          ? "You've ended today. Anything else you do still counts."
+          : "Add what's left to tell, then see how your day went."}
+      </p>
+    </div>
   );
 }
 

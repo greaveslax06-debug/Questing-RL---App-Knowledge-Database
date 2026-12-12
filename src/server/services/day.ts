@@ -41,3 +41,12 @@ export async function passedOverDates(
   });
   return rows.map((r) => gameDateFromDb(r.gameDate));
 }
+
+/** Whether the player has ended `gameDate` with End the day. */
+export async function isDayEnded(db: Pick<Tx, "endedDay">, characterId: string, gameDate: GameDate): Promise<boolean> {
+  const row = await db.endedDay.findUnique({
+    where: { characterId_gameDate: { characterId, gameDate: gameDateToDb(gameDate) } },
+    select: { gameDate: true },
+  });
+  return row !== null;
+}

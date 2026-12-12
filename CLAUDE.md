@@ -13,7 +13,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
+**Round 4 (current): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.4, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.5), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built) and Missed Day Entry (R4.4). Finishing yesterday's logout moved to Round 9.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -94,6 +94,14 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Bedtime and wake time changes apply straight away, as often as the player likes.
 - **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`, for R4.4) lists the days that can be filled in.
 - Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
+
+### End the day (`docs/LOGOUT_RITUAL.md`)
+- The "End the day" button on the character sheet opens `/end-day`: the logout log ("What else did you do today?", with the same quick picks, search and categories as the log screen), then a close with that day's XP, completed quests and streak. Skipping the log is always allowed. The player stays signed in.
+- The day is recorded (`EndedDay`, one row per character per game date) when the player moves on to the close, not when they open the logout log. Ending it again changes nothing and shows the close with the latest numbers. It grants nothing and locks nothing: logging still works.
+- An ended day can't be filled in with Missed Day Entry.
+- **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
+- The close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
+- **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The log screen and the logout log share `Logbook.tsx`.
 
 ### Character (`docs/CHARACTER_AND_MASTERY.md`, `docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
 - "Level" always means the character level. Levels 1 to 30.
@@ -199,6 +207,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
+- **Pages keep their state:** Next.js keeps a visited page alive in the background, so `useState` values survive leaving and coming back. A screen that should start fresh each visit is keyed by `useRouter().bfcacheId` (see `LogScreen.tsx`).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
@@ -222,6 +231,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - A skill slot holds one skill the player is building mastery in.
 - **Game day:** the player's day, from midnight to midnight in their time zone.
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
+- **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

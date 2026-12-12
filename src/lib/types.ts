@@ -146,9 +146,27 @@ export type MasteryLossDetails = {
 
 /**
  * Sent with a 409 LATE_NIGHT_ANSWER_NEEDED: the day "It's late. Did this happen on …?"
- * names. Send the log again with `lateNight` YES or NO.
+ * names. Send the log (or End the day) again with `lateNight` YES or NO.
  */
 export type LateNightDetails = { gameDate: string };
+
+/** The answer to the late-night question: yes is the day that just ended, no is today. */
+export type LateNightAnswer = "YES" | "NO";
+
+/** The short close that sums up an ended day (docs/LOGOUT_RITUAL.md). */
+export type DayCloseView = {
+  gameDate: string;
+  /** False when End the day closed the day that just ended, after midnight. */
+  today: boolean;
+  /** Character XP from that day's logs, quests and achievements. */
+  xpEarned: number;
+  questsCompleted: { id: string; activityName: string }[];
+  /** The count goes up when the day is judged; `dayMarked` says whether this one will count. */
+  streak: { count: number; dayMarked: boolean };
+};
+
+/** POST /api/day/end. */
+export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView };
 
 export type LevelView = {
   level: number;
@@ -252,6 +270,8 @@ export type CharacterSheet = {
   newDayChoice: NewDayChoiceView | null;
   achievements: AchievementsView;
   streak: StreakView;
+  /** Whether the player has ended today with End the day. Logging still works. */
+  dayEnded: boolean;
 };
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };

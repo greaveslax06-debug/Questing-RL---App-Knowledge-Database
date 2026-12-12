@@ -8,7 +8,7 @@ import { CHARACTER_LEVELS } from "@/server/game/config";
 import { calendarDateIn } from "@/server/game/gameDay";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
-import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { dayState, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -306,6 +306,7 @@ export async function getCharacterSheet(
     newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map((q) => q.view) } : null,
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     streak,
+    dayEnded: await isDayEnded(prisma, character.id, gameDate),
   };
 }
 

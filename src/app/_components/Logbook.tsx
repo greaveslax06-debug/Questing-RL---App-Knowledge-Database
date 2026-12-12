@@ -1,0 +1,665 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
+import { formatAmount, formatGameDate, unitName } from "@/lib/format";
+import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
+import { searchActivities } from "@/lib/search";
+import type {
+  ActivitiesResponse,
+  ActivityOption,
+  ApiError,
+  GameEvent,
+  LateNightAnswer,
+  LateNightDetails,
+  MasteryLossDetails,
+  LogActionResponse,
+  LogView,
+  TodayLogs,
+} from "@/lib/types";
+import { MomentOverlay } from "./Moments";
+import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton } from "./ui";
+
+// The logbook: quick picks first, then search ("Help me find it") and the category lists,
+// with the open days' logs below. Shared by the log screen and End the day's logout log.
+// The server decides the date, XP and limits; this shows what comes back.
+
+const INTENSITY_ORDER = { LIGHT: 0, MODERATE: 1, HEAVY: 2 } as const;
+const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
+
+type Feedback = { lines: string[]; tone: "good" | "info" };
+
+export async function fetchTodayLogs(): Promise<TodayLogs> {
+  const res = await fetch("/api/logs/today", { cache: "no-store" });
+  if (!res.ok) throw new Error();
+  return (await res.json()) as TodayLogs;
+}
+
+/** Loads the catalog and the open days' logs. Both are null until they're in. */
+export function useLogbook() {
+  const [catalog, setCatalog] = useState<ActivitiesResponse | null>(null);
+  const [today, setToday] = useState<TodayLogs | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [a, todayLogs] = await Promise.all([fetch("/api/activities"), fetchTodayLogs()]);
+        if (!a.ok) throw new Error();
+        const activities = (await a.json()) as ActivitiesResponse;
+        if (!cancelled) {
+          setCatalog(activities);
+          setToday(todayLogs);
+        }
+      } catch {
+        if (!cancelled) setError("Your quest journal didn't open. Refresh the page to try again.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { catalog, today, setToday, error };
+}
+
+export function Logbook(props: {
+  catalog: ActivitiesResponse;
+  today: TodayLogs;
+  onToday: (today: TodayLogs) => void;
+  /** Opens the form with a quest's activity and the amount it still needs (a Turn in link). */
+  turnIn?: { activity: ActivityOption; amount: number } | null;
+  /**
+   * The late-night question already answered for this visit (End the day asks it once), so
+   * each log sends it along and only that day's logs are listed. The server still checks it.
+   */
+  answer?: LateNightAnswer | null;
+  /** Shown above the activity picker, and out of the way while an activity is being logged. */
+  children?: ReactNode;
+}) {
+  const { catalog, today, answer = null } = props;
+  const [chosen, setChosen] = useState<ActivityOption | null>(props.turnIn?.activity ?? null);
+  /** The amount a Turn in link filled in, until the player picks something else. */
+  const [turnInAmount, setTurnInAmount] = useState<number | null>(props.turnIn?.amount ?? null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [moments, setMoments] = useState<{ events: GameEvent[]; nextUnlock: LogActionResponse["character"]["nextUnlock"] } | null>(null);
+  const closeMoments = useCallback(() => setMoments(null), []);
+
+  function applyResult(result: LogActionResponse, extra: string[] = []) {
+    props.onToday(result.today);
+    setMoments({ events: result.events, nextUnlock: result.character.nextUnlock });
+    // Several new offers (a completed quest plus a newly opened slot) read as one line.
+    const lines = [...new Set([...eventLines(result.events), ...extra])];
+    setFeedback(lines.length > 0 ? { lines, tone: result.events.length > 0 ? "good" : "info" } : null);
+  }
+
+  // A yes counts only while the day that just ended is still open.
+  const forLateNight = answer === "YES" && today.lateNight !== null;
+
+  return (
+    <>
+      {moments && <MomentOverlay events={moments.events} nextUnlock={moments.nextUnlock} onDone={closeMoments} />}
+      {feedback && (
+        <Notice role="status" tone={feedback.tone === "good" ? "accent" : "plain"} className="flex flex-col gap-1">
+          {feedback.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </Notice>
+      )}
+
+      {chosen ? (
+        <LogForm
+          activity={chosen}
+          turnInAmount={turnInAmount}
+          catalog={catalog.activities}
+          dayLogs={forLateNight && today.lateNight ? today.lateNight.logs : today.logs}
+          dayWord={forLateNight ? "that day" : "today"}
+          answer={answer}
+          onChange={setChosen}
+          onCancel={() => {
+            setChosen(null);
+            setTurnInAmount(null);
+          }}
+          onLogged={(result, given) => {
+            setChosen(null);
+            setTurnInAmount(null);
+            applyResult(result, result.log ? logNotes(result.log, result.today.gameDate, given) : []);
+          }}
+        />
+      ) : (
+        <>
+          {props.children}
+          <ActivityPicker catalog={catalog} onPick={(a) => {
+            setFeedback(null);
+            setTurnInAmount(null);
+            setChosen(a);
+          }} />
+        </>
+      )}
+
+      {!forLateNight && (
+        <LogList
+          title="Today's logs"
+          logs={today.logs}
+          empty="Nothing logged yet today. Every step counts."
+          onChanged={applyResult}
+        />
+      )}
+      {today.lateNight && (forLateNight || (answer === null && today.lateNight.logs.length > 0)) && (
+        <LogList
+          title={formatGameDate(today.lateNight.gameDate)}
+          note="This day is still open for a little while, so you can change its logs."
+          logs={today.lateNight.logs}
+          empty="Nothing logged for this day yet. Every step counts."
+          onChanged={applyResult}
+        />
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Feedback text
+// ---------------------------------------------------------------------------
+
+function eventLines(events: GameEvent[]): string[] {
+  return events.flatMap((e) => {
+    switch (e.type) {
+      case "XP_GAINED":
+        return [`+${e.amount} XP`];
+      case "LEVEL_UP":
+        return [`Level up! You reached Level ${e.to}.`];
+      case "NEW_SKILL":
+        return [`New skill! ${e.skillName} reached Mastery 1.`];
+      case "SKILL_LEVEL_UP":
+        return [`Mastery up! ${e.skillName} reached Mastery ${e.to}.`];
+      case "QUEST_COMPLETED":
+        return [`Quest complete: ${e.activityName}! +${e.xpReward} XP`];
+      case "ACHIEVEMENT_UNLOCKED":
+        return [`Achievement unlocked: ${e.title}!${e.xpReward > 0 ? ` +${e.xpReward} XP` : ""}`];
+      case "NEW_OFFER":
+        return ["New quest cards await in your quest log."];
+      case "STREAK_DAY_MARKED":
+        return [`${e.today ? "Today" : formatGameDate(e.gameDate)} counts toward your streak.`];
+      default:
+        return [];
+    }
+  });
+}
+
+/** Which day a late-night log counts for, and gentle notes on why a log gave less than usual. */
+function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
+  const notes: string[] = [];
+  const forToday = log.gameDate === today;
+  if (!forToday) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
+  // The late-night window ended between the question and the answer.
+  else if (answer === "YES") notes.push("That day has now closed, so this counts for today.");
+  if (!log.rewarded) {
+    notes.push(
+      `Logged. You've already earned XP from this activity twice ${forToday ? "today" : "that day"}, so this one goes toward quests only.`,
+    );
+    return notes;
+  }
+  if (log.characterXp === 0) {
+    notes.push(
+      `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
+    );
+  }
+  if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no mastery XP.`);
+  if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
+  return notes;
+}
+
+// ---------------------------------------------------------------------------
+// Picking an activity
+// ---------------------------------------------------------------------------
+
+type Group = { group: string; label: string; versions: ActivityOption[] };
+
+function groupActivities(activities: readonly ActivityOption[]): Group[] {
+  const byGroup = new Map<string, ActivityOption[]>();
+  for (const a of activities) byGroup.set(a.activityGroup, [...(byGroup.get(a.activityGroup) ?? []), a]);
+  return [...byGroup.entries()]
+    .map(([group, versions]) => {
+      const sorted = [...versions].sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]);
+      const label = (sorted.find((v) => v.intensity === "MODERATE") ?? sorted[0]).name;
+      return { group, label, versions: sorted };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPick: (a: ActivityOption) => void }) {
+  const [query, setQuery] = useState("");
+  const loggable = useMemo(() => catalog.activities.filter((a) => a.loggable), [catalog.activities]);
+  const byCode = useMemo(() => new Map(loggable.map((a) => [a.code, a])), [loggable]);
+  const results = useMemo(() => searchActivities(loggable, query), [loggable, query]);
+  const groupsByCategory = useMemo(
+    () => Object.fromEntries(CATEGORIES.map((c) => [c, groupActivities(loggable.filter((a) => a.category === c))])),
+    [loggable],
+  );
+  const picks = catalog.quickPicks.map((c) => byCode.get(c)).filter((a): a is ActivityOption => a !== undefined);
+
+  return (
+    <section className="flex flex-col gap-4">
+      {picks.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">Quick picks</h2>
+          <div className="flex flex-wrap gap-2">
+            {picks.map((a) => (
+              <Chip key={a.code} size="md" onClick={() => onPick(a)}>
+                {a.name}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="activity-search" className="text-sm font-semibold">
+          Help me find it
+        </label>
+        <Input
+          id="activity-search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Try “lifting”, “yoga” or “budget”"
+        />
+        {query.trim() !== "" && (
+          <ul className="flex flex-col gap-1">
+            {results.length === 0 && (
+              <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or browse below.</li>
+            )}
+            {results.map((a) => (
+              <li key={a.code}>
+                <RowButton onClick={() => onPick(a)}>
+                  <span>{a.name}</span>
+                  <span className="shrink-0 text-xs opacity-60">
+                    {a.skillName} · {INTENSITY_LABEL[a.intensity]}
+                  </span>
+                </RowButton>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold">Or browse by category</p>
+        {CATEGORIES.map((category) => (
+          <Card as="details" flat padding="sm" key={category}>
+            <summary className="cursor-pointer font-semibold">
+              {CATEGORY_LABELS[category]}
+              <span className="ml-2 text-sm font-normal opacity-60">{groupsByCategory[category].length} activities</span>
+            </summary>
+            <ul className="flex flex-col pt-2">
+              {groupsByCategory[category].map((g) => (
+                <li key={g.group}>
+                  <RowButton onClick={() => onPick(g.versions[0])}>
+                    <span>{g.label}</span>
+                    <span className="shrink-0 text-xs opacity-60">{g.versions[0].skillName}</span>
+                  </RowButton>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Logging one activity
+// ---------------------------------------------------------------------------
+
+function LogForm(props: {
+  activity: ActivityOption;
+  /** Filled in by a quest's Turn in button; the player can still change it. */
+  turnInAmount: number | null;
+  catalog: readonly ActivityOption[];
+  /** The logs already made on the day this one is for, to show the new total. */
+  dayLogs: readonly LogView[];
+  dayWord: "today" | "that day";
+  /** The late-night question's answer when it was asked earlier, or null to ask if needed. */
+  answer: LateNightAnswer | null;
+  onChange: (a: ActivityOption) => void;
+  onCancel: () => void;
+  /** `answer` is what the player said to the late-night question, or null if it wasn't asked. */
+  onLogged: (result: LogActionResponse, answer: LateNightAnswer | null) => void;
+}) {
+  const { activity } = props;
+  const [amount, setAmount] = useState(String(props.turnInAmount ?? activity.defaultAmount));
+  const [filledFromQuest, setFilledFromQuest] = useState(props.turnInAmount !== null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** The day the server's late-night question names, once it has asked. */
+  const [askAbout, setAskAbout] = useState<string | null>(null);
+
+  const versions = useMemo(
+    () =>
+      props.catalog
+        .filter((a) => a.activityGroup === activity.activityGroup && a.loggable)
+        .sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]),
+    [props.catalog, activity.activityGroup],
+  );
+  const loggedThatDay = props.dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length;
+
+  async function submit(answer: LateNightAnswer | null) {
+    setError(null);
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      setError("Enter an amount above zero.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch("/api/logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ activityCode: activity.code, amount: value, ...(answer && { lateNight: answer }) }),
+      });
+      const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
+      if (res.ok && body && "today" in body) {
+        props.onLogged(body, answer);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "LATE_NIGHT_ANSWER_NEEDED") {
+        setAskAbout((body.error.details as LateNightDetails).gameDate);
+        setSaving(false);
+        return;
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setSaving(false);
+  }
+
+  return (
+    <Panel as="section" padding="lg" className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-lg font-semibold">{activity.name}</h2>
+        <p className="text-sm opacity-70">
+          {activity.skillName} · {CATEGORY_LABELS[activity.category]}
+        </p>
+      </div>
+
+      {versions.length > 1 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-semibold">Which version did you do?</legend>
+          {versions.map((v) => (
+            <label key={v.code} className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="version"
+                checked={v.code === activity.code}
+                onChange={() => {
+                  props.onChange(v);
+                  setAmount(String(v.defaultAmount));
+                  setFilledFromQuest(false);
+                }}
+              />
+              <span>
+                {v.name} <span className="opacity-60">({INTENSITY_LABEL[v.intensity]})</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="amount" className="text-sm font-semibold">
+          How much? <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
+        </label>
+        <Input
+          id="amount"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={activity.maxAmountPerLog}
+          step="any"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        {filledFromQuest && (
+          <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
+        )}
+        <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
+      </div>
+
+      {loggedThatDay > 0 && (
+        <p className="text-sm">
+          You&apos;ve logged this activity {loggedThatDay === 1 ? "once" : `${loggedThatDay} times`} {props.dayWord}. Log
+          another? Total {props.dayWord}: {loggedThatDay + 1}.
+        </p>
+      )}
+
+      <ErrorNotice>{error}</ErrorNotice>
+
+      {askAbout ? (
+        <LateNightQuestion
+          question={`Did this happen on ${formatGameDate(askAbout)}?`}
+          disabled={saving}
+          onAnswer={submit}
+          onCancel={() => setAskAbout(null)}
+        />
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={props.onCancel}>
+            Back
+          </Button>
+          <Button onClick={() => submit(props.answer)} disabled={saving} className="flex-1">
+            {saving ? "Recording…" : "Log it"}
+          </Button>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * After midnight, which day a log (or End the day) is for. The server asks, and works out
+ * the date from yes or no.
+ */
+export function LateNightQuestion(props: {
+  question: string;
+  disabled: boolean;
+  onAnswer: (answer: LateNightAnswer) => void;
+  onCancel?: () => void;
+}) {
+  return (
+    <Notice role="alert" className="flex flex-col gap-3">
+      <p className="font-semibold">It&apos;s late. {props.question}</p>
+      <div className="flex gap-2">
+        <Button disabled={props.disabled} onClick={() => props.onAnswer("YES")} className="flex-1">
+          Yes
+        </Button>
+        <Button disabled={props.disabled} onClick={() => props.onAnswer("NO")} className="flex-1">
+          No, today
+        </Button>
+      </div>
+      {props.onCancel && (
+        <Button variant="link" onClick={props.onCancel} className="self-start text-sm">
+          Back
+        </Button>
+      )}
+    </Notice>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Logs that are still open, with corrections
+// ---------------------------------------------------------------------------
+
+function LogList(props: {
+  title: string;
+  note?: string;
+  logs: readonly LogView[];
+  empty?: string;
+  onChanged: (result: LogActionResponse, lines: string[]) => void;
+}) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold">{props.title}</h2>
+      {props.note && <p className="text-sm opacity-70">{props.note}</p>}
+      {props.logs.length === 0 ? (
+        <p className="text-sm opacity-70">{props.empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {[...props.logs].reverse().map((log) => (
+            <LogRow key={log.id} log={log} onChanged={props.onChanged} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type Pending = { kind: "edit"; amount: number } | { kind: "delete" };
+
+function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResponse, lines: string[]) => void }) {
+  const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
+  const [amount, setAmount] = useState(String(log.amount));
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<{ details: MasteryLossDetails; pending: Pending } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function send(pending: Pending, confirm: boolean) {
+    setSaving(true);
+    setError(null);
+    const url = `/api/logs/${encodeURIComponent(log.id)}${confirm ? `?${MASTERY_LOSS_CONFIRM_PARAM}=true` : ""}`;
+    try {
+      const res = await fetch(url, {
+        method: pending.kind === "edit" ? "PATCH" : "DELETE",
+        headers: pending.kind === "edit" ? { "Content-Type": "application/json" } : undefined,
+        body: pending.kind === "edit" ? JSON.stringify({ amount: pending.amount }) : undefined,
+      });
+      const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
+      if (res.ok && body && "today" in body) {
+        setWarning(null);
+        setMode("view");
+        onChanged(body, [pending.kind === "edit" ? `${log.activityName} updated.` : `${log.activityName} removed.`]);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "MASTERY_LOSS_WARNING") {
+        setWarning({ details: body.error.details as MasteryLossDetails, pending });
+      } else {
+        setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+      }
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setSaving(false);
+  }
+
+  const xpText = log.rewarded
+    ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
+        .filter(Boolean)
+        .join(" · ") || "No XP (daily limit reached)"
+    : "Counts toward quests (no XP: 2 logs already rewarded that day)";
+
+  return (
+    <Card as="li" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-semibold">{log.activityName}</span>
+        <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
+      </div>
+      <p className="text-xs opacity-70">{xpText}</p>
+      {log.history.length > 0 && (
+        <p className="text-xs opacity-60">
+          Changed from {formatAmount(log.history[0].oldAmount, log.unit)}
+          {log.history.length > 1 ? ` (${log.history.length} changes)` : ""}
+        </p>
+      )}
+
+      {log.correctionBlock === "LOCKED" && (
+        <p className="text-xs opacity-70">🔒 Locked: this log helped complete a quest.</p>
+      )}
+
+      {warning && (
+        <Notice role="alert">
+          <p>{lossText(warning.details, warning.pending)}</p>
+          <div className="mt-2 flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setWarning(null)}>
+              Keep it as it was
+            </Button>
+            <Button size="sm" disabled={saving} onClick={() => send(warning.pending, true)}>
+              Save anyway
+            </Button>
+          </div>
+        </Notice>
+      )}
+
+      <ErrorNotice>{error}</ErrorNotice>
+
+      {log.correctionBlock === null && !warning && mode === "view" && (
+        <div className="flex gap-3 text-sm">
+          <Button variant="link" onClick={() => setMode("edit")}>
+            Change amount
+          </Button>
+          <Button variant="link" onClick={() => setMode("delete")}>
+            Delete
+          </Button>
+        </div>
+      )}
+
+      {mode === "edit" && !warning && (
+        <div className="flex gap-2">
+          <Input
+            size="sm"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="any"
+            aria-label="New amount"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="w-28"
+          />
+          <Button
+            size="xs"
+            disabled={saving}
+            onClick={() => {
+              const value = Number(amount);
+              if (!Number.isFinite(value) || value <= 0) {
+                setError("Enter an amount above zero.");
+                return;
+              }
+              send({ kind: "edit", amount: value }, false);
+            }}
+          >
+            Save
+          </Button>
+          <Button variant="link" onClick={() => setMode("view")} className="text-sm">
+            Cancel
+          </Button>
+        </div>
+      )}
+
+      {mode === "delete" && !warning && (
+        <div className="flex items-center gap-2 text-sm">
+          <span>Delete this log?</span>
+          <Button size="xs" disabled={saving} onClick={() => send({ kind: "delete" }, false)}>
+            Delete
+          </Button>
+          <Button variant="link" onClick={() => setMode("view")}>
+            Keep it
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function lossText(details: MasteryLossDetails, pending: Pending): string {
+  // Only skill mastery can drop; the character level never does.
+  const parts = details.skills.map((s) =>
+    s.to === 0
+      ? `${s.skillName} back to not started`
+      : `${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
+  );
+  const action = pending.kind === "delete" ? "Deleting this log" : "This change";
+  return `${action} would take ${parts.join(" and ")}. You can earn it back. Save anyway?`;
+}
