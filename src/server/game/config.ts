@@ -73,6 +73,69 @@ export const LOGGING = {
   quickPickCount: 8,
 } as const;
 
+/**
+ * The attributes, by their catalog code (docs/ATTRIBUTES.md). Vitality (VIT) is on hold:
+ * its activities earn no attribute points, but still belong to the Recovery pool.
+ */
+export const BUILT_ATTRIBUTES = ["STR", "END", "DEX", "KNO", "FOC", "CHA"] as const;
+export type BuiltAttribute = (typeof BUILT_ATTRIBUTES)[number];
+export type Attribute = BuiltAttribute | "VIT";
+
+/** docs/ATTRIBUTES.md: Daily Credit, Attribute Levels and Personal Adjustments. */
+export const ATTRIBUTE_RULES = {
+  maxLevel: 20,
+  /** Optimal load for a day, by attribute level. */
+  optimalLoads: [
+    { fromLevel: 1, load: 1 },
+    { fromLevel: 5, load: 2 },
+    { fromLevel: 10, load: 3 },
+    { fromLevel: 15, load: 4 },
+  ],
+  /** Going from level L to L + 1 costs (perLevel × L + base) × the optimal load at level L. */
+  levelCost: { perLevel: 2, base: 1 },
+  /** Share of each part of the day's load credited, by load ÷ optimal load. Nothing past the last. */
+  creditBands: [
+    { upTo: 1, share: 1 },
+    { upTo: 2, share: 0.5 },
+    { upTo: 3, share: 0.25 },
+    { upTo: Infinity, share: 0 },
+  ],
+  /** The Well-Paced bonus: a share of the optimal load, for a day between these ratios. */
+  wellPaced: { from: 1, to: 1.5, bonus: 0.2 },
+  /** The intake answer that sets an attribute's starting optimal load, and what it sets. */
+  startingLoadAnswers: { STR: "strengthFrequency", END: "cardioFrequency" },
+  startingLoads: { RARELY: 1, ONE_TO_TWO: 2, THREE_PLUS: 3 },
+  /** Recovery slows with age: the optimal load is multiplied by this when measuring a day. */
+  ageAdjusted: ["STR", "END", "DEX"],
+  ageMultipliers: [
+    { fromAge: 0, multiplier: 1 },
+    { fromAge: 35, multiplier: 0.9 },
+    { fromAge: 50, multiplier: 0.8 },
+    { fromAge: 65, multiplier: 0.7 },
+  ],
+} as const;
+
+/** docs/ATTRIBUTES.md, Load Pools: the attributes that tire the same body or mind. */
+export const LOAD_POOLS = {
+  PHYSICAL: { attributes: ["STR", "END", "DEX"], fills: true },
+  MENTAL: { attributes: ["KNO", "FOC", "CHA"], fills: true },
+  /** Never full, so it's never reduced and never left out of quest offers. */
+  RECOVERY: { attributes: ["VIT"], fills: false },
+} as const satisfies Record<string, { attributes: readonly Attribute[]; fills: boolean }>;
+export type LoadPool = keyof typeof LOAD_POOLS;
+
+/** docs/QUEST_SYSTEM.md, Diminishing Returns: what XP is multiplied by, by pool fill. */
+export const DIMINISHING_RETURNS = {
+  bands: [
+    { upTo: 1, share: 1 },
+    { upTo: 2, share: 0.5 },
+    { upTo: 3, share: 0.25 },
+    { upTo: Infinity, share: 0.1 },
+  ],
+  /** The room check: no Standard cards are dealt for a pool at this fill or more. */
+  fullAt: 1,
+} as const;
+
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
 export const STANDARD_QUESTS = {
   cardsPerOffer: 3,

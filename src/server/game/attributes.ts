@@ -1,0 +1,266 @@
+// Attributes and load pools (docs/ATTRIBUTES.md; docs/QUEST_SYSTEM.md, Diminishing
+// Returns). Load is how much work a log was. An attribute turns a day's load into credited
+// points; a pool adds up the load of the attributes that tire the same body or mind, and
+// tells when the player has done enough of it for the day.
+
+import type { TrainingFrequency } from "@/lib/intake";
+import {
+  ATTRIBUTE_RULES,
+  DIMINISHING_RETURNS,
+  LOAD_POOLS,
+  type Attribute,
+  type BuiltAttribute,
+  type LoadPool,
+} from "./config";
+import type { GameDate } from "./gameDay";
+
+/** The intake answers that counted on a game date. Null when the player hadn't answered yet. */
+export type TrainingProfile = {
+  birthYear: number;
+  strengthFrequency: TrainingFrequency;
+  cardioFrequency: TrainingFrequency;
+} | null;
+
+export type AttributeLevels = Readonly<Record<BuiltAttribute, number>>;
+
+/**
+ * Amounts are divided and added up, so ten 3-minute walks come to 0.9999999999999999 of a
+ * 30-minute one. Rounding that away keeps a day that reached a limit from falling just short. Only for results and for
+ * comparing with a limit, never partway through a calculation.
+ */
+function settle(value: number): number {
+  return Math.round(value * 1e9) / 1e9;
+}
+
+/** The value of the last step whose start isn't past `value`. */
+function stepAt<T>(steps: readonly T[], startOf: (step: T) => number, value: number): T {
+  return steps.filter((step) => startOf(step) <= value).at(-1) ?? steps[0];
+}
+
+type Bands = readonly { upTo: number; share: number }[];
+
+/** Adds up each band's share over the stretch from `from` to `to`. */
+function bandTotal(bands: Bands, from: number, to: number): number {
+  let total = 0;
+  let start = 0;
+  for (const { upTo, share } of bands) {
+    const covered = Math.min(to, upTo) - Math.max(from, start);
+    if (covered > 0) total += covered * share;
+    start = upTo;
+  }
+  return total;
+}
+
+// ---------------------------------------------------------------------------
+// Load
+// ---------------------------------------------------------------------------
+
+/** A log's load: its version's attribute points, scaled by how much of a default session it was. */
+export function logLoad(log: { attributePoints: number; amount: number; defaultAmount: number }): number {
+  return (log.attributePoints * log.amount) / log.defaultAmount;
+}
+
+/** The optimal load an attribute's own level gives. */
+function levelOptimalLoad(level: number): number {
+  return stepAt(ATTRIBUTE_RULES.optimalLoads, (b) => b.fromLevel, level).load;
+}
+
+/** The optimal load a player who already trains starts with, from how often they train. */
+function startingOptimalLoad(attribute: BuiltAttribute, profile: TrainingProfile): number {
+  if (!profile || (attribute !== "STR" && attribute !== "END")) return 0;
+  return ATTRIBUTE_RULES.startingLoads[profile[ATTRIBUTE_RULES.startingLoadAnswers[attribute]]];
+}
+
+/**
+ * The load of one well-paced day: the player's starting optimal load until the attribute's
+ * own level gives a higher one. Credited points use this, without the age adjustment.
+ */
+export function optimalLoad(attribute: BuiltAttribute, level: number, profile: TrainingProfile): number {
+  return Math.max(levelOptimalLoad(level), startingOptimalLoad(attribute, profile));
+}
+
+/**
+ * What age multiplies the optimal load by when measuring a day: 1 for the mental
+ * attributes or without answers. Only the birth year is known, so age is the year's.
+ */
+export function ageMultiplier(attribute: BuiltAttribute, profile: TrainingProfile, gameDate: GameDate): number {
+  if (!profile || !(ATTRIBUTE_RULES.ageAdjusted as readonly Attribute[]).includes(attribute)) return 1;
+  const age = Number(gameDate.slice(0, 4)) - profile.birthYear;
+  return stepAt(ATTRIBUTE_RULES.ageMultipliers, (b) => b.fromAge, age).multiplier;
+}
+
+// ---------------------------------------------------------------------------
+// Daily credit and attribute levels
+// ---------------------------------------------------------------------------
+
+/**
+ * The points one day's load earns an attribute: full credit up to the optimal load, less
+ * past it and nothing past three times it, plus the Well-Paced bonus for stopping in time.
+ */
+export function dayCredit(params: { load: number; optimalLoad: number; ageMultiplier: number }): {
+  points: number;
+  wellPaced: boolean;
+} {
+  const { creditBands, wellPaced: pace } = ATTRIBUTE_RULES;
+  const ratio = params.load / (params.optimalLoad * params.ageMultiplier);
+  const wellPaced = settle(ratio) >= pace.from && settle(ratio) <= pace.to;
+  const credit = bandTotal(creditBands, 0, ratio) + (wellPaced ? pace.bonus : 0);
+  return { points: settle(params.optimalLoad * credit), wellPaced };
+}
+
+/** Points to go from level L to L + 1. */
+function attributeLevelCost(level: number): number {
+  const { perLevel, base } = ATTRIBUTE_RULES.levelCost;
+  return (perLevel * level + base) * levelOptimalLoad(level);
+}
+
+/** Total points at which each level is reached, indexed by level (index 0 unused). */
+const LEVEL_TOTALS: readonly number[] = (() => {
+  const totals = [0, 0];
+  for (let level = 2; level <= ATTRIBUTE_RULES.maxLevel; level++) {
+    totals[level] = totals[level - 1] + attributeLevelCost(level - 1);
+  }
+  return totals;
+})();
+
+/** Total credited points needed to reach a level. */
+export function attributePointsForLevel(level: number): number {
+  return LEVEL_TOTALS[Math.min(Math.max(level, 1), ATTRIBUTE_RULES.maxLevel)];
+}
+
+export type AttributeProgress = {
+  level: number;
+  points: number;
+  pointsIntoLevel: number;
+  /** Points the next level costs, or null at the top level. */
+  pointsForNextLevel: number | null;
+};
+
+/** An attribute's level, 1 to 20, from its total credited points. Every attribute starts at 1. */
+export function attributeProgress(totalPoints: number): AttributeProgress {
+  const points = settle(Math.max(0, totalPoints));
+  let level = 1;
+  while (level < ATTRIBUTE_RULES.maxLevel && points >= LEVEL_TOTALS[level + 1]) level++;
+  return {
+    level,
+    points,
+    pointsIntoLevel: settle(points - LEVEL_TOTALS[level]),
+    pointsForNextLevel: level === ATTRIBUTE_RULES.maxLevel ? null : LEVEL_TOTALS[level + 1] - LEVEL_TOTALS[level],
+  };
+}
+
+/**
+ * "Strength 4 in about 3 sessions": the points still needed ÷ what one session at the
+ * optimal load earns, to the nearest session and at least 1. Null at the top level.
+ */
+export function sessionsToNextLevel(progress: AttributeProgress, optimalLoad: number): number | null {
+  if (progress.pointsForNextLevel === null) return null;
+  const perSession = dayCredit({ load: optimalLoad, optimalLoad, ageMultiplier: 1 }).points;
+  return Math.max(1, Math.round((progress.pointsForNextLevel - progress.pointsIntoLevel) / perSession));
+}
+
+// ---------------------------------------------------------------------------
+// Load pools
+// ---------------------------------------------------------------------------
+
+export const LOAD_POOL_NAMES = Object.keys(LOAD_POOLS) as LoadPool[];
+
+/** The pool an activity draws on, from its attribute. */
+export function poolOf(attribute: Attribute): LoadPool {
+  const pool = LOAD_POOL_NAMES.find((name) => (LOAD_POOLS[name].attributes as readonly Attribute[]).includes(attribute));
+  if (!pool) throw new Error(`No load pool holds ${attribute}`);
+  return pool;
+}
+
+/** A pool's optimal load for a day, or null for a pool that never fills. */
+export type PoolOptimalLoads = Readonly<Record<LoadPool, number | null>>;
+
+/**
+ * Each pool's optimal load on a game date: the highest among its attributes, after the
+ * personal adjustments (training frequency and age). `levels` are the levels each attribute
+ * had at the start of that day.
+ */
+export function poolOptimalLoads(levels: AttributeLevels, profile: TrainingProfile, gameDate: GameDate): PoolOptimalLoads {
+  const highest = (attributes: readonly BuiltAttribute[]) =>
+    Math.max(...attributes.map((a) => optimalLoad(a, levels[a], profile) * ageMultiplier(a, profile, gameDate)));
+  return {
+    PHYSICAL: highest(LOAD_POOLS.PHYSICAL.attributes),
+    MENTAL: highest(LOAD_POOLS.MENTAL.attributes),
+    RECOVERY: null,
+  };
+}
+
+/** One of a day's logs, as the pools see it. */
+export type LoadLog = { id: string; attribute: Attribute; load: number };
+
+/**
+ * How full a pool is from these logs: 1 is its optimal load for the day. A pool that never
+ * fills is always 0.
+ */
+export function poolFill(pool: LoadPool, logs: readonly LoadLog[], optimal: PoolOptimalLoads): number {
+  const limit = optimal[pool];
+  if (limit === null) return 0;
+  const load = logs.reduce((sum, log) => (poolOf(log.attribute) === pool ? sum + log.load : sum), 0);
+  return settle(load / limit);
+}
+
+/** The room check: pools with no room left today, which no new Standard card is dealt for. */
+export function fullPools(logs: readonly LoadLog[], optimal: PoolOptimalLoads): Set<LoadPool> {
+  return new Set(LOAD_POOL_NAMES.filter((pool) => poolFill(pool, logs, optimal) >= DIMINISHING_RETURNS.fullAt));
+}
+
+// ---------------------------------------------------------------------------
+// Diminishing returns
+// ---------------------------------------------------------------------------
+
+/** The multiplier at one pool fill: 100% under 1, 50% under 2, 25% under 3, then 10%. */
+export function fillMultiplier(fill: number): number {
+  const { bands } = DIMINISHING_RETURNS;
+  return (bands.find((band) => fill < band.upTo) ?? bands[bands.length - 1]).share;
+}
+
+/**
+ * What each log's XP is multiplied by, for a day's logs in the order they count: the
+ * average of the bands the log's own load covers, so a log that takes its pool from 0.5
+ * to 1.5 full gets 75%. Splitting a log covers the same bands, so its parts average the
+ * same. Logs in a pool that never fills always get 100%.
+ */
+export function logMultipliers(logsInOrder: readonly LoadLog[], optimal: PoolOptimalLoads): Map<string, number> {
+  const loads = new Map<LoadPool, number>();
+  const multipliers = new Map<string, number>();
+  for (const log of logsInOrder) {
+    const pool = poolOf(log.attribute);
+    const limit = optimal[pool];
+    if (limit === null) {
+      multipliers.set(log.id, 1);
+      continue;
+    }
+    const before = loads.get(pool) ?? 0;
+    const after = before + log.load;
+    loads.set(pool, after);
+    const from = before / limit;
+    const to = after / limit;
+    multipliers.set(
+      log.id,
+      to > from ? settle(bandTotal(DIMINISHING_RETURNS.bands, from, to) / (to - from)) : fillMultiplier(settle(from)),
+    );
+  }
+  return multipliers;
+}
+
+/**
+ * What a quest's XP is multiplied by when it completes: the band its pool is in from the
+ * day's other logs. The quest's own logs are left out, so finishing it in two logs pays
+ * the same as in one.
+ */
+export function questMultiplier(params: {
+  /** The attribute of the quest's activity. */
+  attribute: Attribute;
+  dayLogs: readonly LoadLog[];
+  /** The logs that counted toward this quest. */
+  questLogIds: ReadonlySet<string>;
+  optimal: PoolOptimalLoads;
+}): number {
+  const otherLogs = params.dayLogs.filter((log) => !params.questLogIds.has(log.id));
+  return fillMultiplier(poolFill(poolOf(params.attribute), otherLogs, params.optimal));
+}

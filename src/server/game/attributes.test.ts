@@ -1,0 +1,273 @@
+import { describe, expect, it } from "vitest";
+import {
+  ageMultiplier,
+  attributePointsForLevel,
+  attributeProgress,
+  dayCredit,
+  fillMultiplier,
+  fullPools,
+  logLoad,
+  logMultipliers,
+  optimalLoad,
+  poolFill,
+  poolOf,
+  poolOptimalLoads,
+  questMultiplier,
+  sessionsToNextLevel,
+  type AttributeLevels,
+  type LoadLog,
+  type TrainingProfile,
+} from "./attributes";
+import { BUILT_ATTRIBUTES, LOAD_POOLS, type Attribute } from "./config";
+
+const DAY = "2026-12-12";
+const ALL_ONE: AttributeLevels = { STR: 1, END: 1, DEX: 1, KNO: 1, FOC: 1, CHA: 1 };
+const profile = (over: Partial<NonNullable<TrainingProfile>> = {}): TrainingProfile => ({
+  birthYear: 2000,
+  strengthFrequency: "RARELY",
+  cardioFrequency: "RARELY",
+  ...over,
+});
+/** The sessions in the doc's worked example: defaults of 30 minutes Light and 60 Heavy. */
+const lightGym = (minutes: number) => logLoad({ attributePoints: 1, amount: minutes, defaultAmount: 30 });
+const heavyGym = (minutes: number) => logLoad({ attributePoints: 3, amount: minutes, defaultAmount: 60 });
+const log = (id: string, attribute: Attribute, load: number): LoadLog => ({ id, attribute, load });
+const credit = (load: number, optimal = 1, age = 1) => dayCredit({ load, optimalLoad: optimal, ageMultiplier: age });
+
+describe("load", () => {
+  it("is the version's points, scaled by the amount", () => {
+    expect(lightGym(30)).toBe(1);
+    expect(lightGym(45)).toBe(1.5);
+    expect(heavyGym(90)).toBe(4.5);
+  });
+});
+
+describe("optimal load", () => {
+  it("follows the attribute's level band", () => {
+    const at = (level: number) => optimalLoad("KNO", level, null);
+    expect([1, 4, 5, 9, 10, 14, 15, 20].map(at)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+
+  it("starts from how often the player trains, for Strength and Endurance only", () => {
+    const strong = profile({ strengthFrequency: "THREE_PLUS", cardioFrequency: "ONE_TO_TWO" });
+    expect(optimalLoad("STR", 1, strong)).toBe(3);
+    expect(optimalLoad("END", 1, strong)).toBe(2);
+    expect(optimalLoad("DEX", 1, strong)).toBe(1);
+    expect(optimalLoad("FOC", 1, strong)).toBe(1);
+    expect(optimalLoad("STR", 1, profile())).toBe(1);
+  });
+
+  it("hands over to the attribute's own level once that's higher", () => {
+    const strong = profile({ strengthFrequency: "THREE_PLUS" });
+    expect([5, 10, 15].map((level) => optimalLoad("STR", level, strong))).toEqual([3, 3, 4]);
+  });
+
+  it("is 1, with no age adjustment, before the intake is answered", () => {
+    for (const attribute of BUILT_ATTRIBUTES) {
+      expect(optimalLoad(attribute, 1, null)).toBe(1);
+      expect(ageMultiplier(attribute, null, DAY)).toBe(1);
+    }
+  });
+});
+
+describe("the age adjustment", () => {
+  it("covers each age band", () => {
+    const at = (age: number) => ageMultiplier("STR", profile({ birthYear: 2026 - age }), DAY);
+    expect([18, 34, 35, 49, 50, 64, 65, 90].map(at)).toEqual([1, 1, 0.9, 0.9, 0.8, 0.8, 0.7, 0.7]);
+  });
+
+  it("is for the physical attributes only", () => {
+    const older = profile({ birthYear: 1950 });
+    expect(["STR", "END", "DEX"].map((a) => ageMultiplier(a as "STR", older, DAY))).toEqual([0.7, 0.7, 0.7]);
+    expect(["KNO", "FOC", "CHA"].map((a) => ageMultiplier(a as "KNO", older, DAY))).toEqual([1, 1, 1]);
+  });
+
+  it("uses the year of the day being worked out", () => {
+    const turning35 = profile({ birthYear: 1992 });
+    expect(ageMultiplier("STR", turning35, "2026-12-31")).toBe(1);
+    expect(ageMultiplier("STR", turning35, "2027-01-01")).toBe(0.9);
+  });
+});
+
+describe("daily credit", () => {
+  it("matches the worked example: 30, 45, 60 and 90-minute sessions", () => {
+    expect(credit(lightGym(30))).toEqual({ points: 1.2, wellPaced: true });
+    expect(credit(lightGym(45))).toEqual({ points: 1.45, wellPaced: true });
+    // A 60-minute Moderate session has a load of 2.
+    expect(credit(2)).toEqual({ points: 1.5, wellPaced: false });
+    expect(credit(heavyGym(90))).toEqual({ points: 1.75, wellPaced: false });
+  });
+
+  it("gives full credit without the bonus below the optimal load", () => {
+    expect(credit(0.5)).toEqual({ points: 0.5, wellPaced: false });
+    expect(credit(0)).toEqual({ points: 0, wellPaced: false });
+  });
+
+  it("never gives more than 1.75 times the optimal load", () => {
+    expect(credit(3).points).toBe(1.75);
+    expect(credit(100).points).toBe(1.75);
+    expect(credit(100, 4).points).toBe(7);
+  });
+
+  it("scales with the optimal load", () => {
+    expect(credit(3, 3).points).toBe(3.6);
+    expect(credit(1, 3)).toEqual({ points: 1, wellPaced: false });
+  });
+
+  it("makes a well-paced day worth the same at any age, for less load", () => {
+    expect(credit(0.7, 1, 0.7)).toEqual({ points: 1.2, wellPaced: true });
+    expect(credit(0.7, 1, 1).points).toBe(0.7);
+    // Reaching three times the sweet spot also takes less.
+    expect(credit(2.1, 1, 0.7).points).toBe(1.75);
+  });
+
+  it("credits a session split into several logs the same as one", () => {
+    expect(credit(lightGym(15) + lightGym(15)).points).toBe(credit(lightGym(30)).points);
+    // Ten 3-minute logs add up to 0.9999999999999999: still a full, Well-Paced session.
+    const tenths = Array.from({ length: 10 }, () => lightGym(3)).reduce((a, b) => a + b, 0);
+    expect(tenths).not.toBe(1);
+    expect(credit(tenths)).toEqual({ points: 1.2, wellPaced: true });
+  });
+});
+
+describe("attribute levels", () => {
+  it("needs the totals in ATTRIBUTES, Attribute Levels", () => {
+    expect(Array.from({ length: 20 }, (_, i) => attributePointsForLevel(i + 1))).toEqual([
+      0, 3, 8, 15, 24, 46, 72, 102, 136, 174, 237, 306, 381, 462, 549, 673, 805, 945, 1093, 1249,
+    ]);
+  });
+
+  it("starts at level 1 and goes up at each total", () => {
+    expect(attributeProgress(0)).toEqual({ level: 1, points: 0, pointsIntoLevel: 0, pointsForNextLevel: 3 });
+    expect(attributeProgress(2.9).level).toBe(1);
+    expect(attributeProgress(3).level).toBe(2);
+    expect(attributeProgress(25.2)).toEqual({ level: 5, points: 25.2, pointsIntoLevel: 1.2, pointsForNextLevel: 22 });
+  });
+
+  it("reaches a level that added-up credits land on exactly", () => {
+    // 0.3 added 10 times falls just short of 3.
+    const points = Array.from({ length: 10 }, () => 0.3).reduce((a, b) => a + b, 0);
+    expect(points).toBeLessThan(3);
+    expect(attributeProgress(points).level).toBe(2);
+  });
+
+  it("stops at level 20", () => {
+    expect(attributeProgress(5000)).toMatchObject({ level: 20, pointsForNextLevel: null });
+  });
+});
+
+describe("sessions to the next level", () => {
+  const sessions = (points: number, optimal: number) => sessionsToNextLevel(attributeProgress(points), optimal);
+
+  it("matches the pacing in ATTRIBUTES", () => {
+    // From the start of levels 1, 4, 9, 14 and 19.
+    expect(sessions(0, 1)).toBe(3);
+    expect(sessions(15, 1)).toBe(8);
+    expect(sessions(136, 2)).toBe(16);
+    expect(sessions(462, 3)).toBe(24);
+    expect(sessions(1093, 4)).toBe(33);
+  });
+
+  it("is at least 1 until the level is reached, and null at the top", () => {
+    expect(sessions(2.9, 1)).toBe(1);
+    expect(sessions(1249, 4)).toBeNull();
+  });
+
+  it("is fewer for a player whose sessions are bigger from the start", () => {
+    expect(sessions(0, 3)).toBe(1);
+  });
+});
+
+describe("load pools", () => {
+  it("puts every attribute in exactly one pool", () => {
+    const all = Object.values(LOAD_POOLS).flatMap((p) => p.attributes as readonly Attribute[]);
+    expect([...all].sort()).toEqual([...BUILT_ATTRIBUTES, "VIT"].sort());
+    expect(new Set(all).size).toBe(all.length);
+    expect(["STR", "DEX", "FOC", "VIT"].map((a) => poolOf(a as Attribute))).toEqual([
+      "PHYSICAL",
+      "PHYSICAL",
+      "MENTAL",
+      "RECOVERY",
+    ]);
+  });
+
+  it("takes the highest optimal load among its attributes, after the adjustments", () => {
+    expect(poolOptimalLoads(ALL_ONE, null, DAY)).toEqual({ PHYSICAL: 1, MENTAL: 1, RECOVERY: null });
+    expect(poolOptimalLoads({ ...ALL_ONE, DEX: 5, KNO: 10 }, null, DAY)).toMatchObject({ PHYSICAL: 2, MENTAL: 3 });
+    const older = profile({ birthYear: 1970, cardioFrequency: "ONE_TO_TWO" });
+    expect(poolOptimalLoads(ALL_ONE, older, DAY)).toMatchObject({ PHYSICAL: 1.6, MENTAL: 1 });
+  });
+
+  it("adds up the load of all its attributes", () => {
+    const optimal = poolOptimalLoads(ALL_ONE, null, DAY);
+    const logs = [log("gym", "STR", 1), log("tennis", "DEX", 2), log("study", "KNO", 0.5)];
+    expect(poolFill("PHYSICAL", logs, optimal)).toBe(3);
+    expect(poolFill("MENTAL", logs, optimal)).toBe(0.5);
+  });
+
+  it("never fills the Recovery pool", () => {
+    const optimal = poolOptimalLoads(ALL_ONE, profile({ birthYear: 1950 }), DAY);
+    const rest = Array.from({ length: 20 }, (_, i) => log(`rest${i}`, "VIT", 3));
+    expect(poolFill("RECOVERY", rest, optimal)).toBe(0);
+    expect(fullPools(rest, optimal).size).toBe(0);
+    expect(new Set(logMultipliers(rest, optimal).values())).toEqual(new Set([1]));
+    expect(questMultiplier({ attribute: "VIT", dayLogs: rest, questLogIds: new Set(), optimal })).toBe(1);
+  });
+
+  it("is full, for the room check, from its optimal load on", () => {
+    const optimal = poolOptimalLoads(ALL_ONE, null, DAY);
+    expect(fullPools([log("a", "STR", 0.99)], optimal)).toEqual(new Set());
+    expect(fullPools([log("a", "STR", 0.5), log("b", "END", 0.5)], optimal)).toEqual(new Set(["PHYSICAL"]));
+    // Ten short walks that only just add up.
+    const walks = Array.from({ length: 10 }, (_, i) => log(`w${i}`, "END", 3 / 30));
+    expect(fullPools(walks, optimal)).toEqual(new Set(["PHYSICAL"]));
+  });
+
+  it("fills sooner for an older player", () => {
+    const optimal = poolOptimalLoads(ALL_ONE, profile({ birthYear: 1955 }), DAY);
+    expect(fullPools([log("a", "STR", 0.7)], optimal)).toEqual(new Set(["PHYSICAL"]));
+  });
+});
+
+describe("diminishing returns", () => {
+  const optimal = poolOptimalLoads(ALL_ONE, null, DAY);
+
+  it("pays 100%, 50%, 25%, then never less than 10%", () => {
+    expect([0, 0.99, 1, 1.99, 2, 2.99, 3, 50].map(fillMultiplier)).toEqual([1, 1, 0.5, 0.5, 0.25, 0.25, 0.1, 0.1]);
+  });
+
+  it("TC-QUEST-012: the example in QUEST_SYSTEM pays 100%, then 50%, then 10%", () => {
+    const gym = log("gym", "STR", 1);
+    const tennis = log("tennis", "DEX", 2);
+    const run = log("run", "END", 1);
+    const pays = (attribute: Attribute, dayLogs: LoadLog[], own: string) =>
+      questMultiplier({ attribute, dayLogs, questLogIds: new Set([own]), optimal });
+    expect(pays("STR", [gym], "gym")).toBe(1);
+    expect(pays("DEX", [gym, tennis], "tennis")).toBe(0.5);
+    expect(pays("END", [gym, tennis, run], "run")).toBe(0.1);
+    // The Mental pool still has all its room.
+    expect(pays("FOC", [gym, tennis, run, log("focus", "FOC", 1)], "focus")).toBe(1);
+  });
+
+  it("pays a quest finished in two logs the same as in one", () => {
+    const dayLogs = [log("other", "STR", 0.5), log("q1", "DEX", 1), log("q2", "DEX", 1)];
+    expect(questMultiplier({ attribute: "DEX", dayLogs, questLogIds: new Set(["q1", "q2"]), optimal })).toBe(1);
+  });
+
+  it("gives a log the average of the bands its load covers", () => {
+    const day = [log("first", "STR", 0.5), log("second", "END", 1), log("study", "KNO", 1), log("third", "DEX", 3)];
+    const result = logMultipliers(day, optimal);
+    expect(result.get("first")).toBe(1);
+    // From 0.5 to 1.5 full: half at 100%, half at 50% (the example in ACTIVITY_CATALOG).
+    expect(result.get("second")).toBe(0.75);
+    expect(result.get("study")).toBe(1);
+    // From 1.5 to 4.5: 0.5 at 50%, 1 at 25%, 1.5 at 10%.
+    expect(result.get("third")).toBeCloseTo((0.25 + 0.25 + 0.15) / 3);
+  });
+
+  it("averages a log split in two the same as one", () => {
+    const whole = logMultipliers([log("a", "STR", 0.5), log("b", "STR", 2)], optimal).get("b")!;
+    const split = logMultipliers([log("a", "STR", 0.5), log("b1", "STR", 0.8), log("b2", "STR", 1.2)], optimal);
+    expect((split.get("b1")! * 0.8 + split.get("b2")! * 1.2) / 2).toBeCloseTo(whole);
+  });
+});
