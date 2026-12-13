@@ -13,11 +13,11 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.6), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
+**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
 
-**Round 5 (next)** doesn't have milestones in the spec yet. Don't start it until it does.
+**Round 5 (current): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2), attributes in the app (R5.3), and diminishing returns with the room check (R5.4). Vitality is on hold, so six attributes are built.
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** the character creation intake, attributes, load pools and diminishing returns (R5); buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card and second reroll (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card, the second reroll and holding back Heavy versions for the exercise limitation (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -118,6 +118,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Streak:** judged again from that day on. A Grace used that day is given back (and can cover a later missed day), and a streak the day broke is restored. The personal best never goes down, and earned achievements stay.
 - **Moments:** STREAK_RESTORED and STREAK_GRACE_RETURNED, then the usual ones.
 - **In code:** `rejudgeFilledDay` (`game/streaks.ts`), `countFilledDay` (`services/streaks.ts`), `fillMissedDay` and `getMissedDays` (`services/missedDays.ts`, `/api/missed-days`).
+
+### Character creation and the intake (`docs/CHARACTER_CREATION.md`)
+- Six screens: name, about you, how active you are, interests, starter skills, your day. Every question says why it's asked.
+- **Required:** birth year, strength and cardio frequency, and 1 to 3 interests (the catalog's specializations, from its activities). **Optional:** sex, weight and the exercise limitation; null means not answered or deleted. A Yes to the limitation shows a safety note and does nothing else until R7.
+- **Age:** players must be 18 or older. Only the year is asked, so anyone who turns 18 this year is let in (decided 12/12/2026). The server uses the year of the player's game date. A later birth year stops creation.
+- **Weight** is stored in kg to two decimals. The unit shown follows the device's region (lb in the US) and can be switched.
+- **Starter skills:** an interest with one skill pre-fills it; an interest with several, such as Music, only suggests them under "From your interests" (decided 12/12/2026). Interests are saved for R8 and do nothing else yet.
+- **Characters made before R5.1** see the "Complete your character" card until they answer (`/complete-character`, the same three screens, saved together). It never blocks play.
+- **Changing answers:** "Your answers" on the Character tab. Any answer can be changed, and only the optional ones deleted. A changed birth year or frequency counts from that game date on: `TrainingAnswers` keeps one row per date a change was made, so a past day worked out again uses the answers it had. A day before the first row has no answers.
+- **Privacy:** the answers are health-related. Only return them to their own player, never log them, and store nothing beyond the doc's list.
+- **In code:** rules are in `game/intake.ts`, inputs and labels in `lib/intake.ts`, saving in `services/settings.ts` (`PATCH /api/character/intake`), and the screens in `IntakeFields.tsx`.
 
 ### Character (`docs/CHARACTER_AND_MASTERY.md`, `docs/XP_TABLES.md`, `docs/LEVEL_UNLOCKS.md`)
 - "Level" always means the character level. Levels 1 to 30.
@@ -250,5 +261,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
+- **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
+- **Interest:** one of the catalog's specializations, such as Music, that the player picked.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

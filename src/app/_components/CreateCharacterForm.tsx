@@ -3,22 +3,51 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHARACTER_NAME_MAX_LENGTH, MAX_STARTER_SKILLS, createCharacterInput } from "@/lib/character";
+import { CATEGORIES } from "@/lib/categories";
 import { formatTimeZone } from "@/lib/format";
-import type { ApiError } from "@/lib/types";
+import { refillStarterPicks, starterSuggestions, type IntakeChange } from "@/lib/intake";
+import type { ApiError, YearRange } from "@/lib/types";
 import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
+import {
+  EMPTY_DRAFT,
+  INTAKE_SCREENS,
+  INTAKE_SCREEN_TITLES,
+  IntakeFields,
+  StepButtons,
+  readScreen,
+  useDeviceWeightUnit,
+  type IntakeScreen,
+} from "./IntakeFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Button, Card, Chip, ErrorNotice, Eyebrow, Input } from "./ui";
+import { Card, Chip, Eyebrow, Input } from "./ui";
 
-// Three short steps: name, starter skills, your day. Every question says why it's asked
-// (docs/CHARACTER_CREATION.md, Design Rules). The server checks everything again.
+// Six short steps: name, the three intake screens, starter skills, your day. Every question
+// says why it's asked (docs/CHARACTER_CREATION.md, Design Rules). The server checks
+// everything again.
 
-const STEPS = ["Name", "Starter skills", "Your day"] as const;
+const STEPS = ["name", ...INTAKE_SCREENS, "skills", "day"] as const;
+type Step = (typeof STEPS)[number];
+const STEP_TITLES: Record<Step, string> = {
+  name: "Name",
+  ...INTAKE_SCREEN_TITLES,
+  skills: "Starter skills",
+  day: "Your day",
+};
 
-export function CreateCharacterForm() {
+const isIntakeScreen = (step: Step): step is IntakeScreen => (INTAKE_SCREENS as readonly string[]).includes(step);
+
+export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
+  const step = STEPS[stepIndex];
   const [name, setName] = useState("");
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  /** The checked answers of each intake screen passed so far. */
+  const [intake, setIntake] = useState<IntakeChange>({});
+  const deviceUnit = useDeviceWeightUnit();
   const [picks, setPicks] = useState<string[]>([]);
+  /** The starter skills the interests last pre-filled. */
+  const [prefilled, setPrefilled] = useState<string[]>([]);
   const [timeZone, setTimeZone] = useState("");
   const [bedtime, setBedtime] = useState("23:00");
   const [wakeTime, setWakeTime] = useState("07:00");
@@ -28,27 +57,49 @@ export function CreateCharacterForm() {
   const [saving, setSaving] = useState(false);
 
   const trimmedName = name.trim();
+  const interestOptions = catalog ? CATEGORIES.flatMap((c) => catalog.interests[c]) : [];
+  const toChoose = starterSuggestions(interestOptions, draft.interests).toChoose;
   const togglePick = (id: string) =>
     setPicks(picks.includes(id) ? picks.filter((p) => p !== id) : [...picks, id].slice(0, MAX_STARTER_SKILLS));
 
   function next() {
     setError(null);
-    if (step === 0 && trimmedName.length === 0) {
+    if (step === "name" && trimmedName.length === 0) {
       setError("Your character needs a name.");
       return;
     }
-    if (step === 1 && picks.length === 0) {
+    if (isIntakeScreen(step)) {
+      const read = readScreen(step, draft, birthYears, deviceUnit);
+      if (!read.ok) {
+        setError(read.message);
+        return;
+      }
+      setIntake({ ...intake, ...read.answers });
+    }
+    if (step === "interests") {
+      const suggested = starterSuggestions(interestOptions, draft.interests).prefilled;
+      setPicks(refillStarterPicks(picks, prefilled, suggested, MAX_STARTER_SKILLS));
+      setPrefilled(suggested);
+    }
+    if (step === "skills" && picks.length === 0) {
       setError("Choose at least one starter skill.");
       return;
     }
-    if (step === 1 && !timeZone) setTimeZone(detectTimeZone() ?? "UTC");
-    setStep(step + 1);
+    if (step === "skills" && !timeZone) setTimeZone(detectTimeZone() ?? "UTC");
+    goTo(stepIndex + 1);
+  }
+
+  function goTo(index: number) {
+    setError(null);
+    setStepIndex(index);
+    window.scrollTo(0, 0);
   }
 
   async function submit() {
     setError(null);
     const input = {
       name,
+      intake,
       starterSkillIds: picks,
       timeZone,
       bedtime,
@@ -84,12 +135,12 @@ export function CreateCharacterForm() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <Eyebrow strong>
-          Step {step + 1} of {STEPS.length}: {STEPS[step]}
+          Step {stepIndex + 1} of {STEPS.length}: {STEP_TITLES[step]}
         </Eyebrow>
         <h1 className="text-2xl font-bold">Create your character</h1>
       </header>
 
-      {step === 0 && (
+      {step === "name" && (
         <section className="flex flex-col gap-2">
           <label htmlFor="name" className="font-semibold">
             What do they call you, adventurer?
@@ -106,7 +157,11 @@ export function CreateCharacterForm() {
         </section>
       )}
 
-      {step === 1 && (
+      {isIntakeScreen(step) && (
+        <IntakeFields screen={step} draft={draft} onChange={setDraft} interests={catalog?.interests ?? null} />
+      )}
+
+      {step === "skills" && (
         <section className="flex flex-col gap-4">
           <div>
             <h2 className="font-semibold">Choose your starter skills</h2>
@@ -133,7 +188,40 @@ export function CreateCharacterForm() {
                     ))}
                   </div>
                 )}
+                {picks.some((id) => prefilled.includes(id)) && (
+                  <p className="text-sm opacity-70">We started you off from your interests. Tap any to remove it.</p>
+                )}
               </Card>
+              {toChoose.length > 0 && (
+                <Card className="flex flex-col gap-3">
+                  <div>
+                    <p className="text-sm font-semibold">From your interests</p>
+                    <p className="text-sm opacity-70">Tap the ones you do, or want to start.</p>
+                  </div>
+                  {toChoose.map((interest) => (
+                    <div key={interest.name} className="flex flex-col gap-2">
+                      <p className="text-sm opacity-80">{interest.name}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {interest.skills.map((s) => {
+                          const selected = picks.includes(s.id);
+                          return (
+                            <Chip
+                              key={s.id}
+                              selected={selected}
+                              aria-pressed={selected}
+                              disabled={!selected && picks.length >= MAX_STARTER_SKILLS}
+                              onClick={() => togglePick(s.id)}
+                            >
+                              {selected ? "✓ " : ""}
+                              {s.name}
+                            </Chip>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </Card>
+              )}
               <SkillChooser catalog={catalog} selected={picks} max={MAX_STARTER_SKILLS} onToggle={togglePick} />
             </>
           )}
@@ -141,7 +229,7 @@ export function CreateCharacterForm() {
         </section>
       )}
 
-      {step === 2 && (
+      {step === "day" && (
         <section className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your time zone</p>
@@ -166,31 +254,13 @@ export function CreateCharacterForm() {
         </section>
       )}
 
-      <ErrorNotice>{error}</ErrorNotice>
-
-      <div className="flex gap-3">
-        {step > 0 && (
-          <Button
-            variant="secondary"
-            size="lg"
-            onClick={() => {
-              setError(null);
-              setStep(step - 1);
-            }}
-          >
-            Back
-          </Button>
-        )}
-        {step < STEPS.length - 1 ? (
-          <Button size="lg" onClick={next} className="flex-1">
-            Next
-          </Button>
-        ) : (
-          <Button size="lg" onClick={submit} disabled={saving} className="flex-1">
-            {saving ? "Forging your character…" : "Begin the adventure"}
-          </Button>
-        )}
-      </div>
+      <StepButtons
+        error={error}
+        onBack={stepIndex > 0 ? () => goTo(stepIndex - 1) : null}
+        next={step !== "day" ? "Next" : saving ? "Forging your character…" : "Begin the adventure"}
+        onNext={step === "day" ? submit : next}
+        busy={saving}
+      />
     </div>
   );
 }

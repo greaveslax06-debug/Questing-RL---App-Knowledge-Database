@@ -4,6 +4,15 @@ import { createCharacterInput, daySettingsInput, readDeviceTimeZone } from "./ch
 const VALID = {
   name: "  Aria the Bold  ",
   starterSkillIds: ["s1", "s2", "s3"],
+  intake: {
+    birthYear: 1990,
+    sex: null,
+    weight: null,
+    strengthFrequency: "RARELY",
+    cardioFrequency: "RARELY",
+    exerciseLimitation: null,
+    interests: ["Music"],
+  },
   timeZone: "America/New_York",
   bedtime: "23:00",
   wakeTime: "07:00",
@@ -37,6 +46,11 @@ describe("character creation input", () => {
     expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: [] }).success).toBe(false);
     expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ids(6) }).success).toBe(false);
     expect(createCharacterInput.safeParse({ ...VALID, starterSkillIds: ["s1", "s1"] }).success).toBe(false);
+  });
+
+  it("needs the intake", () => {
+    expect(createCharacterInput.safeParse({ ...VALID, intake: undefined }).success).toBe(false);
+    expect(createCharacterInput.safeParse({ ...VALID, intake: { ...VALID.intake, birthYear: null } }).success).toBe(false);
   });
 
   it("refuses unknown fields", () => {

@@ -29,6 +29,17 @@ export const SLOTS = {
   skillMax: 12,
 } as const;
 
+/** docs/CHARACTER_CREATION.md, screens 2 to 4. */
+export const INTAKE = {
+  /** Players must be 18 or older, or turn 18 this year: only the birth year is asked. */
+  minimumAge: 18,
+  /** Input limits, not game rules: anything past them is a slip. */
+  maximumAge: 120,
+  minimumWeightKg: 20,
+  maximumWeightKg: 500,
+  maxInterests: 3,
+} as const;
+
 /** docs/DAYS_AND_TIME_ZONES.md, The Game Day. */
 export const GAME_DAY = {
   /**

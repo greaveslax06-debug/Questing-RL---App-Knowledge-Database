@@ -102,6 +102,16 @@ model Character {
   // The game day the new-day choice was last handled for
   lastNewDayGameDate    DateTime? @db.Date
 
+  // The character creation intake (docs/CHARACTER_CREATION.md, Data Needed). All null for
+  // characters made before R5.1 until they answer it. Health-related: only ever sent to the
+  // player they belong to, and the optional ones (sex, weight, limitation) can be deleted.
+  birthYear          Int?
+  sex                Sex?
+  weightKg           Float?
+  strengthFrequency  TrainingFrequency?
+  cardioFrequency    TrainingFrequency?
+  exerciseLimitation ExerciseLimitation?
+
   // When this character was given every achievement it already qualified for as R3 went
   // live (docs/ACHIEVEMENT_SYSTEM.md). Null until then; new characters start with it set.
   achievementsBackfilledAt DateTime? @default(now())
@@ -121,6 +131,38 @@ model Character {
   passedOver   PassedOverDate[]
   endedDays    EndedDay[]
   filledDays   FilledDay[]
+  interests    CharacterInterest[]
+  trainingAnswers TrainingAnswers[]
+}
+
+// An interest the player picked: one of the catalog's specializations, such as "Music".
+// Saved for interest scores (R8); until then it only suggests starter skills.
+model CharacterInterest {
+  id             String   @id @default(cuid())
+  characterId    String
+  specialization String
+  position       Int      // 0-2, the order picked
+  pickedAt       DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, specialization])
+}
+
+// The intake answers that set training load, and the game date they count from. A changed
+// answer applies from that day on, so an earlier day that's worked out again still uses the
+// answers it had. A day before the first row had no answers.
+model TrainingAnswers {
+  id                String            @id @default(cuid())
+  characterId       String
+  fromGameDate      DateTime          @db.Date
+  birthYear         Int
+  strengthFrequency TrainingFrequency
+  cardioFrequency   TrainingFrequency
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, fromGameDate])
 }
 
 // A calendar date skipped when the player's time zone moved far east. It's neither marked
@@ -340,6 +382,27 @@ model LogCorrection {
 // 6. QUESTS (docs/QUEST_SYSTEM.md)
 // Standard quest slot count = 1 + floor(level / 3).
 // ------------------------------------------------------
+
+// The character creation intake (docs/CHARACTER_CREATION.md). UNSPECIFIED is "Prefer not
+// to say"; an unanswered or deleted answer is null.
+enum Sex {
+  FEMALE
+  MALE
+  UNSPECIFIED
+}
+
+// How often the player trains now
+enum TrainingFrequency {
+  RARELY     // Rarely or never
+  ONE_TO_TWO // 1 to 2 times a week
+  THREE_PLUS // 3 or more times a week
+}
+
+enum ExerciseLimitation {
+  YES
+  NO
+  UNSPECIFIED
+}
 
 enum OfferStatus {
   OPEN

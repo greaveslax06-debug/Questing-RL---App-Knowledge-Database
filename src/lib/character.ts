@@ -2,6 +2,7 @@
 // Browser-safe: nothing here imports from src/server.
 
 import { z } from "zod";
+import { intakeInput } from "./intake";
 
 /** Input limit, not a game rule: keeps names readable on the character sheet. */
 export const CHARACTER_NAME_MAX_LENGTH = 30;
@@ -56,6 +57,8 @@ export const createCharacterInput = z
       .min(1, "Choose at least one starter skill.")
       .max(MAX_STARTER_SKILLS, `Choose up to ${MAX_STARTER_SKILLS} starter skills.`)
       .refine((ids) => new Set(ids).size === ids.length, "Each starter skill can only be chosen once."),
+    /** Screens 2 to 4: about you, how active you are and your interests. */
+    intake: intakeInput,
     timeZone,
     bedtime: timeOfDay,
     wakeTime: timeOfDay,
