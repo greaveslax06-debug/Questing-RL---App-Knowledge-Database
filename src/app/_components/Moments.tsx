@@ -98,6 +98,18 @@ function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" 
   };
 }
 
+/** The character's past days, credited to its attributes in one go as they arrived (R5.3). */
+function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" }>, key: string): Moment {
+  return {
+    key,
+    icon: "💪",
+    eyebrow: "Attributes",
+    title: "Your training shows",
+    detail: "Everything you've logged so far has built your attributes.",
+    lines: e.attributes.map((a) => `${a.name} ${a.level}`),
+  };
+}
+
 /** The events worth a moment, in the order they arrived. XP and new offers show elsewhere. */
 export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock = null): Moment[] {
   // The streak's judged days add up to one moment, where the first of them arrived.
@@ -144,6 +156,10 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         ];
       case "ACHIEVEMENTS_BACKFILLED":
         return [backfillMoment(e, key)];
+      case "ATTRIBUTES_BACKFILLED":
+        return [attributesMoment(e, key)];
+      case "ATTRIBUTE_LEVEL_UP":
+        return [{ key, icon: "💪", eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
       case "LEVEL_UP": {
         const next = nextUnlockLine(nextUnlock);
         return [

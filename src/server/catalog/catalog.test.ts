@@ -20,6 +20,8 @@ function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
     character_xp: "2",
     skill_xp: "5",
     intensity_score: "6",
+    attribute: "STR",
+    attribute_points: "1",
     quest_types: "STANDARD, ELITE",
     versions_differ_by: "AMOUNT",
     default_quick_pick: "TRUE",
@@ -49,6 +51,8 @@ describe("parseActivities", () => {
       characterXp: 2,
       skillXp: 5,
       intensityScore: 6,
+      attribute: "STR",
+      attributePoints: 1,
       questKinds: ["STANDARD", "ELITE"],
       versionsDifferBy: "AMOUNT",
       defaultQuickPick: true,
@@ -77,6 +81,8 @@ describe("parseActivities", () => {
       activityRow({ code: "E", quest_types: "STANDARD, DAILY" }),
       activityRow({ code: "F", default_amount: "200" }),
       activityRow({ code: "G", active: "yes" }),
+      activityRow({ code: "H", attribute: "LUCK" }),
+      activityRow({ code: "I", attribute_points: "0" }),
     ];
     for (const row of bad) {
       expect(() => parseActivities([row]), row.code).toThrow(/bad row/);

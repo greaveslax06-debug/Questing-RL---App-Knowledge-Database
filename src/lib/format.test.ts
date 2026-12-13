@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatGameDate, formatProgress, formatTimeOfDay, unitName } from "./format";
+import { formatAmount, formatDuration, formatGameDate, formatProgress, formatTimeOfDay, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -27,5 +27,11 @@ describe("display formatting", () => {
     expect(formatTimeOfDay("12:00")).toBe("12:00 PM");
     expect(formatTimeOfDay("23:30")).toBe("11:30 PM");
     expect(formatTimeOfDay("07:05")).toBe("7:05 AM");
+  });
+});
+
+describe("formatDuration", () => {
+  it("shows minutes under an hour, then hours", () => {
+    expect([1, 45, 60, 61, 210].map(formatDuration)).toEqual(["1 minute", "45 minutes", "1 hour", "1 hour", "3.5 hours"]);
   });
 });

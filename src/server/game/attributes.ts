@@ -6,6 +6,7 @@
 import type { TrainingFrequency } from "@/lib/intake";
 import {
   ATTRIBUTE_RULES,
+  BUILT_ATTRIBUTES,
   DIMINISHING_RETURNS,
   LOAD_POOLS,
   type Attribute,
@@ -157,6 +158,85 @@ export function sessionsToNextLevel(progress: AttributeProgress, optimalLoad: nu
   if (progress.pointsForNextLevel === null) return null;
   const perSession = dayCredit({ load: optimalLoad, optimalLoad, ageMultiplier: 1 }).points;
   return Math.max(1, Math.round((progress.pointsForNextLevel - progress.pointsIntoLevel) / perSession));
+}
+
+// ---------------------------------------------------------------------------
+// Crediting a run of days
+// ---------------------------------------------------------------------------
+
+/** An attribute's total load on one game date. */
+export type DayLoad = { gameDate: GameDate; attribute: BuiltAttribute; load: number };
+
+export type DayCredit = DayLoad & { points: number };
+
+/** Training answers and the game date they count from. */
+export type DatedTraining = { fromGameDate: GameDate; profile: NonNullable<TrainingProfile> };
+
+export type AttributePoints = Readonly<Record<BuiltAttribute, number>>;
+
+export const NO_POINTS: AttributePoints = { STR: 0, END: 0, DEX: 0, KNO: 0, FOC: 0, CHA: 0 };
+
+/**
+ * Adds up logs into one load per attribute and game date. Vitality is on hold, so its
+ * activities are left out.
+ */
+export function dayLoads(
+  logs: readonly { gameDate: GameDate; attribute: Attribute; attributePoints: number; amount: number; defaultAmount: number }[],
+): DayLoad[] {
+  const loads = new Map<string, DayLoad>();
+  for (const log of logs) {
+    const { gameDate, attribute } = log;
+    if (attribute === "VIT") continue;
+    const key = `${gameDate} ${attribute}`;
+    loads.set(key, { gameDate, attribute, load: (loads.get(key)?.load ?? 0) + logLoad(log) });
+  }
+  return [...loads.values()].map((day) => ({ ...day, load: settle(day.load) }));
+}
+
+/** The answers that counted on a game date: the latest given on it or before. */
+export function trainingOn(answers: readonly DatedTraining[], gameDate: GameDate): TrainingProfile {
+  return answers.reduce<DatedTraining | null>(
+    (latest, a) => (a.fromGameDate <= gameDate && (!latest || a.fromGameDate > latest.fromGameDate) ? a : latest),
+    null,
+  )?.profile ?? null;
+}
+
+/**
+ * Credits days in order, whatever order they're given in. Each day's optimal load comes from
+ * the level the attribute had at the start of that day, so changing one day can change the
+ * ones after it: credit those again too. `pointsBefore` is each attribute's total from the
+ * days before the first one given.
+ */
+export function creditDays(params: {
+  pointsBefore: AttributePoints;
+  loads: readonly DayLoad[];
+  answers: readonly DatedTraining[];
+}): { credits: DayCredit[]; pointsAfter: AttributePoints } {
+  const total = { ...params.pointsBefore };
+  const inOrder = params.loads.filter((d) => d.load > 0).sort((a, b) => a.gameDate.localeCompare(b.gameDate));
+  const credits = inOrder.map((day) => {
+    const profile = trainingOn(params.answers, day.gameDate);
+    const { points } = dayCredit({
+      load: day.load,
+      optimalLoad: optimalLoad(day.attribute, attributeProgress(total[day.attribute]).level, profile),
+      ageMultiplier: ageMultiplier(day.attribute, profile, day.gameDate),
+    });
+    total[day.attribute] += points;
+    return { ...day, points };
+  });
+  return { credits, pointsAfter: total };
+}
+
+/** The attributes whose level went up between two totals, in the usual attribute order. */
+export function attributeLevelUps(
+  before: AttributePoints,
+  after: AttributePoints,
+): { attribute: BuiltAttribute; from: number; to: number }[] {
+  return BUILT_ATTRIBUTES.map((attribute) => ({
+    attribute,
+    from: attributeProgress(before[attribute]).level,
+    to: attributeProgress(after[attribute]).level,
+  })).filter((change) => change.to > change.from);
 }
 
 // ---------------------------------------------------------------------------

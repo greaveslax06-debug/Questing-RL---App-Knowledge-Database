@@ -10,6 +10,7 @@ const INTENSITIES = ["LIGHT", "MODERATE", "HEAVY"] as const;
 const UNITS = ["MINUTES", "HOURS", "SESSIONS", "COUNT", "REPS", "PAGES", "LITERS"] as const;
 const QUEST_KINDS = ["STANDARD", "ELITE"] as const;
 const VERSIONS_DIFFER_BY = ["AMOUNT", "KIND"] as const;
+const ATTRIBUTES = ["STR", "END", "DEX", "KNO", "FOC", "CHA", "VIT"] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 
@@ -59,6 +60,8 @@ const activityRowSchema = z
     character_xp: wholeNumber,
     skill_xp: wholeNumber,
     intensity_score: wholeNumber.pipe(z.number().min(1).max(10)),
+    attribute: z.enum(ATTRIBUTES),
+    attribute_points: wholeNumber.pipe(z.number().min(1)),
     quest_types: questKinds,
     versions_differ_by: z.enum(VERSIONS_DIFFER_BY),
     default_quick_pick: sheetBoolean,
@@ -83,6 +86,8 @@ export type ActivitySeed = {
   characterXp: number;
   skillXp: number;
   intensityScore: number;
+  attribute: (typeof ATTRIBUTES)[number];
+  attributePoints: number;
   questKinds: (typeof QUEST_KINDS)[number][];
   versionsDifferBy: (typeof VERSIONS_DIFFER_BY)[number];
   defaultQuickPick: boolean;
@@ -145,6 +150,8 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
       characterXp: r.character_xp,
       skillXp: r.skill_xp,
       intensityScore: r.intensity_score,
+      attribute: r.attribute,
+      attributePoints: r.attribute_points,
       questKinds: r.quest_types,
       versionsDifferBy: r.versions_differ_by,
       defaultQuickPick: r.default_quick_pick,

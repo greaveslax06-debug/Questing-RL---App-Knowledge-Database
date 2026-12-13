@@ -186,6 +186,8 @@ function eventLines(events: GameEvent[]): string[] {
         return [`New skill! ${e.skillName} reached Mastery 1.`];
       case "SKILL_LEVEL_UP":
         return [`Mastery up! ${e.skillName} reached Mastery ${e.to}.`];
+      case "ATTRIBUTE_LEVEL_UP":
+        return [`Attribute up! ${e.name} is now ${e.to}.`];
       case "QUEST_COMPLETED":
         return [`Quest complete: ${e.activityName}! +${e.xpReward} XP`];
       case "ACHIEVEMENT_UNLOCKED":
