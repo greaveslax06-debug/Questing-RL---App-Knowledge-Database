@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-12 -->
 
 # **Quest System**
 
-**Version: 0.3**  
+**Version: 0.4**  
 **Status:** Draft  
-**Last Updated: 12/04/2026**  
+**Last Updated: 12/12/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM, \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]XP\_TABLES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -138,7 +138,7 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 
 > * **Physical:** Strength, Endurance and Dexterity.  
 > * **Mental:** Knowledge, Focus and Charisma.  
-> * **Recovery:** Vitality. Never full and never reduced.
+> * **Recovery:** Vitality. Never full and never reduced. While Vitality is on hold (decided 12/12/2026), this pool holds the activities mapped to Vitality (\[PROGRESSION\]ATTRIBUTES).
 
 **Pool fill** is the day's load in that pool divided by the pool's optimal load (definitions in \[PROGRESSION\]ATTRIBUTES). When a quest completes, its XP multiplier comes from its pool's fill at that moment, leaving out the load from the logs that counted toward this quest. Only other effort that day lowers the payout, so finishing a quest in two logs pays the same as finishing it in one:
 
@@ -150,9 +150,10 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 | 3 or more | 10% |
 
 > * There's no hard cap. The 10% floor means a quest always gives something.  
+> * Quest XP is set when the quest completes. A later correction that changes that day's load doesn't change what the quest paid (decided 12/12/2026).  
 > * The same multiplier applies to character and skill XP from activity logs (see \[PRODUCT\]ACTIVITY\_CATALOG). The per-activity limit of 2 rewarded logs a day and the 15 XP daily cap on character XP from activities stay in place.  
 > * Attribute points aren't affected. They follow their own daily credit rules in \[PROGRESSION\]ATTRIBUTES.  
-> * **Room check:** once a pool's fill reaches 1, Standard quest cards for that pool aren't dealt for the rest of the day, so new offers point the player toward areas with room left. Elite quest cards ignore the room check, because Elite quests run over 7 days.  
+> * **Room check:** once a pool's fill reaches 1, Standard quest cards for that pool aren't dealt for the rest of the day, so new offers point the player toward areas with room left. Elite quest cards ignore the room check, because Elite quests run over 7 days. It runs before the card order (slotted skills, then the same categories, then the whole catalog) and on rerolls too, using the load of the day the cards are dealt on. Cards already dealt stay, even if their pool fills afterward. The Recovery pool never fills, so an offer can always be filled (decided 12/12/2026).  
 > * The pools, the fill bands and the multipliers are settings, so they can be tuned without a code change.
 
 **Example:** a Level 3 player has two Standard slots, and their Physical pool has an optimal load of 1\.
@@ -200,4 +201,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 11/30/2026: Quest Progress added. Logs add up toward a quest. Any version of the same activity counts when versions differ by amount, and the same or a heavier version when they're different actions. Other activities count when they train the same skill, use the same time unit and are at least as intense. Only logs after the pick count, extra is dropped, and an Elite session is one day. Diminishing returns now leave out the quest's own logs. Quests give character XP only, and skill XP comes from the logs (decided 11/29/2026).  
 > * 12/03/2026: v0.2. No Sleep skill activity is ever dealt as a quest. Flavor text comes from the MentorLines tab (placeholders, added 12/01/2026).  
 > * 12/03/2026: Rerolls with nothing new are refused and kept. A completed quest's activity is skipped in the slot's next offer. Cards for unslotted skills show the skill name. New-day choice covers quests picked before today and doesn't block play.  
-> * 12/04/2026: v0.3. Final flavor lines decided: 10 per mentor, marked FINAL on the MentorLines tab. The Hobbies mentor is Bard Wren. The flavor text open decision is closed.
+> * 12/04/2026: v0.3. Final flavor lines decided: 10 per mentor, marked FINAL on the MentorLines tab. The Hobbies mentor is Bard Wren. The flavor text open decision is closed.  
+> * 12/12/2026: v0.4. Quest XP is set at completion and doesn't change with later corrections. The room check runs before the card order and on rerolls, uses the day the cards are dealt on, and leaves cards already dealt. The Recovery pool holds Vitality's activities while Vitality is on hold.

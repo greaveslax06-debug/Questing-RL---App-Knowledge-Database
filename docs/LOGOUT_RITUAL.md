@@ -2,7 +2,7 @@
 
 # **Logout Ritual**
 
-Version: 0.6  
+Version: 0.7  
 **Status:** Draft  
 Last Updated: 12/12/2026  
 **Owner:** Travis  
@@ -63,10 +63,10 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 Missed Day Entry lets a player record what they did on a day the app didn't capture: a day they never opened the app, or a late logout they didn't finish in time. Real life still happened on those days, so the character should still reflect it, but quests stay tied to the days they were active.
 
-> * **What it gives:** full rewards, as if the activities had been logged on that day (decided 12/09/2026): character XP and mastery XP within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored: \[PROGRESSION\]STREAK\_SYSTEM), and any achievements or level-ups that follow. Attribute points join from Round 5\. The logs are saved to the player's history and count toward interest scores.  
+> * **What it gives:** full rewards, as if the activities had been logged on that day (decided 12/09/2026): character XP and mastery XP within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored: \[PROGRESSION\]STREAK\_SYSTEM), and any achievements or level-ups that follow. Attribute points join from Round 5\. The logs are saved to the player's history and count toward interest scores. Mastery XP goes to skills that are in a skill slot when the entry is saved, not on the day it's for (decided 12/12/2026).  
 > * **What it doesn't give:** quest credit. Quests that were active that day aren't completed or advanced.  
-> * **Which days:** the app lists the eligible days and the player picks one. A day is eligible if it's one of the 3 days before today (decided 12/09/2026), its late-night window has closed, it's on or after the day the character was created, it wasn't ended with End the day, and it hasn't been filled in already. Dates passed over by a time zone change are never listed. The server sets the date from that list; the app never sends a date.  
-> * **Once per day:** each missed day can be entered once and can't be reopened afterward.  
+> * **Which days:** the app lists the eligible days and the player picks one. A day is eligible if it's one of the 3 days before today (decided 12/09/2026), its late-night window has closed, it's on or after the day the character was created, it wasn't ended with End the day, and it hasn't been filled in already. Dates passed over by a time zone change are never listed. The server sets the date from that list; the app never sends a date. A day that already has logs is still eligible unless it was ended, so a player who doesn't use End the day will see the option most days (decided 12/12/2026).  
+> * **Once per day:** each missed day can be entered once and can't be reopened afterward. All of its activities are saved together, and they can't be changed or deleted once saved (decided 12/12/2026).  
 > * **Same limits:** every normal logging limit applies to that day, including the maximum amount per log, the per-activity daily reward limit and the daily character XP cap, shared with any logs the day already has.  
 > * **Where it lives:** a "Fill in a missed day" option on the character sheet when eligible days exist, and in the logout log.
 
@@ -89,6 +89,7 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * **Missed Day Entry phase:** decided 12/09/2026. In the MVP, built in Round 4\.  
 > * **Missed Day Entry rewards:** decided 12/09/2026. Full rewards, including character and mastery XP, within the day's normal limits. Still no quest credit.  
 > * **Missed Day Entry window:** decided 12/09/2026. The 3 days before today.  
+> * **Missed Day Entry details:** decided 12/12/2026. Mastery XP follows the skill slots at the time of saving. Days that already have logs can be filled in unless they were ended. Saved entries are final.  
 > * **Logout:** decided 12/09/2026. In the MVP, logging out means End the day: the logout log runs and the player stays signed in.
 
 ## **Change Log**
@@ -98,4 +99,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 11/29/2026: v0.3. Quests no longer reset daily (see \[PROGRESSION\]QUEST\_SYSTEM), so finishing yesterday's logout counts toward the quests that were active that day. Missed Day Entry still gives no quest credit.  
 > * 11/30/2026: v0.4. Bedtime is now part of a sleep schedule (bedtime and wake time) set at character creation. Phase A adds a logout prompt before bedtime and a login reminder after wake time. Schedule changes take effect at the next day change.  
 > * 12/09/2026: v0.5. The MVP logout is End the day: the logout log runs and the player stays signed in. Missed Day Entry is in the MVP (Round 4), with full rewards except quest credit, for the 3 days before today. Finishing yesterday's logout moves to Round 9 with automatic logout (Phase A). Sleep schedule changes apply straight away.  
-> * 12/12/2026: v0.6. End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before "What else did you do today?". Buffs and debuffs join the recap in Round 6\.
+> * 12/12/2026: v0.6. End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before "What else did you do today?". Buffs and debuffs join the recap in Round 6\.  
+> * 12/12/2026: v0.7. Missed Day Entry details from the Round 4 build: mastery XP follows the skill slots at the time of saving, days that already have logs can be filled in unless they were ended, and saved entries can't be changed or deleted.

@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.10  
+Version: 0.11  
 Status: Draft  
 Last Updated: 12/12/2026  
 Owner: Travis  
@@ -242,6 +242,46 @@ Run each milestone the same way as Round 3, on its own branch, starting the sess
 > * The logs get that day's date and are marked as missed-day entries: quest progress skips them. They give full XP within that day's limits, and achievements and level-ups follow as usual. The streak is judged again from that day on: a Grace used that day is given back, and a streak the day broke is restored (\[PROGRESSION\]STREAK\_SYSTEM, Filled-In Days). Achievements already earned stay.  
 > * **Done when:** EX-BACKFILL-003 to 006 pass; filling in a missed day 2 days back restores the streak it broke and gives its XP; a day 4 days back isn't listed; a quest active that day doesn't move; and filling the same day twice is refused.
 
+## **Round 5: Attributes and Load Pools**
+
+Round 5 covers backlog items B-011 (character creation intake), B-012 (attributes) and B-013 (load pools, diminishing returns and the room check), decided 12/12/2026. The rules are in \[PRODUCT\]CHARACTER\_CREATION v0.6, \[PROGRESSION\]ATTRIBUTES v0.4, \[PROGRESSION\]QUEST\_SYSTEM v0.4 and \[PRODUCT\]ACTIVITY\_CATALOG v0.4. Vitality is on hold (\[PROGRESSION\]ATTRIBUTES), so six attributes are built. Vitality's activities earn no attribute points and stay in the Recovery pool.  
+Not in this round: Overtrained and Burnout Warning (debuffs, Round 6), attribute decay (Skill Upkeep at Level 13, Round 10), avatars (Round 10), interest scores and a first offer that leans toward interests (Round 8), and holding back Heavy versions for the exercise limitation (Round 7).  
+Run each milestone the same way as Round 4, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R5.1." R5.1 and R5.3 change the database, so the live database is migrated after each is merged (npm run db:live:migrate), and R5.3 also needs npm run db:live:seed for the new catalog columns. ATTRIBUTES now syncs to docs/ATTRIBUTES.md, so R5.1 also removes docs/later/ATTRIBUTES.md and its row in docs/README.md.
+
+### **R5.1: Character creation intake**
+
+> * Character creation adds screens 2 to 4 of \[PRODUCT\]CHARACTER\_CREATION, each question with its one-line reason: birth year (18 or older; under 18 stops with a short message), sex and weight (optional, with "Prefer not to say"; the weight unit starts from the device's region and weight is stored in kg), strength and cardio frequency, the exercise limitation question (a Yes shows the safety note), and 1 to 3 interests (the catalog's specializations, as chips grouped by category).  
+> * Interests pre-fill the starter skills screen. They're saved for Round 8, with no interest scores yet.  
+> * Characters made before Round 5 see a one-time "Complete your character" card on the character sheet with the same three screens. It doesn't block play.  
+> * Settings show the answers. The player can change any of them and delete the optional ones. A changed answer applies from that day on.  
+> * Database: the intake fields in CHARACTER\_CREATION (Data Needed) on the character, empty for existing characters until answered, and the picked interests.  
+> * **Done when:** a new player answers the intake and sees starter skills pre-filled from their interests; a birth year under 18 stops creation; an existing character sees the card, can keep playing without it and answer it later; answers can be changed and optional ones deleted in settings; and the live database is migrated.
+
+### **R5.2: Attribute and load pool rules library**
+
+> * Pure functions with unit tests in src/server/game/attributes.ts, following \[PROGRESSION\]ATTRIBUTES. Every number goes in config.ts.  
+> * Load and optimal load: a log's load (attribute points × amount ÷ the version's default amount); the optimal load from the attribute's level band; the starting optimal load from training frequency (Strength from strength frequency, Endurance from cardio frequency); and the age multiplier for Strength, Endurance and Dexterity, used for the credit ratio and pool fill only. With no answers: no age adjustment and a starting optimal load of 1\.  
+> * Daily credit: the full, half and quarter bands, the Well-Paced bonus, and the attribute level from total credited points (levels 1 to 20, the totals in Attribute Levels). "In about N sessions": the points still needed ÷ the credit of one Well-Paced session.  
+> * Load pools: Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (the activities mapped to Vitality, never full), with pool load, pool optimal load and pool fill.  
+> * Diminishing returns (\[PROGRESSION\]QUEST\_SYSTEM): the multiplier bands (100%, 50%, 25%, 10%); a log's multiplier as the average of the bands its own load covers; a quest's multiplier from its pool's fill leaving out the quest's own logs; and which pools are full for the room check.  
+> * **Done when:** unit tests cover the worked example in ATTRIBUTES (30, 45, 60 and 90-minute sessions credit 1.2, 1.45, 1.5 and 1.75), the level totals (3, 8, 15 and so on to 1,249), each age band and training frequency, the example in QUEST\_SYSTEM (100%, then 50%, then 10%), a log split in two paying the same as one, and a Recovery pool that never fills.
+
+### **R5.3: Attributes in the app**
+
+> * The seed loads each activity's attribute and attribute\_points from the catalog.  
+> * On every log action (logs, corrections, late-night logs and missed-day entries), the day's attribute credit is worked out again in the same locked transaction and saved per character, attribute and game date. A day's optimal load uses each attribute's level at the start of that day. When an earlier day changes, the days after it are credited again in order.  
+> * Backfill: each character's past days are credited once, in order, and shown as one moment. A new column records when it ran: empty for existing characters, set for new ones (the same pattern as the achievements backfill).  
+> * Character tab: the six attributes from Level 1, each with its level, a bar toward the next level, "Strength 4 in about 3 sessions" and one plain-language line from real logs (for example, that attribute's logs in the last 30 days). Describe actions, not personality (\[PROGRESSION\]ATTRIBUTES). An attribute level-up shows in the log's result.  
+> * **Done when:** a 30-minute Light gym session at Strength 1 credits 1.2 and moves the bar; the same session split into two logs credits the same; a correction recalculates the day; a missed-day entry credits its day and the days after it; the backfill runs once and a second load gives nothing; and the live database is migrated and seeded.
+
+### **R5.4: Diminishing returns and the room check**
+
+> * Log XP: each log's character and mastery XP is multiplied by the average of the bands its load covers in its pool and rounded to whole numbers, before the per-activity limit and the 15 XP daily cap (\[PRODUCT\]ACTIVITY\_CATALOG). Recovery logs are never reduced. It's worked out again with the rest of the day on every log action.  
+> * Quest XP: at completion, the quest's XP × the multiplier from its pool's fill leaving out its own logs, rounded to a whole number. It's set then, and a later correction doesn't change it.  
+> * Room check: dealing and rerolls skip Standard cards whose pool is full today (fill of 1 or more), before the usual card order. Cards already dealt stay. The Recovery pool never fills, so an offer can always be filled.  
+> * When XP is reduced, the log's result or the quest moment says so in one gentle line.  
+> * **Done when:** TC-QUEST-019 passes; the example in QUEST\_SYSTEM works in the app (100%, then 50%, then 10%); with Physical full, no Physical card is dealt or rerolled in, and cards already on show stay; a session split into two logs pays the same XP as one; Recovery activities are never reduced; and the XpLog total matches the character's XP.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -278,4 +318,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/05/2026: v0.7. Added Round 1 (R1.1 to R1.5): character level never goes down (XP owed), mastery naming, quick picks and quest card rules, waiting settings changes, and CLAUDE.md and PROGRESS.md updates.  
 > * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.  
 > * 12/09/2026: v0.9. Added Round 4 (R4.1 to R4.4): midnight days with the late-night window, End the day, and Missed Day Entry.  
-> * 12/12/2026: v0.10. R4.3, as built: End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before the logout log. Round 4 now follows LOGOUT\_RITUAL v0.6 and DAYS\_AND\_TIME\_ZONES v0.5.
+> * 12/12/2026: v0.10. R4.3, as built: End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before the logout log. Round 4 now follows LOGOUT\_RITUAL v0.6 and DAYS\_AND\_TIME\_ZONES v0.5.  
+> * 12/12/2026: v0.11. Added Round 5 (R5.1 to R5.4): the character creation intake, attributes (six while Vitality is on hold), and load pools with diminishing returns and the room check.

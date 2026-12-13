@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-12 -->
 
 # **Activity Catalog**
 
-**Version: 0.3**  
+**Version: 0.4**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/03/2026**  
+**Last Updated: 12/12/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -81,7 +81,7 @@ These values are a starting point for the vertical slice. Each version also give
 > * **Daily cap on character XP from activities:** 15\. That's about 105 XP a week, around 16% on top of the 650 XP a week the level curve assumes. If that shortens the one-year curve too much, lower the cap or count activity XP inside the 650\.  
 > * **Per-activity daily limit:** the same activity gives rewards for at most 2 logs per day, counting all its versions together (its activity group), so switching between Light, Moderate and Heavy can't give 6 rewarded logs (decided 12/02/2026). Further logs still count toward quests but give no XP. This stops splitting one walk into ten 3-minute logs.  
 > * **Maximum amount per log:** each activity has a ceiling (for example, 600 minutes) so a typo or edited request can't finish an Elite quest in one log.  
-> * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES.
+> * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES. Each log pays the average of the bands its own load covers: a log that takes its pool from 0.5 to 1.5 full pays 75%, so splitting a session into several logs pays the same as one log. XP is rounded to whole numbers, and the per-activity limit and the 15 XP daily cap apply after the reduction. Logs in the Recovery pool are never reduced (decided 12/12/2026).
 
 ## **Activity Versions and Quest Rarity**
 
@@ -193,4 +193,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 11/30/2026: Quest progress now adds up logs and can count other activities of the same skill (see \[PROGRESSION\]QUEST\_SYSTEM). versions\_differ\_by column added. Mixed sessions added to Open Decisions.  
 > * 11/30/2026: Log corrections added: today's logs only, and logs behind a completed quest are locked. A night's sleep is recorded by the morning check-in, and sleep and naps are no longer quests.  
 > * 12/03/2026: v0.3. Decisions from the vertical slice build: the 2 rewarded logs per day count all versions of an activity together; no Sleep skill activity is ever a quest; starter skills are 1 to 5 from any categories; quest cards fall back to other skills when slotted skills can't fill an offer; each activity stores its own specialization.  
-> * 12/03/2026: Quick picks set to 8, open-quest activities first. Activities for unslotted skills show their real names. Corrections never lower the character level (XP owed) but can lower mastery.
+> * 12/03/2026: Quick picks set to 8, open-quest activities first. Activities for unslotted skills show their real names. Corrections never lower the character level (XP owed) but can lower mastery.  
+> * 12/12/2026: v0.4. Diminishing returns on log XP: each log pays the average of the bands its load covers, so splitting a session changes nothing. XP is rounded to whole numbers, and the daily limits apply after the reduction.
