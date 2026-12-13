@@ -15,7 +15,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
 
-**Round 5 (current): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2), attributes in the app (R5.3), and diminishing returns with the room check (R5.4). Vitality is on hold, so six attributes are built.
+**Round 5 (current): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3), and diminishing returns with the room check (R5.4). Vitality is on hold, so six attributes are built.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card, the second reroll and holding back Heavy versions for the exercise limitation (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -146,6 +146,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - For Mastery 2 and up, mastery XP for that mastery = 15 × 1.1^(M − 2), rounded half up. The cap is Mastery 50.
 - Logs for skills that aren't in a slot are saved but give no mastery XP. Their activity and skill names are shown as normal.
 
+### Attributes and load pools (`docs/ATTRIBUTES.md`; `docs/QUEST_SYSTEM.md`, Diminishing Returns)
+Rules only so far (R5.2): the app starts using them in R5.3 and R5.4.
+- **Load:** attribute points (Light 1, Moderate 2, Heavy 3) × amount ÷ the version's default amount. A day's logs for an attribute add up.
+- **Optimal load:** 1, 2, 3 or 4, from attribute levels 1, 5, 10 and 15. Strength and Endurance start at 1, 2 or 3 from the intake's training frequency, until their own level gives more.
+- **Age** (Strength, Endurance, Dexterity) multiplies the optimal load when measuring how full a day is: 1 under 35, 0.9 from 35, 0.8 from 50, 0.7 from 65. Credited points use the unadjusted optimal load. No answers: no adjustment, and a starting optimal load of 1.
+- **Daily credit:** full up to the optimal load, half to 2 times it, a quarter to 3 times, then nothing. Well-Paced (1 to 1.5 times) adds 20% of the optimal load.
+- **Attribute level:** 1 to 20, from total credited points. Level L to L + 1 costs (2L + 1) × the level band's optimal load.
+- **Pools:** Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (Vitality's activities; never fills). A pool's fill is its load ÷ the highest adjusted optimal load among its attributes.
+- **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%. A log gets the average of the bands its load covers; a quest gets the band its pool is in without the quest's own logs. A pool at 1 or more is full for the room check.
+- **In code:** `game/attributes.ts`. Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
+
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - Each log gives the catalog row's `character_xp` and `skill_xp`.
@@ -262,6 +273,8 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
+- **Load:** how much work a log was. A load of 1 is one default Light session.
+- **Load pool:** the attributes that tire the same body or mind: Physical, Mental or Recovery. Its **fill** is how much of the day's optimal load is used.
 - **Interest:** one of the catalog's specializations, such as Music, that the player picked.
 - **New-day choice:** keep or swap each unfinished quest, once per game day.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.
