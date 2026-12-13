@@ -81,6 +81,19 @@ export const BUILT_ATTRIBUTES = ["STR", "END", "DEX", "KNO", "FOC", "CHA"] as co
 export type BuiltAttribute = (typeof BUILT_ATTRIBUTES)[number];
 export type Attribute = BuiltAttribute | "VIT";
 
+/** Each attribute's name, and what builds it, in short (docs/ATTRIBUTES.md, The Seven Attributes). */
+export const ATTRIBUTE_INFO: Readonly<Record<BuiltAttribute, { name: string; builtBy: string }>> = {
+  STR: { name: "Strength", builtBy: "strength training, bodyweight work and climbing" },
+  END: { name: "Endurance", builtBy: "cardio, hiking, swimming and gardening" },
+  DEX: { name: "Dexterity", builtBy: "instruments, sports, crafts, yoga and stretching" },
+  KNO: { name: "Knowledge", builtBy: "study, reading, courses and technical work" },
+  FOC: { name: "Focus", builtBy: "deep work, meditation, planning and journaling" },
+  CHA: { name: "Charisma", builtBy: "meetings, presenting, mentoring and conversations" },
+};
+
+/** How many game dates, today included, each attribute's line on the character sheet looks back over. */
+export const ATTRIBUTE_RECENT_DAYS = 30;
+
 /** docs/ATTRIBUTES.md: Daily Credit, Attribute Levels and Personal Adjustments. */
 export const ATTRIBUTE_RULES = {
   maxLevel: 20,

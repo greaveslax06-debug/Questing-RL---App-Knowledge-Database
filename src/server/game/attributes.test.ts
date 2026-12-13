@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  NO_POINTS,
   ageMultiplier,
+  attributeLevelUps,
   attributePointsForLevel,
   attributeProgress,
+  creditDays,
   dayCredit,
+  dayLoads,
   fillMultiplier,
   fullPools,
   logLoad,
@@ -14,6 +18,7 @@ import {
   poolOptimalLoads,
   questMultiplier,
   sessionsToNextLevel,
+  trainingOn,
   type AttributeLevels,
   type LoadLog,
   type TrainingProfile,
@@ -269,5 +274,77 @@ describe("diminishing returns", () => {
     const whole = logMultipliers([log("a", "STR", 0.5), log("b", "STR", 2)], optimal).get("b")!;
     const split = logMultipliers([log("a", "STR", 0.5), log("b1", "STR", 0.8), log("b2", "STR", 1.2)], optimal);
     expect((split.get("b1")! * 0.8 + split.get("b2")! * 1.2) / 2).toBeCloseTo(whole);
+  });
+});
+
+describe("crediting a run of days", () => {
+  const gym = (gameDate: string, amount: number) =>
+    ({ gameDate, attribute: "STR", attributePoints: 1, amount, defaultAmount: 30 }) as const;
+  const days = (n: number, load: number) =>
+    Array.from({ length: n }, (_, i) => ({ gameDate: `2026-12-${String(i + 1).padStart(2, "0")}`, attribute: "STR" as const, load }));
+
+  it("credits a 30-minute Light gym session 1.2, in one log or split in two", () => {
+    const credit = (amounts: number[]) =>
+      creditDays({ pointsBefore: NO_POINTS, loads: dayLoads(amounts.map((a) => gym(DAY, a))), answers: [] });
+    expect(credit([30]).credits).toEqual([{ gameDate: DAY, attribute: "STR", load: 1, points: 1.2 }]);
+    expect(credit([10, 20])).toEqual(credit([30]));
+    expect(credit([3, 3, 3, 3, 3, 3, 3, 3, 3, 3])).toEqual(credit([30]));
+  });
+
+  it("keeps days and attributes apart, and leaves out Vitality", () => {
+    const loads = dayLoads([
+      gym("2026-12-01", 30),
+      gym("2026-12-02", 60),
+      { ...gym("2026-12-02", 30), attribute: "KNO" },
+      { ...gym("2026-12-02", 30), attribute: "VIT" },
+    ]);
+    expect(loads).toEqual([
+      { gameDate: "2026-12-01", attribute: "STR", load: 1 },
+      { gameDate: "2026-12-02", attribute: "STR", load: 2 },
+      { gameDate: "2026-12-02", attribute: "KNO", load: 1 },
+    ]);
+  });
+
+  it("uses the level at the start of each day, in date order", () => {
+    // Level 5 needs 24 points: the optimal load goes from 1 to 2 the day after it's reached.
+    const pointsBefore = { ...NO_POINTS, STR: 23.5 };
+    const { credits, pointsAfter } = creditDays({ pointsBefore, loads: days(2, 2).reverse(), answers: [] });
+    expect(credits.map((c) => [c.gameDate, c.points])).toEqual([
+      ["2026-12-01", 1.5],
+      ["2026-12-02", 2.4],
+    ]);
+    expect(pointsAfter.STR).toBeCloseTo(27.4);
+  });
+
+  it("changes a later day's credit when an earlier day changes its level", () => {
+    const last = (first: number) =>
+      creditDays({
+        pointsBefore: { ...NO_POINTS, STR: 23 },
+        loads: [{ ...days(1, first)[0] }, { gameDate: "2026-12-02", attribute: "STR", load: 2 }],
+        answers: [],
+      }).credits.at(-1)!.points;
+    expect(last(0.5)).toBe(1.5);
+    expect(last(1)).toBe(2.4);
+  });
+
+  it("uses the answers that counted on each day", () => {
+    const answers = [
+      { fromGameDate: "2026-12-03", profile: profile({ strengthFrequency: "THREE_PLUS" })! },
+      { fromGameDate: "2026-12-02", profile: profile({ strengthFrequency: "ONE_TO_TWO" })! },
+    ];
+    expect(trainingOn(answers, "2026-12-01")).toBeNull();
+    expect(trainingOn(answers, "2026-12-02")).toBe(answers[1].profile);
+    expect(trainingOn(answers, "2026-12-09")).toBe(answers[0].profile);
+    const { credits } = creditDays({ pointsBefore: NO_POINTS, loads: days(3, 3), answers });
+    expect(credits.map((c) => c.points)).toEqual([1.75, 2.9, 3.6]);
+  });
+
+  it("drops a day with no load left", () => {
+    expect(creditDays({ pointsBefore: NO_POINTS, loads: days(1, 0), answers: [] })).toEqual({ credits: [], pointsAfter: NO_POINTS });
+  });
+
+  it("names only the attributes that went up", () => {
+    const before = { ...NO_POINTS, STR: 2, END: 3 };
+    expect(attributeLevelUps(before, { ...before, STR: 8, END: 2, KNO: 1 })).toEqual([{ attribute: "STR", from: 1, to: 3 }]);
   });
 });

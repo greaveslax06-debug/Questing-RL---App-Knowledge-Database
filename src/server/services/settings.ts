@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/server/db";
 import { changeTimeZone } from "@/server/game/gameDay";
 import { changeIntake } from "@/server/game/intake";
+import { creditAttributes } from "@/server/services/attributes";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dayClock, dayState, gameDateToDb } from "@/server/services/day";
 import {
@@ -70,6 +71,8 @@ export async function changeIntakeAnswers(userId: string, change: IntakeChange, 
         create: { characterId, fromGameDate, ...answers },
         update: answers,
       });
+      // Today's logs may already have been credited with the old answers.
+      await creditAttributes(tx, characterId, today);
     }
     return "SAVED";
   });

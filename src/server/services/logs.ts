@@ -9,6 +9,7 @@ import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
+import { creditAttributes } from "@/server/services/attributes";
 import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
@@ -59,7 +60,7 @@ class MasteryLossWarning extends Error {
 /**
  * Recalculates one game day after a change and saves the difference: each log's reward,
  * character XP, skill XP, which skills have reached Level 1, quest progress and the
- * achievements all of that earns. Writes an XpLog entry for the XP of each new log (or one
+ * achievements all of that earns, and the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one
  * for a correction's change), plus one per quest or achievement reward.
  * The character level never drops (XP taken back becomes XP owed); a loss of skill
  * mastery the player hasn't confirmed is refused (rolled back).
@@ -200,6 +201,8 @@ export async function settleDay(
     await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
   );
 
+  const attributeEvents = await creditAttributes(tx, character.id, gameDate);
+
   // A completed quest's slot gets a new offer, and so does any slot a level-up unlocked.
   const offerEvents = await dealMissingOffers(tx, {
     characterId: character.id,
@@ -207,9 +210,9 @@ export async function settleDay(
     alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
     rng: params.rng,
   });
-  // Moments in order: quests, their achievements, the level-up and mastery, then any
-  // level achievement the level-up brought.
-  return [...questEvents, ...unlocks.first, ...events, ...unlocks.afterLevelUp, ...offerEvents];
+  // Moments in order: quests, their achievements, the level-up and mastery, any
+  // level achievement the level-up brought, then attributes.
+  return [...questEvents, ...unlocks.first, ...events, ...unlocks.afterLevelUp, ...attributeEvents, ...offerEvents];
 }
 
 /** Runs a log action and turns refusals, warnings and questions into service errors. */

@@ -22,6 +22,7 @@ import {
 import { interestNames } from "@/server/services/skills";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
+import { backfillAttributes, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type {
   ActiveQuestView,
@@ -262,6 +263,11 @@ export async function getCharacterSheet(
   const day = dayState(character, now);
   const gameDate = day.gameDate;
 
+  // Once per character from before R5.3. Only where its moment can be shown.
+  if (character.attributesBackfilledAt === null && events) {
+    events.push(...(await backfillAttributes(character.id, now)));
+  }
+
   const dayChangeEvents = await judgeMainStreak(character.id, now, rng);
   events?.push(...dayChangeEvents);
   // Achievements unlocked at the day change change XP, level, unlocks and maybe offers:
@@ -331,6 +337,7 @@ export async function getCharacterSheet(
     completedQuests: await completedQuests(character.id),
     newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map((q) => q.view) } : null,
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
+    attributes: await loadAttributesView(prisma, character.id, gameDate),
     streak,
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
     missedDays: await fillableDates(prisma, character.id, now),

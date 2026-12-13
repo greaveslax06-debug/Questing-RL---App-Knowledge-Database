@@ -116,6 +116,10 @@ model Character {
   // live (docs/ACHIEVEMENT_SYSTEM.md). Null until then; new characters start with it set.
   achievementsBackfilledAt DateTime? @default(now())
 
+  // When this character's past days were credited to its attributes as R5.3 went live
+  // (docs/ATTRIBUTES.md, Past logs). Null until then; new characters start with it set.
+  attributesBackfilledAt DateTime? @default(now())
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -133,6 +137,22 @@ model Character {
   filledDays   FilledDay[]
   interests    CharacterInterest[]
   trainingAnswers TrainingAnswers[]
+  attributeCredits AttributeCredit[]
+}
+
+// What one game day's logs earned one attribute (docs/ATTRIBUTES.md, Daily Credit). An
+// attribute's level comes from the sum of its points. Worked out again from the day's logs
+// on every log action, along with any later day, so it's never added to.
+model AttributeCredit {
+  characterId String
+  attribute   Attribute // Never VIT while Vitality is on hold
+  gameDate    DateTime  @db.Date
+  load        Float     // The day's total load for the attribute
+  points      Float     // Credited points
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, attribute, gameDate])
 }
 
 // An interest the player picked: one of the catalog's specializations, such as "Music".
@@ -269,6 +289,8 @@ model Activity {
   characterXp      Int              // Per rewarded log
   skillXp          Int              // Per rewarded log
   intensityScore   Int              // 1-10
+  attribute        Attribute        // The one attribute it builds
+  attributePoints  Int              // Light 1, Moderate 2, Heavy 3: sets a log's load
   questKinds       QuestKind[]      // From quest_types; empty = never a quest
   versionsDifferBy VersionsDifferBy
   defaultQuickPick Boolean          @default(false)
@@ -382,6 +404,18 @@ model LogCorrection {
 // 6. QUESTS (docs/QUEST_SYSTEM.md)
 // Standard quest slot count = 1 + floor(level / 3).
 // ------------------------------------------------------
+
+// The attributes an activity can build (docs/ATTRIBUTES.md). Must match Attribute in
+// src/server/game/config.ts. Vitality (VIT) is on hold: its activities earn no points.
+enum Attribute {
+  STR
+  END
+  DEX
+  KNO
+  FOC
+  CHA
+  VIT
+}
 
 // The character creation intake (docs/CHARACTER_CREATION.md). UNSPECIFIED is "Prefer not
 // to say"; an unanswered or deleted answer is null.

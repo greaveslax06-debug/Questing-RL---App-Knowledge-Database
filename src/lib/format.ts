@@ -20,6 +20,13 @@ export function formatAmount(amount: number, unit: string): string {
   return `${formatNumber(amount)} ${amount === 1 ? one : many}`;
 }
 
+/** 45 -> "45 minutes"; 210 -> "3.5 hours". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return formatAmount(minutes, "MINUTES");
+  // Rounded first, so 61 minutes reads "1 hour" and not "1.0 hours".
+  return formatAmount(Math.round(minutes / 6) / 10, "HOURS");
+}
+
 /** 20, 30, "MINUTES" -> "20 of 30 minutes". */
 export function formatProgress(progress: number, target: number, unit: string): string {
   return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;

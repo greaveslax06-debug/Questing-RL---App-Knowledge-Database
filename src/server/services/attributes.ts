@@ -1,0 +1,177 @@
+import "server-only";
+import { prisma } from "@/server/db";
+import {
+  NO_POINTS,
+  attributeLevelUps,
+  attributeProgress,
+  creditDays,
+  dayLoads,
+  optimalLoad,
+  sessionsToNextLevel,
+  trainingOn,
+  type AttributePoints,
+  type DatedTraining,
+  type DayLoad,
+} from "@/server/game/attributes";
+import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, type BuiltAttribute } from "@/server/game/config";
+import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
+import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
+import type { AttributeView, GameEvent } from "@/lib/types";
+
+// Attributes (docs/ATTRIBUTES.md, R5.3 of docs/IMPLEMENTATION_SPEC.md). The rules are in
+// game/attributes.ts. Each game day's credit is saved per attribute, and an attribute's
+// level comes from the sum. Credit is never added to: whenever a day's logs change, that
+// day and every later one are worked out again, with the character row locked.
+
+type Db = Pick<Tx, "activityLog" | "attributeCredit" | "trainingAnswers">;
+
+/** The activity fields a log's load comes from. */
+const LOAD_SELECT = {
+  gameDate: true,
+  amount: true,
+  activity: { select: { attribute: true, attributePoints: true, defaultAmount: true } },
+} as const;
+
+async function loadsFromLogs(db: Db, characterId: string, gameDate?: GameDate): Promise<DayLoad[]> {
+  const logs = await db.activityLog.findMany({
+    where: { characterId, deletedAt: null, gameDate: gameDate && gameDateToDb(gameDate) },
+    select: LOAD_SELECT,
+  });
+  return dayLoads(logs.map((l) => ({ ...l.activity, amount: l.amount, gameDate: gameDateFromDb(l.gameDate) })));
+}
+
+async function trainingHistory(db: Db, characterId: string): Promise<DatedTraining[]> {
+  const rows = await db.trainingAnswers.findMany({ where: { characterId } });
+  return rows.map(({ fromGameDate, birthYear, strengthFrequency, cardioFrequency }) => ({
+    fromGameDate: gameDateFromDb(fromGameDate),
+    profile: { birthYear, strengthFrequency, cardioFrequency },
+  }));
+}
+
+/** Each attribute's points, from all its days or only those before `before`. */
+async function pointsTotal(db: Db, characterId: string, before?: GameDate): Promise<AttributePoints> {
+  const sums = await db.attributeCredit.groupBy({
+    by: ["attribute"],
+    where: { characterId, gameDate: before && { lt: gameDateToDb(before) } },
+    _sum: { points: true },
+  });
+  return { ...NO_POINTS, ...Object.fromEntries(sums.map((s) => [s.attribute, s._sum.points ?? 0])) };
+}
+
+/**
+ * Works out `gameDate`'s attribute credit again from its logs, then every later day's from
+ * the loads already saved. Runs in the caller's transaction, with the character row locked
+ * and the day's logs saved. Returns an event for each attribute that went up a level.
+ *
+ * A character still waiting for its backfill is left alone: the backfill, which comes with
+ * the next sheet load, credits all of its days, this one included.
+ */
+export async function creditAttributes(tx: Tx, characterId: string, gameDate: GameDate): Promise<GameEvent[]> {
+  const { attributesBackfilledAt } = await tx.character.findUniqueOrThrow({
+    where: { id: characterId },
+    select: { attributesBackfilledAt: true },
+  });
+  if (attributesBackfilledAt === null) return [];
+
+  const from = { characterId, gameDate: { gte: gameDateToDb(gameDate) } };
+  const [loads, saved, pointsBefore, answers] = await Promise.all([
+    loadsFromLogs(tx, characterId, gameDate),
+    tx.attributeCredit.findMany({ where: from }),
+    pointsTotal(tx, characterId, gameDate),
+    trainingHistory(tx, characterId),
+  ]);
+  if (loads.length === 0 && saved.length === 0) return [];
+
+  const savedDays = saved.map((c) => ({ ...c, attribute: c.attribute as BuiltAttribute, gameDate: gameDateFromDb(c.gameDate) }));
+  const later = savedDays
+    .filter((c) => c.gameDate > gameDate)
+    .map(({ attribute, gameDate, load }) => ({ attribute, gameDate, load }));
+  const { credits, pointsAfter } = creditDays({ pointsBefore, loads: [...loads, ...later], answers });
+
+  await tx.attributeCredit.deleteMany({ where: from });
+  await tx.attributeCredit.createMany({
+    data: credits.map((c) => ({ ...c, characterId, gameDate: gameDateToDb(c.gameDate) })),
+  });
+
+  const pointsWere = { ...pointsBefore };
+  for (const c of savedDays) pointsWere[c.attribute] += c.points;
+  return attributeLevelUps(pointsWere, pointsAfter).map(({ attribute, from, to }) => ({
+    type: "ATTRIBUTE_LEVEL_UP",
+    name: ATTRIBUTE_INFO[attribute].name,
+    from,
+    to,
+  }));
+}
+
+/**
+ * Credits every past day of a character that existed before R5.3, once, in order. Returns
+ * one event for the whole backfill, or none when no log builds an attribute.
+ */
+export async function backfillAttributes(characterId: string, now: Date): Promise<GameEvent[]> {
+  return prisma.$transaction(async (tx): Promise<GameEvent[]> => {
+    await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${characterId} FOR UPDATE`;
+    // Read again under the lock: another request may have done this already.
+    const { attributesBackfilledAt } = await tx.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { attributesBackfilledAt: true },
+    });
+    if (attributesBackfilledAt !== null) return [];
+
+    const [loads, answers] = await Promise.all([loadsFromLogs(tx, characterId), trainingHistory(tx, characterId)]);
+    const { credits, pointsAfter } = creditDays({ pointsBefore: NO_POINTS, loads, answers });
+    await tx.attributeCredit.createMany({
+      data: credits.map((c) => ({ ...c, characterId, gameDate: gameDateToDb(c.gameDate) })),
+    });
+    await tx.character.update({ where: { id: characterId }, data: { attributesBackfilledAt: now } });
+    if (credits.length === 0) return [];
+    return [
+      {
+        type: "ATTRIBUTES_BACKFILLED",
+        attributes: BUILT_ATTRIBUTES.filter((a) => pointsAfter[a] > 0).map((a) => ({
+          name: ATTRIBUTE_INFO[a].name,
+          level: attributeProgress(pointsAfter[a]).level,
+        })),
+      },
+    ];
+  }, TRANSACTION_OPTIONS);
+}
+
+const MINUTES_PER: Record<string, number> = { MINUTES: 1, HOURS: 60 };
+
+/** The six attributes on the character sheet, with what their logs of the last 30 days add up to. */
+export async function loadAttributesView(db: Db, characterId: string, today: GameDate): Promise<AttributeView[]> {
+  const recentFrom = shiftGameDate(today, 1 - ATTRIBUTE_RECENT_DAYS);
+  const [points, pointsBefore, answers, logs] = await Promise.all([
+    pointsTotal(db, characterId),
+    pointsTotal(db, characterId, recentFrom),
+    trainingHistory(db, characterId),
+    db.activityLog.findMany({
+      where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(recentFrom) } },
+      select: { amount: true, activity: { select: { attribute: true, unit: true } } },
+    }),
+  ]);
+  const profile = trainingOn(answers, today);
+
+  return BUILT_ATTRIBUTES.map((attribute) => {
+    const progress = attributeProgress(points[attribute]);
+    const recent = logs.filter((l) => l.activity.attribute === attribute);
+    const levelBefore = attributeProgress(pointsBefore[attribute]).level;
+    const timed = recent.filter((l) => l.activity.unit in MINUTES_PER);
+    return {
+      code: attribute,
+      ...ATTRIBUTE_INFO[attribute],
+      level: progress.level,
+      pointsIntoLevel: progress.pointsIntoLevel,
+      pointsForNextLevel: progress.pointsForNextLevel,
+      sessionsToNextLevel: sessionsToNextLevel(progress, optimalLoad(attribute, progress.level, profile)),
+      recent: {
+        days: ATTRIBUTE_RECENT_DAYS,
+        logs: recent.length,
+        minutes: timed.reduce((sum, l) => sum + l.amount * MINUTES_PER[l.activity.unit], 0),
+        allTimed: timed.length === recent.length,
+        upFrom: progress.level > levelBefore ? levelBefore : null,
+      },
+    };
+  });
+}

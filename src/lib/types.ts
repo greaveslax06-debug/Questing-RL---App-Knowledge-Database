@@ -22,6 +22,13 @@ export type GameEvent =
       achievements: { code: string; title: string; xpReward: number }[];
       xpTotal: number;
     }
+  /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
+  | { type: "ATTRIBUTE_LEVEL_UP"; name: string; from: number; to: number }
+  /**
+   * A character's past days, credited once as attributes went live (R5.3). Shown as one
+   * moment. Lists the attributes those days built.
+   */
+  | { type: "ATTRIBUTES_BACKFILLED"; attributes: { name: string; level: number }[] }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
   /**
    * The first log of a game day: `gameDate` will count toward the streak once it's judged.
@@ -72,6 +79,31 @@ export type StreakView = {
   todayMarked: boolean;
   /** The streak's active message with the count filled in, or null with no streak running. */
   message: string | null;
+};
+
+/** One of the six attributes on the Character tab (docs/ATTRIBUTES.md, How Attributes Are Shown). */
+export type AttributeView = {
+  code: string;
+  name: string;
+  /** What builds it, in a few words. */
+  builtBy: string;
+  /** 1 to 20. */
+  level: number;
+  pointsIntoLevel: number;
+  /** Null at the top level, like `sessionsToNextLevel`. */
+  pointsForNextLevel: number | null;
+  sessionsToNextLevel: number | null;
+  /** What its logs of the last `days` game dates add up to. */
+  recent: {
+    days: number;
+    logs: number;
+    /** Minutes of the logs measured in time. */
+    minutes: number;
+    /** Whether every one of those logs is measured in time. */
+    allTimed: boolean;
+    /** The attribute's level before those days, or null when it hasn't gone up since. */
+    upFrom: number | null;
+  };
 };
 
 export type SkillOption = {
@@ -348,6 +380,7 @@ export type CharacterSheet = {
    */
   newDayChoice: NewDayChoiceView | null;
   achievements: AchievementsView;
+  attributes: AttributeView[];
   streak: StreakView;
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;

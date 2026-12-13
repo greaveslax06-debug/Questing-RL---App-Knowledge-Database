@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { TIME_ZONE_HEADER, daySettingsInput } from "@/lib/character";
-import { formatAmount, formatDate, formatGameDate, formatTimeOfDay, formatTimeZone } from "@/lib/format";
+import { formatAmount, formatDate, formatDuration, formatGameDate, formatTimeOfDay, formatTimeZone } from "@/lib/format";
 import { turnInHref } from "@/lib/turnIn";
 import type {
   AchievementProgressKind,
   AchievementsView,
   ActiveQuestView,
   ApiError,
+  AttributeView,
   CharacterResponse,
   CharacterSheet,
   CompletedQuestView,
@@ -196,6 +197,8 @@ function CharacterTab(props: {
         />
       )}
 
+      <Attributes attributes={sheet.attributes} />
+
       <YourDay day={sheet.day} onUpdate={onUpdate} />
       {sheet.intake.complete && <YourAnswers intake={sheet.intake} onUpdate={onUpdate} />}
     </div>
@@ -240,6 +243,48 @@ function StreakCard({ streak }: { streak: StreakView }) {
       </p>
     </Card>
   );
+}
+
+/** The six attributes (docs/ATTRIBUTES.md, How Attributes Are Shown). */
+function Attributes({ attributes }: { attributes: AttributeView[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-semibold">Attributes</h2>
+      <ul className="flex flex-col gap-4">
+        {attributes.map((a) => (
+          <li key={a.code} className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="font-semibold">
+                {a.name} {a.level}
+              </h3>
+              <p className="text-right text-xs opacity-70">
+                {a.sessionsToNextLevel === null
+                  ? "As high as it goes"
+                  : `${a.name} ${a.level + 1} in about ${formatAmount(a.sessionsToNextLevel, "SESSIONS")}`}
+              </p>
+            </div>
+            <ProgressBar
+              label={`${a.name} progress`}
+              value={a.pointsIntoLevel}
+              max={a.pointsForNextLevel ?? a.pointsIntoLevel}
+              percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
+            />
+            <p className="text-sm opacity-70">{attributeLine(a)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What the player did, from real logs. It never says who they are (Describe Actions, Not Personality). */
+function attributeLine({ builtBy, recent }: AttributeView): string {
+  if (recent.logs === 0) return `Built by ${builtBy}.`;
+  const logs = recent.logs === 1 ? "1 log" : `${recent.logs} logs`;
+  const time =
+    recent.minutes === 0 ? "" : recent.allTimed ? `, ${formatDuration(recent.minutes)} in all` : `, including ${formatDuration(recent.minutes)}`;
+  const gained = recent.upFrom === null ? "" : ` Up from ${recent.upFrom}.`;
+  return `${logs} in the last ${recent.days} days${time}.${gained}`;
 }
 
 /** The way into the logout ritual. Ending the day locks nothing, so it stays open afterward. */
