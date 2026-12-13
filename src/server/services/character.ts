@@ -6,10 +6,20 @@ import { skillProgress } from "@/server/game/levels";
 import { amountStillNeeded, visibleQuestSlots, type Rng } from "@/server/game/quests";
 import { CHARACTER_LEVELS } from "@/server/game/config";
 import { calendarDateIn } from "@/server/game/gameDay";
+import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import { dealStandardOffer } from "@/server/services/offers";
+import {
+  INTAKE_INCLUDE,
+  intakeColumns,
+  intakeProblem,
+  intakeView,
+  interestRows,
+  trainingColumns,
+} from "@/server/services/intake";
+import { interestNames } from "@/server/services/skills";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
 import type { CreateCharacterInput } from "@/lib/character";
@@ -45,8 +55,8 @@ function characterExists(): ServiceError {
 }
 
 /**
- * Creates the character, its five starter skill slots and the first quest offer, all in
- * one transaction. The client sends only choices; XP, levels and cards come from here.
+ * Creates the character, its intake answers, its starter skills and the first quest offer,
+ * all in one transaction. The client sends only choices; XP, levels and cards come from here.
  */
 export async function createCharacter(
   userId: string,
@@ -75,7 +85,16 @@ export async function createCharacter(
         };
       }
 
-      const firstGameDate = gameDateToDb(calendarDateIn(now, input.timeZone));
+      const today = calendarDateIn(now, input.timeZone);
+      const intake = changeIntake({
+        current: NO_ANSWERS,
+        change: input.intake,
+        today,
+        catalog: await interestNames(tx),
+      });
+      if (!intake.ok) return intakeProblem(intake.reason);
+
+      const firstGameDate = gameDateToDb(today);
       const character = await tx.character.create({
         data: {
           userId,
@@ -86,6 +105,9 @@ export async function createCharacter(
           // Their first game date. No earlier date is ever theirs.
           floorDate: firstGameDate,
           firstGameDate,
+          ...intakeColumns(intake.answers),
+          interests: { create: interestRows(intake.answers, now) },
+          trainingAnswers: { create: { fromGameDate: firstGameDate, ...trainingColumns(intake.answers) } },
           skillSlots: {
             create: slots.slots.map((s) => ({ slotIndex: s.slotIndex, skillId: s.skillId, assignedAt: now })),
           },
@@ -207,6 +229,7 @@ export async function getCharacterSheet(
   const character = await prisma.character.findUnique({
     where: { userId },
     include: {
+      ...INTAKE_INCLUDE,
       skillSlots: { include: { skill: true }, orderBy: { slotIndex: "asc" } },
       skills: true,
       offers: {
@@ -295,6 +318,7 @@ export async function getCharacterSheet(
     character: summary.progress,
     gameDate,
     day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
+    intake: intakeView(character, gameDate),
     skillSlots: {
       unlocked: summary.skillSlots,
       slots: skillSlots,

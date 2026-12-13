@@ -1,6 +1,7 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
 import type { Category } from "./categories";
+import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
 
 export type ApiError = { error: { code: string; message: string; details?: unknown } };
 
@@ -81,6 +82,12 @@ export type SkillOption = {
 };
 
 export type SkillsByCategory = Record<Category, SkillOption[]>;
+
+/** The interests a player can pick, by life category. */
+export type InterestsByCategory = Record<Category, InterestOption[]>;
+
+/** GET /api/skills. */
+export type SkillsResponse = { skills: SkillsByCategory; interests: InterestsByCategory };
 
 export type ActivityOption = {
   code: string;
@@ -291,10 +298,32 @@ export type DayView = {
   wakeTime: string;
 };
 
-/** What saving the sleep schedule did. */
+/** The player's answers to the character creation intake. Null or empty: not answered. */
+export type IntakeAnswers = {
+  birthYear: number | null;
+  sex: Sex | null;
+  weightKg: number | null;
+  strengthFrequency: TrainingFrequency | null;
+  cardioFrequency: TrainingFrequency | null;
+  exerciseLimitation: ExerciseLimitation | null;
+  /** Catalog specializations, in the order picked. */
+  interests: string[];
+};
+
+/** The first and last birth year accepted today. Anyone born after `latest` is under 18. */
+export type YearRange = { earliest: number; latest: number };
+
+export type IntakeView = {
+  /** False for a character made before the intake that hasn't answered it yet. */
+  complete: boolean;
+  answers: IntakeAnswers;
+  birthYears: YearRange;
+};
+
+/** What saving settings (the sleep schedule or the intake answers) did. */
 export type SettingsOutcome = "SAVED" | "NOTHING_CHANGED";
 
-/** PATCH /api/character/settings. */
+/** PATCH /api/character/settings and PATCH /api/character/intake. */
 export type SettingsResponse = { character: CharacterSheet; events: GameEvent[]; outcome: SettingsOutcome };
 
 export type NewDayChoiceView = { gameDate: string; quests: ActiveQuestView[] };
@@ -305,6 +334,7 @@ export type CharacterSheet = {
   /** "YYYY-MM-DD", the player's current game date. */
   gameDate: string;
   day: DayView;
+  intake: IntakeView;
   /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   questSlots: QuestSlotView[];

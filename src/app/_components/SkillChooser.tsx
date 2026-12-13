@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { searchSkillsByActivity } from "@/lib/search";
-import type { ActivityOption, SkillOption, SkillsByCategory } from "@/lib/types";
+import type { ActivityOption, InterestsByCategory, SkillOption, SkillsByCategory, SkillsResponse } from "@/lib/types";
 import { Card, Chip, Input } from "./ui";
 
 // Two ways to find a skill: search by what you do ("rock climbing" finds Climbing), or
 // open a category and browse every skill in it. Used at character creation and when
 // filling an empty skill slot.
 
-export type SkillCatalog = { skills: SkillsByCategory; activities: ActivityOption[] };
+export type SkillCatalog = { skills: SkillsByCategory; interests: InterestsByCategory; activities: ActivityOption[] };
 
 /** Loads the skill and activity catalogs once. */
 export function useSkillCatalog(): { catalog: SkillCatalog | null; error: string | null } {
@@ -22,9 +22,9 @@ export function useSkillCatalog(): { catalog: SkillCatalog | null; error: string
       try {
         const [skillsRes, activitiesRes] = await Promise.all([fetch("/api/skills"), fetch("/api/activities")]);
         if (!skillsRes.ok || !activitiesRes.ok) throw new Error();
-        const { skills } = (await skillsRes.json()) as { skills: SkillsByCategory };
+        const { skills, interests } = (await skillsRes.json()) as SkillsResponse;
         const { activities } = (await activitiesRes.json()) as { activities: ActivityOption[] };
-        if (!cancelled) setCatalog({ skills, activities });
+        if (!cancelled) setCatalog({ skills, interests, activities });
       } catch {
         if (!cancelled) setError("The skill list didn't load. Refresh the page to try again.");
       }

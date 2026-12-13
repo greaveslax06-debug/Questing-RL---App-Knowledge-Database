@@ -28,6 +28,7 @@ import type {
   StreakView,
 } from "@/lib/types";
 import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
+import { IntakeCard, YourAnswers } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
 import { MomentOverlay } from "./Moments";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
@@ -171,6 +172,8 @@ function CharacterTab(props: {
 
       <StreakCard streak={sheet.streak} />
 
+      {!sheet.intake.complete && <IntakeCard />}
+
       <EndDay ended={sheet.dayEnded} />
       {sheet.missedDays.length > 0 && <MissedDayLink days={sheet.missedDays} />}
 
@@ -194,6 +197,7 @@ function CharacterTab(props: {
       )}
 
       <YourDay day={sheet.day} onUpdate={onUpdate} />
+      {sheet.intake.complete && <YourAnswers intake={sheet.intake} onUpdate={onUpdate} />}
     </div>
   );
 }
