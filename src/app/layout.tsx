@@ -1,4 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { GameStateProvider } from "./_components/GameState";
+import { TabBar } from "./_components/TabBar";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -7,10 +9,18 @@ export const metadata: Metadata = {
   description: "Level up your character by leveling up your life.",
 };
 
+// Lets the tab bar's background reach the bottom edge of phones with a home bar.
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fontVariables} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <GameStateProvider>
+          {children}
+          <TabBar />
+        </GameStateProvider>
+      </body>
     </html>
   );
 }

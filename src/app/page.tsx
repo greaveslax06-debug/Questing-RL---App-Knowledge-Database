@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { auth, signIn, signOut } from "@/server/auth";
+import { auth, signIn } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { CharacterSheetView } from "./_components/CharacterSheetView";
+import { InGame } from "./_components/GameState";
 import { GoogleSignInButton } from "./_components/GoogleSignInButton";
-import { Button, Eyebrow, Notice, Panel } from "./_components/ui";
+import { Eyebrow, Notice, Panel } from "./_components/ui";
 
 // Signed out: the sign-in screen. Signed in without a character: off to character
 // creation. Otherwise: the character sheet, which loads from GET /api/character.
@@ -34,18 +35,8 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/">["searchPara
 
   return (
     <>
+      <InGame value />
       <CharacterSheetView />
-      <form
-        className="text-center"
-        action={async () => {
-          "use server";
-          await signOut({ redirectTo: "/" });
-        }}
-      >
-        <Button type="submit" variant="quietLink" className="text-sm">
-          Rest at the inn (sign out)
-        </Button>
-      </form>
     </>
   );
 }
@@ -54,6 +45,7 @@ async function Gate({ searchParams }: { searchParams: PageProps<"/">["searchPara
 function SignIn({ failed }: { failed: boolean }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 py-12 text-center">
+      <InGame value={false} />
       <div className="flex flex-col items-center gap-2">
         <Eyebrow>A new legend awaits</Eyebrow>
         <h1 className="text-3xl font-bold">Questing RL</h1>

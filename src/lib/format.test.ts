@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatDuration, formatGameDate, formatProgress, formatTimeOfDay, unitName } from "./format";
+import { formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -11,6 +11,11 @@ describe("display formatting", () => {
   it("shows progress toward a target, with the unit once", () => {
     expect(formatProgress(20, 30, "MINUTES")).toBe("20 of 30 minutes");
     expect(formatProgress(0.5, 1, "LITERS")).toBe("0.5 of 1 liter");
+  });
+
+  it("shows a quest's progress as a fraction", () => {
+    expect(formatFraction(0, 30)).toBe("0 / 30");
+    expect(formatFraction(0.5, 1)).toBe("0.5 / 1");
   });
 
   it("names units for labels", () => {

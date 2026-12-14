@@ -40,6 +40,26 @@ export function Button({
   return <button type={type} className={buttonClass(variant, size, className)} {...props} />;
 }
 
+/** A round button that's only an icon. `label` says what it does. */
+export function IconButton({
+  label,
+  className,
+  ...props
+}: Omit<ComponentPropsWithoutRef<"button">, "type" | "aria-label" | "title"> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cx(
+        "flex size-11 items-center justify-center rounded-full text-accent hover:bg-accent/15 disabled:text-current disabled:opacity-30",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 /** A full-width row in a list of choices (search results, a category's activities). */
 export function RowButton({ className, ...props }: Omit<ComponentPropsWithoutRef<"button">, "type">) {
   return (
