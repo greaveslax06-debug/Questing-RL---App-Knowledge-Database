@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/lib/format";
 import { readTurnIn } from "@/lib/turnIn";
 import type { ActivitiesResponse, TodayLogs } from "@/lib/types";
 import { Logbook, useLogbook } from "./Logbook";
-import { ErrorNotice, Eyebrow, buttonClass } from "./ui";
+import { ErrorNotice, Eyebrow } from "./ui";
 
 // The log screen: the logbook, plus a quest's Turn in link.
 
@@ -36,9 +35,6 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <Link href="/" className={buttonClass("quietLink", "md", "text-sm")}>
-          ← Character sheet
-        </Link>
         <Eyebrow>{formatGameDate(props.today.gameDate)}</Eyebrow>
         <h1 className="text-2xl font-bold">Log an activity</h1>
       </header>

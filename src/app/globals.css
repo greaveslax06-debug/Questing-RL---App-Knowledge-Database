@@ -16,6 +16,9 @@
   --surface: #fbf6ec;
   --accent: #a35d0b;
   --scrim: rgb(0 0 0 / 0.6);
+  /* Quest cards: a sheet of parchment, and the ink of its frame. */
+  --parchment: radial-gradient(ellipse at center, #fdf7e6 35%, #ecd9b0 100%);
+  --parchment-edge: #8c6027;
   /* Achievement bars, one per kind of progress (docs/ACHIEVEMENT_SYSTEM.md, Display). */
   --progress-level: #a35d0b;
   --progress-streak: #b4462a;
@@ -38,6 +41,8 @@
     --foreground: #efe5d2;
     --surface: #211a12;
     --accent: #e5a54a;
+    --parchment: radial-gradient(ellipse at center, #3a2c1b 35%, #271c10 100%);
+    --parchment-edge: #a87a3a;
     --progress-level: #e5a54a;
     --progress-streak: #eb8059;
     --progress-quests: #85c072;
@@ -56,6 +61,7 @@
   --color-surface: var(--surface);
   --color-accent: var(--accent);
   --color-scrim: var(--scrim);
+  --color-parchment-edge: var(--parchment-edge);
   --color-progress-level: var(--progress-level);
   --color-progress-streak: var(--progress-streak);
   --color-progress-quests: var(--progress-quests);
@@ -83,6 +89,9 @@
  */
 @theme {
   --spacing: 0.25rem;
+  /* The bottom tab bar's height (TabBar.tsx), without the phone's own safe area. */
+  --spacing-tab-bar: 4.5rem;
+  --shadow-tab-bar: 0 -4px 12px rgb(0 0 0 / 0.12);
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-2xl: 1rem;
@@ -130,6 +139,25 @@
 /* XP owed on a progress bar: accent stripes the next XP fills first. */
 @utility bg-owed {
   background-image: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px);
+}
+
+@utility bg-parchment {
+  background-image: var(--parchment);
+}
+
+/* The notched ends of a ribbon (ui/ParchmentCard.tsx). */
+@utility clip-ribbon {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 50%, 100% 100%, 0 100%, 0.6rem 50%);
+}
+
+/* Keeps clear of a phone's home bar. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Keyboard focus and links to a spot on the page stop above the tab bar. */
+html {
+  scroll-padding-bottom: calc(var(--spacing-tab-bar) + 1.5rem);
 }
 
 body {

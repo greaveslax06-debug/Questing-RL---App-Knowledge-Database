@@ -4,7 +4,7 @@ import { formatTimeOfDay } from "@/lib/format";
 import { Input } from "./ui";
 
 // The device's time zone and the sleep schedule inputs, shared by character creation and
-// the settings editor on the character sheet. Display only: the server works out the game day.
+// the Settings screen. Display only: the server works out the game day.
 
 /** The device's time zone, such as "America/New_York", or null when it can't be read. */
 export function detectTimeZone(): string | null {

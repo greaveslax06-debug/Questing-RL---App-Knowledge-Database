@@ -23,8 +23,8 @@ import {
 import { useSkillCatalog } from "./SkillChooser";
 import { Button, Card, ErrorNotice, Panel, buttonClass } from "./ui";
 
-// The intake on the character sheet: the card for characters made before it, and the
-// answers in settings, where each can be changed and the optional ones deleted.
+// The intake after character creation: the card for characters made before it, and the
+// answers on the Settings screen, where each can be changed and the optional ones deleted.
 
 /** Saves intake answers. Gives the updated character, or the message to show. */
 export async function saveIntake(

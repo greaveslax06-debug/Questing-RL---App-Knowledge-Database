@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import { cx } from "./cx";
+
+// The app's own icons, drawn for the theme: plain strokes in the text color, on a 24 by 24
+// grid. They're decoration; the button or link that holds one carries the words.
+
+type IconProps = { className?: string };
+
+function Icon({ className, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={cx("shrink-0", className)}
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** An adventurer's helmet: the Character tab. */
+export function HelmetIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3.5c-4.3 0-7 3-7 7.2v6.8l4.6 3h4.8l4.6-3v-6.8c0-4.2-2.7-7.2-7-7.2Z" />
+      <path d="M5 11.2h5.2L12 13.5l1.8-2.3H19" />
+      <path d="M12 13.5v7M8.3 14.5v2M15.7 14.5v2M12 3.5V1.5" />
+    </Icon>
+  );
+}
+
+/** A scroll with writing on it: the Quest log tab. */
+export function ScrollIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 16V5.5A2.5 2.5 0 0 1 8.5 3H19a2.5 2.5 0 0 0-2.5 2.5V18.5A2.5 2.5 0 0 1 14 21" />
+      <path d="M19 3a2.5 2.5 0 0 1 2.5 2.5V7.5h-5" />
+      <path d="M14 21H5a2.5 2.5 0 0 1-2.5-2.5V16h9v2.5A2.5 2.5 0 0 0 14 21Z" />
+      <path d="M9.5 7.5h3.5M9.5 11.5h3.5" />
+    </Icon>
+  );
+}
+
+/** A quill over its line of ink: the Log activity tab. */
+export function QuillIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 20.5 14.5 9" />
+      <path d="M6.8 17.4C5.5 9.5 11 3.8 20.5 3c.2 8.5-4.7 14.8-13.7 14.4Z" />
+      <path d="M10.8 13h4.7M13.7 9.9h5" />
+      <path d="M11 21h9" />
+    </Icon>
+  );
+}
+
+/** A mill gear: the Settings tab. */
+export function SettingsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2.25" />
+      <path
+        strokeWidth="3"
+        strokeLinecap="butt"
+        d="M12 5.5v-3M12 21.5v-3M5.5 12h-3M21.5 12h-3M7.4 7.4 5.3 5.3M18.7 18.7l-2.1-2.1M7.4 16.6l-2.1 2.1M18.7 5.3l-2.1 2.1"
+      />
+    </Icon>
+  );
+}
+
+/** A die being turned over: reroll a quest card. */
+export function RerollIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m12 7 4.3 2.5v5L12 17l-4.3-2.5v-5Z" />
+      <path d="M12 12v5M12 12l4.3-2.5M12 12 7.7 9.5" />
+      <path d="M2.5 12A9.5 9.5 0 0 1 19 5.6M21.5 12A9.5 9.5 0 0 1 5 18.4" />
+      <path d="M19.5 2v4h-4M4.5 22v-4h4" />
+    </Icon>
+  );
+}

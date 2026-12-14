@@ -221,7 +221,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
       </div>
 
       <p className="text-sm opacity-70">
-        Only you can see these answers. You can change them, or delete the optional ones, on your character sheet.
+        Only you can see these answers. You can change them, or delete the optional ones, in Settings.
       </p>
     </div>
   );

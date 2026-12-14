@@ -12,8 +12,9 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   LITERS: ["liter", "liters"],
 };
 
+/** Up to two decimals, so a quarter liter reads 0.25. */
 function formatNumber(amount: number): string {
-  return Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
+  return String(Number(amount.toFixed(2)));
 }
 
 /** 30, "MINUTES" -> "30 minutes"; 1, "SESSIONS" -> "1 session". */
@@ -38,6 +39,11 @@ export function formatProgress(progress: number, target: number, unit: string): 
 export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
   const tired = pool === "PHYSICAL" ? "body" : "mind";
   return `Your ${tired} has done more than a full day's work, so this ${what} gave less XP. Rest is part of the journey too.`;
+}
+
+/** 20, 30 -> "20 / 30", for a quest card's progress pill. */
+export function formatFraction(progress: number, target: number): string {
+  return `${formatNumber(progress)} / ${formatNumber(target)}`;
 }
 
 /** "MINUTES" -> "minutes": the unit's plural name, for labels. */

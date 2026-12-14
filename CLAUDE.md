@@ -55,7 +55,9 @@ npm run db:live:seed                     # load the catalog into the live databa
 src/app/                  pages, plus API route handlers in src/app/api/
 src/app/globals.css       the theme: every color, size and spacing value, as Tailwind tokens
 src/app/fonts.ts          the theme's fonts
-src/app/_components/ui/   shared components (Button, Card, Panel, Notice, Tabs, ProgressBar, MomentDialog...)
+src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, icons, Tabs, MomentDialog...)
+src/app/_components/TabBar.tsx     the bottom tab bar, and which screens show it
+src/app/_components/GameState.tsx  the character sheet the screens share, and its loading
 src/server/game/          game rules: pure functions, no database or framework imports
 src/server/game/config.ts every tunable number (XP ranges, curves, limits, slot formulas)
 src/server/services/      loads data, calls game rules, saves results in one transaction
@@ -126,7 +128,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Weight** is stored in kg to two decimals. The unit shown follows the device's region (lb in the US) and can be switched.
 - **Starter skills:** an interest with one skill pre-fills it; an interest with several, such as Music, only suggests them under "From your interests" (decided 12/12/2026). Interests are saved for R8 and do nothing else yet.
 - **Characters made before R5.1** see the "Complete your character" card until they answer (`/complete-character`, the same three screens, saved together). It never blocks play.
-- **Changing answers:** "Your answers" on the Character tab. Any answer can be changed, and only the optional ones deleted. A changed birth year or frequency counts from that game date on: `TrainingAnswers` keeps one row per date a change was made, so a past day worked out again uses the answers it had. A day before the first row has no answers.
+- **Changing answers:** "Your answers" on the Settings screen. Any answer can be changed, and only the optional ones deleted. A changed birth year or frequency counts from that game date on: `TrainingAnswers` keeps one row per date a change was made, so a past day worked out again uses the answers it had. A day before the first row has no answers.
 - **Privacy:** the answers are health-related. Only return them to their own player, never log them, and store nothing beyond the doc's list.
 - **In code:** rules are in `game/intake.ts`, inputs and labels in `lib/intake.ts`, saving in `services/settings.ts` (`PATCH /api/character/intake`), and the screens in `IntakeFields.tsx`.
 
@@ -255,6 +257,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
+- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the new-day choice.
 - **Pages keep their state:** Next.js keeps a visited page alive in the background, so `useState` values survive leaving and coming back. A screen that should start fresh each visit is keyed by `useRouter().bfcacheId` (see `LogScreen.tsx`).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
