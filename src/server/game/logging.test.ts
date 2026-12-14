@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { checkLogAmount, correctionBlock, dayLogRewards, isLoggableActivity, type DayLog } from "./logging";
+import { checkLogAmount, correctionBlock, dayLogRewards, isLoggableActivity, rewardLimits, type DayLog } from "./logging";
 
 let nextId = 0;
-function log(activityGroup: string, intensity: "L" | "M" | "H" = "L", skillSlotted = true): DayLog {
+function log(activityGroup: string, intensity: "L" | "M" | "H" = "L", skillSlotted = true, multiplier = 1): DayLog {
   const xp = { L: [2, 5], M: [3, 10], H: [5, 20] }[intensity];
-  return { id: `log${++nextId}`, activityGroup, characterXp: xp[0], skillXp: xp[1], skillSlotted };
+  return { id: `log${++nextId}`, activityGroup, characterXp: xp[0], skillXp: xp[1], skillSlotted, multiplier };
 }
 
 describe("dayLogRewards", () => {
@@ -49,6 +49,41 @@ describe("dayLogRewards", () => {
     const before = dayLogRewards([thirty]).get(thirty.id);
     const after = dayLogRewards([{ ...thirty }]).get(thirty.id); // amount isn't an input
     expect(after).toEqual(before);
+  });
+});
+
+describe("diminishing returns on log XP", () => {
+  const paid = (l: DayLog) => ({ ...l, ...dayLogRewards([l]).get(l.id)! });
+
+  it("multiplies character and mastery XP and rounds to whole numbers, halves up", () => {
+    const awarded = ([1, 0.75, 0.5, 0.25, 0.1] as const).map((m) => {
+      const { characterXpAwarded, skillXpAwarded } = paid(log("FIT_GYM", "H", true, m));
+      return [characterXpAwarded, skillXpAwarded];
+    });
+    expect(awarded).toEqual([[5, 20], [4, 15], [3, 10], [1, 5], [1, 2]]);
+    expect(paid(log("FIT_WALK", "L", true, 0.1))).toMatchObject({ rewarded: true, characterXpAwarded: 0, skillXpAwarded: 1 });
+  });
+
+  it("applies the 15 XP cap and the 2-log limit after the reduction", () => {
+    const logs = ["A", "B", "C", "D", "E", "F"].map((group) => log(group, "H", true, 0.5)); // 3 each
+    const rewards = dayLogRewards(logs);
+    expect(logs.map((l) => rewards.get(l.id)!.characterXpAwarded)).toEqual([3, 3, 3, 3, 3, 0]);
+    const walks = [log("W", "L", true, 0.1), log("W", "L", true, 0.1), log("W")];
+    expect(dayLogRewards(walks).get(walks[2].id)!.rewarded).toBe(false); // Reduced logs still use up the two.
+  });
+
+  it("tells a reduced log from one past the daily cap", () => {
+    expect(rewardLimits(paid(log("A", "L")))).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(paid(log("A", "L", false, 0.1)))).toEqual({ reduced: true, capReached: false });
+    const capped = { ...log("A", "L", false), rewarded: true, characterXpAwarded: 0, skillXpAwarded: 0 };
+    expect(rewardLimits(capped)).toEqual({ reduced: false, capReached: true });
+    // Rounding can still give a reduced log everything, and a log paid in full was never reduced.
+    expect(rewardLimits(paid(log("A", "L", true, 0.95)))).toEqual({ reduced: false, capReached: false });
+    const full = { ...log("A", "H", true, 0.5), rewarded: true, characterXpAwarded: 5, skillXpAwarded: 20 };
+    expect(rewardLimits(full)).toEqual({ reduced: false, capReached: false });
+    // Past the 2 rewarded logs, that's the reason given instead.
+    const third = { ...log("A", "L", true, 0.1), rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
+    expect(rewardLimits(third)).toEqual({ reduced: false, capReached: false });
   });
 });
 

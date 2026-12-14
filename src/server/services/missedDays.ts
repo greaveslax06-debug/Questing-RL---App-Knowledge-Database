@@ -4,8 +4,8 @@ import { prisma } from "@/server/db";
 import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
-import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
-import { LOG_VIEW_INCLUDE, checkLoggable, logView, settleDay } from "@/server/services/logs";
+import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateToDb } from "@/server/services/day";
+import { LOG_VIEW_INCLUDE, checkLoggable, logViews, settleDay } from "@/server/services/logs";
 import { countFilledDay, mainStreak } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDayView } from "@/lib/types";
@@ -39,11 +39,11 @@ export async function getMissedDays(userId: string, now: Date): Promise<MissedDa
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
     include: LOG_VIEW_INCLUDE,
   });
-  const day = dayState(character, now);
+  const views = await logViews(logs, dayState(character, now));
   return dates.map((gameDate) => ({
     id: missedDayId(character.id, gameDate),
     gameDate,
-    logs: logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => logView(l, day)),
+    logs: views.filter((l) => l.gameDate === gameDate),
   }));
 }
 
@@ -134,7 +134,7 @@ export async function fillMissedDay(
       events,
       filled: {
         gameDate: saved.gameDate,
-        logs: logs.map((l) => logView(l, dayState(row, now))),
+        logs: await logViews(logs, dayState(row, now)),
         streak: { count: character.streak.count, effect: saved.effect },
       },
       days,

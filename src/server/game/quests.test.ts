@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseActivities, parseMentorLines } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
+import { fullPools, logLoad, poolOf, type DayPools } from "./attributes";
 import {
   amountStillNeeded,
   cardAtPosition,
@@ -448,6 +449,20 @@ describe("quest slots", () => {
   });
 });
 
+const OPTIMAL = { PHYSICAL: 1, MENTAL: 1, RECOVERY: null };
+/** A day whose pools were empty before the quests' own logs. */
+const FRESH_DAY: DayPools = { logs: [], optimal: OPTIMAL };
+function dayOf(logs: readonly ProgressLog[]): DayPools {
+  const catalogRows = parseActivities(parseCsv(readFileSync(join(dataDir, "activities.csv"), "utf8")));
+  return {
+    logs: logs.map((l) => {
+      const row = catalogRows.find((a) => a.code === l.activity.code)!;
+      return { id: l.id, attribute: row.attribute, load: logLoad({ ...row, amount: l.amount }) };
+    }),
+    optimal: OPTIMAL,
+  };
+}
+
 describe("settleQuests", () => {
   const walkQuest = {
     id: "q-walk",
@@ -468,7 +483,7 @@ describe("settleQuests", () => {
 
   it("records progress without completing a quest that hasn't reached its target", () => {
     const log = logOf("FIT_WALK_L", 10);
-    const result = settleQuests({ quests: [walkQuest], logs: [log] });
+    const result = settleQuests({ quests: [walkQuest], logs: [log], day: FRESH_DAY });
     expect(result.progress).toEqual([
       { questId: "q-walk", objectiveId: "o-walk", contributions: [{ logId: log.id, amountCounted: 10 }], progress: 10 },
     ]);
@@ -480,23 +495,51 @@ describe("settleQuests", () => {
     const first = logOf("FIT_WALK_L", 10, 5);
     const second = logOf("FIT_WALK_L", 10, 20);
     const after = logOf("FIT_WALK_L", 10, 30);
-    const result = settleQuests({ quests: [walkQuest], logs: [after, second, first] });
+    const result = settleQuests({ quests: [walkQuest], logs: [after, second, first], day: FRESH_DAY });
     expect(result.completed).toEqual([
-      { questId: "q-walk", slotIndex: 0, xpReward: 12, lockedLogIds: [first.id, second.id] },
+      { questId: "q-walk", slotIndex: 0, xpPaid: 12, reducedPool: null, lockedLogIds: [first.id, second.id] },
     ]);
     expect(result.progress[0].progress).toBe(15); // The extra 5 minutes are dropped.
   });
 
   it("TC-QUEST-006: pays exactly the quest's XP (Challenge Accepted is in game/achievements.ts)", () => {
     const log = logOf("FIT_WALK_L", 15);
-    expect(settleQuests({ quests: [walkQuest], logs: [log] }).totalXp).toBe(12);
+    expect(settleQuests({ quests: [walkQuest], logs: [log], day: FRESH_DAY }).totalXp).toBe(12);
+  });
+
+  it("TC-QUEST-012: pays less for a quest whose pool other logs had already filled", () => {
+    const gym = logOf("FIT_GYM_L", 30, 5); // Load 1: the Physical pool is now full.
+    const walk = logOf("FIT_WALK_L", 15, 20);
+    const first = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym], day: dayOf([gym]) });
+    expect(first.completed).toMatchObject([{ questId: "q-gym", xpPaid: 20, reducedPool: null }]);
+    const second = settleQuests({ quests: [walkQuest], logs: [gym, walk], day: dayOf([gym, walk]) });
+    expect(second.completed).toMatchObject([{ questId: "q-walk", xpPaid: 6, reducedPool: "PHYSICAL" }]);
+    expect(second.totalXp).toBe(6);
+  });
+
+  it("TC-QUEST-019: a quest's own logs don't lower it, so two logs pay the same as one", () => {
+    const quest = { ...gymQuest, objective: { ...gymQuest.objective, targetAmount: 45 } };
+    const whole = [logOf("FIT_GYM_L", 45)];
+    const split = [logOf("FIT_GYM_L", 30, 5), logOf("FIT_GYM_L", 15, 40)];
+    for (const logs of [whole, split]) {
+      expect(settleQuests({ quests: [quest], logs, day: dayOf(logs) }).completed).toMatchObject([
+        { xpPaid: 20, reducedPool: null },
+      ]);
+    }
+  });
+
+  it("always pays a quest something, however full the pool", () => {
+    const cheapest = { ...walkQuest, xpReward: 10 };
+    const gym = logOf("FIT_GYM_H", 300, 5);
+    const walk = logOf("FIT_WALK_L", 15, 20);
+    expect(settleQuests({ quests: [cheapest], logs: [gym, walk], day: dayOf([gym, walk]) }).totalXp).toBe(1);
   });
 
   it("one log can complete two quests", () => {
     // A 30-minute Light gym session counts toward the gym quest; a walk quest needs a walk.
     const gym = logOf("FIT_GYM_L", 30);
     const walk = logOf("FIT_WALK_L", 15);
-    const result = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym, walk] });
+    const result = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym, walk], day: FRESH_DAY });
     expect(result.completed.map((q) => q.questId)).toEqual(["q-walk", "q-gym"]);
     expect(result.totalXp).toBe(12 + 20);
   });
@@ -507,7 +550,7 @@ describe("settleQuests", () => {
     const afterMidnight = { ...gymQuest, pickedOn: "2026-12-02" };
     const yes = { walk: logOf("FIT_WALK_L", 10), gym: logOf("FIT_GYM_L", 10) }; // dated 2026-12-01
     const no = { gym: { ...logOf("FIT_GYM_L", 20), gameDate: "2026-12-02" } };
-    const result = settleQuests({ quests: [beforeMidnight, afterMidnight], logs: [yes.walk, yes.gym, no.gym] });
+    const result = settleQuests({ quests: [beforeMidnight, afterMidnight], logs: [yes.walk, yes.gym, no.gym], day: FRESH_DAY });
     expect(result.progress.map((q) => [q.questId, q.contributions])).toEqual([
       ["q-walk", [{ logId: yes.walk.id, amountCounted: 10 }]],
       ["q-gym", [{ logId: no.gym.id, amountCounted: 20 }]],
@@ -518,16 +561,65 @@ describe("settleQuests", () => {
     // The quest was picked on the filled-in day or earlier, and the entry was saved after the pick.
     const entry = { ...logOf("FIT_WALK_L", 15), missedDayEntry: true };
     const onTime = logOf("FIT_WALK_L", 5, 20);
-    const alone = settleQuests({ quests: [walkQuest], logs: [entry] });
+    const alone = settleQuests({ quests: [walkQuest], logs: [entry], day: FRESH_DAY });
     expect(alone).toMatchObject({ completed: [], totalXp: 0, progress: [{ progress: 0, contributions: [] }] });
     // A later recalculation still skips it.
-    const later = settleQuests({ quests: [walkQuest], logs: [entry, onTime] });
+    const later = settleQuests({ quests: [walkQuest], logs: [entry, onTime], day: FRESH_DAY });
     expect(later.progress[0].contributions).toEqual([{ logId: onTime.id, amountCounted: 5 }]);
   });
 
   it("keeps counting an unfinished quest's logs on later days", () => {
     const later = { ...logOf("FIT_WALK_L", 15, 3 * 24 * 60), gameDate: "2026-12-04" };
-    expect(settleQuests({ quests: [walkQuest], logs: [later] }).completed.map((q) => q.questId)).toEqual(["q-walk"]);
+    expect(settleQuests({ quests: [walkQuest], logs: [later], day: FRESH_DAY }).completed.map((q) => q.questId)).toEqual(["q-walk"]);
+  });
+});
+
+describe("the room check", () => {
+  const slotted = new Set(["Strength", "Endurance"]);
+  const categories = new Set(["FITNESS"]);
+  const deal = (full: ("PHYSICAL" | "MENTAL")[], excluded: string[], seed: number) => {
+    const { eligible, fallbacks } = standardQuestCandidates(CATALOG, slotted, categories, new Set(full));
+    return dealOffer({ eligible, fallbacks, excludedGroups: new Set(excluded), mentorLines: MENTOR_LINES, rng: seededRng(seed) });
+  };
+  const pools = (cards: { activityCode: string }[]) => cards.map((c) => poolOf(activity(c.activityCode).attribute));
+  const restful = standardQuestCandidates(CATALOG, new Set(), new Set(), new Set(["PHYSICAL", "MENTAL"])).fallbacks
+    .flat()
+    .map((a) => a.activityGroup);
+
+  it("TC-QUEST-013: deals no Physical card once the Physical pool is full, even for slotted skills", () => {
+    const gym = logOf("FIT_GYM_L", 30);
+    const day = dayOf([gym]);
+    expect(fullPools(day.logs, day.optimal)).toEqual(new Set(["PHYSICAL"]));
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(new Set(pools(deal([], [], seed)))).toEqual(new Set(["PHYSICAL"])); // Slotted skills come first.
+      const cards = deal(["PHYSICAL"], [], seed);
+      expect(cards).toHaveLength(3);
+      expect(pools(cards)).not.toContain("PHYSICAL");
+    }
+  });
+
+  it("never rerolls into a full pool", () => {
+    const { eligible, fallbacks } = standardQuestCandidates(CATALOG, slotted, categories, new Set(["PHYSICAL"]));
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = rerollCard({
+        rerollsLeft: 1,
+        shownGroups: new Set(["FIT_GYM", "FIT_WALK"]),
+        excludedGroups: new Set(),
+        eligible,
+        fallbacks,
+        mentorLines: MENTOR_LINES,
+        rng: seededRng(seed),
+      });
+      if (!result.ok) throw new Error(result.reason);
+      expect(pools([result.card])).not.toContain("PHYSICAL");
+    }
+  });
+
+  it("deals only Recovery cards with both pools full, and fewer once those run out", () => {
+    const both: ("PHYSICAL" | "MENTAL")[] = ["PHYSICAL", "MENTAL"];
+    expect(new Set(pools(deal(both, [], 1)))).toEqual(new Set(["RECOVERY"]));
+    expect(deal(both, restful.slice(2), 1)).toHaveLength(2);
+    expect(deal(both, restful, 1)).toEqual([]);
   });
 });
 

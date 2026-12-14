@@ -273,6 +273,9 @@ export function poolOptimalLoads(levels: AttributeLevels, profile: TrainingProfi
 /** One of a day's logs, as the pools see it. */
 export type LoadLog = { id: string; attribute: Attribute; load: number };
 
+/** A game date's logs, in the order they count, and what fills each pool on it. */
+export type DayPools = { logs: readonly LoadLog[]; optimal: PoolOptimalLoads };
+
 /**
  * How full a pool is from these logs: 1 is its optimal load for the day. A pool that never
  * fills is always 0.
@@ -297,6 +300,11 @@ export function fullPools(logs: readonly LoadLog[], optimal: PoolOptimalLoads): 
 export function fillMultiplier(fill: number): number {
   const { bands } = DIMINISHING_RETURNS;
   return (bands.find((band) => fill < band.upTo) ?? bands[bands.length - 1]).share;
+}
+
+/** XP after its multiplier, to the nearest whole number (halves go up). */
+export function reducedXp(xp: number, multiplier: number): number {
+  return Math.round(settle(xp * multiplier));
 }
 
 /**

@@ -6,7 +6,7 @@ const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 let nextId = 0;
 function log(
   activityGroup: string,
-  opts: { stored?: StoredDayLog["stored"]; deleted?: boolean; skillSlotted?: boolean; skillId?: string } = {},
+  opts: { stored?: StoredDayLog["stored"]; deleted?: boolean; skillSlotted?: boolean; skillId?: string; multiplier?: number } = {},
 ): StoredDayLog {
   return {
     id: `log${++nextId}`,
@@ -15,6 +15,7 @@ function log(
     skillXp: 5,
     skillSlotted: opts.skillSlotted ?? true,
     skillId: opts.skillId ?? "endurance",
+    multiplier: opts.multiplier ?? 1,
     deleted: opts.deleted ?? false,
     stored: opts.stored ?? ZERO,
   };
@@ -65,6 +66,17 @@ describe("recalculateDay", () => {
     const result = recalculateDay([log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" })]);
     expect(result.characterXpDelta).toBe(2);
     expect(result.skillXpDelta.size).toBe(0);
+  });
+});
+
+describe("recalculateDay with diminishing returns", () => {
+  it("works later logs out again when a correction makes the pool fuller before them", () => {
+    const corrected = log("FIT_GYM", { stored: PAID });
+    const later = log("FIT_WALK", { stored: PAID, multiplier: 0.5 });
+    const result = recalculateDay([corrected, later]);
+    expect(result.updates).toEqual([{ id: later.id, reward: { rewarded: true, characterXpAwarded: 1, skillXpAwarded: 3 } }]);
+    expect(result.characterXpDelta).toBe(-1);
+    expect(result.skillXpDelta.get("endurance")).toBe(-2);
   });
 });
 

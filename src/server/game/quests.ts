@@ -1,6 +1,7 @@
 // Standard quest offers, quest progress and completion rewards (docs/QUEST_SYSTEM.md).
 
-import { STANDARD_QUESTS } from "./config";
+import { poolOf, questMultiplier, reducedXp, type DayPools } from "./attributes";
+import { STANDARD_QUESTS, type Attribute, type LoadPool } from "./config";
 import type { GameDate } from "./gameDay";
 
 /** Returns a number in [0, 1). Pass Math.random in production, a seeded one in tests. */
@@ -19,6 +20,8 @@ export type QuestActivity = {
   unit: ActivityUnit;
   defaultAmount: number;
   intensityScore: number;
+  /** The attribute it builds, which sets its load pool. */
+  attribute: Attribute;
   questKinds: string[];
   versionsDifferBy: "AMOUNT" | "KIND";
   active: boolean;
@@ -80,6 +83,9 @@ export function eligibleStandardActivities(
  * Where cards come from, in order of preference (decided 2026-12-02): the player's
  * slotted skills first; if they can't fill the offer, other skills in the same
  * categories as the slotted skills; then the rest of the catalog.
+ *
+ * The room check comes first (docs/QUEST_SYSTEM.md, Diminishing Returns): an activity whose
+ * load pool is full today is left out of every step.
  */
 export function standardQuestCandidates(
   catalog: readonly QuestActivity[],
@@ -88,12 +94,13 @@ export function standardQuestCandidates(
   slottedCategories: ReadonlySet<string> = new Set(
     catalog.filter((a) => slottedSkillIds.has(a.skillId)).map((a) => a.category),
   ),
+  fullPools: ReadonlySet<LoadPool> = new Set(),
 ): { eligible: QuestActivity[]; fallbacks: QuestActivity[][] } {
   const eligible: QuestActivity[] = [];
   const sameCategory: QuestActivity[] = [];
   const rest: QuestActivity[] = [];
   for (const a of catalog) {
-    if (!isStandardQuestActivity(a)) continue;
+    if (!isStandardQuestActivity(a) || fullPools.has(poolOf(a.attribute))) continue;
     if (slottedSkillIds.has(a.skillId)) eligible.push(a);
     else if (slottedCategories.has(a.category)) sameCategory.push(a);
     else rest.push(a);
@@ -138,7 +145,8 @@ function drawFromTiers(
  * Deals an offer for an empty slot: up to 3 cards, each a different activity, none for
  * an activity in `excludedGroups` (active quests and other open offers). Each card comes
  * from `eligible` while it has anything left, then from each of `fallbacks` in turn.
- * Fewer cards come back only when nothing is left anywhere.
+ * Fewer cards, or none, come back only when nothing is left anywhere: with the Physical and
+ * Mental pools both full, the Recovery activities can run out (decided 12/13/2026).
  */
 export function dealOffer(params: {
   eligible: readonly QuestActivity[];
@@ -330,7 +338,15 @@ export type QuestSettlement = {
     progress: number;
   }[];
   /** Quests whose target is now reached, by slot. Their logs get locked. */
-  completed: { questId: string; slotIndex: number; xpReward: number; lockedLogIds: string[] }[];
+  completed: {
+    questId: string;
+    slotIndex: number;
+    /** The card's XP after diminishing returns. Set now, whatever later corrections do. */
+    xpPaid: number;
+    /** The pool whose load lowered it, or null when it paid in full. */
+    reducedPool: LoadPool | null;
+    lockedLogIds: string[];
+  }[];
   /**
    * Quest XP. Achievements the completions earn (Challenge Accepted and the rest) come from
    * game/achievements.ts and are added with it before the level-up check.
@@ -341,11 +357,13 @@ export type QuestSettlement = {
 /**
  * Recalculates every active quest from the character's logs (pass the non-deleted ones)
  * and works out which quests complete and what they pay. One log can count toward
- * several quests.
+ * several quests. `day` is the game date whose logs changed: a quest that completes is paid
+ * by how full its pool is that day, leaving out its own logs.
  */
 export function settleQuests(params: {
   quests: readonly ActiveQuestInput[];
   logs: readonly ProgressLog[];
+  day: DayPools;
 }): QuestSettlement {
   const progress: QuestSettlement["progress"] = [];
   const completed: QuestSettlement["completed"] = [];
@@ -365,16 +383,26 @@ export function settleQuests(params: {
       progress: result.progress,
     });
     if (result.complete) {
+      const lockedLogIds = result.contributions.map((c) => c.logId);
+      const { attribute } = quest.objective.activity;
+      const multiplier = questMultiplier({
+        attribute,
+        dayLogs: params.day.logs,
+        questLogIds: new Set(lockedLogIds),
+        optimal: params.day.optimal,
+      });
+      const xpPaid = reducedXp(quest.xpReward, multiplier);
       completed.push({
         questId: quest.id,
         slotIndex: quest.slotIndex,
-        xpReward: quest.xpReward,
-        lockedLogIds: result.contributions.map((c) => c.logId),
+        xpPaid,
+        reducedPool: xpPaid < quest.xpReward ? poolOf(attribute) : null,
+        lockedLogIds,
       });
     }
   }
 
-  return { progress, completed, totalXp: completed.reduce((sum, q) => sum + q.xpReward, 0) };
+  return { progress, completed, totalXp: completed.reduce((sum, q) => sum + q.xpPaid, 0) };
 }
 
 /** Finds the card at `position` among an offer's cards on show. */

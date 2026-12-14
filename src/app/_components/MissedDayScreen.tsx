@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatAmount, formatGameDate } from "@/lib/format";
+import { formatAmount, formatGameDate, reducedXpLine } from "@/lib/format";
 import { MISSED_DAY_MAX_ACTIVITIES } from "@/lib/logs";
 import type {
   ActivitiesResponse,
@@ -307,6 +307,7 @@ function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp
             <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
           </div>
           {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
+          {showXp && l.reducedPool && <p className="text-xs opacity-70">{reducedXpLine(l.reducedPool, "log")}</p>}
         </Card>
       ))}
     </ul>
@@ -319,6 +320,7 @@ function xpText(log: LogView): string {
     log.skillXp > 0 && `+${log.skillXp} ${log.skillName} mastery XP`,
   ].filter(Boolean);
   if (parts.length > 0) return parts.join(" · ");
+  if (log.reducedPool) return "No XP";
   return log.rewarded ? "No XP (that day's limit is reached)" : "No XP (2 logs of this already rewarded that day)";
 }
 

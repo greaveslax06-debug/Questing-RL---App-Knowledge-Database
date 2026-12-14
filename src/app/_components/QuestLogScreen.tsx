@@ -77,7 +77,12 @@ function QuestLog({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet
           ))}
         </section>
       )}
-      {waiting && <p className="text-sm opacity-70">This quest slot is waiting for an offer.</p>}
+      {/* Only once no cards are left to choose from: an open slot's cards come first. */}
+      {waiting && !offer && (
+        <p className="text-sm opacity-70">
+          You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.
+        </p>
+      )}
       <CompletedQuests quests={sheet.completedQuests} />
     </div>
   );
@@ -227,7 +232,7 @@ function CompletedQuests({ quests }: { quests: CompletedQuestView[] }) {
             <span>
               ✓ {q.activityName} · {formatAmount(q.targetAmount, q.unit)}
             </span>
-            <span className="shrink-0 opacity-70">+{q.xpReward} XP</span>
+            <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>
           </li>
         ))}
       </ul>

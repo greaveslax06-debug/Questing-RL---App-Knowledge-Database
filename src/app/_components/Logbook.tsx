@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatGameDate, unitName } from "@/lib/format";
+import { formatAmount, formatGameDate, reducedXpLine, unitName } from "@/lib/format";
 import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities } from "@/lib/search";
 import type {
@@ -189,7 +189,7 @@ function eventLines(events: GameEvent[]): string[] {
       case "ATTRIBUTE_LEVEL_UP":
         return [`Attribute up! ${e.name} is now ${e.to}.`];
       case "QUEST_COMPLETED":
-        return [`Quest complete: ${e.activityName}! +${e.xpReward} XP`];
+        return [`Quest complete: ${e.activityName}! +${e.xpPaid} XP`];
       case "ACHIEVEMENT_UNLOCKED":
         return [`Achievement unlocked: ${e.title}!${e.xpReward > 0 ? ` +${e.xpReward} XP` : ""}`];
       case "NEW_OFFER":
@@ -215,13 +215,14 @@ function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): 
     );
     return notes;
   }
-  if (log.characterXp === 0) {
+  if (log.capReached) {
     notes.push(
       `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
     );
   }
   if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no mastery XP.`);
   if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
+  if (log.reducedPool) notes.push(reducedXpLine(log.reducedPool, "log"));
   return notes;
 }
 
@@ -636,7 +637,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   const xpText = log.rewarded
     ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
-        .join(" · ") || "No XP (daily limit reached)"
+        .join(" · ") || (log.reducedPool ? "No XP (past a full day's work)" : "No XP (daily limit reached)")
     : "Counts toward quests (no XP: 2 logs already rewarded that day)";
 
   return (

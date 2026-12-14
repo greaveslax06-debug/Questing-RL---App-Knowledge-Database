@@ -1,6 +1,7 @@
 // Rewards from activity logs and the rules for correcting them
 // (docs/ACTIVITY_CATALOG.md: What a Logged Activity Gives, Log corrections, Sleep).
 
+import { reducedXp } from "./attributes";
 import { LOGGING } from "./config";
 import type { DayState, GameDate } from "./gameDay";
 
@@ -13,6 +14,8 @@ export type DayLog = {
   skillXp: number;
   /** Whether the activity's skill was in one of the player's skill slots when logged. */
   skillSlotted: boolean;
+  /** What diminishing returns leave of its XP: 1 is all of it (logMultipliers in attributes.ts). */
+  multiplier: number;
 };
 
 export type LogReward = {
@@ -23,6 +26,8 @@ export type LogReward = {
 
 /**
  * Rewards for one game day's logs, in the order they were made (deleted logs left out).
+ * - Each log's XP is multiplied for diminishing returns first, so the limits below work on
+ *   what's left.
  * - Only the first 2 logs of each activity (all its versions together) give XP.
  * - Character XP from logs stops at 15 for the day.
  * - Skill XP only goes to skills in a slot.
@@ -43,16 +48,32 @@ export function dayLogRewards(logsInOrder: DayLog[]): Map<string, LogReward> {
     rewardedPerGroup.set(log.activityGroup, used + 1);
     const characterXpAwarded = Math.max(
       0,
-      Math.min(log.characterXp, LOGGING.dailyCharacterXpCap - characterXpToday),
+      Math.min(reducedXp(log.characterXp, log.multiplier), LOGGING.dailyCharacterXpCap - characterXpToday),
     );
     characterXpToday += characterXpAwarded;
     rewards.set(log.id, {
       rewarded: true,
       characterXpAwarded,
-      skillXpAwarded: log.skillSlotted ? log.skillXp : 0,
+      skillXpAwarded: log.skillSlotted ? reducedXp(log.skillXp, log.multiplier) : 0,
     });
   }
   return rewards;
+}
+
+/**
+ * Why a rewarded log gave less than its activity's full XP, for the line that says so.
+ * Read from what it was actually paid, so a log paid in full is never called reduced.
+ */
+export function rewardLimits(log: DayLog & LogReward): { reduced: boolean; capReached: boolean } {
+  if (!log.rewarded) return { reduced: false, capReached: false };
+  const characterXp = reducedXp(log.characterXp, log.multiplier);
+  return {
+    reduced:
+      (characterXp < log.characterXp && log.characterXpAwarded < log.characterXp) ||
+      (log.skillSlotted && reducedXp(log.skillXp, log.multiplier) < log.skillXp && log.skillXpAwarded < log.skillXp),
+    /** The day's character XP from logs had already run out. */
+    capReached: log.characterXpAwarded === 0 && characterXp > 0,
+  };
 }
 
 /** A night's sleep comes from the morning check-in, not the activity log. */

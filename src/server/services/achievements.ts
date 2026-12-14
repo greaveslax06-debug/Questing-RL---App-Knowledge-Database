@@ -199,7 +199,7 @@ export async function awardAtDayChange(
   });
   const unlocks = await saveAchievements(tx, { characterId, earned: plan.earned, gameDate: params.gameDate, now: params.now });
   // A level-up can open a quest slot, which needs its offer.
-  const offers = await dealMissingOffers(tx, { characterId, level: progress.levelReached, rng: params.rng });
+  const offers = await dealMissingOffers(tx, { characterId, level: progress.levelReached, now: params.now, rng: params.rng });
 
   if (params.backfill) {
     const backfilled: GameEvent = {

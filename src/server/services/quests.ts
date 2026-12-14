@@ -86,8 +86,8 @@ export function pickCard(userId: string, offerId: string, position: number, now:
 
 /**
  * Rerolls one card. The new card can't repeat the activity it replaces, any card on
- * show, or an activity already in a quest or another open offer. Its XP is rolled again
- * and it keeps the replaced card's rerolls left, minus one.
+ * show, or an activity already in a quest or another open offer, and its load pool has room
+ * left today. Its XP is rolled again and it keeps the replaced card's rerolls left, minus one.
  */
 export function rerollOfferCard(userId: string, offerId: string, position: number, now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {
@@ -98,7 +98,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
       refuse(409, "NO_REROLLS_LEFT", "That card has already been rerolled. Pick it, or try another card.");
     }
 
-    const context = await loadDealContext(tx, character.id, offer.slotIndex);
+    const context = await loadDealContext(tx, character.id, offer.slotIndex, now);
     const result = rerollCard({
       rerollsLeft: card.rerollsLeft,
       shownGroups: new Set(offer.cards.map((c) => c.activity.activityGroup)),

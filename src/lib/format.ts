@@ -1,5 +1,7 @@
 // Display helpers. Browser-safe; formatting only, no game rules.
 
+import type { EffortPool } from "./types";
+
 const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   MINUTES: ["minute", "minutes"],
   HOURS: ["hour", "hours"],
@@ -10,8 +12,9 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   LITERS: ["liter", "liters"],
 };
 
+/** Up to two decimals, so a quarter liter reads 0.25. */
 function formatNumber(amount: number): string {
-  return Number.isInteger(amount) ? String(amount) : amount.toFixed(1);
+  return String(Number(amount.toFixed(2)));
 }
 
 /** 30, "MINUTES" -> "30 minutes"; 1, "SESSIONS" -> "1 session". */
@@ -30,6 +33,12 @@ export function formatDuration(minutes: number): string {
 /** 20, 30, "MINUTES" -> "20 of 30 minutes". */
 export function formatProgress(progress: number, target: number, unit: string): string {
   return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;
+}
+
+/** The gentle line for XP that diminishing returns lowered. `what` is "log" or "quest". */
+export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
+  const tired = pool === "PHYSICAL" ? "body" : "mind";
+  return `Your ${tired} has done more than a full day's work, so this ${what} gave less XP. Rest is part of the journey too.`;
 }
 
 /** 20, 30 -> "20 / 30", for a quest card's progress pill. */

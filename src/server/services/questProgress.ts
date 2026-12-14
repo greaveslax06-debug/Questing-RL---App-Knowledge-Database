@@ -1,9 +1,11 @@
 import "server-only";
+import type { DayPools } from "@/server/game/attributes";
 import { settleQuests, type QuestSettlement } from "@/server/game/quests";
 import { gameDateFromDb } from "@/server/services/day";
 import { toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
-import type { GameEvent } from "@/lib/types";
+import type { LoadPool } from "@/server/game/config";
+import type { EffortPool, GameEvent } from "@/lib/types";
 
 // Quest progress from logs (docs/QUEST_SYSTEM.md, Quest Progress and Rewards). Every log
 // action recalculates the active quests from the logs, inside the same locked transaction
@@ -19,7 +21,8 @@ export type QuestPlan = {
   names: Map<string, string>;
 };
 
-export async function planQuestProgress(tx: Tx, characterId: string): Promise<QuestPlan> {
+/** `day` is the load of the game date whose logs changed, which sets what a completed quest pays. */
+export async function planQuestProgress(tx: Tx, characterId: string, day: DayPools): Promise<QuestPlan> {
   const quests = await tx.quest.findMany({
     where: { characterId, kind: "STANDARD", status: "ACTIVE" },
     include: {
@@ -68,6 +71,7 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
       amount: l.amount,
       activity: toQuestActivity(l.activity),
     })),
+    day,
   });
 
   const stored = new Map(
@@ -78,6 +82,27 @@ export async function planQuestProgress(tx: Tx, characterId: string): Promise<Qu
   );
   const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
   return { settlement, stored, names };
+}
+
+/**
+ * What completed quests actually paid, by quest id. Diminishing returns can make it less
+ * than the card's xpReward, so the XpLog entry is the record of it.
+ */
+export async function questXpPaid(
+  db: Pick<Tx, "xpLog">,
+  characterId: string,
+  questIds: readonly string[],
+): Promise<Map<string, number>> {
+  const entries = await db.xpLog.findMany({
+    where: { characterId, sourceType: "QUEST", sourceId: { in: [...questIds] } },
+    select: { sourceId: true, amount: true },
+  });
+  return new Map(entries.map((e) => [e.sourceId, e.amount]));
+}
+
+/** The pool as the screens know it. The Recovery pool never lowers XP. */
+export function effortPool(pool: LoadPool | null): EffortPool | null {
+  return pool === "RECOVERY" ? null : pool;
 }
 
 function sameProgress(stored: Map<string, number> | undefined, next: { logId: string; amountCounted: number }[]) {
@@ -120,13 +145,14 @@ export async function applyQuestProgress(
       data: { lockedAt: now },
     });
     await tx.xpLog.create({
-      data: { characterId, sourceType: "QUEST", sourceId: done.questId, amount: done.xpReward, gameDate },
+      data: { characterId, sourceType: "QUEST", sourceId: done.questId, amount: done.xpPaid, gameDate },
     });
     events.push({
       type: "QUEST_COMPLETED",
       questId: done.questId,
       activityName: plan.names.get(done.questId) ?? "Quest",
-      xpReward: done.xpReward,
+      xpPaid: done.xpPaid,
+      reducedPool: effortPool(done.reducedPool),
     });
   }
   return events;

@@ -3,14 +3,14 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
-import { amountStillNeeded, visibleQuestSlots, type Rng } from "@/server/game/quests";
+import { amountStillNeeded, emptyQuestSlots, visibleQuestSlots, type Rng } from "@/server/game/quests";
 import { CHARACTER_LEVELS } from "@/server/game/config";
 import { calendarDateIn } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
-import { dealStandardOffer } from "@/server/services/offers";
+import { dealMissingOffers, dealStandardOffer } from "@/server/services/offers";
 import {
   INTAKE_INCLUDE,
   intakeColumns,
@@ -20,6 +20,7 @@ import {
   trainingColumns,
 } from "@/server/services/intake";
 import { interestNames } from "@/server/services/skills";
+import { questXpPaid } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { backfillAttributes, loadAttributesView } from "@/server/services/attributes";
@@ -118,7 +119,8 @@ export async function createCharacter(
         select: { id: true },
       });
 
-      const dealt = await dealStandardOffer(tx, { characterId: character.id, slotIndex: 0, rng });
+      const dealt = await dealStandardOffer(tx, { characterId: character.id, slotIndex: 0, now, rng });
+      if (!dealt) throw new Error("The catalog has no Standard quest to deal: run the seed");
       return { ok: true as const, offer: dealt };
     }, TRANSACTION_OPTIONS);
 
@@ -218,13 +220,14 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
 /**
  * Everything the character sheet shows, or null if the user has no character yet.
  * Loading it is also where a new game day's effects are worked out: the main streak's
- * closed days are judged and the new-day choice is offered. The streak's moments are added to `events` when given, so the request that judged them shows them.
+ * closed days are judged, the new-day choice is offered, and a quest slot left empty because
+ * yesterday's load pools were full gets its cards. The streak's moments are added to `events` when given, so the request that judged them shows them.
  */
 export async function getCharacterSheet(
   userId: string,
   now: Date,
   events?: GameEvent[],
-  // Only used when the day change's achievements open a quest slot that needs an offer.
+  // Only used when a quest slot needs an offer.
   rng: Rng = Math.random,
 ): Promise<CharacterSheet | null> {
   const character = await prisma.character.findUnique({
@@ -274,6 +277,12 @@ export async function getCharacterSheet(
   // load the sheet again (nothing is left to judge, so this returns straight away).
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
     return getCharacterSheet(userId, now, undefined, rng);
+  }
+  const occupied = [...character.quests, ...character.offers].map((r) => r.slotIndex);
+  if (emptyQuestSlots(summary.standardQuestSlots, occupied).length > 0) {
+    const dealt = await dealWaitingOffers(character.id, now, rng);
+    events?.push(...dealt);
+    if (dealt.length > 0) return getCharacterSheet(userId, now, undefined, rng);
   }
   const streak = await mainStreakView(character.id, gameDate);
 
@@ -344,6 +353,22 @@ export async function getCharacterSheet(
   };
 }
 
+/**
+ * Deals the quest slots that were left empty because full load pools left nothing to deal.
+ * Deals nothing while that's still so.
+ */
+async function dealWaitingOffers(characterId: string, now: Date, rng: Rng): Promise<GameEvent[]> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${characterId} FOR UPDATE`;
+    const { totalXp, levelReached } = await tx.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { totalXp: true, levelReached: true },
+    });
+    const { level } = characterSummary(totalXp, levelReached).progress;
+    return dealMissingOffers(tx, { characterId, level, now, rng });
+  }, TRANSACTION_OPTIONS);
+}
+
 type OfferRow = Prisma.QuestOfferGetPayload<{
   include: {
     cards: { include: { activity: { include: { skill: true } }; mentorLine: true } };
@@ -408,12 +433,13 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     take: COMPLETED_QUESTS_SHOWN,
     include: { objectives: { include: { activity: { select: { name: true, unit: true } } } } },
   });
+  const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({
     id: q.id,
     activityName: q.objectives[0].activity.name,
     unit: q.objectives[0].activity.unit,
     targetAmount: q.objectives[0].targetAmount,
-    xpReward: q.xpReward,
+    xpPaid: paid.get(q.id) ?? 0,
     completedAt: (q.completedAt ?? q.pickedAt).toISOString(),
   }));
 }

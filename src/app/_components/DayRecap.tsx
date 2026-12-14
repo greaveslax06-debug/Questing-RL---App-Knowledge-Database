@@ -32,7 +32,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
       {questsCompleted.length + questsMoved.length > 0 && (
         <RecapGroup title="Quests">
           {questsCompleted.map((q) => (
-            <RecapRow key={q.id} title={q.activityName} value={`+${q.xpReward} XP`} note="📜 Quest complete" />
+            <RecapRow key={q.id} title={q.activityName} value={`+${q.xpPaid} XP`} note="📜 Quest complete" />
           ))}
           {questsMoved.map((q) => {
             const reached = formatProgress(q.progress, q.targetAmount, q.unit);
