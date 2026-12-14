@@ -6,16 +6,20 @@ import {
   attributeProgress,
   creditDays,
   dayLoads,
+  fullPools,
+  logLoad,
   optimalLoad,
+  poolOptimalLoads,
   sessionsToNextLevel,
   trainingOn,
   type AttributePoints,
   type DatedTraining,
   type DayLoad,
+  type DayPools,
 } from "@/server/game/attributes";
-import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, type BuiltAttribute } from "@/server/game/config";
+import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, type BuiltAttribute, type LoadPool } from "@/server/game/config";
 import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
-import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { AttributeView, GameEvent } from "@/lib/types";
 
@@ -24,7 +28,7 @@ import type { AttributeView, GameEvent } from "@/lib/types";
 // level comes from the sum. Credit is never added to: whenever a day's logs change, that
 // day and every later one are worked out again, with the character row locked.
 
-type Db = Pick<Tx, "activityLog" | "attributeCredit" | "trainingAnswers">;
+type Db = Pick<Tx, "activityLog" | "attributeCredit" | "character" | "trainingAnswers">;
 
 /** The activity fields a log's load comes from. */
 const LOAD_SELECT = {
@@ -57,6 +61,48 @@ async function pointsTotal(db: Db, characterId: string, before?: GameDate): Prom
     _sum: { points: true },
   });
   return { ...NO_POINTS, ...Object.fromEntries(sums.map((s) => [s.attribute, s._sum.points ?? 0])) };
+}
+
+/**
+ * A game date's logs (deleted ones left out) in the order they count, and each load pool's
+ * optimal load that day, from the levels the attributes had at its start (docs/ATTRIBUTES.md,
+ * Load Pools).
+ */
+export async function loadDayPools(db: Db, characterId: string, gameDate: GameDate): Promise<DayPools> {
+  const [logs, answers, { attributesBackfilledAt }] = await Promise.all([
+    db.activityLog.findMany({
+      where: { characterId, deletedAt: null, gameDate: gameDateToDb(gameDate) },
+      orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+      select: { id: true, ...LOAD_SELECT },
+    }),
+    trainingHistory(db, characterId),
+    db.character.findUniqueOrThrow({ where: { id: characterId }, select: { attributesBackfilledAt: true } }),
+  ]);
+  // Before its backfill a character has no saved credit yet, so its levels come from its logs.
+  const points =
+    attributesBackfilledAt === null
+      ? creditDays({
+          pointsBefore: NO_POINTS,
+          loads: (await loadsFromLogs(db, characterId)).filter((d) => d.gameDate < gameDate),
+          answers,
+        }).pointsAfter
+      : await pointsTotal(db, characterId, gameDate);
+  const levels = Object.fromEntries(BUILT_ATTRIBUTES.map((a) => [a, attributeProgress(points[a]).level]));
+  return {
+    logs: logs.map((l) => ({
+      id: l.id,
+      attribute: l.activity.attribute,
+      load: logLoad({ ...l.activity, amount: l.amount }),
+    })),
+    optimal: poolOptimalLoads(levels as Record<BuiltAttribute, number>, trainingOn(answers, gameDate), gameDate),
+  };
+}
+
+/** The room check: the pools with no room left on the player's current game date. */
+export async function fullPoolsToday(db: Db, characterId: string, now: Date): Promise<Set<LoadPool>> {
+  const character = await db.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT });
+  const { logs, optimal } = await loadDayPools(db, characterId, dayState(character, now).gameDate);
+  return fullPools(logs, optimal);
 }
 
 /**

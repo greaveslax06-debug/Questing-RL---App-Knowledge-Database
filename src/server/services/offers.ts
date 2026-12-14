@@ -11,6 +11,7 @@ import {
   type QuestActivity,
   type Rng,
 } from "@/server/game/quests";
+import { fullPoolsToday } from "@/server/services/attributes";
 import type { GameEvent } from "@/lib/types";
 
 // Dealing Standard quest offers (docs/QUEST_SYSTEM.md). Runs inside the caller's
@@ -29,6 +30,7 @@ export function toQuestActivity(a: Activity & { skill: { name: string } }): Ques
     unit: a.unit,
     defaultAmount: a.defaultAmount,
     intensityScore: a.intensityScore,
+    attribute: a.attribute,
     questKinds: a.questKinds,
     versionsDifferBy: a.versionsDifferBy,
     active: a.active,
@@ -78,9 +80,10 @@ async function endedQuestsInSlot(tx: Tx, characterId: string, slotIndex: number)
  * Everything needed to deal or reroll a card for one of this character's slots: the
  * candidate tiers (slotted skills first, then the same categories, then the whole
  * catalog), the mentor lines and the activity groups to leave out (already in use, or
- * the activity of the quest just completed in this slot).
+ * the activity of the quest just completed in this slot). Activities whose load pool is full
+ * today aren't candidates.
  */
-export async function loadDealContext(tx: Tx, characterId: string, slotIndex: number) {
+export async function loadDealContext(tx: Tx, characterId: string, slotIndex: number, now: Date) {
   const slotted = await tx.skillSlot.findMany({
     where: { characterId },
     select: { skillId: true, skill: { select: { category: true } } },
@@ -88,7 +91,7 @@ export async function loadDealContext(tx: Tx, characterId: string, slotIndex: nu
   const slottedSkillIds = new Set(slotted.map((s) => s.skillId));
   const slottedCategories = new Set<string>(slotted.map((s) => s.skill.category));
 
-  const [candidates, mentorLines, inUse, ended] = await Promise.all([
+  const [candidates, mentorLines, inUse, ended, full] = await Promise.all([
     tx.activity.findMany({
       where: {
         active: true,
@@ -101,6 +104,7 @@ export async function loadDealContext(tx: Tx, characterId: string, slotIndex: nu
     tx.mentorLine.findMany({ select: { id: true, category: true, status: true }, orderBy: { id: "asc" } }),
     excludedGroups(tx, characterId),
     endedQuestsInSlot(tx, characterId, slotIndex),
+    fullPoolsToday(tx, characterId, now),
   ]);
   const excluded = new Set([...inUse, ...justCompletedGroups(ended)]);
 
@@ -108,6 +112,7 @@ export async function loadDealContext(tx: Tx, characterId: string, slotIndex: nu
     candidates.map(toQuestActivity),
     slottedSkillIds,
     slottedCategories,
+    full,
   );
   return {
     activityIdByCode: new Map(candidates.map((a) => [a.code, a.id])),
@@ -119,15 +124,17 @@ export async function loadDealContext(tx: Tx, characterId: string, slotIndex: nu
 }
 
 /**
- * Deals and saves a 3-card offer for an empty Standard quest slot. The unique
- * openSlotKey makes a second open offer for the same slot fail.
+ * Deals and saves an offer for an empty Standard quest slot: 3 cards, or fewer when the
+ * room check leaves too few activities. With none at all nothing is saved and null comes
+ * back: the slot waits, and the first sheet load of a new day deals it (dealWaitingOffers).
+ * The unique openSlotKey makes a second open offer for the same slot fail.
  */
 export async function dealStandardOffer(
   tx: Tx,
-  params: { characterId: string; slotIndex: number; rng: Rng },
+  params: { characterId: string; slotIndex: number; now: Date; rng: Rng },
 ) {
   const { characterId, slotIndex, rng } = params;
-  const context = await loadDealContext(tx, characterId, slotIndex);
+  const context = await loadDealContext(tx, characterId, slotIndex, params.now);
   const cards = dealOffer({
     eligible: context.eligible,
     fallbacks: context.fallbacks,
@@ -135,9 +142,7 @@ export async function dealStandardOffer(
     mentorLines: context.mentorLines,
     rng,
   });
-  if (cards.length === 0) {
-    throw new Error(`No quest cards could be dealt for character ${characterId}, slot ${slotIndex}`);
-  }
+  if (cards.length === 0) return null;
 
   return tx.questOffer.create({
     data: {
@@ -165,11 +170,11 @@ export async function dealStandardOffer(
  * Deals an offer for every Standard slot that has neither an active quest nor an open
  * offer: the slots the character's level has unlocked (the level never goes down, so
  * neither do the slots), plus any slot named in `alsoSlots` (a slot whose quest was just
- * completed). An empty slot always has an offer waiting.
+ * completed). A slot is left empty only when today's full pools leave nothing to deal.
  */
 export async function dealMissingOffers(
   tx: Tx,
-  params: { characterId: string; level: number; alsoSlots?: readonly number[]; rng: Rng },
+  params: { characterId: string; level: number; alsoSlots?: readonly number[]; now: Date; rng: Rng },
 ): Promise<GameEvent[]> {
   const { characterId } = params;
   const [quests, offers] = await Promise.all([
@@ -183,8 +188,8 @@ export async function dealMissingOffers(
 
   const events: GameEvent[] = [];
   for (const slotIndex of [...toDeal].sort((a, b) => a - b)) {
-    const offer = await dealStandardOffer(tx, { characterId, slotIndex, rng: params.rng });
-    events.push({ type: "NEW_OFFER", slotIndex, offerId: offer.id });
+    const offer = await dealStandardOffer(tx, { characterId, slotIndex, now: params.now, rng: params.rng });
+    if (offer) events.push({ type: "NEW_OFFER", slotIndex, offerId: offer.id });
   }
   return events;
 }

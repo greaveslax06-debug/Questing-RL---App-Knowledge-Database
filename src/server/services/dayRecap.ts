@@ -31,7 +31,6 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       orderBy: { slotIndex: "asc" },
       select: {
         id: true,
-        xpReward: true,
         completedAt: true,
         objectives: {
           select: {
@@ -54,6 +53,8 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
     }),
   ]);
 
+  // What each quest paid, which diminishing returns can make less than its card said.
+  const paidByQuest = new Map(entries.filter((e) => e.sourceType === "QUEST").map((e) => [e.sourceId, e.amount]));
   const questById = new Map(quests.map((q) => [q.id, q]));
   const recapQuests = quests.map((q) => ({
     id: q.id,
@@ -74,7 +75,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       questsCompleted: completed.map((q) => ({
         id: q.id,
         activityName: q.objectives[0].activity.name,
-        xpReward: q.xpReward,
+        xpPaid: paidByQuest.get(q.id) ?? 0,
       })),
       questsMoved: questsMovedForward(recapQuests, { gameDate, completedIds: questIds }).flatMap((moved) => {
         const objective = questById.get(moved.id)?.objectives[0];

@@ -1,15 +1,16 @@
 import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { checkLogAmount, correctionBlock, isLoggableActivity } from "@/server/game/logging";
+import { logMultipliers, poolOf } from "@/server/game/attributes";
+import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
 import { newLogXp, progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
 import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
-import { applyQuestProgress, planQuestProgress } from "@/server/services/questProgress";
-import { creditAttributes } from "@/server/services/attributes";
+import { applyQuestProgress, effortPool, planQuestProgress } from "@/server/services/questProgress";
+import { creditAttributes, loadDayPools } from "@/server/services/attributes";
 import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
@@ -86,6 +87,10 @@ export async function settleDay(
     include: { activity: { select: { activityGroup: true, characterXp: true, skillXp: true, skillId: true } } },
   });
 
+  // How full each load pool got as the day went on decides what its logs and quests pay.
+  const pools = await loadDayPools(tx, character.id, gameDate);
+  const multipliers = logMultipliers(pools.logs, pools.optimal);
+
   const recalc = recalculateDay(
     dayLogs.map((l) => ({
       id: l.id,
@@ -94,6 +99,7 @@ export async function settleDay(
       skillXp: l.activity.skillXp,
       skillSlotted: l.skillSlotted,
       skillId: l.activity.skillId,
+      multiplier: multipliers.get(l.id) ?? 1, // A deleted log has none, and earns nothing.
       deleted: l.deletedAt !== null,
       stored: {
         rewarded: l.rewarded,
@@ -134,7 +140,7 @@ export async function settleDay(
 
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
-  const questPlan = await planQuestProgress(tx, character.id);
+  const questPlan = await planQuestProgress(tx, character.id, pools);
   const skills = skillChanges.map((s) => s.change);
   const xpBeforeAchievements = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
 
@@ -208,6 +214,7 @@ export async function settleDay(
     characterId: character.id,
     level: levelReached,
     alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
+    now: params.now,
     rng: params.rng,
   });
   // Moments in order: quests, their achievements, the level-up and mastery, any
@@ -421,9 +428,10 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
   });
 
   const recaps = await loadDayRecaps(character.id, openDates);
+  const views = await logViews(logs, day);
   const openDay = (gameDate: GameDate): OpenDay => ({
     gameDate,
-    logs: logs.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => logView(l, day)),
+    logs: views.filter((l) => l.gameDate === gameDate),
     recap: recaps[openDates.indexOf(gameDate)],
   });
 
@@ -439,9 +447,22 @@ export const LOG_VIEW_INCLUDE = {
   corrections: { orderBy: { changedAt: "asc" } },
 } satisfies Prisma.ActivityLogInclude;
 
-/** One log as the screens show it, at the day state `day`. */
-export function logView(l: Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>, day: DayState): LogView {
+type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
+
+/** One character's logs as the screens show them, at the day state `day`. */
+export async function logViews(logs: readonly LogRow[], day: DayState): Promise<LogView[]> {
+  const multipliers = new Map<string, number>();
+  for (const gameDate of new Set(logs.map((l) => gameDateFromDb(l.gameDate)))) {
+    const pools = await loadDayPools(prisma, logs[0].characterId, gameDate);
+    for (const [id, multiplier] of logMultipliers(pools.logs, pools.optimal)) multipliers.set(id, multiplier);
+  }
+  return logs.map((l) => logView(l, day, multipliers.get(l.id) ?? 1));
+}
+
+function logView(l: LogRow, day: DayState, multiplier: number): LogView {
   const gameDate = gameDateFromDb(l.gameDate);
+  const { characterXp, skillXp, activityGroup, attribute } = l.activity;
+  const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier });
   const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
   return {
     id: l.id,
@@ -458,6 +479,8 @@ export function logView(l: Prisma.ActivityLogGetPayload<{ include: typeof LOG_VI
     characterXp: l.characterXpAwarded,
     skillXp: l.skillXpAwarded,
     skillSlotted: l.skillSlotted,
+    reducedPool: limits.reduced ? effortPool(poolOf(attribute)) : null,
+    capReached: limits.capReached,
     correctionBlock: block === "DELETED" ? null : block,
     history: l.corrections.map((c) => ({
       oldAmount: c.oldAmount,

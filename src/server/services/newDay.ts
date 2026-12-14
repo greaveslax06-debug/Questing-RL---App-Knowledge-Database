@@ -65,6 +65,7 @@ export async function submitNewDayChoice(
         characterId: character.id,
         level: characterProgress(character.totalXp, character.levelReached).level,
         alsoSlots: resolved.swap.map((q) => q.slotIndex),
+        now,
         rng,
       });
     }, TRANSACTION_OPTIONS);

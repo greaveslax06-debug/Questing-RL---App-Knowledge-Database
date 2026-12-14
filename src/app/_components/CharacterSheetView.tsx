@@ -582,7 +582,7 @@ function QuestsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (shee
 function QuestSlot({ slot, onUpdate }: { slot: QuestSlotView; onUpdate: (sheet: CharacterSheet) => void }) {
   if (slot.quest) return <ActiveQuest quest={slot.quest} />;
   if (slot.offer) return <QuestOffer offer={slot.offer} onUpdate={onUpdate} />;
-  return <p className="text-sm opacity-70">This quest slot is waiting for an offer.</p>;
+  return <p className="text-sm opacity-70">You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.</p>;
 }
 
 function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
@@ -697,7 +697,7 @@ function CompletedQuests({ quests }: { quests: CompletedQuestView[] }) {
             <span>
               ✓ {q.activityName} · {formatAmount(q.targetAmount, q.unit)}
             </span>
-            <span className="shrink-0 opacity-70">+{q.xpReward} XP</span>
+            <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>
           </li>
         ))}
       </ul>

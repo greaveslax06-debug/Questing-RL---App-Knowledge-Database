@@ -15,7 +15,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
 
-**Round 5 (current): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4). Vitality is on hold, so six attributes are built.
+**Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card, the second reroll and holding back Heavy versions for the exercise limitation (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -147,7 +147,6 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Logs for skills that aren't in a slot are saved but give no mastery XP. Their activity and skill names are shown as normal.
 
 ### Attributes and load pools (`docs/ATTRIBUTES.md`; `docs/QUEST_SYSTEM.md`, Diminishing Returns)
-Attributes are in the app (R5.3). The load pools and diminishing returns are rules only until R5.4.
 - **Load:** attribute points (Light 1, Moderate 2, Heavy 3) × amount ÷ the version's default amount. A day's logs for an attribute add up.
 - **Optimal load:** 1, 2, 3 or 4, from attribute levels 1, 5, 10 and 15. Strength and Endurance start at 1, 2 or 3 from the intake's training frequency, until their own level gives more.
 - **Age** (Strength, Endurance, Dexterity) multiplies the optimal load when measuring how full a day is: 1 under 35, 0.9 from 35, 0.8 from 50, 0.7 from 65. Credited points use the unadjusted optimal load. No answers: no adjustment, and a starting optimal load of 1.
@@ -158,12 +157,18 @@ Attributes are in the app (R5.3). The load pools and diminishing returns are rul
 - **Backfill:** a character with `attributesBackfilledAt` empty (one from before R5.3) gets all its past days credited at its next sheet load, shown as one moment.
 - **Shown:** the Character tab lists the six attributes with a bar, "Strength 4 in about 3 sessions" and one line from the last 30 days of logs. Describe what the player did, never who they are. Some attributes share a name with a skill (Strength, Endurance), so say "Attribute up".
 - **Pools:** Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (Vitality's activities; never fills). A pool's fill is its load ÷ the highest adjusted optimal load among its attributes.
-- **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%. A log gets the average of the bands its load covers; a quest gets the band its pool is in without the quest's own logs. A pool at 1 or more is full for the room check.
-- **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
+- **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
+  - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Every log action works the whole day out again. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
+  - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change it.
+  - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry is what it paid, and that's what screens show (`xpPaid`).
+  - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
+- **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
+- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 13 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
+- **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
-- Each log gives the catalog row's `character_xp` and `skill_xp`.
+- Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
 - A night's sleep (`HLT_SLEEP_*`) is not logged through the activity log.
@@ -183,6 +188,7 @@ Attributes are in the app (R5.3). The load pools and diminishing returns are rul
   - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
   - A card is never dealt for an activity that's already in an active quest or in another open offer, and an offer never repeats an activity.
   - After a quest is completed, its activity is skipped in that slot's next offer.
+  - The room check can leave out a full load pool's activities, and make an offer smaller (Attributes and load pools, above).
 - **Rerolls:** each card can be rerolled once, following the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused with a prompt to pick a card, and the card keeps its reroll.
 - **Picking:** the picked card fills the slot. The other cards are discarded.
 - **Which logs count:** only logs made after the pick.
@@ -192,7 +198,7 @@ Attributes are in the app (R5.3). The load pools and diminishing returns are rul
   - Other activities count only if all of these hold: same skill, same time unit (MINUTES or HOURS), and an `intensity_score` at least as high as the objective's.
   - COUNT, REPS, PAGES and LITERS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
-- **Completion:** as soon as the target is reached, grant the quest XP, write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
+- **Completion:** as soon as the target is reached, grant the quest XP (after diminishing returns), write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
 - **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
 - **New-day choice:**
   - At the first request after a new game day's late-night window closes (3:00 AM), the player chooses keep or swap for each unfinished quest picked on an earlier game date. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.

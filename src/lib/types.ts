@@ -5,13 +5,17 @@ import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from 
 
 export type ApiError = { error: { code: string; message: string; details?: unknown } };
 
+/** The load pools that can fill up and lower XP (docs/ATTRIBUTES.md, Load Pools). */
+export type EffortPool = "PHYSICAL" | "MENTAL";
+
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
   | { type: "XP_GAINED"; amount: number }
   | { type: "LEVEL_UP"; from: number; to: number; unlocks: { questSlots: number; skillSlots: number } }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
-  | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpReward: number }
+  /** `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any. */
+  | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
   | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; description: string; xpReward: number }
   /**
    * Everything a character already qualified for as R3 went live, given at once (R3.3).
@@ -157,6 +161,10 @@ export type LogView = {
   /** 0 when the skill wasn't in a slot, or the log was past the daily limit. */
   skillXp: number;
   skillSlotted: boolean;
+  /** The load pool that was too full for this log's whole XP, or null when none lowered it. */
+  reducedPool: EffortPool | null;
+  /** The day's character XP from activities had run out before this log. */
+  capReached: boolean;
   /** Null when the log can be edited or deleted. */
   correctionBlock: "LOCKED" | "NOT_TODAY" | null;
   /** Every change to the amount, oldest first. newAmount null means deleted. */
@@ -167,7 +175,7 @@ export type LogView = {
 export type DayRecapView = {
   /** Character XP from that day's logs, quests and achievements. */
   xpEarned: number;
-  questsCompleted: { id: string; activityName: string; xpReward: number }[];
+  questsCompleted: { id: string; activityName: string; xpPaid: number }[];
   /** Quests that day's logs moved forward. `progress` is where that day left them. */
   questsMoved: { id: string; activityName: string; unit: string; movedBy: number; progress: number; targetAmount: number }[];
   achievements: { code: string; title: string; xpReward: number }[];
@@ -313,7 +321,8 @@ export type CompletedQuestView = {
   activityName: string;
   unit: string;
   targetAmount: number;
-  xpReward: number;
+  /** What it paid, which diminishing returns can make less than its card said. */
+  xpPaid: number;
   completedAt: string;
 };
 

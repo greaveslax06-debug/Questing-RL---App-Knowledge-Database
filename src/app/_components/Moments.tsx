@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { reducedXpLine } from "@/lib/format";
 import type { GameEvent } from "@/lib/types";
 import { MomentDialog, type MomentContent } from "./ui";
 
@@ -119,7 +120,16 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
     if (isStreakEvent(e)) return e === streakEvents[0] ? [streakMoment(streakEvents, key)] : [];
     switch (e.type) {
       case "QUEST_COMPLETED":
-        return [{ key, icon: "⚔️", eyebrow: "Quest complete", title: e.activityName, detail: `+${e.xpReward} XP` }];
+        return [
+          {
+            key,
+            icon: "⚔️",
+            eyebrow: "Quest complete",
+            title: e.activityName,
+            detail: `+${e.xpPaid} XP`,
+            lines: e.reducedPool ? [reducedXpLine(e.reducedPool, "quest")] : [],
+          },
+        ];
       case "ACHIEVEMENT_UNLOCKED":
         return [
           {
