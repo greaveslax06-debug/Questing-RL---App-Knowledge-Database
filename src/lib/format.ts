@@ -32,6 +32,11 @@ export function formatProgress(progress: number, target: number, unit: string): 
   return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;
 }
 
+/** 20, 30 -> "20 / 30", for a quest card's progress pill. */
+export function formatFraction(progress: number, target: number): string {
+  return `${formatNumber(progress)} / ${formatNumber(target)}`;
+}
+
 /** "MINUTES" -> "minutes": the unit's plural name, for labels. */
 export function unitName(unit: string): string {
   return (UNIT_NAMES[unit] ?? [unit.toLowerCase(), unit.toLowerCase()])[1];

@@ -24,7 +24,7 @@ async function Gate() {
   if (!userId) redirect("/");
   const intake = await getIntake(userId, new Date());
   if (!intake) redirect("/create");
-  // Answered already: changes are made on the character sheet.
+  // Answered already: changes are made on the Settings screen.
   if (intake.complete) redirect("/");
   return <CompleteCharacterScreen birthYears={intake.birthYears} />;
 }
