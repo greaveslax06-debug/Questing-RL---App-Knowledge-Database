@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-20 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.4  
+Version: 0.7  
 Status: Draft  
-Last Updated: 12/04/2026  
+Last Updated: 12/15/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -179,11 +179,11 @@ The quest log shall display:
 
 ### **REQ-QUEST-010**
 
-Each quest shall stay in its slot until it is completed or swapped. Elite quests shall expire 7 days after they are picked.
+Each quest shall stay in its slot until it is completed, dropped or swapped. Elite quests shall expire 7 days after they are picked.
 
 ### **REQ-QUEST-011**
 
-At the first login of each game day (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), the system shall let the user keep or swap each unfinished quest.
+When a Standard quest has made no progress for 3 game days (7 for Rare and Epic quests), the system shall ask the user to keep or swap it, without blocking play. Keeping starts the days again, swapping works like a drop, and Elite quests never go stale (decided 12/14/2026). Rules: \[PROGRESSION\]QUEST\_SYSTEM (Stale quests).
 
 ### **REQ-QUEST-012**
 
@@ -316,7 +316,7 @@ Quest card picks, quest completion, activity logs and interests picked by the pl
 
 ### **REQ-INT-003**
 
-Quest card rerolls and quest swaps shall negatively influence related interest scores.
+Quest card rerolls, quest drops and quest swaps shall negatively influence related interest scores.
 
 ### **REQ-INT-004**
 
@@ -402,7 +402,7 @@ User progression data shall remain available after logout and subsequent login.
 
 ### **REQ-DATA-003**
 
-Completed achievements and progression milestones shall never be lost through normal application use.
+Achievements and progression milestones shall never be lost through normal application use, except that a log correction shall take back an achievement it makes untrue (decided 12/15/2026).
 
 # **13\. Level Unlock Requirements**
 
@@ -434,19 +434,19 @@ The system shall log activities for skills that are not in a skill slot and reco
 
 ### **REQ-TIME-001**
 
-The system shall work out each user's game day from their time zone and sleep schedule, as defined in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES. Daily limits, streaks and the new-day quest choice shall use the game day.
+The system shall work out each user's game day from their time zone (the day ends at midnight, with a late-night window until 3:00 AM), as defined in \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES. Daily limits, streaks and stale quests shall use the game day.
 
 ### **REQ-TIME-002**
 
-Time zone and sleep schedule changes shall take effect at the next day change, at most once per day.
+Time zone and sleep schedule changes shall take effect straight away. A time zone change shall never move the game date backward.
 
 ### **REQ-LOG-001**
 
-The system shall let users change the amount of, or delete, logs from the current game day, and shall recalculate XP, daily limits and quest progress to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).
+The system shall let users change the activity, version or amount of, or delete, logs from the current game day (and, until 3:00 AM, from the day that just ended), and shall recalculate XP, daily limits, quest progress and achievements to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).
 
 ### **REQ-LOG-002**
 
-Logs that counted toward a completed quest shall be locked against reduction and deletion.  
+A log that counted toward a completed quest shall be editable. If an edit leaves the quest short of its target, the system shall warn the user, then undo the quest and take back its rewards and any achievement the edit makes untrue (decided 12/15/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -468,5 +468,8 @@ The MVP shall be considered functionally complete when a user can:
 
 ## **Change Log**
 
-* 12/04/2026: v0.4. REQ-STREAK-001 decided: a game day counts when the player logs at least one activity (\[PROGRESSION\]STREAK\_SYSTEM).
+* 12/04/2026: v0.4. REQ-STREAK-001 decided: a game day counts when the player logs at least one activity (\[PROGRESSION\]STREAK\_SYSTEM).  
+* 12/14/2026: v0.5. Game day and settings requirements match midnight days: the day ends at midnight with a late-night window until 3:00 AM, settings changes apply straight away, and the day that just ended stays open for corrections until 3:00 AM.  
+* 12/14/2026: v0.6. Stale quests replace the new-day choice (REQ-QUEST-011, decided 12/14/2026): a Standard quest with no progress for 3 game days, or 7 for Rare and Epic quests, asks the user to keep or swap it. Quests can also be dropped at any time, and drops lower interest like swaps (REQ-QUEST-010, REQ-INT-003).  
+* 12/15/2026: v0.7. Log edits follow B-048 (REQ-LOG-001): the activity, version or amount can be changed. Logs behind a completed quest are no longer locked; an edit that leaves the quest short undoes it (REQ-LOG-002), and a correction takes back any achievement it makes untrue (REQ-DATA-003, decided 12/15/2026).
 

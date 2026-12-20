@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-12 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-20 -->
 
 # **Character Creation**
 
-Version: 0.6  
+Version: 0.7  
 **Status:** Draft  
-Last Updated: 12/12/2026  
+Last Updated: 12/14/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -30,7 +30,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 
 ### **Screen 2: About you**
 
-> * Birth year (required). Players must be 18 or older. Also used for the age adjustment in \[PROGRESSION\]ATTRIBUTES.  
+> * Birth year (required). Players must be 18 or older. Only the year is asked, so a player who turns 18 during the current year is let in, going by the player's own date (decided 12/12/2026). Also used for the age adjustment in \[PROGRESSION\]ATTRIBUTES.  
 > * Sex: Female, Male or Prefer not to say (optional). Not used for training load in the MVP; kept for planned hydration and nutrition targets.  
 > * Weight in lb or kg (optional). Not used for training load in the MVP; kept for planned hydration and nutrition targets and bodyweight exercise defaults. The unit starts as lb or kg from the device's region and can be changed (decided 12/12/2026).
 
@@ -46,7 +46,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 
 > * The player picks 1 to 3 interests. Interests are the catalog's specializations (Strength Training, Music, Reading and so on), shown as chips grouped under the five life categories, so the player sees how the categories are organized.  
 > * Each pick gives that specialization a starting interest score, so early quest suggestions lean toward it: \+30 at the specialization and category tiers (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM). Until interest scores are built (Round 8), the picks are saved and only pre-fill the starter skills; they get their scores then (decided 12/12/2026).  
-> * Picks pre-fill the starter skills on the next screen.
+> * Picks pre-fill the starter skills on the next screen. An interest with one skill pre-fills that skill. An interest with several skills (Music, Art & Crafts, Outdoors, Sports, Games) only suggests them, and the player taps the ones they do (decided 12/12/2026).
 
 ### **Screen 5: Choose your starter skills**
 
@@ -108,4 +108,5 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 11/30/2026: v0.3. Screen 6 now asks for a sleep schedule (bedtime and wake time). It's required because it sets when the game day changes. Time zone changes take effect at the next day change.  
 > * 12/02/2026: v0.4. Character names are capped at 30 characters. In the vertical slice, no starter skill is pre-filled (interests aren't in the slice). Added the open decision on how the most common starter skill is chosen.  
 > * 12/03/2026: v0.5. Starter skills are 1 to 5 from any categories, with empty slots filled later. The skill picker searches by activity or browses by category. The character sheet has four tabs.  
-> * 12/12/2026: v0.6. Round 5 decisions: characters made before Round 5 get a one-time Complete your character card, a changed answer applies from that day on, the weight unit follows the device's region, and the exercise limitation question stays, with its effect on Heavy versions from Round 7\. Interest picks are saved until interest scores arrive in Round 8\. Screen 6 matches Round 4: the time zone follows the device, and the sleep schedule doesn't move the day.
+> * 12/12/2026: v0.6. Round 5 decisions: characters made before Round 5 get a one-time Complete your character card, a changed answer applies from that day on, the weight unit follows the device's region, and the exercise limitation question stays, with its effect on Heavy versions from Round 7\. Interest picks are saved until interest scores arrive in Round 8\. Screen 6 matches Round 4: the time zone follows the device, and the sleep schedule doesn't move the day.  
+> * 12/14/2026: v0.7. Screen 2 asks only the birth year, so a player who turns 18 this year is let in. On Screens 4 and 5, an interest with one skill pre-fills it, and an interest with several skills only suggests them (decided 12/12/2026).

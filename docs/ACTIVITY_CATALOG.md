@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-12 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-20 -->
 
 # **Activity Catalog**
 
-**Version: 0.4**  
+**Version: 0.10**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/12/2026**  
+**Last Updated: 12/15/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -29,7 +29,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 
 ### **In the MVP (light version)**
 
-> * A catalog of 25 activities per category, each in Light, Moderate and Heavy versions (375 rows), kept in a spreadsheet and seeded into the database in Phase 1\.  
+> * A catalog of activities in the five categories (25 per category to start, and 35 in Health since 12/15/2026), each in Light, Moderate and Heavy versions (405 rows, 6 of them retired), kept in a spreadsheet and seeded into the database in Phase 1\.  
 > * Every Standard quest is built on exactly one activity. An Elite quest is built on one activity, and its upgrades can add related activities. Milestone quests are a later phase.  
 > * Logging during the day by progressing or completing a quest.  
 > * End-of-day logging at logout, with quick picks, a category dropdown and "Help me find it" search.  
@@ -49,7 +49,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 ## **Core Rules**
 
 > * Every activity belongs to exactly one category and trains exactly one primary skill. Category boundaries follow \[PROGRESSION\]LIFE\_CATEGORIES.  
-> * Every activity has one unit (minutes, sessions, liters, pages and so on). Quest targets use the same unit.  
+> * Every activity has one unit (minutes, sessions, cups, pages and so on). Quest targets use the same unit.  
 > * In the MVP, players log only activities from the catalog.  
 > * One real-world action is logged once. It either counts through a quest or through the logout log, never both. Doing the same activity again (a second workout) is a separate action and can be logged.  
 > * Rewards are calculated by the server from the catalog. The client only sends which activity and how much.  
@@ -59,7 +59,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 
 | Reward | Rule |
 | :---- | :---- |
-| Character XP | Small, flat amount based on the activity's intensity (Light, Moderate or Heavy). Kept small on purpose: quests and achievements are the main source of character XP. |
+| Character XP | Small, flat amount based on the activity's intensity (Light, Moderate or Heavy). Kept small on purpose: quests and achievements are the main source of character XP. The log screen shows it only as the day's total next to Today's logs; each log card shows the attribute points and any mastery-up it gave instead (decided 12/14/2026). |
 | Skill XP | Goes to the activity's primary skill. Heavier versions give more. This is the main reward from an activity. |
 | Attributes | Each activity raises one attribute (Strength, Endurance, Dexterity, Knowledge, Focus, Vitality or Charisma). Heavier versions give more attribute points, and points count even when the skill isn't in a slot. See [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit). |
 | Buffs and debuffs | Applied when the activity has a rule and the logged amount meets it. Examples: A good night's sleep gives Well Rested (set by the morning sleep check-in, see \[PROGRESSION\]SLEEP\_SYSTEM). Meditation gives Focused Mind. |
@@ -81,7 +81,7 @@ These values are a starting point for the vertical slice. Each version also give
 > * **Daily cap on character XP from activities:** 15\. That's about 105 XP a week, around 16% on top of the 650 XP a week the level curve assumes. If that shortens the one-year curve too much, lower the cap or count activity XP inside the 650\.  
 > * **Per-activity daily limit:** the same activity gives rewards for at most 2 logs per day, counting all its versions together (its activity group), so switching between Light, Moderate and Heavy can't give 6 rewarded logs (decided 12/02/2026). Further logs still count toward quests but give no XP. This stops splitting one walk into ten 3-minute logs.  
 > * **Maximum amount per log:** each activity has a ceiling (for example, 600 minutes) so a typo or edited request can't finish an Elite quest in one log.  
-> * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES. Each log pays the average of the bands its own load covers: a log that takes its pool from 0.5 to 1.5 full pays 75%, so splitting a session into several logs pays the same as one log. XP is rounded to whole numbers, and the per-activity limit and the 15 XP daily cap apply after the reduction. Logs in the Recovery pool are never reduced (decided 12/12/2026).
+> * **Diminishing returns:** character and skill XP from logs are reduced by load pool fill, the same way as quest XP. See \[PROGRESSION\]QUEST\_SYSTEM and \[PROGRESSION\]ATTRIBUTES. Each log pays the average of the bands its own load covers: a log that takes its pool from 0.5 to 1.5 full pays 75%. Splitting a session into several logs gets the same reduction as one log, because the parts cover the same bands. The XP itself stays a flat amount per log, whatever its length, so two short logs pay more than one long one; the limit of 2 rewarded logs per activity and the 15 XP daily cap keep that small (decided 12/13/2026). A log's XP is set when it's logged and never changes afterward: a new log decides only its own XP, even if something that sets the day's pay (a training answer, the birth year, a rule change) changed in between. A correction or a deleted log is different: the day's later logs are worked out again, so a log that was reduced because of a mistaken log gets the pay it should have had (decided 12/14/2026). XP is rounded to whole numbers, halves up, so a Light log in the 10% band gives 0 character XP, and the per-activity limit and the 15 XP daily cap apply after the reduction. Logs in the Recovery pool are never reduced (decided 12/12/2026).
 
 ## **Activity Versions and Quest Rarity**
 
@@ -119,31 +119,33 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 
 ### Log corrections
 
-> * The player can change the amount of, or delete, any log from the current game day. Logs from earlier days can't be changed.  
-> * The server recalculates everything the log gave: character XP, skill XP, the daily limits and quest progress.  
+> * Tapping a log in today's list opens it for editing. The player can change its activity, its version (Easy, Moderate or Hard) or its amount, or delete it, and the edited log keeps its original time and game date (decided 12/14/2026). Logs from earlier days can't be changed, except that the day that just ended stays open for corrections until 3:00 AM (see \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
+> * The server recalculates everything the log gave: character XP, skill XP, attribute points, the daily limits, quest progress and achievements.  
 > * A correction never lowers the character level: removed character XP becomes XP owed. It can lower a skill's mastery, including taking a skill back to "not started", and the app warns before saving (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
-> * Logs that counted toward a completed quest are locked. They can't be reduced or deleted, because the quest's reward has already been given. The app says why.  
-> * Every correction is kept in the log's history: the old value, the new value and when it changed.
+> * Logs that counted toward a completed quest can be edited too, replacing the locked-log rule (decided 12/14/2026). The quest is undone only when, with the edited log, its progress no longer reaches the target: an edit that leaves it complete, or raises an amount, changes nothing for the quest. Undoing takes back the quest's XP (as XP owed if the level needed it) and its \+5 completion interest. If the quest's slot still shows an unpicked offer, that offer is cleared and the quest returns, active, with the progress it still has. If the player has already picked a new quest there, the new quest stays and the undone quest is closed. Either way it costs no interest and adds no rarity cap. A returned quest that's completed again pays its card's XP with the multiplier at that time (decided 12/15/2026).  
+> * Achievements that an edit makes untrue are taken back, with their XP (as XP owed if the level needed it): a quest achievement when the completed-quest count drops below its target, a category's first-quest achievement when that category has no completed quest left, and a mastery achievement when the category's best mastery drops below its target. Earning one again unlocks it again, with its XP. Level achievements never change, because the level never drops (decided 12/15/2026, see \[PROGRESSION\]ACHIEVEMENT\_SYSTEM).  
+> * Before saving, the app warns when the edit would lower a skill's mastery, undo a completed quest or take back an achievement, and names what changes and the XP it takes back, for example "This will undo your walking quest and take back its 18 XP. Save anyway?" (decided 12/15/2026).  
+> * Every correction is kept in the log's history: each field that changed (activity, version or amount, or the delete), the old and new values, when it changed, and any quest or achievement it undid (decided 12/15/2026). The history stays behind the scenes; the player doesn't see it.
 
 ### Sleep
 
-> * A night's sleep (HLT\_SLEEP) is recorded by the morning sleep check-in, not the activity log (\[PROGRESSION\]SLEEP\_SYSTEM).  
-> * No activity of the Sleep skill is ever dealt as a quest: not sleep and naps, and not the activities that support sleep, such as the wind-down routine, being in bed on time and morning light (decided 12/02/2026). Their quest\_types are empty in the catalog. They can still be logged and give XP.
+> * The Sleep activity (HLT\_SLEEP) is retired (decided 12/15/2026): a night's sleep comes only from the morning check-in, which gives a buff and Sleep mastery XP (\[PROGRESSION\]SLEEP\_SYSTEM). Its rows stay in the catalog, marked inactive, so past logs keep their history. Water on waking (HLT\_MORNINGWATER) is retired the same way (decided 12/15/2026, B-057): a morning glass is logged as Water.  
+> * Sleep and naps are never dealt as quests (decided 12/02/2026), and their quest\_types are empty in the catalog. Activities that support sleep, such as the wind-down routine, being in bed on time and morning light, can be dealt as quests (decided 12/15/2026).
 
 ## **Catalog Spreadsheet**
 
-The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. It has three tabs: Activities (375 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
+The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. Its main tabs are Activities (405 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
 
 | Column | Example | Notes |
 | :---- | :---- | :---- |
 | code | FIT\_GYM\_H | Unique per version and never changes once seeded. Category prefix, activity, then L, M or H. |
 | activity\_group | FIT\_GYM | Links the three versions of one activity. |
-| name | Heavy gym session | Shown to the player. |
+| name | Gym \- Heavy session | Shown to the player. Names start with the activity, so its versions sit together in the list, then a dash and words that fit each version: the amount for activities counted in units ("Push-ups \- 30 reps", "Water \- 2 cups"), a short description for time-based ones ("Run \- Easy jog", "Run \- Long run"), and the action for activities whose versions are different actions ("Golf \- Full round"). The intensity column keeps LIGHT, MODERATE and HEAVY behind the scenes, old names stay as aliases, and a log card shows the amount actually logged ("Run \- 42 min") (decided 12/14/2026, refined 12/15/2026). |
 | intensity | HEAVY | LIGHT, MODERATE or HEAVY. Sets the rewards and which quest rarity uses this version. |
 | category | FITNESS | Must match the SkillCategory enum. |
 | specialization | Strength Training | Groups activities within a category. Shown even when the skill isn't in one of the player's skill slots. |
 | primary\_skill | Strength | Must match a seeded Skill name. |
-| unit | SESSIONS | MINUTES, HOURS, SESSIONS, COUNT, REPS, PAGES or LITERS. |
+| unit | SESSIONS | MINUTES, HOURS, SESSIONS, COUNT, REPS, PAGES or CUPS (an 8 oz cup; CUPS replaced LITERS on 12/15/2026, B-057). |
 | default\_amount | 1 | Pre-filled when logging, and the base quest target. |
 | max\_amount\_per\_log | 2 | Server ceiling. |
 | aliases | lifting; weights | Semicolon separated. Used by search. |
@@ -155,7 +157,7 @@ The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https:
 | default\_quick\_pick | FALSE | Shown to new players as a quick pick. |
 | active | TRUE | Set to FALSE to retire a version without deleting history. |
 
-**New columns (added and drafted 11/29/2026, under review):** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions") and related\_activities (the activity groups an Elite quest upgrade can add). versions\_differ\_by (added 11/30/2026) is a formula: AMOUNT when the default amounts rise from Light to Moderate to Heavy, otherwise KIND. It decides which versions of an activity count toward a quest. See \[PROGRESSION\]QUEST\_SYSTEM.
+**New columns (added and drafted 11/29/2026, under review):** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions") and related\_activities (the activity groups an Elite quest upgrade can add). versions\_differ\_by (added 11/30/2026) is set by hand for each activity group since 12/15/2026 (B-063): AMOUNT when the versions are the same action and add up (20 minutes at the gym is partial credit toward a heavy gym session), and KIND when each version is its own action (the driving range doesn't count toward a round of golf). It decides which versions of an activity count toward a quest. See \[PROGRESSION\]QUEST\_SYSTEM. safety\_note (added 12/15/2026, B-062) holds a short "listen to your body" line for activities with real physical risk, such as intense cardio, heavy lifting, swimming, paddling, climbing, the sauna and cold exposure. It shows on the quest card and on the log screen when the activity is picked, and after the player logs the activity a gentle take-care line follows: "Well done, adventurer. Rest up, drink some water and listen to your body." (decided 12/15/2026).
 
 ## **Data Model Changes**
 
@@ -194,4 +196,10 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 11/30/2026: Log corrections added: today's logs only, and logs behind a completed quest are locked. A night's sleep is recorded by the morning check-in, and sleep and naps are no longer quests.  
 > * 12/03/2026: v0.3. Decisions from the vertical slice build: the 2 rewarded logs per day count all versions of an activity together; no Sleep skill activity is ever a quest; starter skills are 1 to 5 from any categories; quest cards fall back to other skills when slotted skills can't fill an offer; each activity stores its own specialization.  
 > * 12/03/2026: Quick picks set to 8, open-quest activities first. Activities for unslotted skills show their real names. Corrections never lower the character level (XP owed) but can lower mastery.  
-> * 12/12/2026: v0.4. Diminishing returns on log XP: each log pays the average of the bands its load covers, so splitting a session changes nothing. XP is rounded to whole numbers, and the daily limits apply after the reduction.
+> * 12/12/2026: v0.4. Diminishing returns on log XP: each log pays the average of the bands its load covers, so splitting a session changes nothing. XP is rounded to whole numbers, and the daily limits apply after the reduction.  
+> * 12/14/2026: v0.5. Log XP stays a flat amount per log, whatever its length. Splitting a session changes nothing about the reduction, but two short logs pay more XP than one long one, within the limit of 2 rewarded logs per activity and the 15 XP daily cap (decided 12/13/2026). Halves round up, so a Light log in the 10% band gives 0 character XP (decided 12/14/2026). Log corrections note that the day that just ended stays open until 3:00 AM. A log's XP is set when it's logged, and later logs never change it, but a correction or delete works the day's later logs out again. Activity names start with the activity ("Run \- Easy"), and log cards show attribute points and mastery-ups instead of XP (decided 12/14/2026).  
+> * 12/15/2026: v0.6. Log corrections follow B-048: tapping a log edits its activity, version or amount, or deletes it, and the log keeps its original time (decided 12/14/2026). Logs behind a completed quest are no longer locked: an edit that leaves the quest short of its target undoes it, and the quest returns to its slot unless a new quest has been picked there. Achievements an edit makes untrue are taken back with their XP. The app warns first, and the history records every changed field and anything the edit undid (decided 12/15/2026).  
+> * 12/15/2026: v0.7. Sleep-support activities can be quests; sleep and naps still can't. B-061 adds 9 Recovery activity groups and a Recovery skill, and moves stretching, yoga and foam rolling to Vitality; the rows are on the Recovery draft tab of the catalog sheet for review (decided 12/15/2026).  
+> * 12/15/2026: v0.8. The B-061 rows are now on the Activities tab (402 rows, 134 activity groups, 39 skills with the new Recovery skill). New safety\_note column for activities with real physical risk, shown on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
+> * 12/15/2026: v0.9. New activity names: activity first, then words that fit the version, with amounts for unit-based activities; old names are now aliases (B-056). versions\_differ\_by is set by hand for every activity group (B-063). The sauna is its own activity, and Relax and unwind is time-based. The Sleep activity is retired; sleep comes from the morning check-in (decided 12/15/2026).  
+> * 12/15/2026: v0.10. Water is counted in cups: Water \- 2, 4 and 6 cups. Water on waking is retired, and a morning glass is logged as Water (B-057, decided 12/15/2026).

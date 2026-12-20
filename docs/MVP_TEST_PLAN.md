@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-08 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-20 -->
 
 # **MVP Test Plan**
 
-**Version:** 0.4  
+**Version: 0.6**  
 **Status:** Draft  
-**Last Updated:** 12/07/2026  
+**Last Updated: 12/15/2026**  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -46,7 +46,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-005 | REQ-QUEST-005 | Complete an accepted quest. | Status changes to COMPLETED, the quest moves to the Completed section, and a new offer is dealt for that slot. | Not Run |
 | TC-QUEST-006 | REQ-QUEST-006, REQ-QUEST-007 | Complete a quest that lists its rewards. | Exactly the listed rewards are granted, no more and no less. | Not Run |
 | TC-QUEST-007 | REQ-QUEST-008, REQ-QUEST-009 | View the Quest Log with a mix of active and completed quests. | Active quests, completed quests and reward info are all visible. | Not Run |
-| TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Leave a Standard quest unfinished, then log in on the next game day. | The quest is still in its slot and the new-day choice offers keep or swap. Swapping deals a new offer for that slot. | Not Run |
+| TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Pick a Standard quest and log nothing toward it for 3 game days, then log in. | The quest is still in its slot, and its panel asks "Still on your path?" with Keep and Swap, without blocking play. Keep starts the 3 days again. Swap clears the quest and the slot offers Random or Choose an attribute, at a cost of 3 interest. | Not Run |
 | TC-QUEST-009 | REQ-QUEST-010 | As a Level 5 player, pick an Elite quest and leave it unfinished for 7 days. | The quest expires with no penalty and the Elite slot deals a new offer. | Not Run |
 | TC-QUEST-010 | REQ-QUEST-013 | Open a quest offer, reroll one card, then close the app and open it again. | The same cards show, and the rerolled card has no rerolls left. | Not Run |
 | TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. As a Level 20 player, reroll one card twice. | Level 11 deals 4 cards. At Level 20 each card can be rerolled twice. | Not Run |
@@ -59,8 +59,8 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-018 | REQ-QUEST-016 | With a "3 gym sessions" Elite quest, log two 30-minute gym sessions on the same day. | Only one session counts for that day (1 of 3). | Not Run |
 | TC-QUEST-019 | REQ-QUEST-014, REQ-QUEST-016 | With no other physical activity that day, finish a 45-minute gym quest as 30 minutes plus 15 minutes. | The quest pays 100% of its XP, the same as one 45-minute log. Its own logs don't lower the multiplier. | Not Run |
 | TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
-| TC-LOG-002 | REQ-LOG-002 | Complete a quest, then try to delete or reduce the log that completed it. | The log is locked, with a short explanation. The quest stays complete. | Not Run |
-| TC-LOG-003 | REQ-LOG-001 | Try to edit a log from the previous game day. | Not allowed. Only logs from the current game day can be corrected. | Not Run |
+| TC-LOG-002 | REQ-LOG-002 | Complete a 30-minute quest with one 40-minute log. Change the log to 35 minutes, then to 20 minutes. | At 35 minutes the quest stays complete. At 20 the app warns first; after saving, the quest's XP and any achievement it made untrue are taken back, and the quest returns to its slot at 20 of 30 if no new quest was picked there. | Not Run |
+| TC-LOG-003 | REQ-LOG-001 | After 3:00 AM, try to edit a log from the previous game day. Then, between 12:00 and 3:00 AM, edit a log from the day that just ended. | The first edit is refused: only logs from the current game day can be corrected. The second is allowed, because the day that just ended stays open until 3:00 AM. | Not Run |
 | TC-XP-001 | REQ-XP-001 | Complete a quest and check XP before and after. | Character XP increases by the quest's reward value. | Not Run |
 | TC-XP-002 | REQ-XP-002 | Complete a quest and watch the screen. | An XP gain message or animation appears immediately, without a page refresh. | Not Run |
 | TC-XP-003 | REQ-XP-003 | Complete one quest of each type. | Each reward falls within the range defined in the XP Table for that quest type. | Not Run |
@@ -106,7 +106,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-STREAK-004 | REQ-STREAK-003 | Reach the at-risk time of day with no activity logged. | Streak-at-risk warning appears. | Not Run |
 | TC-STREAK-005 | REQ-STREAK-004 | Log on 3 days in a row to earn Ilyra's Grace, then miss a day. | The Grace is used automatically. The streak continues, and the missed day doesn't add to the count. | Not Run |
 | TC-STREAK-006 | REQ-STREAK-005 | View Character Sheet. | Current streak is displayed. | Not Run |
-| TC-STREAK-007 | REQ-STREAK-002 | With a sleep schedule of 11 PM to 7 AM, log activity at 2:58 AM and 3:02 AM local time. | Counted as two separate game days (the day changes at 3 AM), based on the user's time zone, not the server's. | Not Run |
+| TC-STREAK-007 | REQ-STREAK-002 | Log an activity at 11:58 PM, then another at 12:02 AM local time, answering no to the late-night question. | Counted as two separate game days (the day changes at midnight), based on the user's time zone, not the server's. The sleep schedule doesn't move the day change. | Not Run |
 | TC-STREAK-008 | REQ-STREAK-004 | Earn a first Grace with 3 marks in a row, then mark 6 more days in a row. | A second Grace is earned on day 9\. The next one needs 12 more marks. | Not Run |
 | TC-STREAK-009 | REQ-STREAK-004 | While holding 2 Graces with 7 of 12 marks toward the next one, miss a day. | One Grace is used and the requirement drops to 6, so a Grace is earned straight away. The player still holds 2, with 1 mark toward the next 12, and the streak count doesn't change. | Not Run |
 | TC-STREAK-010 | REQ-TIME-002 | Between 12:00 and 3:00 AM, log an activity and answer yes to "It's late. Did this happen on \[date\]?", then log another and answer no. Log once more after 3:00 AM. | The first log counts for the day that just ended (its streak, daily limits and quests), and the second counts for today. After 3:00 AM no question is asked. (Round 4\) | Not Run |
@@ -163,4 +163,6 @@ These tests can't give a firm pass or fail until the values are decided in the d
 ## **Change Log**
 
 > * 12/04/2026: v0.3. Minimum daily activity resolved: at least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).  
-> * 12/07/2026: v0.4. TC-STREAK-010 rewritten for the late-night question that comes with midnight days (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, Round 4).
+> * 12/07/2026: v0.4. TC-STREAK-010 rewritten for the late-night question that comes with midnight days (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, Round 4).  
+> * 12/14/2026: v0.5. TC-STREAK-007 and TC-LOG-003 rewritten for midnight days: the day changes at midnight, and the day that just ended stays open for corrections until 3:00 AM.  
+> * 12/15/2026: v0.6. TC-QUEST-008 tests stale quests instead of the new-day choice (B-060), and TC-LOG-002 tests a log edit that undoes a completed quest instead of a locked log (B-048).

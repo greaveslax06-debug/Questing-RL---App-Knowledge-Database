@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-12 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-20 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.11  
+Version: 0.16  
 Status: Draft  
-Last Updated: 12/12/2026  
+Last Updated: 12/15/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -36,7 +36,7 @@ For the slice, this document replaces the phases in the Roadmap.
 > * The database tables already exist from the first migration in M0.  
 > * prisma/seed.ts loads: skills (one per distinct primary\_skill, with its category and specialization), the 375 activities from prisma/data/activities.csv, the mentor lines from prisma/data/mentor\_lines.csv, and the Challenge Accepted achievement (50 XP).  
 > * Seeding can be run again safely (it updates rows by code instead of duplicating them).  
-> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement.
+> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement. Since 12/15/2026 the catalog has 405 activities (6 of them retired: Sleep and Water on waking) and 39 skills (B-061), new names with the old ones as aliases (B-056), a hand-set versions\_differ\_by (B-063) and a safety\_note column (B-062), and water is counted in cups (B-057: a CUPS unit replaces LITERS, and past water logs convert at 4.2 cups per liter); the quest round seeds them.
 
 ### **M2: Game rules library**
 
@@ -68,7 +68,7 @@ Pure functions in src/server/game with unit tests, no database. Building these f
 
 ### **M5: Quests**
 
-> * Quest area shows each slot: an open offer (3 cards with reroll buttons) or an active quest with a progress bar.  
+> * Quest area shows each slot: an open offer (3 cards with reroll buttons) or an active quest with a progress bar. Since the 12/14/2026 polish pass, the quest log shows one slot's offer at a time.  
 > * Reroll and pick, saved on the server.  
 > * Every log updates progress on matching active quests. When a quest's target is reached, the same transaction grants the quest XP, grants Challenge Accepted on the first completion, locks the logs that counted, and deals a new offer.  
 > * New quest slots appear at Levels 3, 6 and 9; new skill slots at Levels 4 and 8, where the player picks a skill.  
@@ -76,7 +76,7 @@ Pure functions in src/server/game with unit tests, no database. Building these f
 
 ### **M6: Game days and the new-day choice**
 
-> * On the first request of a new game day, the app shows keep or swap for each unfinished quest. Swap drops progress and deals a new offer.  
+> * On the first request of a new game day, the app shows keep or swap for each unfinished quest. Swap drops progress and deals a new offer. Retired 12/14/2026: stale quests (B-060, \[PROGRESSION\]QUEST\_SYSTEM v0.7) replace this daily choice, and their milestones will be written with the quest round.  
 > * Settings: change time zone and sleep schedule, applied at the next day change, once per day.  
 > * **Done when:** TC-QUEST-008, TC-STREAK-007 and TC-STREAK-010 pass.
 
@@ -264,7 +264,7 @@ Run each milestone the same way as Round 4, on its own branch, starting the sess
 > * Daily credit: the full, half and quarter bands, the Well-Paced bonus, and the attribute level from total credited points (levels 1 to 20, the totals in Attribute Levels). "In about N sessions": the points still needed ÷ the credit of one Well-Paced session.  
 > * Load pools: Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (the activities mapped to Vitality, never full), with pool load, pool optimal load and pool fill.  
 > * Diminishing returns (\[PROGRESSION\]QUEST\_SYSTEM): the multiplier bands (100%, 50%, 25%, 10%); a log's multiplier as the average of the bands its own load covers; a quest's multiplier from its pool's fill leaving out the quest's own logs; and which pools are full for the room check.  
-> * **Done when:** unit tests cover the worked example in ATTRIBUTES (30, 45, 60 and 90-minute sessions credit 1.2, 1.45, 1.5 and 1.75), the level totals (3, 8, 15 and so on to 1,249), each age band and training frequency, the example in QUEST\_SYSTEM (100%, then 50%, then 10%), a log split in two paying the same as one, and a Recovery pool that never fills.
+> * **Done when:** unit tests cover the worked example in ATTRIBUTES (30, 45, 60 and 90-minute sessions credit 1.2, 1.45, 1.5 and 1.75), the level totals (3, 8, 15 and so on to 1,249), each age band and training frequency, the example in QUEST\_SYSTEM (100%, then 50%, then 10%), a log split in two getting the same multiplier as one, and a Recovery pool that never fills.
 
 ### **R5.3: Attributes in the app**
 
@@ -276,11 +276,11 @@ Run each milestone the same way as Round 4, on its own branch, starting the sess
 
 ### **R5.4: Diminishing returns and the room check**
 
-> * Log XP: each log's character and mastery XP is multiplied by the average of the bands its load covers in its pool and rounded to whole numbers, before the per-activity limit and the 15 XP daily cap (\[PRODUCT\]ACTIVITY\_CATALOG). Recovery logs are never reduced. It's worked out again with the rest of the day on every log action.  
+> * Log XP: each log's character and mastery XP is multiplied by the average of the bands its load covers in its pool and rounded to whole numbers, before the per-activity limit and the 15 XP daily cap (\[PRODUCT\]ACTIVITY\_CATALOG). Recovery logs are never reduced. A log's XP is set when it's logged, and later logs never change it (decided 12/14/2026). A correction or a deleted log still works the day's later logs out again, so a log reduced because of a mistaken log gets its full pay back (decided 12/14/2026). The first R5.4 build works the whole day out again on every log action, so this needs a fix (backlog B-055).  
 > * Quest XP: at completion, the quest's XP × the multiplier from its pool's fill leaving out its own logs, rounded to a whole number. It's set then, and a later correction doesn't change it.  
-> * Room check: dealing and rerolls skip Standard cards whose pool is full today (fill of 1 or more), before the usual card order. Cards already dealt stay. The Recovery pool never fills, so an offer can always be filled.  
+> * Room check: dealing and rerolls skip Standard cards whose pool is full today (fill of 1 or more), before the usual card order. Cards already dealt stay. The Recovery pool never fills, but its activities can run out, so an offer can have fewer cards than usual, and a slot with nothing left to deal stays empty until there's something to deal (decided 12/13/2026).  
 > * When XP is reduced, the log's result or the quest moment says so in one gentle line.  
-> * **Done when:** TC-QUEST-019 passes; the example in QUEST\_SYSTEM works in the app (100%, then 50%, then 10%); with Physical full, no Physical card is dealt or rerolled in, and cards already on show stay; a session split into two logs pays the same XP as one; Recovery activities are never reduced; and the XpLog total matches the character's XP.
+> * **Done when:** TC-QUEST-019 passes; the example in QUEST\_SYSTEM works in the app (100%, then 50%, then 10%); with Physical full, no Physical card is dealt or rerolled in, and cards already on show stay; a session split into two logs gets the same multiplier, weighted by load, as one log (log XP stays a flat amount per log, decided 12/13/2026); Recovery activities are never reduced; and the XpLog total matches the character's XP.
 
 ## **API Routes**
 
@@ -300,8 +300,12 @@ All routes check the session and validate input with Zod. Every route that chang
 | GET /api/quests | Slots, offers, active quests and the 20 most recent completed quests |
 | POST /api/offers/\[id\]/reroll | Reroll one card (body: position) |
 | POST /api/offers/\[id\]/pick | Pick one card (body: position) |
-| POST /api/quests/new-day | Keep or swap each unfinished quest |
+| POST /api/quests/new-day | Keep or swap each unfinished quest (M6; retired 12/14/2026, replaced by stale quests in the quest round) |
 | POST /api/skill-slots | Fill an empty skill slot, at any time (built in M3) |
+| POST /api/day/end | End the day: takes only the late-night yes or no, returns the close (R4.3) |
+| GET /api/missed-days | Days that can be filled in with Missed Day Entry (R4.4) |
+| POST /api/missed-days | Fill in one listed day's activities together (R4.4) |
+| PATCH /api/character/intake | Change or delete intake answers; null deletes an optional one (R5.1) |
 
 ## **Open Decisions**
 
@@ -319,4 +323,9 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/07/2026: v0.8. Added Round 3 (R3.1 to R3.4), as built: the achievement catalog, the rules library, unlocking with the backfill, and the Achievements tab. Achievement events added to the route notes.  
 > * 12/09/2026: v0.9. Added Round 4 (R4.1 to R4.4): midnight days with the late-night window, End the day, and Missed Day Entry.  
 > * 12/12/2026: v0.10. R4.3, as built: End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before the logout log. Round 4 now follows LOGOUT\_RITUAL v0.6 and DAYS\_AND\_TIME\_ZONES v0.5.  
-> * 12/12/2026: v0.11. Added Round 5 (R5.1 to R5.4): the character creation intake, attributes (six while Vitality is on hold), and load pools with diminishing returns and the room check.
+> * 12/12/2026: v0.11. Added Round 5 (R5.1 to R5.4): the character creation intake, attributes (six while Vitality is on hold), and load pools with diminishing returns and the room check.  
+> * 12/14/2026: v0.12. R5.4 follows the 12/13/2026 decisions: log XP stays a flat amount per log, and an offer can have fewer cards once the Recovery activities run out. M5 notes one offer at a time. API Routes adds the routes built in R4.3, R4.4 and R5.1. R5.4: a log's XP is set when it's logged and later logs never change it (decided 12/14/2026).  
+> * 12/14/2026: v0.13. M6: the daily new-day choice is retired. Stale quests (B-060, QUEST\_SYSTEM v0.7) take its place and will be built in the quest round (decided 12/14/2026).  
+> * 12/15/2026: v0.14. M1 notes that the catalog has grown to 402 activities and 39 skills, with a safety\_note column (B-061, B-062); the quest round seeds them.  
+> * 12/15/2026: v0.15. M1 note updated: 405 activities with new names (B-056) and hand-set versions\_differ\_by (B-063); the quest round seeds them.  
+> * 12/15/2026: v0.16. M1 note: water in cups, with past liter logs converted at 4.2 cups per liter, and Water on waking retired (B-057).

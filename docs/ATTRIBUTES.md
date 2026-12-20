@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-12 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-20 -->
 
 # **Attributes**
 
-**Version:** 0.4  
+**Version: 0.8**  
 **Status:** Draft  
-**Last Updated:** 12/12/2026  
+**Last Updated: 12/15/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit), [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit)
 
@@ -33,10 +33,10 @@ This applies to every attribute, and matters most for Charisma and Focus.
 | :---- | :---- | :---- | :---- | :---- | :---- |
 | Strength | STR | Built | Heavier lifts. Carrying, lifting and climbing get easier. | Strength training, bodyweight work, climbing | Max push-ups or a tracked lift |
 | Endurance | END | Built | Stairs don't wind you. You can walk, run or play for longer. | Cardio, hiking, rucking, swimming, gardening, paddling, camping | Time for a mile walk or run |
-| Dexterity | DEX | Built | Your hands and body do what you intend: coordination, balance and range of motion. | Instruments, sports, drawing, painting, crafts, cooking, yoga, stretching | Learning a new chord or song, touching your toes |
+| Dexterity | DEX | Built | Your hands and body do what you intend: coordination and balance. | Instruments, sports, drawing, painting, crafts, cooking | Learning a new chord or song, holding a balance |
 | Knowledge | KNO | Built | You can explain, recall and use what you've learned. | Study, reading, courses, languages, technical work | Courses finished, quiz scores, words learned |
 | Focus | FOC | Built | Longer stretches of deep work, less reaching for your phone, calmer under pressure. | Meditation, deep work, planning, journaling, chess, patient hobbies like fishing | Longest uninterrupted session |
-| Vitality | VIT | Rolling | Waking up rested, steady energy, fewer crashes. | Sleep, nutrition, hydration, rest and recovery | How you feel, backed by sleep and water averages |
+| Vitality | VIT | Rolling | Waking up rested, steady energy, fewer crashes. | Sleep, nutrition, hydration, rest and recovery, including stretching, yoga, foam rolling and massage | How you feel, backed by sleep and water averages |
 | Charisma | CHA | Built | Conversations, presenting and leading take less effort. | Leading meetings, presenting, mentoring, feedback, networking, difficult conversations, performing | Conversations held, presentations given, meetings led |
 
 **Charisma** measures social practice, not personality. It goes up because the player had the conversation, gave the presentation or led the meeting, and the app describes it that way.
@@ -80,7 +80,7 @@ Some attributes draw on the same capacity. A gym session and a tennis match trai
 
 * **Physical:** Strength, Endurance and Dexterity.  
 * **Mental:** Knowledge, Focus and Charisma.  
-* **Recovery:** Vitality. Never full, so it's never reduced and never left out of quest offers. While Vitality is on hold, the Recovery pool holds the activities mapped to Vitality (sleep, nutrition, hydration and rest), which earn no attribute points (decided 12/12/2026).
+* **Recovery:** Vitality. Never full, so it's never reduced and never left out of quest offers. While Vitality is on hold, the Recovery pool holds the activities mapped to Vitality (sleep, nutrition, hydration, rest and recovery), which earn no attribute points (decided 12/12/2026). Stretching, yoga and foam rolling moved here from Dexterity on 12/15/2026: they keep the Dexterity they had already credited, and from then on they're Recovery activities, never reduced and never counted toward Overtrained.
 
 How a pool is measured:
 
@@ -135,10 +135,10 @@ Character creation asks for age, sex, weight and training experience (see \[PROD
 
 ## **How Attributes Are Shown**
 
-> * Each attribute shows its level, a trend compared with last month and one plain-language line built from real logs. For example: "Endurance 14: 22 hours of cardio in the last two months, up 3 since October."  
-> * Vitality shows its 14-day picture. For example: "Vitality 11: averaging 7.2 hours of sleep and 2.4 liters of water this week."  
+> * Each attribute shows its level, a trend over the last 30 days and one plain-language line built from real logs. For example: "9 logs in the last 30 days, 4.5 hours in all. Up from 1." An attribute with no logs in the last 30 days says what builds it instead. Attribute text never uses the word "level", since that word means the character's level (decided 12/14/2026).  
+> * Vitality shows its 14-day picture. For example: "Vitality 11: averaging 7.2 hours of sleep and 10 cups of water this week."  
 > * Attributes are visible from Level 1 on the character sheet tab, next to the character's level, XP and current buffs. Quests and skills have their own tabs.  
-> * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change.
+> * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change. A correction can lower an attribute with no warning first, because the day is simply credited again, and changing a training answer credits today again with the new answer (decided 12/14/2026).
 
 ## **Readiness and Training Load (Post-MVP)**
 
@@ -165,7 +165,7 @@ Sports science commonly compares recent training load with longer-term load. Ste
 > * **Mental load counts too.** The same logic applies to Focus, Knowledge and Charisma, so long study or work streaks get balanced with lighter days. Burnout Warning stays the visible warning.  
 > * **Recovery is progress.** After heavy days the app suggests sleep, mobility and rest activities, and Overtrained stays the visible warning for physical overload.  
 > * **The player stays in control.** Readiness only shapes what's suggested and offered. Players can always log what they actually did, and accept or decline any quest.  
-> * **Not medical advice.** The app doesn't diagnose or prescribe. Heavier physical suggestions include a short note to listen to your body and to check with a professional if you have a health condition.
+> * **Not medical advice.** The app doesn't diagnose or prescribe. Heavier physical suggestions include a short note to listen to your body and to check with a professional if you have a health condition. This part is in the MVP since 12/15/2026: activities with real physical risk carry a safety note on the quest card, on the log screen and after logging (B-062, see \[PRODUCT\]ACTIVITY\_CATALOG).
 
 Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Recommendation\_Engine](https://docs.google.com/document/d/1siA9QmfHiEf6W1zropEXOz3-XTsBhBRaFRh5P6GVqfg/edit).
 
@@ -178,7 +178,7 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 
 ## **MVP Scope**
 
-> * **MVP:** the attributes on the character sheet from Level 1 (six while Vitality is on hold), points earned from activities, the daily credit rules and attribute levels, the strain-based Overtrained rule, personal adjustments from character creation, the plain-language line, and decay as part of Skill Upkeep at Level 13\.  
+> * **MVP:** the attributes on the character sheet from Level 1 (six while Vitality is on hold), points earned from activities, the daily credit rules and attribute levels, the strain-based Overtrained rule, personal adjustments from character creation, the plain-language line, and decay as part of Skill Upkeep at Level 13, and safety notes on activities with real physical risk (B-062).  
 > * **Post-MVP:** readiness and training load in quest selection, Trials, and attribute-based identity titles.
 
 ## **Open Decisions**
@@ -199,4 +199,8 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 11/23/2026: v0.1 created. Seven attributes: Strength, Endurance, Dexterity, Knowledge, Focus, Vitality and Charisma. Constitution reframed as Endurance and Vitality, Intelligence as Knowledge, Wisdom as Focus. Readiness and training load added as a post-MVP part of quest selection. Trials planned for later.  
 > * 11/24/2026: v0.2. Attribute curve set: daily credit with diminishing returns past an optimal load, a Well-Paced bonus, and level costs of (2L \+ 1\) × optimal load. Overtrained now uses strain from the catalog's new intensity\_score column. Decay numbers set (2% a week after 14 days, 1% for Knowledge, floor at 75% of peak, double-speed recovery). Attributes visible from Level 1\. Personal adjustments from character creation added.  
 > * 11/29/2026: v0.3. Load pools added (Physical, Mental and Recovery), with pool load, pool optimal load and pool fill. Used by the diminishing returns and room check in \[PROGRESSION\]QUEST\_SYSTEM. Attribute points are unchanged.  
-> * 12/12/2026: v0.4. Vitality is on hold to be reworked: it earns no attribute points and isn't shown, and its activities stay in the Recovery pool. Past logs are credited once when attributes go live. A changed intake answer applies from that day on.
+> * 12/12/2026: v0.4. Vitality is on hold to be reworked: it earns no attribute points and isn't shown, and its activities stay in the Recovery pool. Past logs are credited once when attributes go live. A changed intake answer applies from that day on.  
+> * 12/14/2026: v0.5. How Attributes Are Shown matches the Round 5 build: a 30-day line and trend, a line on what builds an attribute that has no recent logs, no word "level" in attribute text, and corrections and changed training answers credit the day again.  
+> * 12/15/2026: v0.6. Stretching, yoga and foam rolling move from Dexterity to Vitality, so they join the Recovery pool (B-061, decided 12/15/2026). Dexterity is now coordination and balance; past Dexterity credit from those activities stays.  
+> * 12/15/2026: v0.7. Safety notes move into the MVP: activities with real physical risk show a "listen to your body" note on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
+> * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).

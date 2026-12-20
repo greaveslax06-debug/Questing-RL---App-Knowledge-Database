@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-20 -->
 
 # **Adaptive Questing System**
 
-**Version: 0.3**
+**Version: 0.9**
 
 **Status:** Draft
 
-**Last Updated: 12/03/2026**
+**Last Updated: 12/15/2026**
 
 **Owner:** Travis
 
@@ -50,8 +50,8 @@ Every node of the catalog tree keeps its own score, on four tiers:
 
 * Category, for example Hobbies (5 categories).  
 * Specialization, for example Sports (23 specializations).  
-* Skill, for example Tennis (38 skills).  
-* Activity, for example Tennis practice (125 activity groups). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
+* Skill, for example Tennis (39 skills).  
+* Activity, for example Tennis practice (135 activity groups, 133 of them active). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
 
 Quests are not a separate tier. Quest events count toward the quest's activity. For an Elite quest with several objectives, that's its first objective's activity.
 
@@ -85,8 +85,8 @@ The weights add up to 1, so the result is a weighted average on the same \-100 t
 * Cards that aren't picked: 0\. Passing on a card isn't a signal either way.  
 * Decline a quest upgrade: 0\. The player still took the quest.  
 * Reroll a quest card: \-3.  
-* Swap away an unfinished quest at the new-day choice: \-3.  
-* Repeated rerolls: 3 rerolls or swaps for the same skill within 30 days add another \-10, at the skill tier and above.  
+* Drop a quest at any time, or swap away a stale quest (decided 12/14/2026): \-3.  
+* Repeated rerolls: 3 rerolls, swaps or drops for the same skill within 30 days add another \-10, at the skill tier and above.  
 * Hide similar quests: \-50, at the skill tier and above. This is an option on a quest card. It replaces the card like a reroll and uses that card's reroll.
 
 Point values and weights are settings, not code, so they can be tuned without a schema change.
@@ -185,7 +185,7 @@ Quest cards are not simply the highest-scoring activities. Each card is drawn li
 * Tickets: within the established and adjacent groups, each candidate activity gets tickets \= 2^(ranking score ÷ 20). Every 20 points doubles the tickets: a score of 0 gets 1 ticket, 20 gets 2, 40 gets 4, 60 gets 8 and 100 gets 32, while \-40 gets a quarter of a ticket. Low scores are rarely drawn but never shut out.  
 * Discovery group: every candidate gets 1 ticket, so new experiences come up at random.  
 * Variety: a drawn activity leaves the draw for that offer, and other activities for the same skill have their tickets halved for the rest of it, so one offer doesn't fill up with the same kind of thing.  
-* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots (if those can't fill the offer, other skills in the same categories are used, then the whole catalog; decided 12/02/2026), the activity isn't a Sleep skill activity, the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check.  
+* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots (if those can't fill the offer, other skills in the same categories are used, then the whole catalog; decided 12/02/2026), the activity isn't sleep or a nap (activities that support sleep can be dealt; decided 12/15/2026), the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards in a Random offer, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check. An attribute offer (\[PROGRESSION\]QUEST\_SYSTEM, Choosing a Quest) draws only from activities that raise the chosen attribute, by the same lottery, and skips the room check too (decided 12/14/2026).  
 * Not enough candidates: if a group has no eligible activities, the card is drawn from the next group (established, then adjacent, then discovery). If none of them has any, the card is drawn from Recovery activities, which always have room.  
 * Rerolls: a rerolled card is drawn again from the same group, leaving out the activity it replaced and every card already showing. How many rerolls a player gets is in \[PROGRESSION\]QUEST\_SYSTEM.  
 * Settings: the base (2) and the doubling step (20 points) are settings, so the draw can be made more or less focused later.
@@ -275,4 +275,10 @@ The player should feel discovered.
 * 11/24/2026: Interest scores now kept on four tiers (category, specialization, skill, activity). Events update the node and every node above it. Ranking uses a weighted average of the four tiers (0.4, 0.3, 0.2, 0.1). Scores stay between \-100 and \+100. New points: interest picked manually \+30, activity logged \+3. Accept changed from \+2 to \+3 and decline from \-2 to \-3. Example scenario rewritten.  
 * 11/24/2026: Lottery selection added. Quests are drawn with tickets \= 2^(ranking score ÷ 20\) inside the 70/20/10 pools, with variety rules, instead of always offering the highest scores.  
 * 11/29/2026: v0.2. Brought in line with \[PROGRESSION\]QUEST\_SYSTEM. Points now use card picks, rerolls and swaps instead of accepting, declining and saving. The 70/20/10 split is now called draw groups, so it isn't confused with load pools. Eligibility now checks the quest type, active quests and cards already showing, plus the load pool room check for Standard quest cards. The Level 11 daily reroll is replaced by card rerolls. Version and status lines added.  
-* 12/03/2026: v0.3. Eligibility falls back to other skills in the same categories, then the whole catalog, when slotted skills can't fill an offer. Sleep skill activities are never eligible.
+* 12/03/2026: v0.3. Eligibility falls back to other skills in the same categories, then the whole catalog, when slotted skills can't fill an offer. Sleep skill activities are never eligible.  
+* 12/14/2026: v0.4. Dropping a quest costs 3 interest, like a swap, and counts toward repeated rerolls. An attribute offer draws only from that attribute's activities and skips the room check.  
+* 12/14/2026: v0.5. Swapping away a stale quest costs 3 interest, the same as a drop, and the daily new-day choice is retired (decided 12/14/2026).  
+* 12/15/2026: v0.6. Only sleep and naps are left out of the draw; activities that support sleep, such as morning light, can be dealt (decided 12/15/2026).  
+* 12/15/2026: v0.7. Catalog counts updated for B-061: 39 skills and 134 activity groups.  
+* 12/15/2026: v0.8. 135 activity groups, now that the sauna is its own activity.  
+* 12/15/2026: v0.9. 133 of the 135 activity groups are active, now that Sleep and Water on waking are retired.
