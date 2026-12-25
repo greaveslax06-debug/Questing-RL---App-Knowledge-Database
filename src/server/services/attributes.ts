@@ -16,9 +16,11 @@ import {
   type DatedTraining,
   type DayLoad,
   type DayPools,
+  type LoadInput,
 } from "@/server/game/attributes";
 import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, type BuiltAttribute, type LoadPool } from "@/server/game/config";
 import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
+import { nextVersion } from "@/server/game/logging";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { AttributeView, GameEvent } from "@/lib/types";
@@ -28,7 +30,7 @@ import type { AttributeView, GameEvent } from "@/lib/types";
 // level comes from the sum. Credit is never added to: whenever a day's logs change, that
 // day and every later one are worked out again, with the character row locked.
 
-type Db = Pick<Tx, "activityLog" | "attributeCredit" | "character" | "trainingAnswers">;
+type Db = Pick<Tx, "activity" | "activityLog" | "attributeCredit" | "character" | "trainingAnswers">;
 
 /**
  * What a log's load comes from. The attribute is the log's own, from when it was made: an
@@ -39,15 +41,42 @@ const LOAD_SELECT = {
   gameDate: true,
   amount: true,
   attribute: true,
-  activity: { select: { attributePoints: true, defaultAmount: true } },
+  activity: { select: { code: true, activityGroup: true, attributePoints: true, defaultAmount: true } },
 } as const;
+
+/** Works out what logs' loads come from, which needs the other versions of their activities. */
+async function loadInputs(
+  db: Db,
+  activityGroups: readonly string[],
+): Promise<(log: { amount: number; activity: LoggedVersion }) => LoadInput> {
+  const versions = await db.activity.findMany({
+    where: { activityGroup: { in: [...new Set(activityGroups)] } },
+    select: {
+      code: true,
+      activityGroup: true,
+      intensity: true,
+      attributePoints: true,
+      defaultAmount: true,
+      versionsDifferBy: true,
+    },
+  });
+  return ({ amount, activity: { code, activityGroup, attributePoints, defaultAmount } }) => ({
+    amount,
+    attributePoints,
+    defaultAmount,
+    next: nextVersion(code, versions.filter((v) => v.activityGroup === activityGroup)),
+  });
+}
+
+type LoggedVersion = { code: string; activityGroup: string; attributePoints: number; defaultAmount: number };
 
 async function loadsFromLogs(db: Db, characterId: string, gameDate?: GameDate): Promise<DayLoad[]> {
   const logs = await db.activityLog.findMany({
     where: { characterId, deletedAt: null, gameDate: gameDate && gameDateToDb(gameDate) },
     select: LOAD_SELECT,
   });
-  return dayLoads(logs.map((l) => ({ ...l.activity, attribute: l.attribute, amount: l.amount, gameDate: gameDateFromDb(l.gameDate) })));
+  const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
+  return dayLoads(logs.map((l) => ({ ...loadInput(l), attribute: l.attribute, gameDate: gameDateFromDb(l.gameDate) })));
 }
 
 async function trainingHistory(db: Db, characterId: string): Promise<DatedTraining[]> {
@@ -83,6 +112,7 @@ export async function loadDayPools(db: Db, characterId: string, gameDate: GameDa
     trainingHistory(db, characterId),
     db.character.findUniqueOrThrow({ where: { id: characterId }, select: { attributesBackfilledAt: true } }),
   ]);
+  const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
   // Before its backfill a character has no saved credit yet, so its levels come from its logs.
   const points =
     attributesBackfilledAt === null
@@ -97,7 +127,7 @@ export async function loadDayPools(db: Db, characterId: string, gameDate: GameDa
     logs: logs.map((l) => ({
       id: l.id,
       attribute: l.attribute,
-      load: logLoad({ ...l.activity, amount: l.amount }),
+      load: logLoad(loadInput(l)),
     })),
     optimal: poolOptimalLoads(levels as Record<BuiltAttribute, number>, trainingOn(answers, gameDate), gameDate),
   };

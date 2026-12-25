@@ -56,9 +56,23 @@ function bandTotal(bands: Bands, from: number, to: number): number {
 // Load
 // ---------------------------------------------------------------------------
 
-/** A log's load: its version's attribute points, scaled by how much of a default session it was. */
-export function logLoad(log: { attributePoints: number; amount: number; defaultAmount: number }): number {
-  return (log.attributePoints * log.amount) / log.defaultAmount;
+/** What a log's load is worked out from. */
+export type LoadInput = {
+  attributePoints: number;
+  amount: number;
+  defaultAmount: number;
+  /** The next heavier version, when the amount picks the version (nextVersion in logging.ts). */
+  next?: { attributePoints: number; defaultAmount: number } | null;
+};
+
+/**
+ * A log's load: its version's attribute points, scaled by how much of a default session it was.
+ * Below the next version's default it never passes that version's default session, so doing
+ * more never counts for less: 29 push-ups and 30 both have a load of 2.
+ */
+export function logLoad({ attributePoints, amount, defaultAmount, next }: LoadInput): number {
+  const load = (attributePoints * amount) / defaultAmount;
+  return next && amount < next.defaultAmount ? Math.min(load, next.attributePoints) : load;
 }
 
 /** The optimal load an attribute's own level gives. */
@@ -181,7 +195,7 @@ export const NO_POINTS: AttributePoints = { STR: 0, END: 0, DEX: 0, KNO: 0, FOC:
  * activities are left out.
  */
 export function dayLoads(
-  logs: readonly { gameDate: GameDate; attribute: Attribute; attributePoints: number; amount: number; defaultAmount: number }[],
+  logs: readonly ({ gameDate: GameDate; attribute: Attribute } & LoadInput)[],
 ): DayLoad[] {
   const loads = new Map<string, DayLoad>();
   for (const log of logs) {

@@ -5,7 +5,7 @@ import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateToDb } from "@/server/services/day";
-import { LOG_VIEW_INCLUDE, checkLoggable, logViews, settleDay } from "@/server/services/logs";
+import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
 import { countFilledDay, mainStreak } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDayView } from "@/lib/types";
@@ -69,15 +69,14 @@ export async function fillMissedDay(
       }
       const dbDate = gameDateToDb(gameDate);
 
-      const [catalog, slots, earlierLogs] = await Promise.all([
-        tx.activity.findMany({ where: { code: { in: input.activities.map((a) => a.activityCode) } } }),
+      const [activities, slots, earlierLogs] = await Promise.all([
+        activitiesToLog(tx, input.activities),
         tx.skillSlot.findMany({ where: { characterId: character.id }, select: { skillId: true } }),
         tx.activityLog.count({ where: { characterId: character.id, gameDate: dbDate, deletedAt: null } }),
       ]);
       const slotted = new Set(slots.map((s) => s.skillId));
-      const rows = input.activities.map(({ activityCode, amount }, i) => {
-        const activity = catalog.find((a) => a.code === activityCode);
-        checkLoggable(activity, amount);
+      const rows = input.activities.map(({ amount }, i) => {
+        const activity = activities[i];
         return {
           characterId: character.id,
           activityId: activity.id,

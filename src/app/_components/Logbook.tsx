@@ -5,9 +5,9 @@ import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import {
   TAKE_CARE_LINE,
   activityBaseName,
+  amountDone,
   formatAmount,
   formatGameDate,
-  nameBesideAmount,
   reducedXpLine,
   unitName,
 } from "@/lib/format";
@@ -385,6 +385,7 @@ function LogForm(props: {
   /** The amount waiting for an answer to the late-night question. */
   const [askedAmount, setAskedAmount] = useState<number | null>(null);
 
+  /** The server works out the version again from the amount, when the amount picks it. */
   async function submit(value: number, answer: LateNightAnswer | null) {
     setError(null);
     setSaving(true);
@@ -441,8 +442,9 @@ function LogForm(props: {
 }
 
 /**
- * One activity's version and amount. Shared by logging, which saves at once, and Missed Day
- * Entry, which adds it to a list to save together.
+ * One activity's amount, and its version: shown as the amount changes when the amount picks
+ * it (the server says where each one starts), or asked for when it doesn't. Shared by logging,
+ * which saves at once, and Missed Day Entry, which adds it to a list to save together.
  */
 export function ActivityForm(props: {
   activity: ActivityOption;
@@ -457,8 +459,8 @@ export function ActivityForm(props: {
   submitLabel: string;
   onChange: (a: ActivityOption) => void;
   onCancel: () => void;
-  /** An amount above zero and within one log's limit. */
-  onSubmit: (amount: number) => void;
+  /** An amount above zero and within one log's limit, and the version it was. */
+  onSubmit: (amount: number, version: ActivityOption) => void;
   /** Takes the buttons' place, and holds the form as it is, while it's shown. */
   question?: ReactNode;
 }) {
@@ -475,6 +477,12 @@ export function ActivityForm(props: {
         .sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]),
     [props.catalog, activity.activityGroup],
   );
+  const amountPicks = activity.startsAt !== null;
+  const typed = Number(amount);
+  const picked = amountPicks && typed > 0 ? versions.filter((v) => v.startsAt !== null && v.startsAt <= typed).at(-1) : undefined;
+  /** The version this log will be, as far as the form knows. */
+  const version = picked ?? activity;
+  const done = picked && amountDone(picked.name, typed, picked.unit);
 
   function submit() {
     const value = Number(amount);
@@ -485,21 +493,21 @@ export function ActivityForm(props: {
       );
     }
     setInvalid(null);
-    props.onSubmit(value);
+    props.onSubmit(value, version);
   }
 
   return (
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold">{activity.name}</h2>
+        <h2 className="text-lg font-semibold">{amountPicks ? activityBaseName(activity.name) : activity.name}</h2>
         <p className="text-sm opacity-70">
           {activity.skillName} · {CATEGORY_LABELS[activity.category]}
         </p>
       </div>
 
-      <SafetyNote note={activity.safetyNote} />
+      <SafetyNote note={version.safetyNote} />
 
-      {versions.length > 1 && (
+      {!amountPicks && versions.length > 1 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">Which version did you do?</legend>
           {versions.map((v) => (
@@ -538,6 +546,11 @@ export function ActivityForm(props: {
           disabled={held}
           onChange={(e) => setAmount(e.target.value)}
         />
+        {done && (
+          <p aria-live="polite" className="text-sm font-semibold">
+            {done.amount}: {done.name} <span className="font-normal opacity-60">({INTENSITY_LABEL[version.intensity]})</span>
+          </p>
+        )}
         {filledFromQuest && (
           <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
         )}
@@ -654,7 +667,8 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
       if (res.ok && body && "today" in body) {
         setWarning(null);
         setMode("view");
-        onChanged(body, [pending.kind === "edit" ? `${log.activityName} updated.` : `${log.activityName} removed.`]);
+        // A new amount can be a new version, so an update names the log as it is now.
+        onChanged(body, [pending.kind === "edit" ? `Updated: ${logLine(body.log ?? log)}.` : `Removed: ${logLine(log)}.`]);
         return;
       }
       if (body && "error" in body && body.error.code === "MASTERY_LOSS_WARNING") {
@@ -668,6 +682,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
     setSaving(false);
   }
 
+  const done = amountDone(log.activityName, log.amount, log.unit);
   const xpText = log.rewarded
     ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
@@ -677,13 +692,13 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   return (
     <Card as="li" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{nameBesideAmount(log.activityName, log.unit)}</span>
-        <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
+        <span className="font-semibold">{done.name}</span>
+        <span className="shrink-0 text-sm">{done.amount}</span>
       </div>
       <p className="text-xs opacity-70">{xpText}</p>
       {log.history.length > 0 && (
         <p className="text-xs opacity-60">
-          Changed from {formatAmount(log.history[0].oldAmount, log.unit)}
+          Changed from {amountDone(log.activityName, log.history[0].oldAmount, log.unit).amount}
           {log.history.length > 1 ? ` (${log.history.length} changes)` : ""}
         </p>
       )}
@@ -765,6 +780,12 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
       )}
     </Card>
   );
+}
+
+/** "Gym - Light session, 30 minutes". */
+function logLine(log: LogView): string {
+  const { name, amount } = amountDone(log.activityName, log.amount, log.unit);
+  return `${name}, ${amount}`;
 }
 
 function lossText(details: MasteryLossDetails, pending: Pending): string {

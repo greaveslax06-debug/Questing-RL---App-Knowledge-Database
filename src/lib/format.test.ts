@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
+import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -22,6 +22,17 @@ describe("display formatting", () => {
     expect(nameBesideAmount("Gym - Light session", "MINUTES")).toBe("Gym - Light session");
     expect(nameBesideAmount("Vegetables - 2 servings", "COUNT")).toBe("Vegetables - 2 servings");
     expect(nameBesideAmount("Caffeine cutoff - None after 3 PM", "COUNT")).toBe("Caffeine cutoff - None after 3 PM");
+  });
+
+  it("says what was done without naming two different amounts", () => {
+    expect(amountDone("Gym - Full session", 50, "MINUTES")).toEqual({ name: "Gym - Full session", amount: "50 minutes" });
+    expect(amountDone("Vegetables - 2 servings", 3, "COUNT")).toEqual({ name: "Vegetables", amount: "3 servings" });
+    expect(amountDone("Vegetables - 2 servings", 1, "COUNT")).toEqual({ name: "Vegetables", amount: "1 serving" });
+    expect(amountDone("Water - 2 cups", 4.2, "CUPS")).toEqual({ name: "Water", amount: "4.2 cups" });
+    expect(amountDone("Caffeine cutoff - None after 3 PM", 1, "COUNT")).toEqual({
+      name: "Caffeine cutoff - None after 3 PM",
+      amount: "1 time",
+    });
   });
 
   it("names what's tired when XP is reduced", () => {
