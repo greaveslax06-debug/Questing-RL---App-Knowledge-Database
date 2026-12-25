@@ -24,6 +24,8 @@ function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
     attribute_points: "1",
     quest_types: "STANDARD, ELITE",
     versions_differ_by: "AMOUNT",
+    random_pool: "EVERYONE",
+    safety_note: "",
     default_quick_pick: "TRUE",
     active: "TRUE",
     ...overrides,
@@ -55,6 +57,8 @@ describe("parseActivities", () => {
       attributePoints: 1,
       questKinds: ["STANDARD", "ELITE"],
       versionsDifferBy: "AMOUNT",
+      randomPool: "EVERYONE",
+      safetyNote: null,
       defaultQuickPick: true,
       active: true,
     });
@@ -68,8 +72,22 @@ describe("parseActivities", () => {
   });
 
   it("keeps fractional amounts", () => {
-    const [a] = parseActivities([activityRow({ unit: "LITERS", default_amount: "0.5", max_amount_per_log: "3" })]);
+    const [a] = parseActivities([activityRow({ unit: "CUPS", default_amount: "0.5", max_amount_per_log: "3" })]);
     expect(a.defaultAmount).toBe(0.5);
+  });
+
+  it("reads the safety note and who a Random card can deal it to", () => {
+    const [a] = parseActivities([activityRow({ safety_note: " Listen to your body. ", random_pool: "CHOSEN" })]);
+    expect(a.safetyNote).toBe("Listen to your body.");
+    expect(a.randomPool).toBe("CHOSEN");
+  });
+
+  it("refuses an export that left out the new columns", () => {
+    for (const column of ["safety_note", "random_pool"]) {
+      const row = activityRow();
+      delete row[column];
+      expect(() => parseActivities([row]), column).toThrow(new RegExp(column));
+    }
   });
 
   it("rejects unknown enum values, bad numbers and a default above the max", () => {
@@ -83,6 +101,8 @@ describe("parseActivities", () => {
       activityRow({ code: "G", active: "yes" }),
       activityRow({ code: "H", attribute: "LUCK" }),
       activityRow({ code: "I", attribute_points: "0" }),
+      activityRow({ code: "J", unit: "LITERS" }), // Replaced by CUPS.
+      activityRow({ code: "K", random_pool: "SOME" }),
     ];
     for (const row of bad) {
       expect(() => parseActivities([row]), row.code).toThrow(/bad row/);
@@ -165,20 +185,39 @@ describe("catalog exports in prisma/data", () => {
   const activities = parseActivities(parseCsv(readFileSync(join(dataDir, "activities.csv"), "utf8")));
   const mentorLines = parseMentorLines(parseCsv(readFileSync(join(dataDir, "mentor_lines.csv"), "utf8")));
 
-  it("has 375 valid activities, 3 versions per group", () => {
-    expect(activities).toHaveLength(375);
+  it("has 408 valid activities, 402 of them active, 3 versions per group", () => {
+    expect(activities).toHaveLength(408);
+    expect(activities.filter((a) => a.active)).toHaveLength(402);
     const groups = new Map<string, string[]>();
     for (const a of activities) {
       groups.set(a.activityGroup, [...(groups.get(a.activityGroup) ?? []), a.intensity]);
     }
-    expect(groups.size).toBe(125);
+    expect(groups.size).toBe(136);
     for (const intensities of groups.values()) {
       expect(intensities.sort()).toEqual(["HEAVY", "LIGHT", "MODERATE"]);
     }
   });
 
-  it("derives one skill per primary skill without errors", () => {
-    expect(deriveSkills(activities).length).toBeGreaterThan(0);
+  it("derives 41 skills, one per primary skill", () => {
+    expect(deriveSkills(activities)).toHaveLength(41);
+  });
+
+  it("retires Sleep and Water on waking", () => {
+    const retired = new Set(activities.filter((a) => !a.active).map((a) => a.activityGroup));
+    expect(retired).toEqual(new Set(["HLT_SLEEP", "HLT_MORNINGWATER"]));
+  });
+
+  it("moves stretching, yoga and foam rolling to Recovery", () => {
+    const moved = activities.filter((a) => ["FIT_STRETCH", "FIT_YOGA", "FIT_FOAMROLL"].includes(a.activityGroup));
+    expect(moved).toHaveLength(9);
+    expect(new Set(moved.map((a) => a.attribute))).toEqual(new Set(["VIT"]));
+  });
+
+  it("has safety notes, and holds 65 active activities back until they're chosen", () => {
+    expect(activities.find((a) => a.code === "FIT_SWIM_L")?.safetyNote).toMatch(/^Listen to your body, adventurer\./);
+    expect(activities.find((a) => a.code === "FIT_WALK_L")?.safetyNote).toBeNull();
+    const chosen = activities.filter((a) => a.active && a.randomPool === "CHOSEN");
+    expect(new Set(chosen.map((a) => a.activityGroup)).size).toBe(65);
   });
 
   it("has 10 final mentor lines per category, plus the retired placeholders", () => {

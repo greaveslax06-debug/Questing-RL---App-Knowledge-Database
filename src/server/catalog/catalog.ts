@@ -7,9 +7,10 @@ import type { CsvRow } from "./csv";
 
 const CATEGORIES = ["FITNESS", "HEALTH", "CAREER", "EDUCATION", "HOBBIES"] as const;
 const INTENSITIES = ["LIGHT", "MODERATE", "HEAVY"] as const;
-const UNITS = ["MINUTES", "HOURS", "SESSIONS", "COUNT", "REPS", "PAGES", "LITERS"] as const;
+const UNITS = ["MINUTES", "HOURS", "SESSIONS", "COUNT", "REPS", "PAGES", "CUPS"] as const;
 const QUEST_KINDS = ["STANDARD", "ELITE"] as const;
 const VERSIONS_DIFFER_BY = ["AMOUNT", "KIND"] as const;
+const RANDOM_POOLS = ["EVERYONE", "CHOSEN"] as const;
 const ATTRIBUTES = ["STR", "END", "DEX", "KNO", "FOC", "CHA", "VIT"] as const;
 
 export type Category = (typeof CATEGORIES)[number];
@@ -44,6 +45,9 @@ const aliases = z.string().transform((v) =>
     .filter((s) => s.length > 0),
 );
 
+/** An empty note means the activity has no real physical risk to mention. */
+const optionalText = z.string().trim().transform((v) => (v === "" ? null : v));
+
 const activityRowSchema = z
   .object({
     code: text,
@@ -64,6 +68,8 @@ const activityRowSchema = z
     attribute_points: wholeNumber.pipe(z.number().min(1)),
     quest_types: questKinds,
     versions_differ_by: z.enum(VERSIONS_DIFFER_BY),
+    random_pool: z.enum(RANDOM_POOLS),
+    safety_note: optionalText,
     default_quick_pick: sheetBoolean,
     active: sheetBoolean,
   })
@@ -90,6 +96,8 @@ export type ActivitySeed = {
   attributePoints: number;
   questKinds: (typeof QUEST_KINDS)[number][];
   versionsDifferBy: (typeof VERSIONS_DIFFER_BY)[number];
+  randomPool: (typeof RANDOM_POOLS)[number];
+  safetyNote: string | null;
   defaultQuickPick: boolean;
   active: boolean;
 };
@@ -154,6 +162,8 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
       attributePoints: r.attribute_points,
       questKinds: r.quest_types,
       versionsDifferBy: r.versions_differ_by,
+      randomPool: r.random_pool,
+      safetyNote: r.safety_note,
       defaultQuickPick: r.default_quick_pick,
       active: r.active,
     });

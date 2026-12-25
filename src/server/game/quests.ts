@@ -8,7 +8,7 @@ import type { GameDate } from "./gameDay";
 export type Rng = () => number;
 
 export type Intensity = "LIGHT" | "MODERATE" | "HEAVY";
-export type ActivityUnit = "MINUTES" | "HOURS" | "SESSIONS" | "COUNT" | "REPS" | "PAGES" | "LITERS";
+export type ActivityUnit = "MINUTES" | "HOURS" | "SESSIONS" | "COUNT" | "REPS" | "PAGES" | "CUPS";
 
 export type QuestActivity = {
   code: string;
@@ -56,18 +56,15 @@ function pickOne<T>(items: readonly T[], rng: Rng): T {
 
 /**
  * Whether an activity can ever be a Standard quest card: an active Light version whose
- * quest_types include STANDARD. Sleep and naps, and every activity of the Sleep skill,
- * are never quests.
+ * quest_types include STANDARD. Sleep and naps are never quests.
  */
 function isStandardQuestActivity(a: QuestActivity): boolean {
   const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
-  const neverSkills = STANDARD_QUESTS.neverQuestSkills as readonly string[];
   return (
     a.active &&
     a.intensity === "LIGHT" &&
     a.questKinds.includes("STANDARD") &&
-    !never.includes(a.activityGroup) &&
-    !neverSkills.includes(a.skillName)
+    !never.includes(a.activityGroup)
   );
 }
 
@@ -167,17 +164,8 @@ export function dealOffer(params: {
   return cards;
 }
 
-export type RerollResult =
-  | { ok: true; card: DealtCard; rerollsLeft: number }
-  | { ok: false; reason: "NO_REROLLS_LEFT" | "NO_ELIGIBLE_ACTIVITY" };
-
-/**
- * Replaces one card. The new card can't repeat the activity it replaces, any card on
- * show in this offer, or anything in `excludedGroups`; its XP is rolled again. It comes
- * from `eligible` first, then `fallbacks`, like a dealt card.
- */
-export function rerollCard(params: {
-  rerollsLeft: number;
+/** What dealing one new card in place of another needs. */
+type ReplacementParams = {
   /** Activity groups of every card currently on show in this offer, including the one replaced. */
   shownGroups: ReadonlySet<string>;
   excludedGroups: ReadonlySet<string>;
@@ -185,16 +173,30 @@ export function rerollCard(params: {
   fallbacks?: readonly (readonly QuestActivity[])[];
   mentorLines: readonly MentorLineRef[];
   rng: Rng;
-}): RerollResult {
-  if (params.rerollsLeft <= 0) return { ok: false, reason: "NO_REROLLS_LEFT" };
+};
+
+/**
+ * Deals one new card in place of another, or null when there's nothing new to deal. It can't
+ * repeat the activity it replaces, any card on show in this offer, or anything in
+ * `excludedGroups`; its XP is rolled again. It comes from `eligible` first, then `fallbacks`,
+ * like a dealt card. On its own it replaces a card whose activity was retired, at no cost.
+ */
+export function dealReplacement(params: ReplacementParams): DealtCard | null {
   const blocked = new Set([...params.shownGroups, ...params.excludedGroups]);
   const activity = drawFromTiers([params.eligible, ...(params.fallbacks ?? [])], blocked, params.rng);
-  if (!activity) return { ok: false, reason: "NO_ELIGIBLE_ACTIVITY" };
-  return {
-    ok: true,
-    card: dealCard(activity, params.mentorLines, params.rng),
-    rerollsLeft: params.rerollsLeft - 1,
-  };
+  return activity && dealCard(activity, params.mentorLines, params.rng);
+}
+
+export type RerollResult =
+  | { ok: true; card: DealtCard; rerollsLeft: number }
+  | { ok: false; reason: "NO_REROLLS_LEFT" | "NO_ELIGIBLE_ACTIVITY" };
+
+/** Replaces one card at the player's request, using up a reroll (see dealReplacement). */
+export function rerollCard(params: ReplacementParams & { rerollsLeft: number }): RerollResult {
+  if (params.rerollsLeft <= 0) return { ok: false, reason: "NO_REROLLS_LEFT" };
+  const card = dealReplacement(params);
+  if (!card) return { ok: false, reason: "NO_ELIGIBLE_ACTIVITY" };
+  return { ok: true, card, rerollsLeft: params.rerollsLeft - 1 };
 }
 
 // ---------------------------------------------------------------------------

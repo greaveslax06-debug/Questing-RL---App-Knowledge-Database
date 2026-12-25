@@ -23,6 +23,15 @@ function Icon({ className, children }: IconProps & { children: ReactNode }) {
   );
 }
 
+/** A shield: a safety note. */
+export function ShieldIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.4 7 9 4.1-1.6 7-4.7 7-9V6Z" />
+    </Icon>
+  );
+}
+
 /** An adventurer's helmet: the Character tab. */
 export function HelmetIcon(props: IconProps) {
   return (

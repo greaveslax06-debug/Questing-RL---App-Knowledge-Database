@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatAmount, formatProgress } from "@/lib/format";
+import { formatAmount, formatProgress, nameBesideAmount } from "@/lib/format";
 import type { OpenDay } from "@/lib/types";
 import { Card, ProgressBar } from "./ui";
 
@@ -39,7 +39,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
             return (
               <RecapRow
                 key={q.id}
-                title={q.activityName}
+                title={nameBesideAmount(q.activityName, q.unit)}
                 value={reached}
                 note={q.movedBy < q.progress ? `+${formatAmount(q.movedBy, q.unit)} ${word}` : undefined}
               >

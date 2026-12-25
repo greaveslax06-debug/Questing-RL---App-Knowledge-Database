@@ -305,6 +305,7 @@ export function createLog(
         characterId: character.id,
         activityId: activity.id,
         amount: input.amount,
+        attribute: activity.attribute,
         gameDate: gameDateToDb(gameDate),
         loggedAt: now,
         skillSlotted: slot !== null,
@@ -473,7 +474,7 @@ export async function logViews(logs: readonly LogRow[], day: DayState): Promise<
 
 function logView(l: LogRow, day: DayState, multiplier: number, dayCharacterXp: number): LogView {
   const gameDate = gameDateFromDb(l.gameDate);
-  const { characterXp, skillXp, activityGroup, attribute } = l.activity;
+  const { characterXp, skillXp, activityGroup } = l.activity;
   const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier }, dayCharacterXp);
   const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
   return {
@@ -486,12 +487,13 @@ function logView(l: LogRow, day: DayState, multiplier: number, dayCharacterXp: n
     skillName: l.activity.skill.name,
     unit: l.activity.unit,
     amount: l.amount,
+    safetyNote: l.activity.safetyNote,
     loggedAt: l.loggedAt.toISOString(),
     rewarded: l.rewarded,
     characterXp: l.characterXpAwarded,
     skillXp: l.skillXpAwarded,
     skillSlotted: l.skillSlotted,
-    reducedPool: limits.reduced ? effortPool(poolOf(attribute)) : null,
+    reducedPool: limits.reduced ? effortPool(poolOf(l.attribute)) : null,
     capReached: limits.capReached,
     correctionBlock: block === "DELETED" ? null : block,
     history: l.corrections.map((c) => ({

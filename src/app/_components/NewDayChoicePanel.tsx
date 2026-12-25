@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatAmount, formatGameDate } from "@/lib/format";
+import { formatAmount, formatGameDate, nameBesideAmount } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet, NewDayChoiceView } from "@/lib/types";
 import { Button, Card, ErrorNotice, Eyebrow, Panel, ToggleButton } from "./ui";
 import { XpReward } from "./XpReward";
@@ -67,7 +67,7 @@ export function NewDayChoicePanel(props: {
         <Card as="fieldset" flat key={q.id} className="flex flex-col gap-2">
           <legend className="sr-only">{q.activityName}</legend>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{q.activityName}</span>
+            <span className="font-semibold">{nameBesideAmount(q.activityName, q.unit)}</span>
             <XpReward xp={q.xpReward} />
           </div>
           <p className="text-sm opacity-80">

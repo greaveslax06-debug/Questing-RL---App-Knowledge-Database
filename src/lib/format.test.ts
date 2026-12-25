@@ -1,13 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, reducedXpLine, unitName } from "./format";
+import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
     expect(formatAmount(30, "MINUTES")).toBe("30 minutes");
     expect(formatAmount(1, "SESSIONS")).toBe("1 session");
-    expect(formatAmount(1.5, "LITERS")).toBe("1.5 liters");
-    expect(formatAmount(0.25, "LITERS")).toBe("0.25 liters");
-    expect(formatAmount(0.1 + 0.2, "LITERS")).toBe("0.3 liters");
+    expect(formatAmount(1.5, "CUPS")).toBe("1.5 cups");
+    expect(formatAmount(1, "CUPS")).toBe("1 cup");
+    expect(formatAmount(0.1 + 0.2, "CUPS")).toBe("0.3 cups");
+  });
+
+  it("shows an activity without its version", () => {
+    expect(activityBaseName("Gym - Light session")).toBe("Gym");
+    expect(activityBaseName("Restorative sleep")).toBe("Restorative sleep");
+  });
+
+  it("drops a version that only names an amount in the activity's unit, beside the real amount", () => {
+    expect(nameBesideAmount("Water - 2 cups", "CUPS")).toBe("Water");
+    expect(nameBesideAmount("Push-ups - 30 reps", "REPS")).toBe("Push-ups");
+    // Anything else says more than the amount does.
+    expect(nameBesideAmount("Gym - Light session", "MINUTES")).toBe("Gym - Light session");
+    expect(nameBesideAmount("Vegetables - 2 servings", "COUNT")).toBe("Vegetables - 2 servings");
+    expect(nameBesideAmount("Caffeine cutoff - None after 3 PM", "COUNT")).toBe("Caffeine cutoff - None after 3 PM");
   });
 
   it("names what's tired when XP is reduced", () => {
@@ -17,7 +31,7 @@ describe("display formatting", () => {
 
   it("shows progress toward a target, with the unit once", () => {
     expect(formatProgress(20, 30, "MINUTES")).toBe("20 of 30 minutes");
-    expect(formatProgress(0.5, 1, "LITERS")).toBe("0.5 of 1 liter");
+    expect(formatProgress(0.5, 1, "CUPS")).toBe("0.5 of 1 cup");
   });
 
   it("shows a quest's progress as a fraction", () => {

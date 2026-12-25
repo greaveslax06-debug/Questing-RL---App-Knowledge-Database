@@ -4,9 +4,11 @@ import { standardQuestSlots } from "@/server/game/slots";
 import { STANDARD_QUESTS } from "@/server/game/config";
 import {
   dealOffer,
+  dealReplacement,
   emptyQuestSlots,
   justCompletedGroups,
   standardQuestCandidates,
+  type DealtCard,
   type EndedQuest,
   type QuestActivity,
   type Rng,
@@ -164,6 +166,82 @@ export async function dealStandardOffer(
     },
     select: { id: true, slotIndex: true },
   });
+}
+
+/** Swaps a card on show for a newly dealt one in the same position. */
+export async function saveReplacementCard(
+  tx: Tx,
+  params: {
+    replaced: { id: string; offerId: string; position: number };
+    card: DealtCard;
+    activityIdByCode: ReadonlyMap<string, string>;
+    rerollsLeft: number;
+    now: Date;
+  },
+) {
+  const { replaced, card } = params;
+  await tx.questCard.update({ where: { id: replaced.id }, data: { active: false } });
+  await tx.questCard.create({
+    data: {
+      offerId: replaced.offerId,
+      position: replaced.position,
+      activityId: params.activityIdByCode.get(card.activityCode)!,
+      targetAmount: card.targetAmount,
+      xpReward: card.xpReward,
+      mentorLineId: card.mentorLineId,
+      rerollsLeft: params.rerollsLeft,
+      dealtAt: params.now,
+    },
+  });
+}
+
+/**
+ * Replaces every open card whose activity has been retired from the catalog (Q2: Water on
+ * waking). The new card follows the dealing rules and keeps the old one's rerolls. A card
+ * stays if there's nothing to deal, and pickCard refuses it. Returns how many were replaced.
+ * The caller holds the character's lock.
+ */
+export async function replaceRetiredCards(
+  tx: Tx,
+  params: { characterId: string; now: Date; rng: Rng },
+): Promise<number> {
+  const { characterId, now, rng } = params;
+  const offers = await tx.questOffer.findMany({
+    where: { characterId, status: "OPEN", cards: { some: { active: true, activity: { active: false } } } },
+    orderBy: { slotIndex: "asc" },
+    include: {
+      cards: {
+        where: { active: true },
+        orderBy: { position: "asc" },
+        include: { activity: { select: { activityGroup: true, active: true } } },
+      },
+    },
+  });
+  let replaced = 0;
+  for (const offer of offers) {
+    for (const old of offer.cards.filter((c) => !c.activity.active)) {
+      // Loaded for each card, so a card dealt a moment ago is left out too.
+      const context = await loadDealContext(tx, characterId, offer.slotIndex, now);
+      const card = dealReplacement({
+        shownGroups: new Set(offer.cards.map((c) => c.activity.activityGroup)),
+        excludedGroups: context.excluded,
+        eligible: context.eligible,
+        fallbacks: context.fallbacks,
+        mentorLines: context.mentorLines,
+        rng,
+      });
+      if (!card) continue;
+      await saveReplacementCard(tx, {
+        replaced: old,
+        card,
+        activityIdByCode: context.activityIdByCode,
+        rerollsLeft: old.rerollsLeft,
+        now,
+      });
+      replaced++;
+    }
+  }
+  return replaced;
 }
 
 /**

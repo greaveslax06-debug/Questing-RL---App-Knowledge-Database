@@ -9,10 +9,10 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   COUNT: ["time", "times"],
   REPS: ["rep", "reps"],
   PAGES: ["page", "pages"],
-  LITERS: ["liter", "liters"],
+  CUPS: ["cup", "cups"],
 };
 
-/** Up to two decimals, so a quarter liter reads 0.25. */
+/** Up to two decimals, so a cup and a quarter reads 1.25. */
 function formatNumber(amount: number): string {
   return String(Number(amount.toFixed(2)));
 }
@@ -21,6 +21,22 @@ function formatNumber(amount: number): string {
 export function formatAmount(amount: number, unit: string): string {
   const [one, many] = UNIT_NAMES[unit] ?? [unit.toLowerCase(), unit.toLowerCase()];
   return `${formatNumber(amount)} ${amount === 1 ? one : many}`;
+}
+
+/** "Gym - Light session" -> "Gym": the activity without its version. */
+export function activityBaseName(name: string): string {
+  return name.split(" - ")[0];
+}
+
+/**
+ * The name to show beside an amount. A version named after its amount in the activity's unit
+ * ("Water - 2 cups") drops it, so it never argues with the amount shown: "Water", "4.2 cups".
+ */
+export function nameBesideAmount(name: string, unit: string): string {
+  const [base, version] = name.split(" - ");
+  const [count, word, ...rest] = (version ?? "").split(" ");
+  const isAmount = rest.length === 0 && count !== "" && Number.isFinite(Number(count)) && UNIT_NAMES[unit]?.includes(word);
+  return isAmount ? base : name;
 }
 
 /** 45 -> "45 minutes"; 210 -> "3.5 hours". */
@@ -40,6 +56,9 @@ export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
   const tired = pool === "PHYSICAL" ? "body" : "mind";
   return `Your ${tired} has done more than a full day's work, so this ${what} gave less XP. Rest is part of the journey too.`;
 }
+
+/** Follows a log of an activity with a safety note (docs/ACTIVITY_CATALOG.md, safety_note). */
+export const TAKE_CARE_LINE = "Well done, adventurer. Rest up, drink some water and listen to your body.";
 
 /** 20, 30 -> "20 / 30", for a quest card's progress pill. */
 export function formatFraction(progress: number, target: number): string {

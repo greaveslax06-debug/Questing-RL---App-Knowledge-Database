@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatAmount, formatGameDate, reducedXpLine } from "@/lib/format";
+import { TAKE_CARE_LINE, formatAmount, formatGameDate, nameBesideAmount, reducedXpLine } from "@/lib/format";
 import { MISSED_DAY_MAX_ACTIVITIES } from "@/lib/logs";
 import type {
   ActivitiesResponse,
@@ -244,7 +244,7 @@ function DayEntry(props: {
               {entries.map((e) => (
                 <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
                   <span>
-                    <span className="font-semibold">{e.activity.name}</span>{" "}
+                    <span className="font-semibold">{nameBesideAmount(e.activity.name, e.activity.unit)}</span>{" "}
                     <span className="text-sm opacity-80">{formatAmount(e.amount, e.activity.unit)}</span>
                   </span>
                   <Button
@@ -303,7 +303,7 @@ function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp
       {logs.map((l) => (
         <Card as="li" key={l.id} className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{l.activityName}</span>
+            <span className="font-semibold">{nameBesideAmount(l.activityName, l.unit)}</span>
             <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
           </div>
           {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
@@ -348,6 +348,7 @@ function DayFilled(props: { result: FillMissedDayResponse; fromEndDay: boolean; 
         <h1 className="text-2xl font-bold">Your chronicle remembers</h1>
       </header>
       <LogSummary logs={filled.logs} showXp />
+      {filled.logs.some((l) => l.safetyNote) && <p className="text-center text-sm">{TAKE_CARE_LINE}</p>}
       <Card className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">

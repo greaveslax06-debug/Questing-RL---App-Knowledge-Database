@@ -30,11 +30,16 @@ import type { AttributeView, GameEvent } from "@/lib/types";
 
 type Db = Pick<Tx, "activityLog" | "attributeCredit" | "character" | "trainingAnswers">;
 
-/** The activity fields a log's load comes from. */
+/**
+ * What a log's load comes from. The attribute is the log's own, from when it was made: an
+ * activity that has since moved to another attribute keeps what its earlier logs built
+ * (docs/ATTRIBUTES.md, Load Pools).
+ */
 const LOAD_SELECT = {
   gameDate: true,
   amount: true,
-  activity: { select: { attribute: true, attributePoints: true, defaultAmount: true } },
+  attribute: true,
+  activity: { select: { attributePoints: true, defaultAmount: true } },
 } as const;
 
 async function loadsFromLogs(db: Db, characterId: string, gameDate?: GameDate): Promise<DayLoad[]> {
@@ -42,7 +47,7 @@ async function loadsFromLogs(db: Db, characterId: string, gameDate?: GameDate): 
     where: { characterId, deletedAt: null, gameDate: gameDate && gameDateToDb(gameDate) },
     select: LOAD_SELECT,
   });
-  return dayLoads(logs.map((l) => ({ ...l.activity, amount: l.amount, gameDate: gameDateFromDb(l.gameDate) })));
+  return dayLoads(logs.map((l) => ({ ...l.activity, attribute: l.attribute, amount: l.amount, gameDate: gameDateFromDb(l.gameDate) })));
 }
 
 async function trainingHistory(db: Db, characterId: string): Promise<DatedTraining[]> {
@@ -91,7 +96,7 @@ export async function loadDayPools(db: Db, characterId: string, gameDate: GameDa
   return {
     logs: logs.map((l) => ({
       id: l.id,
-      attribute: l.activity.attribute,
+      attribute: l.attribute,
       load: logLoad({ ...l.activity, amount: l.amount }),
     })),
     optimal: poolOptimalLoads(levels as Record<BuiltAttribute, number>, trainingOn(answers, gameDate), gameDate),
@@ -194,14 +199,14 @@ export async function loadAttributesView(db: Db, characterId: string, today: Gam
     trainingHistory(db, characterId),
     db.activityLog.findMany({
       where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(recentFrom) } },
-      select: { amount: true, activity: { select: { attribute: true, unit: true } } },
+      select: { amount: true, attribute: true, activity: { select: { unit: true } } },
     }),
   ]);
   const profile = trainingOn(answers, today);
 
   return BUILT_ATTRIBUTES.map((attribute) => {
     const progress = attributeProgress(points[attribute]);
-    const recent = logs.filter((l) => l.activity.attribute === attribute);
+    const recent = logs.filter((l) => l.attribute === attribute);
     const levelBefore = attributeProgress(pointsBefore[attribute]).level;
     const timed = recent.filter((l) => l.activity.unit in MINUTES_PER);
     return {

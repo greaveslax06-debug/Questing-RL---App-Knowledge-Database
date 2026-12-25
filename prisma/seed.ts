@@ -100,14 +100,15 @@ async function main() {
     );
   }
 
-  const [skillCount, activityCount, lineCount, achievementCount] = await Promise.all([
+  const [skillCount, activityCount, activeCount, lineCount, achievementCount] = await Promise.all([
     prisma.skill.count(),
     prisma.activity.count(),
+    prisma.activity.count({ where: { active: true } }),
     prisma.mentorLine.count(),
     prisma.achievement.count(),
   ]);
   console.log(
-    `Seeded: ${skillCount} skills, ${activityCount} activities, ${lineCount} mentor lines, ${achievementCount} achievement(s).`,
+    `Seeded: ${skillCount} skills, ${activityCount} activities (${activeCount} active), ${lineCount} mentor lines, ${achievementCount} achievement(s).`,
   );
 }
 

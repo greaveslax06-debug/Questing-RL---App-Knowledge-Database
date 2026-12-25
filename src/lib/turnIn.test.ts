@@ -16,6 +16,7 @@ function activity(code: string, extra: Partial<ActivityOption> = {}): ActivityOp
     unit: "MINUTES",
     defaultAmount: 10,
     maxAmountPerLog: 240,
+    safetyNote: null,
     loggable: true,
     ...extra,
   } as ActivityOption;
