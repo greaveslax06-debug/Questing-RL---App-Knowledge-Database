@@ -74,6 +74,14 @@ export function useCharacterSheet() {
   // Moments from loading the sheet: at a new game day, the streak's judged days.
   const [events, setEvents] = useState<GameEvent[]>([]);
   const clearEvents = useCallback(() => setEvents([]), []);
+  /** Shows the sheet an action returned, and any moments it brought. */
+  const applyAction = useCallback(
+    (next: CharacterSheet, brought: GameEvent[] = []) => {
+      updateSheet(next);
+      if (brought.length > 0) setEvents(brought);
+    },
+    [updateSheet],
+  );
   /** Set when this load moved the character to the device's time zone. */
   const [newTimeZone, setNewTimeZone] = useState<string | null>(null);
   const [loads, setLoads] = useState(0);
@@ -120,5 +128,5 @@ export function useCharacterSheet() {
     };
   }, [router, loads, applyLoad, startLoad]);
 
-  return { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone };
+  return { sheet, updateSheet: applyAction, reload, error, events, clearEvents, newTimeZone };
 }

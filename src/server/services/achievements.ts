@@ -34,8 +34,9 @@ async function loadState(tx: Db, characterId: string) {
       select: { activity: { select: { category: true } } },
       distinct: ["activityId"],
     }),
+    // Even one that has since left its slot, but not one whose mastery was never shown.
     tx.characterSkill.findMany({
-      where: { characterId },
+      where: { characterId, firstSlottedAt: { not: null } },
       select: { totalXp: true, firstLoggedAt: true, skill: { select: { category: true } } },
     }),
     tx.characterAchievement.findMany({
@@ -44,7 +45,6 @@ async function loadState(tx: Db, characterId: string) {
     }),
   ]);
 
-  // Every skill counts, slotted or not (decided 2026-12-07).
   const bestMastery: Partial<Record<AchievementCategory, number>> = {};
   for (const s of skills) {
     const mastery = skillProgress(s.totalXp, s.firstLoggedAt !== null).level;
@@ -166,28 +166,19 @@ export function splitLevelEvents<E extends { code: string }>(events: readonly E[
 }
 
 /**
- * The achievement check at the day change, after the main streak's days are judged
- * (streak achievements), and the one-time backfill for characters that existed before
- * R3 went live. Saves the achievements, their XP, any level-up and the offers for quest
- * slots it opens. The backfill's achievements come back as one ACHIEVEMENTS_BACKFILLED
- * event, so they show together in one moment.
+ * Unlocks whatever the character newly qualifies for outside a log action: saves the
+ * achievements, their XP, any level-up and the offers for quest slots it opens. Null when
+ * there's nothing new.
  */
-export async function awardAtDayChange(
-  tx: Tx,
-  params: { characterId: string; gameDate: Date; now: Date; backfill: boolean; rng: Rng },
-): Promise<GameEvent[]> {
+async function awardNow(tx: Tx, params: { characterId: string; gameDate: Date; now: Date; rng: Rng }) {
   const { characterId } = params;
   const character = await tx.character.findUniqueOrThrow({
     where: { id: characterId },
     select: { totalXp: true, levelReached: true },
   });
-  if (params.backfill) {
-    await tx.character.update({ where: { id: characterId }, data: { achievementsBackfilledAt: params.now } });
-  }
-
   const levelBefore = characterProgress(character.totalXp, character.levelReached).level;
   const plan = await planAchievements(tx, { characterId, characterXp: character.totalXp, levelReached: levelBefore });
-  if (plan.earned.length === 0) return [];
+  if (plan.earned.length === 0) return null;
 
   const progress = progressEvents({
     characterXpBefore: character.totalXp,
@@ -202,15 +193,62 @@ export async function awardAtDayChange(
   const unlocks = await saveAchievements(tx, { characterId, earned: plan.earned, gameDate: params.gameDate, now: params.now });
   // A level-up can open a quest slot, which needs its offer.
   const offers = await dealMissingOffers(tx, { characterId, level: progress.levelReached, now: params.now, rng: params.rng });
+  return { unlocks, progressEvents: progress.events, offers, xpTotal: plan.characterXpAfter - character.totalXp };
+}
+
+/**
+ * Shows skills' hidden mastery (services/mastery.ts) and unlocks what it earns. The mastery
+ * achievements are part of the same moment; anything else, such as a level-up, follows it.
+ */
+export async function awardWithMastery(
+  tx: Tx,
+  params: {
+    characterId: string;
+    gameDate: Date;
+    now: Date;
+    rng: Rng;
+    skills: Extract<GameEvent, { type: "MASTERY_REVEALED" }>["skills"];
+  },
+): Promise<GameEvent[]> {
+  const award = await awardNow(tx, params);
+  const isMastery = new Set(ACHIEVEMENTS.filter((a) => a.kind === "CATEGORY_MASTERY").map((a) => a.code));
+  const unlocks = award?.unlocks ?? [];
+  const revealed: GameEvent = {
+    type: "MASTERY_REVEALED",
+    skills: params.skills,
+    achievements: unlocks.filter((u) => isMastery.has(u.code)).map(({ code, title, xpReward }) => ({ code, title, xpReward })),
+  };
+  if (!award) return [revealed];
+  const { first, afterLevelUp } = splitLevelEvents(unlocks.filter((u) => !isMastery.has(u.code)));
+  return [revealed, ...first, ...award.progressEvents, ...afterLevelUp, ...award.offers];
+}
+
+/**
+ * The achievement check at the day change, after the main streak's days are judged
+ * (streak achievements), and the one-time backfill for characters that existed before
+ * R3 went live. Saves the achievements, their XP, any level-up and the offers for quest
+ * slots it opens. The backfill's achievements come back as one ACHIEVEMENTS_BACKFILLED
+ * event, so they show together in one moment.
+ */
+export async function awardAtDayChange(
+  tx: Tx,
+  params: { characterId: string; gameDate: Date; now: Date; backfill: boolean; rng: Rng },
+): Promise<GameEvent[]> {
+  if (params.backfill) {
+    await tx.character.update({ where: { id: params.characterId }, data: { achievementsBackfilledAt: params.now } });
+  }
+  const award = await awardNow(tx, params);
+  if (!award) return [];
+  const { unlocks, offers } = award;
 
   if (params.backfill) {
     const backfilled: GameEvent = {
       type: "ACHIEVEMENTS_BACKFILLED",
       achievements: unlocks.map(({ code, title, xpReward }) => ({ code, title, xpReward })),
-      xpTotal: plan.characterXpAfter - character.totalXp,
+      xpTotal: award.xpTotal,
     };
-    return [backfilled, ...progress.events, ...offers];
+    return [backfilled, ...award.progressEvents, ...offers];
   }
   const { first, afterLevelUp } = splitLevelEvents(unlocks);
-  return [...first, ...progress.events, ...afterLevelUp, ...offers];
+  return [...first, ...award.progressEvents, ...afterLevelUp, ...offers];
 }

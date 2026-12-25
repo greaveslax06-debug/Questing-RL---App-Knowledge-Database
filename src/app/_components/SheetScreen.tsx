@@ -2,11 +2,13 @@
 
 import type { ReactNode } from "react";
 import { formatTimeZone } from "@/lib/format";
-import type { CharacterSheet } from "@/lib/types";
+import type { CharacterSheet, GameEvent } from "@/lib/types";
 import { useCharacterSheet } from "./GameState";
 import { MomentOverlay } from "./Moments";
 import { QuestGuide } from "./QuestGuide";
 import { ErrorNotice, Notice } from "./ui";
+
+export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
@@ -18,8 +20,11 @@ export function SheetScreen(props: {
   loading: string;
   /** Shows the walkthrough on modifying and creating quests here, once, after any moments. */
   questGuide?: boolean;
-  /** `reload` loads the sheet again, for when it turns out to be out of date. */
-  children: (sheet: CharacterSheet, onUpdate: (sheet: CharacterSheet) => void, reload: () => void) => ReactNode;
+  /**
+   * `onUpdate` shows the sheet an action returned, with its moments when given its events.
+   * `reload` loads the sheet again, for when it turns out to be out of date.
+   */
+  children: (sheet: CharacterSheet, onUpdate: SheetUpdate, reload: () => void) => ReactNode;
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
 

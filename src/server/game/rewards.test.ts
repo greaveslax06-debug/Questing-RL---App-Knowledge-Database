@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { payOrder, progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
+import { payOrder, progressEvents, quickPicks, recalculateDay, unpaidMastery, type StoredDayLog } from "./rewards";
 
 const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 
 let nextId = 0;
 function log(
   activityGroup: string,
-  opts: { stored?: StoredDayLog["stored"]; deleted?: boolean; skillSlotted?: boolean; skillId?: string; multiplier?: number } = {},
+  opts: { stored?: StoredDayLog["stored"]; deleted?: boolean; skillId?: string; multiplier?: number } = {},
 ): StoredDayLog {
   return {
     id: `log${++nextId}`,
     activityGroup,
     characterXp: 2,
     skillXp: 5,
-    skillSlotted: opts.skillSlotted ?? true,
     skillId: opts.skillId ?? "endurance",
     multiplier: opts.multiplier ?? 1,
     deleted: opts.deleted ?? false,
@@ -70,11 +69,43 @@ describe("recalculateDay", () => {
     expect(result).toEqual({ updates: [], characterXpDelta: 0, skillXpDelta: new Map() });
   });
 
-  it("gives no skill XP to a log made while its skill wasn't slotted", () => {
-    const photo = log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" });
-    const result = recalculateDay([photo], added(photo));
-    expect(result.characterXpDelta).toBe(2);
-    expect(result.skillXpDelta.size).toBe(0);
+  it("TC-SKILL-009: of three logs, the two rewarded ones earn mastery XP, whether or not the skill is in a slot", () => {
+    const logs = [log("HOB_PHOTO"), log("HOB_PHOTO"), log("HOB_PHOTO")];
+    expect(recalculateDay(logs, added(...logs)).skillXpDelta.get("endurance")).toBe(10);
+  });
+
+  it("reports each skill's XP separately", () => {
+    const [walk, photo] = [log("FIT_WALK"), log("HOB_PHOTO", { skillId: "photography" })];
+    const result = recalculateDay([walk, photo], added(walk, photo));
+    expect([...result.skillXpDelta]).toEqual([["endurance", 5], ["photography", 5]]);
+  });
+});
+
+describe("unpaidMastery (the Q7 backfill)", () => {
+  const past = { skillId: "photography", skillXp: 10, skillSlotted: false, rewarded: true, skillXpAwarded: 0, multiplier: 1 };
+
+  it("pays logs made while their skill wasn't slotted, after diminishing returns", () => {
+    const { updates, xpBySkill } = unpaidMastery([
+      { ...past, id: "a" },
+      { ...past, id: "b", multiplier: 0.25 },
+      { ...past, id: "c", skillId: "chess", skillXp: 5 },
+    ]);
+    expect(updates).toEqual([
+      { id: "a", skillXpAwarded: 10 },
+      { id: "b", skillXpAwarded: 3 },
+      { id: "c", skillXpAwarded: 5 },
+    ]);
+    expect([...xpBySkill]).toEqual([["photography", 13], ["chess", 5]]);
+  });
+
+  it("skips logs past the daily limit, logs already paid and logs made in a slot", () => {
+    const { updates, xpBySkill } = unpaidMastery([
+      { ...past, id: "third", rewarded: false },
+      { ...past, id: "paid", skillXpAwarded: 10 },
+      { ...past, id: "slotted", skillSlotted: true },
+    ]);
+    expect(updates).toEqual([]);
+    expect(xpBySkill.size).toBe(0);
   });
 });
 

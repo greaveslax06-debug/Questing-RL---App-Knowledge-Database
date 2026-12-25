@@ -125,6 +125,11 @@ model Character {
   // (docs/ATTRIBUTES.md, Past logs). Null until then; new characters start with it set.
   attributesBackfilledAt DateTime? @default(now())
 
+  // When this character's past logs for skills that weren't in a slot were given their mastery
+  // XP as Q7 went live (docs/CHARACTER_AND_MASTERY.md). Null until then; new characters start
+  // with it set.
+  masteryBackfilledAt DateTime? @default(now())
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -338,7 +343,9 @@ model MentorLine {
 // ------------------------------------------------------
 // 4. SKILLS AND SKILL SLOTS
 // Skill level is worked out from totalXp. firstLoggedAt = null means the skill
-// hasn't reached Level 1 yet (docs/XP_TABLES.md, Skill Levels).
+// hasn't reached Level 1 yet (docs/XP_TABLES.md, Skill Levels). Every log earns its skill XP,
+// slotted or not, so a skill gets a row with its first log. While it isn't in a slot, nothing
+// about it is shown (docs/CHARACTER_AND_MASTERY.md).
 // ------------------------------------------------------
 
 model CharacterSkill {
@@ -347,6 +354,9 @@ model CharacterSkill {
   skillId       String
   totalXp       Int       @default(0)
   firstLoggedAt DateTime?
+  // When it was first put in a skill slot, or null if it never was. Only skills that have been
+  // in a slot count toward mastery achievements.
+  firstSlottedAt DateTime?
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   skill     Skill     @relation(fields: [skillId], references: [id])
@@ -381,8 +391,8 @@ model ActivityLog {
   gameDate    DateTime @db.Date // Assigned by the server, never sent by the client
   loggedAt    DateTime @default(now())
 
-  // Whether the activity's skill was in a skill slot when logged. Decides skill XP, and
-  // keeps recalculations after a correction faithful to the moment of logging.
+  // Before Q7, whether the activity's skill was in a skill slot when logged, which decided its
+  // skill XP. Only the mastery backfill reads it now, and new logs don't set it.
   skillSlotted Boolean @default(false)
 
   // The attribute the activity built when this was logged. Loads and credit use it, so moving
@@ -395,7 +405,7 @@ model ActivityLog {
   // Rewards granted (decided by the server)
   rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day
   characterXpAwarded Int     @default(0)     // After the 15 XP daily cap
-  skillXpAwarded     Int     @default(0)     // 0 when the skill isn't in a slot
+  skillXpAwarded     Int     @default(0)     // Hidden while the skill isn't in a slot
 
   lockedAt  DateTime? // Set when a quest this log counted toward is completed
   deletedAt DateTime? // Deleted logs are kept for history and ignored everywhere else

@@ -69,12 +69,10 @@ export async function fillMissedDay(
       }
       const dbDate = gameDateToDb(gameDate);
 
-      const [activities, slots, earlierLogs] = await Promise.all([
+      const [activities, earlierLogs] = await Promise.all([
         activitiesToLog(tx, input.activities),
-        tx.skillSlot.findMany({ where: { characterId: character.id }, select: { skillId: true } }),
         tx.activityLog.count({ where: { characterId: character.id, gameDate: dbDate, deletedAt: null } }),
       ]);
-      const slotted = new Set(slots.map((s) => s.skillId));
       const rows = input.activities.map(({ amount }, i) => {
         const activity = activities[i];
         return {
@@ -85,7 +83,6 @@ export async function fillMissedDay(
           gameDate: dbDate,
           // A millisecond apart, so the daily limits take them in the order they were added.
           loggedAt: new Date(now.getTime() + i),
-          skillSlotted: slotted.has(activity.skillId),
           missedDayEntry: true,
         };
       });

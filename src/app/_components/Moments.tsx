@@ -103,6 +103,34 @@ function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" 
   };
 }
 
+/** Mastery a skill earned out of sight, shown at once with the achievements it brought (Q7). */
+function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key: string): Moment {
+  const achievements = e.achievements.map((a) => `Achievement unlocked: ${a.title} · +${a.xpReward} XP`);
+  const gained = (xp: number) => `+${xp} mastery XP`;
+  if (e.skills.length === 1) {
+    const [skill] = e.skills;
+    return {
+      key,
+      icon: "🌟",
+      eyebrow: "Mastery revealed",
+      title: `${skill.skillName}, Mastery ${skill.mastery}`,
+      detail: "You were training this all along. Everything you've logged for it counts.",
+      lines: [...(skill.xpGained > 0 ? [gained(skill.xpGained)] : []), ...achievements],
+    };
+  }
+  return {
+    key,
+    icon: "🌟",
+    eyebrow: "Mastery revealed",
+    title: "Your practice was never lost",
+    detail: "Everything you logged before these skills had a slot now counts.",
+    lines: [
+      ...e.skills.map((s) => `${s.skillName}, Mastery ${s.mastery}${s.xpGained > 0 ? ` · ${gained(s.xpGained)}` : ""}`),
+      ...achievements,
+    ],
+  };
+}
+
 /** The character's past days, credited to its attributes in one go as they arrived (R5.3). */
 function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" }>, key: string): Moment {
   return {
@@ -172,6 +200,8 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [backfillMoment(e, key)];
       case "ATTRIBUTES_BACKFILLED":
         return [attributesMoment(e, key)];
+      case "MASTERY_REVEALED":
+        return [masteryMoment(e, key)];
       case "ATTRIBUTE_LEVEL_UP":
         return [{ key, icon: "💪", eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
       case "LEVEL_UP": {

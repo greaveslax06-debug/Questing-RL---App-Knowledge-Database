@@ -61,12 +61,12 @@ class MasteryLossWarning extends Error {
 
 /**
  * Settles one game day after a change to its logs and saves the difference: the rewards of
- * the new logs (or of the corrected log and those after it), character XP, skill XP, which
- * skills have reached Level 1, quest progress and the achievements all of that earns, and
- * the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one for
+ * the new logs (or of the corrected log and those after it), character XP, skill XP (hidden
+ * until the skill is in a slot), which skills have reached Level 1, quest progress and the
+ * achievements all of that earns, and the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one for
  * a correction's change), plus one per quest or achievement reward.
  * The character level never drops (XP taken back becomes XP owed); a loss of skill
- * mastery the player hasn't confirmed is refused (rolled back).
+ * mastery the player can see and hasn't confirmed is refused (rolled back).
  */
 export async function settleDay(
   tx: Tx,
@@ -100,7 +100,6 @@ export async function settleDay(
       activityGroup: l.activity.activityGroup,
       characterXp: l.activity.characterXp,
       skillXp: l.activity.skillXp,
-      skillSlotted: l.skillSlotted,
       skillId: l.activity.skillId,
       multiplier: multipliers.get(l.id) ?? 1, // A deleted log has none, and earns nothing.
       deleted: l.deletedAt !== null,
@@ -113,17 +112,24 @@ export async function settleDay(
     change,
   );
 
-  // Skills whose XP or Level 1 status could have changed: any skill logged in a slot today.
-  const skillIds = [...new Set(dayLogs.filter((l) => l.skillSlotted).map((l) => l.activity.skillId))];
+  // Skills whose XP or Level 1 status could have changed: any skill logged that day, slotted
+  // or not. A skill's first log gives it its row.
+  const skillIds = [...new Set(dayLogs.map((l) => l.activity.skillId))];
+  await tx.characterSkill.createMany({
+    data: skillIds.map((skillId) => ({ characterId: character.id, skillId })),
+    skipDuplicates: true,
+  });
+  const slots = await tx.skillSlot.findMany({ where: { characterId: character.id }, select: { skillId: true } });
+  const slotted = new Set(slots.map((s) => s.skillId));
   const ownedSkills = await tx.characterSkill.findMany({
     where: { characterId: character.id, skillId: { in: skillIds } },
     include: { skill: { select: { name: true } } },
   });
   const skillChanges = await Promise.all(
     ownedSkills.map(async (s) => {
-      // Level 1 comes with the first log made while the skill was slotted (and not deleted).
+      // Level 1 comes with the skill's earliest remaining log.
       const first = await tx.activityLog.findFirst({
-        where: { characterId: character.id, deletedAt: null, skillSlotted: true, activity: { skillId: s.skillId } },
+        where: { characterId: character.id, deletedAt: null, activity: { skillId: s.skillId } },
         orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
         select: { loggedAt: true },
       });
@@ -145,7 +151,8 @@ export async function settleDay(
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
   const questPlan = await planQuestProgress(tx, character.id, pools);
-  const skills = skillChanges.map((s) => s.change);
+  // Hidden mastery shows no moments, and losing some gives no warning.
+  const skills = skillChanges.map((s) => s.change).filter((s) => slotted.has(s.skillId));
   const xpBeforeAchievements = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
 
   // A loss of skill mastery the player hasn't confirmed is refused before anything is saved.
@@ -295,11 +302,6 @@ export function createLog(
     if (!date.ok) throw new LateNightQuestion(date.askAbout);
     const { gameDate, lateNight } = date;
 
-    const slot = await tx.skillSlot.findUnique({
-      where: { characterId_skillId: { characterId: character.id, skillId: activity.skillId } },
-      select: { id: true },
-    });
-
     const log = await tx.activityLog.create({
       data: {
         characterId: character.id,
@@ -308,7 +310,6 @@ export function createLog(
         attribute: activity.attribute,
         gameDate: gameDateToDb(gameDate),
         loggedAt: now,
-        skillSlotted: slot !== null,
       },
       select: { id: true },
     });
@@ -490,6 +491,11 @@ type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>
 export async function logViews(logs: readonly LogRow[], day: DayState): Promise<LogView[]> {
   const multipliers = new Map<string, number>();
   const dayXp = new Map<GameDate, number>();
+  const slots = await prisma.skillSlot.findMany({
+    where: { characterId: { in: logs.slice(0, 1).map((l) => l.characterId) } },
+    select: { skillId: true },
+  });
+  const slotted = new Set(slots.map((s) => s.skillId));
   for (const gameDate of new Set(logs.map((l) => gameDateFromDb(l.gameDate)))) {
     const { characterId } = logs[0];
     const pools = await loadDayPools(prisma, characterId, gameDate);
@@ -500,13 +506,24 @@ export async function logViews(logs: readonly LogRow[], day: DayState): Promise<
     });
     dayXp.set(gameDate, _sum.characterXpAwarded ?? 0);
   }
-  return logs.map((l) => logView(l, day, multipliers.get(l.id) ?? 1, dayXp.get(gameDateFromDb(l.gameDate)) ?? 0));
+  return logs.map((l) =>
+    logView(l, {
+      day,
+      multiplier: multipliers.get(l.id) ?? 1,
+      dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
+      masteryShown: slotted.has(l.activity.skillId),
+    }),
+  );
 }
 
-function logView(l: LogRow, day: DayState, multiplier: number, dayCharacterXp: number): LogView {
+function logView(
+  l: LogRow,
+  context: { day: DayState; multiplier: number; dayCharacterXp: number; masteryShown: boolean },
+): LogView {
+  const { day, multiplier, dayCharacterXp, masteryShown } = context;
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup } = l.activity;
-  const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier }, dayCharacterXp);
+  const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier, masteryShown }, dayCharacterXp);
   const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
   return {
     id: l.id,
@@ -522,8 +539,7 @@ function logView(l: LogRow, day: DayState, multiplier: number, dayCharacterXp: n
     loggedAt: l.loggedAt.toISOString(),
     rewarded: l.rewarded,
     characterXp: l.characterXpAwarded,
-    skillXp: l.skillXpAwarded,
-    skillSlotted: l.skillSlotted,
+    skillXp: masteryShown ? l.skillXpAwarded : 0,
     reducedPool: limits.reduced ? effortPool(poolOf(l.attribute)) : null,
     capReached: limits.capReached,
     correctionBlock: block === "DELETED" ? null : block,

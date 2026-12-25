@@ -11,8 +11,8 @@
 //   current streak.
 // - Comeback Story needs a streak of at least 1 day to have ended first; a missed day
 //   with no streak running ends nothing.
-// - Mastery achievements use the highest mastery of any skill in the category, slotted
-//   or not.
+// - Mastery achievements use the highest mastery of any skill in the category, even one that
+//   has left its slot. A skill that has never been slotted doesn't count (updated 2026-12-22).
 
 import {
   ACHIEVEMENT_DISPLAY,
@@ -46,7 +46,7 @@ export type AchievementFacts = {
   modifiedQuestsCompleted: number;
   /** Categories with at least one completed quest. */
   categoriesWithQuest: ReadonlySet<AchievementCategory>;
-  /** The highest mastery of any skill in each category (missing means none started). */
+  /** The highest mastery of any skill in each category that has been in a slot (missing means none started). */
   bestMastery: Partial<Record<AchievementCategory, number>>;
 };
 
