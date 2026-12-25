@@ -105,7 +105,7 @@ export async function fillMissedDay(
       const events = await settleDay(tx, {
         character,
         gameDate,
-        xpSource: { newLogIds: logIds },
+        change: { newLogIds: logIds },
         confirmMasteryLoss: true, // New logs never take XP away.
         now,
         rng,
