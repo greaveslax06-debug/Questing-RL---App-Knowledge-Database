@@ -1,16 +1,16 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-12 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-24 -->
 
 # **Days and Time Zones**
 
-Version: 0.5  
+Version: 0.6  
 Status: Draft  
-Last Updated: 12/12/2026  
+Last Updated: 12/24/2026  
 Owner: Travis  
 Related: \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
 ## **Purpose**
 
-Many rules depend on "today": daily limits, the new-day quest choice, streaks and the sleep check-in. This document defines a player's day, how time zones work and which day-change effects need timed jobs.
+Many rules depend on "today": daily limits, the fresh quests question, streaks and the sleep check-in. This document defines a player's day, how time zones work and which day-change effects need timed jobs.
 
 ## **Time Zone**
 
@@ -27,7 +27,7 @@ Many rules depend on "today": daily limits, the new-day quest choice, streaks an
 > * A late-night log counts toward the quests that were active before midnight, not toward a quest picked after it.  
 > * The sleep schedule (bedtime and wake time) is still set at character creation and in settings, but it doesn't move the day. It's used for suggestions, such as the logout prompt near bedtime and the login reminder after wake time (\[PRODUCT\]LOGOUT\_RITUAL). A change applies straight away.  
 > * Honor system: a player could answer yes for something done after midnight. That's accepted, the same as Missed Day Entry, because the window is short and the app reflects the player's real life.  
-> * Until Round 4 is built, the app still changes the day halfway through the sleep schedule, with waiting settings changes and a 20-hour minimum day (the v0.3 rules in the change log).
+> * Built in Round 4\. Before that, the day changed halfway through the sleep schedule (the v0.3 rules in the change log).
 
 ## **Weeks**
 
@@ -43,10 +43,10 @@ A week runs Monday to Sunday by game date. Weekly streaks use it. Elite quests k
 Most day-change effects don't need timed jobs. The server works them out the next time the player opens the app or sends a request:
 
 > * Daily limits, such as the rewarded logs per activity and the daily cap on character XP from activities, are counted per game date.  
-> * New-day choice: at the first app open after a new game day's late-night window closes (3:00 AM), the player can keep or swap each unfinished Standard quest.  
+> * Fresh quests: the first time the player opens the quest log on a new game day with a slot open, it asks "Want fresh quests for today?" (\[PROGRESSION\]QUEST\_SYSTEM). The daily keep-or-swap choice was retired 12/14/2026, and stale quests take its place. Both changes are built in the quest round.  
 > * Streak periods are judged for every day since the last visit, once each day's late-night window has closed.  
 > * Elite quest expiry is checked against the expiry time whenever quests are loaded.  
-> * The sleep check-in is offered at the first login of the day (after the vertical slice).  
+> * The sleep check-in is offered at the first login of the day, after the player's current streaks (Round 6, decided 12/24/2026).  
 > * Automatic logout can also be worked out on the next visit: a session still open a little after bedtime is treated as logged out at that time.
 
 ## **Timed Jobs**
@@ -71,4 +71,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/03/2026: v0.2. A day that would be shorter than 20 hours after a settings change runs on to the following day change (up to about 44 hours).  
 > * 12/03/2026: v0.3. A waiting change can be cancelled or replaced. Only changes that take effect count toward the once-per-day limit. Saving the same values shows "Nothing changed".  
 > * 12/07/2026: v0.4. Days run from midnight to midnight, with a late-night window to 3:00 AM in which a log can count for the day that just ended. The time zone comes from the phone and applies straight away; game dates never go backward, and a skipped date is passed over. The sleep schedule no longer moves the day and is used for suggestions only. This replaces the day change halfway through sleep, waiting settings changes and the 20-hour minimum day. Built in Round 4\.  
-> * 12/12/2026: v0.5. A time zone change during the late-night window closes the day that just ended, and the late-night question is no longer asked for it. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).
+> * 12/12/2026: v0.5. A time zone change during the late-night window closes the day that just ended, and the late-night question is no longer asked for it. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).  
+> * 12/24/2026: v0.6. What Happens at the Day Change now has the daily fresh quests question in place of the retired keep-or-swap choice, and the sleep check-in follows the streaks at login (decided 12/24/2026).

@@ -1,9 +1,9 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-24 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.6  
+**Version:** 0.7  
 **Status:** Draft  
-**Last Updated:** 12/15/2026  
+**Last Updated:** 12/24/2026  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]CHARACTER\_AND\_MASTERY, \[PROGRESSION\]LIFE\_CATEGORIES
 
@@ -50,7 +50,7 @@ Achievements should avoid:
 * Hidden achievements stay out of sight until they're earned.  
 * Streak achievements are earned by the personal best, not only the current count, in the backfill and every later check (decided 12/07/2026).  
 * Comeback Story: a streak has ended only if it had at least 1 day, so a missed day with no streak running doesn't count (decided 12/07/2026).  
-* Mastery achievements use the highest mastery of any skill in the category, even a skill that has since left its slot (decided 12/07/2026).
+* Mastery achievements use the highest mastery of any skill in the category, even a skill that has since left its slot. A skill that has never been slotted doesn't count until it is (decided 12/07/2026, updated 12/22/2026).
 
 # **Achievements in the MVP**
 
@@ -119,6 +119,10 @@ Complete 100 quests. 250 XP.
 ### **World Walker**
 
 Complete 1,000 quests. 1,000 XP.
+
+### **Two Roads**
+
+Complete one quest just as it was dealt and one you modified. 50 XP.
 
 ## **Categories**
 
@@ -245,4 +249,5 @@ The player should feel like they are building a legendary character through real
 * 12/05/2026: v0.3. Level achievements use an XP bar toward the level, starting empty at 0 XP. Mastery achievements fill by mastery level toward their target (13/50). Each kind of bar gets its own color.  
 * 12/05/2026: v0.4. Level achievements no longer use an XP bar. They fill by character level toward their target (7/10), the same way mastery does, and show from Level 2\.  
 * 12/07/2026: v0.5. How Achievements Work: streak achievements are earned by the personal best, Comeback Story needs a streak of at least 1 day to have ended, and mastery achievements count skills that have left their slot. Display made minimal: the last 3 earned and the 3 closest to finished, greyed out, with a See all link. What counts as started is written down.  
-* 12/15/2026: v0.6. Achievements are no longer permanent: a log correction that makes one untrue takes it back with its XP, after a warning, and earning it again unlocks it again (decided 12/15/2026). Level achievements never revert, and corrections can't reach streak achievements.
+* 12/15/2026: v0.6. Achievements are no longer permanent: a log correction that makes one untrue takes it back with its XP, after a warning, and earning it again unlocks it again (decided 12/15/2026). Level achievements never revert, and corrections can't reach streak achievements.  
+* 12/24/2026: v0.7. Added Two Roads (decided 12/24/2026). Mastery achievements leave out skills that have never been slotted (decided 12/22/2026).

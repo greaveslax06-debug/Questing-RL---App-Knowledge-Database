@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit | Exported 2026-12-24 -->
 
 # **Sleep System**
 
-Version: 0.4  
+Version: 0.5  
 Status: Draft. Direction decided 11/30/2026. Not in the vertical slice; details will be designed after it.  
-Last Updated: 12/15/2026  
+Last Updated: 12/24/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]STREAK\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]ATTRIBUTES, \[PRODUCT\]ACTIVITY\_CATALOG, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -16,24 +16,23 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 
 > * At character creation the player sets a usual bedtime and wake time, for example 11:00 PM and 8:00 AM. This is a standing target, not something logged each night.  
 > * It's easy to change in settings, for a player who wants to aim for a different sleep cycle.  
-> * What it drives:  
+> * It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). What it drives:  
   * A prompt to log out near bedtime.  
   * Automatic logout a little after bedtime (\[PRODUCT\]LOGOUT\_RITUAL, Future Phase A).  
-  * A login reminder a little after wake time, if notifications are on.  
-  * When the game day changes: halfway through the schedule (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).
+  * A login reminder a little after wake time, if notifications are on.
 
 ## **Morning Sleep Check-In**
 
-> * At the first login of the day, the player records how they slept. Players never enter bedtimes or wake times.  
+> * At the first login of the day, the player records how they slept. Players never enter bedtimes or wake times. The player's current streaks show first, then the check-in. The daily fresh quests question waits until the player opens the quest log (\[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026).  
 > * Until sleep data can be imported, the check-in is a one-tap rating: Rough, Decent, Good or Great (decided 12/15/2026). Once sleep data is imported, a sleep score sets the rating (proposed: over 80 is Decent, over 85 Good and over 90 Great).  
 > * Later (post-MVP), sleep data is imported from apps such as Samsung Health, Health Connect or Apple Health and sets the score automatically. The rating stays as a fallback.  
 > * One check-in per day. It can be edited until the day changes, but its rewards are never given twice (EX-STREAK-004).
 
 ## **What Sleep Gives**
 
-> * **The day's buff,** from the check-in: Decent, Good and Great each give a buff, with better sleep giving more, and a rough night gives nothing, with no debuff (decided 12/15/2026). Which buffs, and how strong, is set in Round 6\.  
-> * **Sleep mastery XP** from the check-in, and no Vitality (decided 12/15/2026, replacing the 11/30/2026 rule). Amounts are still to be set.  
-> * **The Well Rested\! streak:** a mark for every night with a check-in of Decent or better (\[PROGRESSION\]STREAK\_SYSTEM).
+> * **The day's buff,** from the check-in: Decent, Good and Great each give a buff, with better sleep giving more, and a rough night gives nothing, with no debuff (decided 12/15/2026). The buff is Well Rested, for the rest of the day: \+5% XP from everything for Decent, \+10% for Good and \+15% for Great (decided 12/24/2026).  
+> * **Sleep mastery XP** from the check-in, and no Vitality (decided 12/15/2026, replacing the 11/30/2026 rule). Decent gives 5, Good gives 10 and Great gives 20\. Rough gives none (decided 12/24/2026).  
+> * **The Well Rested\! streak:** a mark for every night with a check-in of Decent or better (\[PROGRESSION\]STREAK\_SYSTEM). A day with no check-in is a miss, but the player has until the day changes to do it (decided 12/24/2026).
 
 ## **Sleep and Quests**
 
@@ -44,9 +43,9 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 ## **Open Decisions**
 
 > * Rating scale: decided 12/15/2026 (Rough, Decent, Good, Great).  
-> * Buffs: a rough night gives nothing (decided 12/15/2026). Which buffs Decent, Good and Great give, and how strong, is still open (Round 6).  
-> * Sleep mastery XP for each rating. Proposed starting point: the retired Sleep activity's rewards (HLT\_SLEEP) by rating.  
-> * Is a day with no check-in a miss for the Well Rested\! streak? Proposed: yes, but the check-in stays open until the day changes.  
+> * Buffs: decided 12/24/2026 (Well Rested at \+5%, \+10% or \+15%). A rough night gives nothing (decided 12/15/2026).  
+> * Sleep mastery XP for each rating: decided 12/24/2026 (5, 10 and 20, the retired Sleep activity's rewards).  
+> * A day with no check-in: decided 12/24/2026. It's a miss for the Well Rested\! streak, and the check-in stays open until the day changes.  
 > * Which import source comes first, for example Samsung Health through Health Connect.
 
 ## **Change Log**
@@ -54,4 +53,5 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 > * 11/30/2026: v0.1 created. Sleep is its own system: a standing sleep schedule set at character creation, a morning check-in instead of logging sleep, a buff from the sleep score, Sleep skill XP and Vitality from the check-in, the Well Rested\! streak and no sleep quests. Sleep data import planned after the MVP.  
 > * 12/03/2026: v0.2. No Sleep skill activity is a quest, including wind-down, bedtime and morning light.  
 > * 12/15/2026: v0.3. Sleep and naps are still never quests, but activities that support sleep (morning light, the wind-down routine and being in bed on time) can be dealt as quests (B-061, decided 12/15/2026).  
-> * 12/15/2026: v0.4. The Sleep activity is retired; sleep comes only from the morning check-in. The check-in is Rough, Decent, Good or Great, gives a buff for Decent or better plus Sleep mastery XP, and no longer gives Vitality. A rough night gives nothing (decided 12/15/2026).
+> * 12/15/2026: v0.4. The Sleep activity is retired; sleep comes only from the morning check-in. The check-in is Rough, Decent, Good or Great, gives a buff for Decent or better plus Sleep mastery XP, and no longer gives Vitality. A rough night gives nothing (decided 12/15/2026).  
+> * 12/24/2026: v0.5. Well Rested gives \+5%, \+10% or \+15% XP and the check-in gives 5, 10 or 20 Sleep mastery XP, for Decent, Good and Great. A day with no check-in is a miss for the Well Rested\! streak. Streaks show before the check-in at login (decided 12/24/2026). The sleep schedule no longer moves the game day, as decided 12/07/2026.

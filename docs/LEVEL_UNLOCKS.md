@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-24 -->
 
 # **Level Unlocks**
 
-**Version: 0.3**  
+**Version: 0.5**  
 **Status:** Draft  
-**Last Updated: 12/03/2026**  
+**Last Updated: 12/24/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -33,7 +33,7 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 > * **Level 1: 5 skill slots. During onboarding the player fills 1 to 5 of them with skills from any categories, and can fill the rest at any time (decided 12/02/2026).**  
 > * **New skill slots are flexible.** The player chooses which category gets the new slot. The app suggests skills based on what they've been logging (interest scores).  
 > * From Level 28 on: 12 skill slots.  
-> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill's XP is kept and frozen, with no decay while it's out of a slot, and it picks up where it left off if swapped back in.
+> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in.
 
 ### **Quest slots**
 
@@ -47,7 +47,7 @@ The Activity Catalog holds every activity and skill. Slots decide which skills a
 
 > * The activity is logged and saved in the player's history.  
 > * It shows its real activity and skill names (decided 12/03/2026; the earlier rule that hid them was dropped).  
-> * No skill XP is awarded, because the skill isn't being tracked. The usual small character XP still applies.  
+> * The log earns mastery XP by the usual rules, but it's kept out of sight until the skill is in a slot (decided 12/22/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY). The usual small character XP still applies.  
 > * Quest cards come from the player's slotted skills first. Only when those can't fill an offer do cards come from other skills in the same categories, then from the whole catalog (decided 12/02/2026).  
 > * The log is recorded for interest scoring, so the app can suggest Photography when the player gets a new skill slot.
 
@@ -69,7 +69,7 @@ From Level 10, right after the player picks a quest card, the game may offer to 
 * For Standard quests, harder means a heavier version of the same activity from the Activity Catalog. Uncommon uses the Moderate version, Rare uses the Heavy version and Epic uses the Heavy version with double the target. For example, a short walk (15 minutes) becomes a brisk walk (30 minutes) at Uncommon, a long walk (60 minutes) at Rare and a 120-minute long walk at Epic. For Elite quests, an upgrade adds related activities instead: Uncommon adds 1, Rare adds 2, and Epic adds 2 with every objective one version heavier (see \[PROGRESSION\]QUEST\_SYSTEM).  
 * A bigger reward means character XP is multiplied by 1.5 for Uncommon, 2 for Rare and 3 for Epic, and the heavier activity version gives more skill XP, more attribute points and stronger buffs. Upgrades never multiply currency (currency multipliers were dropped on 11/24/2026). The XP multipliers are also listed in [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit).  
 * Declining an upgrade costs nothing. The quest stays at its normal difficulty, and declining the upgrade doesn't count as declining the quest for interest scores.  
-* Upgrades apply to Standard and Elite quests. An upgraded quest still uses one quest slot. After the MVP, upgrade offers will also check readiness: a Rare or Epic upgrade is offered only when the player's attribute level and recent training load can handle it (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).
+* Upgrades apply to Standard and Elite quests, but not to modified ones (decided 12/24/2026). An upgraded quest still uses one quest slot. After the MVP, upgrade offers will also check readiness: a Rare or Epic upgrade is offered only when the player's attribute level and recent training load can handle it (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).
 
 ## **Unlock Schedule**
 
@@ -77,8 +77,8 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 
 | Level | Approx. Time | Unlock | Type | MVP |
 | :---- | :---- | :---- | :---- | :---- |
-| 1 | Start | **Starting kit:** character sheet, 5 skill slots, 1 Standard quest slot, quest cards (3 cards per offer, one reroll per card), logout log, streak counter, achievements, and the seven attributes on the character sheet. | Start | MVP |
-| 2 | Day 1 | **Status effects:** buffs and debuffs appear on the character sheet. A good night's sleep can now grant Well Rested. | System | MVP |
+| 1 | Start | **Starting kit:** character sheet, 5 skill slots, 1 Standard quest slot, quest cards (3 cards per offer, 3 rerolls a day for each slot), logout log, streak counter, achievements, and the seven attributes on the character sheet. | Start | MVP |
+| 2 | Day 1 | **Modify quests:** the player can change a card's activity, version and target before picking it, and create a quest from an attribute or a skill. A short guided walkthrough shows how the first time. **Status effects:** buffs and debuffs appear on the character sheet. A good night's sleep can now grant Well Rested. | System | MVP |
 | 3 | \~2 days | **Standard quest slot** (2 total). | Quest slot | MVP |
 | 4 | \~3 days | **Skill slot** (6 total). The first flexible slot: the player picks the category. | Skill slot | MVP |
 | 5 | \~6 days | **Elite quests** and the first Elite quest slot. Elite quests are bigger goals with a 7-day timer, such as an overnight camping trip or 3 gym sessions in a week. Arrives right as the player finishes their first week. | System | MVP |
@@ -96,9 +96,9 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 | 17 | \~2.9 months | **Monthly reports:** month-by-month progress across categories and skills. | Feature | Post-MVP |
 | 18 | \~3.4 months | **Standard quest slot** (7 total). | Quest slot | MVP |
 | 19 | \~3.9 months | **Quest chains:** linked quests that build toward a bigger goal. | System | Post-MVP |
-| **20** | \~4.4 months | **MAJOR: Veteran.** Skill slot (10 total) and a second Elite quest slot. Each quest card can now be rerolled twice. The identity title advances a tier. Quest upgrade odds improve: 60% Uncommon, 20% Rare and 2% Epic. A "Season" recap of the last few months. | Major | MVP |
+| **20** | \~4.4 months | **MAJOR: Veteran.** Skill slot (10 total) and a second Elite quest slot. The identity title advances a tier. Quest upgrade odds improve: 60% Uncommon, 20% Rare and 2% Epic. A "Season" recap of the last few months. | Major | MVP |
 | 21 | \~4.9 months | **Standard quest slot** (8 total). | Quest slot | MVP |
-| 22 | \~5.5 months | **Custom quests:** the player writes their own quests, with rewards set by type and daily caps. | Feature | Post-MVP |
+| 22 | \~5.5 months | **Write your own quests:** goals that aren't in the catalog, with rewards set by type and daily caps. | Feature | Post-MVP |
 | 23 | \~6.2 months | **Skill trees:** specialization paths within a skill. | System | Post-MVP |
 | 24 | \~6.9 months | **Skill slot** (11 total) and **Standard quest slot** (9 total). | Both slots | MVP |
 | 25 | \~7.6 months | **Mentor's Trial:** an Epic milestone quest set by the mentor of the player's strongest category. The Level 25 achievement (1,000 XP) is awarded. | Feature | Post-MVP |
@@ -157,4 +157,6 @@ Slot counts can be calculated from character level, so they don't need their own
 > * 11/24/2026 (later the same day): Quest upgrades are back in the MVP. Level 30 odds set to 40% Uncommon, 40% Rare and 6% Epic. Currency multipliers dropped.  
 > * 11/29/2026: v0.2. Quest slots split into Standard slots (1 at Level 1, one more every 3 levels, 11 at Level 30\) and Elite slots (Levels 5 and 20). Daily and Weekly quests renamed Standard and Elite quests, and Milestone quests moved to a later phase. Level 5 now unlocks Elite quests, Level 10 no longer unlocks Milestone quests, Level 11 unlocks a fourth quest card in place of the daily reroll, and Level 20 adds a second Elite slot and a second reroll per card. Upgrades are rolled right after the pick. The grey rarity is renamed Common. Rules in \[PROGRESSION\]QUEST\_SYSTEM.  
 > * 12/03/2026: v0.3. Level 1 skill slots are filled with 1 to 5 skills from any categories. Quest cards fall back to other skills when the slotted skills can't fill an offer.  
-> * 12/03/2026: Character level never goes down, so unlocks are permanent. Activities for unslotted skills show their real names. In the slice, the next unlock names only slot unlocks.
+> * 12/03/2026: Character level never goes down, so unlocks are permanent. Activities for unslotted skills show their real names. In the slice, the next unlock names only slot unlocks.  
+> * 12/24/2026: v0.4. Level 2 also unlocks modifying quests and creating them from an attribute or a skill, and Level 22 becomes writing your own quests. Rerolls are 3 a day for each slot, and Level 20 no longer adds a second reroll (decided 12/24/2026). Logs for unslotted skills earn mastery that shows once the skill is slotted (decided 12/22/2026).  
+> * 12/24/2026: v0.5. Modified quests don't get upgrades (decided 12/24/2026).

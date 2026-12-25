@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-24 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.7  
+Version: 0.8  
 Status: Draft  
-Last Updated: 12/15/2026  
+Last Updated: 12/24/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -99,7 +99,7 @@ Skill levels shall update automatically when XP thresholds are reached.
 
 ### **REQ-SKILL-008**
 
-A skill in a skill slot shall reach Level 1 with its first log. Later skill levels shall follow the skill XP curve in \[PROGRESSION\]XP\_TABLES.  
+A skill shall reach Level 1 with its first log, shown once the skill is in a skill slot. Later skill levels shall follow the skill XP curve in \[PROGRESSION\]XP\_TABLES.  
 ---
 
 # **4\. XP Requirements**
@@ -130,7 +130,7 @@ The system shall prevent duplicate XP rewards for the same quest completion even
 
 ### **REQ-QUEST-001**
 
-The system shall deal quest cards whenever a quest slot is empty, as defined in \[PROGRESSION\]QUEST\_SYSTEM.
+The system shall deal quest cards whenever a quest slot is empty, as defined in \[PROGRESSION\]QUEST\_SYSTEM. On a new game day, the system shall ask the user once whether to deal fresh quest cards for open slots.
 
 ### **REQ-QUEST-002**
 
@@ -143,11 +143,11 @@ Milestone quests are a later phase and are not part of the MVP. From Level 10, t
 
 ### **REQ-QUEST-003**
 
-The system shall let users pick one quest card from each offer.
+The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it.
 
 ### **REQ-QUEST-004**
 
-The system shall let users reroll each quest card once before picking, and twice from Level 20\.
+The system shall let users reroll quest cards 3 times per game day in each open slot.
 
 ### **REQ-QUEST-005**
 
@@ -175,7 +175,8 @@ The quest log shall display:
 
 * Active quests  
 * Completed quests  
-* Reward information
+* Reward information  
+* Total number of quests completed, also shown on the character sheet
 
 ### **REQ-QUEST-010**
 
@@ -199,11 +200,19 @@ The system shall reduce quest XP and activity XP by load pool fill, as defined i
 
 ### **REQ-QUEST-015**
 
-The system shall not deal Standard quest cards for a load pool that has reached its optimal load for the day.
+The system shall not deal Standard quest cards for a load pool that has reached its optimal load for the day. This applies to Random cards, not to modified cards or to offers from an attribute or a skill.
 
 ### **REQ-QUEST-016**
 
-The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day.  
+The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day.
+
+### **REQ-QUEST-017**
+
+From Level 2, the system shall let users create a quest from an attribute or a skill, with cards drawn from its activities.
+
+### **REQ-QUEST-018**
+
+The system shall not deal activities marked CHOSEN as Random or attribute cards until the user has chosen them once.  
 ---
 
 # **6\. Achievement Requirements**
@@ -428,7 +437,7 @@ Unlocks shall never be removed once earned.
 
 ### **REQ-UNLOCK-006**
 
-The system shall log activities for skills that are not in a skill slot and record them for interest scoring, without awarding skill XP, showing the skill or offering quests for it.
+The system shall log activities for skills that are not in a skill slot, record them for interest scoring and award their skill XP, without showing it until the skill is slotted.
 
 # 14\. Day and Logging Requirements
 
@@ -471,5 +480,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/04/2026: v0.4. REQ-STREAK-001 decided: a game day counts when the player logs at least one activity (\[PROGRESSION\]STREAK\_SYSTEM).  
 * 12/14/2026: v0.5. Game day and settings requirements match midnight days: the day ends at midnight with a late-night window until 3:00 AM, settings changes apply straight away, and the day that just ended stays open for corrections until 3:00 AM.  
 * 12/14/2026: v0.6. Stale quests replace the new-day choice (REQ-QUEST-011, decided 12/14/2026): a Standard quest with no progress for 3 game days, or 7 for Rare and Epic quests, asks the user to keep or swap it. Quests can also be dropped at any time, and drops lower interest like swaps (REQ-QUEST-010, REQ-INT-003).  
-* 12/15/2026: v0.7. Log edits follow B-048 (REQ-LOG-001): the activity, version or amount can be changed. Logs behind a completed quest are no longer locked; an edit that leaves the quest short undoes it (REQ-LOG-002), and a correction takes back any achievement it makes untrue (REQ-DATA-003, decided 12/15/2026).
+* 12/15/2026: v0.7. Log edits follow B-048 (REQ-LOG-001): the activity, version or amount can be changed. Logs behind a completed quest are no longer locked; an edit that leaves the quest short undoes it (REQ-LOG-002), and a correction takes back any achievement it makes untrue (REQ-DATA-003, decided 12/15/2026).  
+* 12/24/2026: v0.8. Quest cards can be modified and created from an attribute or a skill, fresh cards are asked for once a day, and rerolls are 3 a day in each slot (REQ-QUEST-001, 003, 004, 015, 017). Some activities wait to be chosen before they're dealt (REQ-QUEST-018). The quest log and character sheet show the total of completed quests (REQ-QUEST-009). Logs for unslotted skills earn skill XP, shown once slotted (REQ-SKILL-008, REQ-UNLOCK-006).
 

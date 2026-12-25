@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-24 -->
 
 # **Skill Progression System**
 
@@ -88,7 +88,7 @@ Plain Text
 31-40 Advanced  
    
 41-50 Master  
-**Skill XP curve (decided 11/30/2026):** a skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. Level 2 costs 15 skill XP, and each level after costs 10% more than the one before, rounded to the nearest whole number. A player training a skill about 4 times a week reaches Level 5 in about 3.5 weeks, Level 10 in about 2 months and Level 50 after several years. Full numbers: \[PROGRESSION\]XP\_TABLES.  
+**Skill XP curve (decided 11/30/2026):** a skill reaches Level 1 with its first log, shown once the skill is in a slot, and that log's skill XP counts toward Level 2\. Level 2 costs 15 skill XP, and each level after costs 10% more than the one before, rounded to the nearest whole number. A player training a skill about 4 times a week reaches Level 5 in about 3.5 weeks, Level 10 in about 2 months and Level 50 after several years. Full numbers: \[PROGRESSION\]XP\_TABLES.  
 ---
 
 # **Skill XP Sources**
@@ -183,5 +183,6 @@ The character sheet should tell a story about who the player is becoming.
 ## Change Log
 
 * 11/30/2026: Skill XP curve added: Level 1 on the first log, Level 2 at 15 skill XP, then 10% more per level. Skill XP Sources updated to the catalog values (5, 10 and 20 per log).  
-* 12/03/2026: Skill levels are called mastery. Decay is post-MVP and can lower mastery. Mastery 1 comes from the earliest remaining log made while the skill was slotted. See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.
+* 12/03/2026: Skill levels are called mastery. Decay is post-MVP and can lower mastery. Mastery 1 comes from the earliest remaining log made while the skill was slotted. See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.  
+* 12/24/2026: Every log earns skill XP, shown once the skill is in a slot (decided 12/22/2026). See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.
 

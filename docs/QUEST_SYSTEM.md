@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit | Exported 2026-12-24 -->
 
 # **Quest System**
 
-**Version: 0.12**  
+**Version: 0.15**  
 **Status:** Draft  
-**Last Updated: 12/15/2026**  
+**Last Updated: 12/24/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM, \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]XP\_TABLES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -40,7 +40,7 @@ In the MVP, flavor text comes from a set of written lines for each mentor, kept 
 ### **Standard quests**
 
 > * Exactly one objective.  
-> * Built on the activity's Light version, with the version's default amount as the target. Upgrades make it heavier (see Upgrades). Sleep and naps are never dealt as quests (decided 12/02/2026); activities that support sleep, such as morning light, can be (decided 12/15/2026, see \[PROGRESSION\]SLEEP\_SYSTEM).
+> * Built on the activity's Light version, with the version's default amount as the target. Upgrades make it heavier (see Upgrades), and the player can change the version before picking the card (see Choosing a Quest). Sleep and naps are never dealt as quests (decided 12/02/2026); activities that support sleep, such as morning light, can be (decided 12/15/2026, see \[PROGRESSION\]SLEEP\_SYSTEM).
 
 ### **Elite quests**
 
@@ -56,31 +56,68 @@ Which activities can be Standard quests, Elite quests or both, and the Elite tar
 > * A slot holds one quest. There are two kinds of slot, and each kind only holds its own kind of quest:  
   * **Standard slots:** 1 \+ floor(level ÷ 3). 1 at Level 1, 2 at Level 3, 3 at Level 6, and so on to 11 at Level 30\.  
   * **Elite slots:** 1 from Level 5 and 2 from Level 20\.  
-> * An empty slot always offers Random and Choose an attribute (see Choosing a Quest).  
+> * An empty slot always has cards to choose from (see Choosing a Quest).  
 > * Slots are never taken away.  
 > * The full schedule is in \[PROGRESSION\]LEVEL\_UNLOCKS.
 
 ## **Choosing a Quest**
 
-Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the player is shown a few cards and picks one.
+Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the player is shown a few cards and picks one. Every card is also a starting point, because the player can change it until it's the quest they want (decided 12/23/2026).
 
-> * **Cards:** when a slot is empty, the player chooses how to find its quest: Random (a dice button) or Choose an attribute. Random deals 3 quest cards by the usual draw, which steers toward balance. Choose an attribute asks for one of the six built attributes and deals 3 cards from activities that raise it; its rerolls stay within that attribute. Choosing an attribute adds no interest of its own, since picking the card already counts. The player can back out of either choice and try the other (decided 12/14/2026). From Level 11, they're dealt 4\.  
-> * **What a card shows:** the flavor text, the objective, the category and skill, the XP reward and, for an activity with real physical risk, its short safety note (B-062, decided 12/15/2026). XP is rolled when the card is dealt (see Rewards), so the card shows the exact amount.  
-> * **Rerolls:** before picking, the player can reroll any card once, replacing it with a new one. From Level 20, each card can be rerolled twice. A new card never repeats the activity it replaced or a card already showing. If there's nothing new to deal, the reroll is refused with a prompt to pick one of the cards, and the card keeps its reroll (decided 12/02/2026).  
-> * **Picking:** the player picks one card and it fills the slot. The other cards are discarded. If the player asks for a quest when no slot is open (for example from an attribute on the character sheet), a "Quest log full" message takes them to the quest log, where they can complete or drop a quest (decided 12/14/2026).  
-> * **Upgrade roll:** right after the pick, the server may offer an upgrade (see Upgrades). Upgrades are never shown on the cards.  
-> * **Leaving and coming back:** the offer is saved on the server. Offers are saved for the game day: each slot's Random offer and one offer per attribute. Backing out and coming back, or closing the app and opening it again, shows the same cards with the same rerolls left, so browsing costs nothing. At the new day, every open offer is dealt again with its rerolls reset (decided 12/14/2026). The player can leave a slot empty as long as they like.  
-> * After a quest is completed, its activity is skipped in that slot's next offer, so cards feel fresh (decided 12/03/2026).  
-> * A card for a skill that isn't in one of the player's slots shows the skill's name, which nudges the player toward slotting it (decided 12/03/2026).  
-> * **Several empty slots:** each slot gets its own offers. Activities already in the player's active quests, or showing in another open offer, aren't dealt again.  
-> * Hide similar quests: a card can be marked "hide similar quests". This replaces the card like a reroll, uses that card's reroll and strongly lowers interest in that skill (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).  
-> * **Elite slots** work the same way, with Elite quest cards.
+### **Getting cards**
 
-Which activities are dealt, and how often, is decided by the draw in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM. That includes the room check, which applies to Random offers: a Standard quest card isn't dealt there for a load pool that's already full for the day (see Diminishing Returns).
+* **Fresh quests:** the first time the player opens the quest log on a new game day with a slot open, it asks "Want fresh quests for today?" Yes deals new cards for every open slot. No keeps the cards already there, with any changes made to them. Active quests aren't touched either way. The question is asked once per game day. This replaces dealing every open offer again automatically (decided 12/23/2026).  
+* **Random cards:** an open slot gets 3 cards from the usual draw, which steers toward balance. From Level 11, it gets 4\. A slot that opens during the day gets its cards straight away.  
+* **Activities that wait to be chosen:** some activities only suit some players, because they need certain gear, a place, other people or a particular life situation. Physical therapy, golf and exam prep are examples. They aren't dealt as Random or attribute cards until the player has chosen them once, and from then on they join the draw. Choosing means changing a card into the activity and picking it, logging it, or putting its skill in a slot. Earlier logs count. Skill cards can always deal them, because tapping the skill is a choice (decided 12/24/2026). The list is the random\_pool column of the catalog spreadsheet (see \[PRODUCT\]ACTIVITY\_CATALOG).  
+* **From an attribute or skill:** from Level 2, tapping an attribute or a skill on the character sheet offers "Create a quest for Strength" or "Create a quest for Tennis". It deals 3 random cards (4 from Level 11\) from activities that raise that attribute (one of the six built ones) or train that skill. Attribute cards pay the same rolled XP as Random cards. Skill cards pay a flat 10 XP, because the player has already chosen what to work on (decided 12/24/2026). Both can be modified and rerolled like any others, and rerolls draw from the same attribute or skill. The cards are for the first open slot.  
+* **Few activities:** when a skill or attribute has fewer activities to deal than cards, heavier versions fill the offer. Tennis deals Hit against a wall, Practice and Match. A skill with no Standard quests, such as Camping, doesn't offer to create one.  
+* **No open slot:** a "Quest log full" message takes the player to the quest log, where they can complete or drop a quest (decided 12/14/2026).
+
+### **What a card shows**
+
+* The flavor text, the activity and its version, the target, the category and skill, the XP reward and, for an activity with real physical risk, its short safety note (B-062, decided 12/15/2026). XP is rolled when the card is dealt (see Rewards), so the card shows the exact amount.  
+* A card for a skill that isn't in one of the player's slots shows the skill's name, which nudges the player toward slotting it (decided 12/03/2026).  
+* **Sealed cards:** a player who said an injury or health condition limits their exercise can't accept a Heavy version of a physical activity. The card is still dealt, but it's greyed out with a small seal and a note: "Your body comes first, adventurer. This heavy trial stays sealed for now. Reroll it, change it to something lighter, or update your answer in Settings." (decided 12/24/2026).  
+* The seal follows the card's current version, so changing any card into a Heavy physical version seals it, and changing a sealed card to a lighter one opens it. Physical activities are the Fitness category, the Sports specialization, and anything that trains Strength or Endurance.
+
+### **Modifying a card**
+
+* From Level 2, every card has a Modify button. The player can change the activity, the version (Light, Moderate or Heavy) and the target, as many times as they like, until they pick the card (decided 12/23/2026).  
+* Activities can be found by attribute, by skill (any skill, slotted or not) or by search. Any active catalog activity can be used except sleep and naps, and activities already in an active quest or on another open card.  
+* Changing the activity or version fills in that version's default amount as the target. The target can be raised, but not set below that default.  
+* Any change drops the card's XP to a flat 10 (50 for an Elite card), and the card shows it straight away: "18 XP" crossed out, then "10 XP". A "Reset card" button brings back the original quest and its XP.  
+* Modifying uses no reroll and costs no interest. An activity can be used for one modified quest per game day, counted when the card is picked.  
+* If the new activity's load pool is already full today, the card says the quest will pay less.  
+* Once a card is picked, the quest can't be modified. It can be dropped.
+
+### **Rerolling a card**
+
+* Each open slot has 3 rerolls per game day, to use on any of its cards (decided 12/24/2026). Each reroll replaces one card with a new one, and the same card can be rerolled again. Cards from an attribute or a skill use the rerolls of the open slot they would fill. The count starts over at the new day, not when the slot gets new cards.  
+* A new card never repeats the quest it replaced or a card already showing. If there's nothing new to deal, the reroll is refused with a prompt to pick or modify a card, and it isn't used up (decided 12/02/2026).  
+* **Hide similar quests:** a card can be marked "hide similar quests". This replaces the card, uses one of the slot's rerolls and strongly lowers interest in that skill (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).
+
+### **Picking a card**
+
+* The player picks one card and it fills the slot. The other cards are discarded.  
+* **Upgrade roll:** right after the pick, the server may offer an upgrade (see Upgrades). A modified quest doesn't get the roll. Upgrades are never shown on the cards.  
+* Offers are saved on the server, changes included. Closing the app or backing out and coming back shows the same cards. The player can leave a slot empty as long as they like.  
+* After a quest is completed, its activity is skipped in that slot's next Random cards (decided 12/03/2026). The player can still choose it with Modify.  
+* Each open slot gets its own cards. An activity already in an active quest, or on another open card, isn't dealt again, except as another version when a skill or attribute has few activities.  
+* **Elite slots** deal Elite quest cards the same way, from Round 7\. They can be modified too, for a flat 50 XP (decided 12/24/2026).
+
+### **Worked example**
+
+1. The player logs in and opens the quest log. It asks "Want fresh quests for today?" and they tap Yes.  
+2. The open slot shows 3 Random cards. One is Networking \- Send a message, target 1, for 18 XP.  
+3. They tap Modify, search for tennis and choose Tennis \- Practice, the Moderate version. The target fills in as 60 minutes.  
+4. The card now reads Tennis \- Practice, 60 minutes, and its XP changes from 18 to 10\.  
+5. They pick the card, and the tennis quest fills the slot.
+
+Which activities are dealt, and how often, is decided by the draw in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM. That includes the room check, which applies to Random cards: a Standard quest card isn't dealt there for a load pool that's already full for the day (see Diminishing Returns).
 
 ## **Upgrades**
 
-From Level 10, the server rolls once right after the player picks a quest, using the odds in \[PROGRESSION\]LEVEL\_UNLOCKS. If the roll gives an upgrade, the player can accept it or keep the quest as it was. Declining an upgrade costs nothing. After a drop or a swap of a stale quest, the dropped quest's rarity is the highest rarity that slot can roll until a quest in that slot is completed: drop an Uncommon quest, and the slot's next quests can only be Common or Uncommon. This stops dropping from being used to fish for upgrades (decided 12/14/2026).
+From Level 10, the server rolls once right after the player picks a quest, using the odds in \[PROGRESSION\]LEVEL\_UNLOCKS. A modified quest gets no roll: the player can already choose a heavier version, and the chance of an upgrade is one more reason to take a card as dealt (decided 12/24/2026). If the roll gives an upgrade, the player can accept it or keep the quest as it was. Declining an upgrade costs nothing. After a drop or a swap of a stale quest, the dropped quest's rarity is the highest rarity that slot can roll until a quest in that slot is completed: drop an Uncommon quest, and the slot's next quests can only be Common or Uncommon. This stops dropping from being used to fish for upgrades (decided 12/14/2026).
 
 | Rarity | Color | Standard quest | Elite quest | Character XP |
 | :---- | :---- | :---- | :---- | :---- |
@@ -99,8 +136,8 @@ From Level 10, the server rolls once right after the player picks a quest, using
 
 > * **Progress:** logs count toward active quests, whether they're made during the day or in the logout log. One real-world action is logged once (\[PRODUCT\]ACTIVITY\_CATALOG). Which logs count, and how they add up, is in Quest Progress below.  
 > * **Standard quests have no timer.** A quest stays in its slot until it's completed, swapped or dropped.  
-> * **Dropping:** a quest can be dropped at any time from the quest log. Its progress is lost, and the slot opens again with Random and Choose an attribute, with fresh cards. Fishing for cards this way is accepted: if there's a quest the player wants, they should be able to get it. A drop costs 3 interest and caps that slot's upgrade rarity until a quest there is completed (see Upgrades; decided 12/14/2026).  
-> * **Stale quests:** a Standard quest that hasn't moved for 3 game days becomes stale, and its panel in the quest log asks "Still on your path?" with Keep and Swap. Rare and Epic quests get 7 game days, because their targets are bigger; until upgrades arrive, every quest is Common and gets 3\. The days count from the quest's last progress, or from the pick if it hasn't moved yet: a quest picked or last moved on Monday asks at Thursday's first login. Any progress clears the question and starts the days again. Keep also starts the days again, so a quest that still doesn't move asks again 3 days later. Swap works exactly like a drop: the progress is lost, the slot offers Random and Choose an attribute with fresh cards, it costs 3 interest, and the quest's rarity caps that slot's upgrades. The question never blocks play: logging and picking still work, logs keep counting toward the quest, and leaving it unanswered keeps the quest, with the question still on its panel. Elite quests never go stale, because they end 7 days after the pick (decided 12/14/2026). This replaces the daily new-day choice, retired 12/14/2026.  
+> * **Dropping:** a quest can be dropped at any time from the quest log. Its progress is lost, and the slot opens again with fresh Random cards. Fishing for cards this way is accepted: if there's a quest the player wants, they should be able to get it. A drop costs 3 interest and caps that slot's upgrade rarity until a quest there is completed (see Upgrades; decided 12/14/2026).  
+> * **Stale quests:** a Standard quest that hasn't moved for 3 game days becomes stale, and its panel in the quest log asks "Still on your path?" with Keep and Swap. Rare and Epic quests get 7 game days, because their targets are bigger; until upgrades arrive, every quest is Common and gets 3\. The days count from the quest's last progress, or from the pick if it hasn't moved yet: a quest picked or last moved on Monday asks at Thursday's first login. Any progress clears the question and starts the days again. Keep also starts the days again, so a quest that still doesn't move asks again 3 days later. Swap works exactly like a drop: the progress is lost, the slot gets fresh Random cards, it costs 3 interest, and the quest's rarity caps that slot's upgrades. The question never blocks play: logging and picking still work, logs keep counting toward the quest, and leaving it unanswered keeps the quest, with the question still on its panel. Elite quests never go stale, because they end 7 days after the pick (decided 12/14/2026). This replaces the daily new-day choice, retired 12/14/2026.  
 > * **Elite quest timer:** 7 days from the pick, shown as days left. If it runs out, the quest ends with no penalty and the slot deals a new offer. Like any quest, an Elite quest can be dropped at any time. Elite quests never go stale, because they already end 7 days after the pick (decided 12/14/2026).  
 > * **Completion:** when every objective reaches its target, the server completes the quest, grants the rewards and deals a new offer for that slot in the same step.  
 > * **Undone by a log edit:** a log that counted toward a completed quest can still be edited (decided 12/14/2026). If, with the edit, the quest no longer reaches its target, it's undone: its XP and \+5 completion interest are taken back, and so are any achievements the edit makes untrue. If its slot only shows an unpicked offer, that offer is cleared and the quest returns, active, with the progress it still has; if a new quest has been picked there, the undone quest is closed. Neither costs interest or adds a rarity cap, and the app warns before saving (decided 12/15/2026, see \[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
@@ -127,7 +164,7 @@ Rules:
 
 ## **Rewards**
 
-> * **Character XP:** rolled when the card is dealt, at random within the type's range (Standard 10 to 25, Elite 50 to 150). Rerolling a card rolls its XP again.  
+> * **Character XP:** rolled when the card is dealt, at random within the type's range (Standard 10 to 25, Elite 50 to 150). Rerolling a card rolls its XP again. A modified Standard quest or a skill card pays a flat 10 XP, and a modified Elite quest pays a flat 50 (decided 12/24/2026). The extra on an unmodified Random or attribute card is its bonus, for taking on something the player might not have chosen (decided 12/23/2026).  
 > * **Order of multipliers** at completion: base XP × rarity multiplier × diminishing return multiplier, then active buffs (total buff bonus capped at \+25%, see the Effects tab of the catalog spreadsheet). Rounded to the nearest whole number.  
 > * **Activity rewards:** the activity logs that progress a quest give their own normal rewards (character XP, skill XP, attribute points and buffs), the same as any other log. Completing the quest adds the quest reward on top, the same way killing the last monster in a kill quest gives monster XP and quest XP.  
 > * **Skill XP from the quest itself:** none. Completing a quest gives character XP only. Skill XP and attribute points come from the activity logs that progress it, so a 30-minute gym session gives the same Strength whether or not it's part of a quest (decided 11/29/2026).  
@@ -155,7 +192,7 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 > * Quest XP is set when the quest completes. A later correction that changes that day's load doesn't change what the quest paid (decided 12/12/2026). An edit that leaves the quest short of its target undoes it instead (see Running a Quest). A quest finished by a late-night log uses the load of the day that log counts for, while the new cards it deals use today's load. Quest XP is rounded to a whole number, halves up, and a quest always pays at least 1 XP (decided 12/14/2026).  
 > * The same multiplier applies to character and skill XP from activity logs (see \[PRODUCT\]ACTIVITY\_CATALOG). The per-activity limit of 2 rewarded logs a day and the 15 XP daily cap on character XP from activities stay in place.  
 > * Attribute points aren't affected. They follow their own daily credit rules in \[PROGRESSION\]ATTRIBUTES.  
-> * **Room check:** once a pool's fill reaches 1, Standard quest cards for that pool aren't dealt in Random offers for the rest of the day, so Random points the player toward areas with room left. An attribute offer skips the room check, because the player chose that area: its cards are still dealt when the pool is full, and each one says the quest will pay less (decided 12/14/2026). Elite quest cards ignore the room check, because Elite quests run over 7 days. It runs before the card order (slotted skills, then the same categories, then the whole catalog) and on rerolls too, using the load of the day the cards are dealt on. Cards already dealt stay, even if their pool fills afterward. The Recovery pool never fills (decided 12/12/2026), but it had only 13 Standard quest activities; B-061 brings it to 28 with new Recovery activities, stretching, yoga and foam rolling, and the sleep-support activities (decided 12/15/2026). When the Physical and Mental pools are both full, an offer can have fewer cards than usual, and a slot with nothing left to deal stays empty until there's something to deal, at the latest at the new day (decided 12/13/2026).  
+> * **Room check:** once a pool's fill reaches 1, Standard quest cards for that pool aren't dealt in Random offers for the rest of the day, so Random points the player toward areas with room left. Attribute cards, skill cards and modified cards skip the room check, because the player chose that area: they're still allowed when the pool is full, and each one says the quest will pay less (decided 12/14/2026, extended 12/23/2026). Elite quest cards ignore the room check, because Elite quests run over 7 days. It runs before the card order (slotted skills, then the same categories, then the whole catalog) and on rerolls too, using the load of the day the cards are dealt on. Cards already dealt stay, even if their pool fills afterward. The Recovery pool never fills (decided 12/12/2026), but it had only 13 Standard quest activities; B-061 brings it to 28 with new Recovery activities, stretching, yoga and foam rolling, and the sleep-support activities (decided 12/15/2026). When the Physical and Mental pools are both full, an offer can have fewer cards than usual, and a slot with nothing left to deal stays empty until there's something to deal, at the latest at the new day (decided 12/13/2026).  
 > * The pools, the fill bands and the multipliers are settings, so they can be tuned without a code change.
 
 **Example:** a Level 3 player has two Standard slots, and their Physical pool has an optimal load of 1\.
@@ -166,8 +203,8 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 
 ## **Server Rules**
 
-> * The server deals the cards, rolls XP and upgrades, and stores them. The client only sends choices ("reroll card 1", "pick card 2", "drop", "keep" or "swap").  
-> * Each slot has at most one open Random offer and one open offer per attribute for each game day. Rerolls left are counted on the server.  
+> * The server deals the cards, rolls XP and upgrades, and stores them. The client only sends choices ("fresh quests: yes or no", "change card 1 to this activity, version and target", "reroll card 1", "pick card 2", "drop", "keep" or "swap"). The server checks every change against the catalog, sets the XP itself and refuses to pick a sealed card.  
+> * Each slot has at most one open Random offer and one open offer per attribute or skill for each game day. The rerolls used in each slot are counted on the server, per game day.  
 > * Completing a quest, granting rewards and dealing the next offer happen in one database transaction.  
 > * A quest goes stale by the server's clock, in game days in the player's time zone (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), counted from its last progress, its pick or its last keep, whichever is latest.  
 > * Exploit cases: \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST, section 1 (to be updated for card offers).
@@ -179,15 +216,15 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * **QuestType:** STANDARD and ELITE. MILESTONE stays out until its later phase.  
 > * **QuestRarity:** COMMON, UNCOMMON, RARE and EPIC. The grey tier is renamed from Standard to Common, so "Standard" only ever means the quest type.  
 > * **New QuestObjective:** quest, activity, target amount, and for repeated-session objectives the number of sessions. A Standard quest has one, an upgraded Elite quest up to three. Quest: remove skillXpReward, since quests give character XP only.  
-> * **New QuestOffer and QuestOfferCard:** the user, slot type and index, the cards dealt (activity, rolled XP, flavor text), rerolls used per card, and the card picked. From 12/14/2026, an offer also records where it came from (Random or an attribute) and its game date, and a slot records its highest upgrade rarity after a drop.  
+> * **New QuestOffer and QuestOfferCard:** the user, slot type and index, the cards dealt (activity, rolled XP, flavor text), and the card picked. From 12/14/2026, an offer also records where it came from (Random, an attribute or a skill) and its game date, and a slot records its highest upgrade rarity after a drop. A card keeps its original quest and XP beside any change, and a slot records the rerolls used that game day (decided 12/23/2026).  
 > * **UserQuest:** slot type and slot index, and expiresAt for Elite quests. Remove questDate and the SAVED and DECLINED statuses (rerolls replace declining). Add SWAPPED. From 12/14/2026, it also records the game date of its last progress and of its last keep, so the server can tell when it goes stale. An undone quest either returns to active or is closed as UNDONE (decided 12/15/2026).  
-> * **User:** remove lastRerollDate (the Level 11 daily reroll is replaced by card rerolls). The date of the last new-day choice is no longer needed, since the choice was retired 12/14/2026.  
-> * **Catalog spreadsheet, new columns:** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions"), and related\_activities (activity groups an Elite upgrade can add), plus versions\_differ\_by (AMOUNT or KIND, set by hand for each activity group since 12/15/2026, B-063).
+> * **User:** remove lastRerollDate (the Level 11 daily reroll is replaced by card rerolls). The date of the last new-day choice is no longer needed, since the choice was retired 12/14/2026. Add the day's answer about fresh quests and the activities the player has chosen (decided 12/24/2026).  
+> * **Catalog spreadsheet, new columns:** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions"), and related\_activities (activity groups an Elite upgrade can add), plus versions\_differ\_by (AMOUNT or KIND, set by hand for each activity group since 12/15/2026, B-063) and random\_pool (EVERYONE or CHOSEN, added 12/24/2026), which says which activities wait to be chosen.
 
 ## **MVP Scope**
 
-> * **MVP:** Standard and Elite quests, separate Standard and Elite slots, card offers (Random or by attribute) with rerolls, dropping quests, the 4th card at Level 11 and the second reroll at Level 20, upgrades after the pick, stale quests, the Elite 7-day timer, diminishing returns and the room check.  
-> * **Post-MVP:** Milestone quests, quest chains (Level 19), custom quests (Level 22), the Mentor's Trial (Level 25), AI-written flavor text and readiness checks on upgrades.
+> * **MVP:** Standard and Elite quests, separate Standard and Elite slots, card offers (Random, or from an attribute or a skill) that can be modified and rerolled, dropping quests, the 4th card at Level 11, upgrades after the pick, stale quests, the Elite 7-day timer, diminishing returns and the room check.  
+> * **Post-MVP:** Milestone quests, quest chains (Level 19), writing your own quests (Level 22), the Mentor's Trial (Level 25), AI-written flavor text and readiness checks on upgrades.
 
 ## **Open Decisions**
 
@@ -196,7 +233,8 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * **Catalog columns:** quest\_types, elite\_target and related\_activities were filled in on 11/29/2026 as a first draft for review. Some related activities don't exist yet (for example, "Build a campfire").  
 > * **Tuning:** the fill bands, the multipliers and the 10% floor are first estimates.  
 > * **Pacing:** with one starting slot, refills on completion and no daily quest limit, the "about 650 XP a week" pacing in \[PROGRESSION\]XP\_TABLES needs remodeling.  
-> * **Stale quests:** decided 12/14/2026. See Stale quests in Running a Quest.
+> * **Stale quests:** decided 12/14/2026. See Stale quests in Running a Quest.  
+> * **Upgrades and modified quests:** decided 12/24/2026. A modified quest gets no upgrade roll, and Elite cards can be modified for a flat 50 XP. Still open for Round 7: how an Elite card's target is changed, whether an unmodified skill card gets the upgrade roll, and what an Elite card from a skill pays.
 
 ## **Change Log**
 
@@ -213,4 +251,7 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 12/15/2026: v0.9. Sleep and naps stay out of quests, but sleep-support activities can be dealt, and the Recovery pool grows from 13 to 28 Standard quest activities (B-061, decided 12/15/2026).  
 > * 12/15/2026: v0.10. A quest card shows the activity's safety note when it has one (B-062, decided 12/15/2026).  
 > * 12/15/2026: v0.11. versions\_differ\_by is set by hand for each activity, so whether versions add up or count separately no longer follows the default amounts (B-063, decided 12/15/2026).  
-> * 12/15/2026: v0.12. Water is counted in cups instead of liters (B-057, decided 12/15/2026).
+> * 12/15/2026: v0.12. Water is counted in cups instead of liters (B-057, decided 12/15/2026).  
+> * 12/24/2026: v0.13. Choosing a Quest rewritten. From Level 2, any card can be modified (activity, version and target) until it's picked, and a modified quest pays a flat 10 XP. The quest log asks once a day whether to deal fresh quests. Quests can be created from an attribute or a skill, with 3 random cards. Each slot has 3 rerolls a day instead of one per card (decided 12/23/2026). Skill cards pay a flat 10 XP, and activities that only suit some players aren't dealt at random until the player has chosen them once (decided 12/24/2026).  
+> * 12/24/2026: v0.14. A modified quest gets no upgrade roll, and Elite cards can be modified for a flat 50 XP (decided 12/24/2026).  
+> * 12/24/2026: v0.15. Sealed cards: a player whose exercise is limited by an injury or health condition can't accept Heavy physical versions (decided 12/24/2026). Cards from an attribute or a skill are for the first open slot, and a modified quest counts when its card is picked.

@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-05 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-24 -->
 
 # **XP TABLES.xlsx (Initial Draft)**
 
@@ -45,7 +45,7 @@ What each level unlocks (skill slots, quest slots and new systems) is listed in 
 
 ## Skill Levels
 
-Decided 11/30/2026. Skill levels are called mastery (decided 12/03/2026); character level and mastery are compared in \[PROGRESSION\]CHARACTER\_AND\_MASTERY. Each skill has its own mastery, from 1 to 50 (\[PROGRESSION\]SKILL PROGRESSION). A skill in a skill slot reaches Level 1 with its first log, and that log's skill XP counts toward Level 2\. From there, each level costs 10% more skill XP than the one before.  
+Decided 11/30/2026. Skill levels are called mastery (decided 12/03/2026); character level and mastery are compared in \[PROGRESSION\]CHARACTER\_AND\_MASTERY. Each skill has its own mastery, from 1 to 50 (\[PROGRESSION\]SKILL PROGRESSION). A skill reaches Level 1 with its first log, shown once the skill is in a slot, and that log's skill XP counts toward Level 2\. From there, each level costs 10% more skill XP than the one before.  
 Skill XP Required for Level L \= 15 × 1.1^(L − 2), rounded to the nearest whole number (Level 2 and up).  
 Key levels, with the time it takes a player who trains the skill about 4 times a week (Light versions until Level 5, then mixing in Moderate and Heavy as they unlock):
 
@@ -68,7 +68,7 @@ Half the total XP for Level 50 is earned by Level 43, so the Master tier (41 to 
 | Elite Quest | 50-150 |
 | Milestone Quest (later phase) | 250-1000 |
 
-Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon ×1.5, Rare ×2 and Epic ×3. Upgrades never multiply currency. Base XP is rolled at random within the range when the quest card is dealt, and diminishing returns from load pools apply at completion (see \[PROGRESSION\]QUEST\_SYSTEM). Upgrade odds by level are in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon ×1.5, Rare ×2 and Epic ×3. Upgrades never multiply currency. Base XP is rolled at random within the range when the quest card is dealt. A modified Standard quest or a skill card pays a flat 10 XP instead, and a modified Elite quest pays a flat 50 XP. Modified quests don't get upgrades (decided 12/24/2026). Diminishing returns from load pools apply at completion (see \[PROGRESSION\]QUEST\_SYSTEM). Upgrade odds by level are in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ---
 
@@ -77,6 +77,7 @@ Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon
 | Achievement | XP |
 | ----- | ----- |
 | Challenge Accepted (first quest) | 50 |
+| Two Roads (one quest as dealt, one modified) | 50 |
 | Quests: Bounty Hunter (10), Veteran Adventurer (100), World Walker (1,000) | 50, 250, 1,000 |
 | Streak: Showing Up (3 days), Building Momentum (7), Relentless (30), Iron Will (100), Unbreakable (365) | 25, 100, 500, 1,000, 2,500 |
 | Comeback Story (a new 30-day streak after one ends) | 250 |
@@ -87,4 +88,6 @@ Achievement names and conditions are in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM (deci
 
 ## **Change Log**
 
-* 12/04/2026: Achievement XP updated for the R3 achievement list.
+* 12/04/2026: Achievement XP updated for the R3 achievement list.  
+* 12/24/2026: Two Roads added (50 XP). Modified quests and skill cards pay a flat 10 XP. Every log earns skill XP, shown once the skill is in a slot (decided 12/24/2026).  
+* 12/24/2026: Modified Elite quests pay a flat 50 XP, and modified quests don't get upgrades (decided 12/24/2026).

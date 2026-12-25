@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-24 -->
 
 # **Character Creation**
 
-Version: 0.7  
+Version: 0.9  
 **Status:** Draft  
-Last Updated: 12/14/2026  
+Last Updated: 12/24/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -38,7 +38,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 
 > * Strength training (gym, bodyweight, climbing): rarely or never, 1 to 2 times a week, or 3 or more times a week.  
 > * Cardio (walking, running, cycling, swimming, sports): same three choices.  
-> * "Do you have an injury or health condition that limits exercise?" Yes, No or Prefer not to say. A Yes shows a short note to check with a professional, and the app doesn't suggest Heavy versions of physical activities until the player turns that off in settings. Asked from Round 5\. Holding back Heavy versions starts with quest upgrades in Round 7, since nothing suggests Heavy versions before then (decided 12/12/2026).
+> * "Do you have an injury or health condition that limits exercise?" Yes, No or Prefer not to say. A Yes shows a short note to check with a professional, and Heavy versions of physical activities can't be accepted as quests until the player changes the answer in settings. Asked from Round 5\. From the quest round, a Heavy physical card can still be dealt, but it's sealed with a gentle note (see Sealed cards in \[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026). Quest upgrades follow the same rule in Round 7\.
 
 The two frequency answers set the starting optimal load for Strength and Endurance (see Personal Adjustments in \[PROGRESSION\]ATTRIBUTES), so a player who already trains isn't told their usual workout is overtraining. Every attribute still starts at level 1\.
 
@@ -57,7 +57,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 
 ### **Screen 6: Your day**
 
-> * Time zone, detected from the device and shown as text, not a picker (required). Days, streaks and the new-day quest choice use it. It follows the device at every visit, so a change applies straight away and there's nothing to set in settings (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
+> * Time zone, detected from the device and shown as text, not a picker (required). Days, streaks and the daily fresh quests question use it. It follows the device at every visit, so a change applies straight away and there's nothing to set in settings (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
 > * Sleep schedule: usual bedtime and wake time (required), for example 11:00 PM and 8:00 AM. It's a standing target, not logged each night, and can be changed in settings. It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It drives the logout prompt, automatic logout and the login reminder (\[PROGRESSION\]SLEEP\_SYSTEM).
 
 ### **Screen 7: Your character**
@@ -74,10 +74,10 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 | Sex | No | Planned hydration and nutrition targets | Collected in MVP, used later |
 | Weight | No | Planned hydration and nutrition targets, bodyweight exercise defaults | Collected in MVP, used later |
 | Strength and cardio frequency | Yes | Starting optimal load for Strength and Endurance | MVP |
-| Exercise limitation | No | Holds back Heavy physical suggestions and shows a safety note | MVP |
+| Exercise limitation | No | Seals Heavy physical quest cards and shows a safety note | MVP |
 | Interests (1 to 3\) | Yes | Starting interest scores and pre-filled starter skills | MVP |
 | Starter skills (1 to 5\) | Yes | Level 1 skill slots | MVP |
-| Time zone | Yes | Day boundaries for streaks, the new-day quest choice and logs | MVP |
+| Time zone | Yes | Day boundaries for streaks, the daily fresh quests question and logs | MVP |
 | Sleep schedule (bedtime and wake time) | Yes | The logout prompt, automatic logout and login reminder | MVP (Round 9\) |
 
 ## **Privacy**
@@ -98,7 +98,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * **Starting interest score:** decided 11/24/2026. \+30 per picked interest.  
 > * **Default units:** decided 12/12/2026. lb or kg from the device's region, and the player can change it.  
 > * **Avatar set:** how many starter avatars, and whether avatars change as the character levels.  
-> * **Exercise limitation question:** decided 12/12/2026. Asked from Round 5 with its safety note. Holding back Heavy versions starts with quest upgrades in Round 7\.  
+> * **Exercise limitation question:** decided 12/12/2026. Asked from Round 5 with its safety note. Changed 12/24/2026: Heavy physical quest cards are sealed from the quest round, instead of being held back from Round 7\.  
 > * Most common starter skill: resolved 12/03/2026. Starter skills are no longer one per category, so no category needs a default.
 
 ## **Change Log**
@@ -109,4 +109,6 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/02/2026: v0.4. Character names are capped at 30 characters. In the vertical slice, no starter skill is pre-filled (interests aren't in the slice). Added the open decision on how the most common starter skill is chosen.  
 > * 12/03/2026: v0.5. Starter skills are 1 to 5 from any categories, with empty slots filled later. The skill picker searches by activity or browses by category. The character sheet has four tabs.  
 > * 12/12/2026: v0.6. Round 5 decisions: characters made before Round 5 get a one-time Complete your character card, a changed answer applies from that day on, the weight unit follows the device's region, and the exercise limitation question stays, with its effect on Heavy versions from Round 7\. Interest picks are saved until interest scores arrive in Round 8\. Screen 6 matches Round 4: the time zone follows the device, and the sleep schedule doesn't move the day.  
-> * 12/14/2026: v0.7. Screen 2 asks only the birth year, so a player who turns 18 this year is let in. On Screens 4 and 5, an interest with one skill pre-fills it, and an interest with several skills only suggests them (decided 12/12/2026).
+> * 12/14/2026: v0.7. Screen 2 asks only the birth year, so a player who turns 18 this year is let in. On Screens 4 and 5, an interest with one skill pre-fills it, and an interest with several skills only suggests them (decided 12/12/2026).  
+> * 12/24/2026: v0.8. The time zone entries name the daily fresh quests question, which replaces the new-day quest choice (decided 12/23/2026).  
+> * 12/24/2026: v0.9. With an exercise limitation, Heavy physical quest cards are dealt but sealed, starting in the quest round (decided 12/24/2026).

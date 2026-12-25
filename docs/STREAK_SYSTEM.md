@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-08 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-24 -->
 
 # **Streak System**
 
-Version: 0.3  
+Version: 0.5  
 Status: Draft  
-Last Updated: 12/07/2026  
+Last Updated: 12/24/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -33,7 +33,7 @@ Each streak has:
 ## **Streaks in the MVP**
 
 > * **The main streak:** a game day with at least one logged activity (decided 12/04/2026). Any log counts, even one past the daily reward limits or for a skill that isn't in a slot. A log deleted before the day change no longer counts. This is the streak tracked by the 3, 7, 30, 100 and 365-day achievements in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM.  
-> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. Which ones ship in the MVP is an open decision.
+> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. For Well Rested\!, a day with no sleep check-in is a miss (decided 12/24/2026). Which ones ship in the MVP is an open decision.
 
 ## **Ilyra's Grace**
 
@@ -93,7 +93,8 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Display**
 
 > * The streak shows its count with a small Grace icon and the number held. There is no explanation unless the player opens the streak.  
-> * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.
+> * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.  
+> * At login: the player's current streaks are front and center when they open the app, and the display grows more epic as a streak grows. Opening the app earns nothing by itself: streaks still count logged activities (decided 12/22/2026). At the first login of the day, the streaks show first and the sleep check-in follows (\[PROGRESSION\]SLEEP\_SYSTEM, decided 12/24/2026). Its look, sound and music are designed with the restyle (Round 11).
 
 ## **Streak at Risk**
 
@@ -119,4 +120,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 
 > * 11/30/2026: v0.1 created. Streaks have a condition, a period (day or week), a target and two messages. Ilyra's Grace is earned from marks in a row (3, 6, 12, 21 and so on, depending on how many are held), used automatically, and re-earned straight away when progress already meets the lower requirement. Breaking keeps the personal best and costs nothing else. Grace replaces Resolve.  
 > * 12/04/2026: v0.2. Main streak condition decided: any logged activity in the game day. Grace costs keep adding 3 per step after 48 (66, 87, 111). When streaks go live, each character's streak is worked out from its whole history.  
-> * 12/07/2026: v0.3. Days run from midnight to midnight, with a late-night window to 3:00 AM (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), so a day is judged once that window closes. A calendar date skipped by a time zone change is passed over.
+> * 12/07/2026: v0.3. Days run from midnight to midnight, with a late-night window to 3:00 AM (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), so a day is judged once that window closes. A calendar date skipped by a time zone change is passed over.  
+> * 12/24/2026: v0.4. Current streaks are featured at login. There's no separate login streak (decided 12/22/2026).  
+> * 12/24/2026: v0.5. At the first login of the day, streaks show before the sleep check-in. A day with no check-in is a miss for the Well Rested\! streak (decided 12/24/2026).

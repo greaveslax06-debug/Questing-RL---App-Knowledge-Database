@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-24 -->
 
 # **Activity Catalog**
 
-**Version: 0.10**  
+**Version: 0.11**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/15/2026**  
+**Last Updated: 12/24/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -23,13 +23,13 @@ If quests are what the world asks of the player, activities are what the player 
 > * **Activity:** the specific action that trains the skill (Gym workout, Run, Sleep). Each activity comes in Light, Moderate and Heavy versions, for example a light, moderate or heavy gym session.  
 > * **Quest:** a goal built on one activity, with a target amount. Standard quests have one activity and no timer. Elite quests have a 7-day timer and can add related activities when upgraded. See \[PROGRESSION\]QUEST\_SYSTEM.
 
-Players don't track every skill at once. Each player has a limited number of skill slots, starting with 1 to 5 starter skills from any categories at Level 1 and growing as their character levels up. Activities for skills that aren't in a slot are still logged and count toward interest scores, and show their real names, but give no skill XP, and only gets quest cards for that skill when their slotted skills can't fill an offer. Full rules: [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Players don't track every skill at once. Each player has a limited number of skill slots, starting with 1 to 5 starter skills from any categories at Level 1 and growing as their character levels up. Activities for skills that aren't in a slot are still logged and count toward interest scores, show their real names, and earn mastery that shows once the skill is slotted. The player only gets quest cards for that skill when their slotted skills can't fill an offer. Full rules: [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ## **MVP Scope**
 
 ### **In the MVP (light version)**
 
-> * A catalog of activities in the five categories (25 per category to start, and 35 in Health since 12/15/2026), each in Light, Moderate and Heavy versions (405 rows, 6 of them retired), kept in a spreadsheet and seeded into the database in Phase 1\.  
+> * A catalog of activities in the five categories (25 per category to start, and 36 in Health since 12/24/2026), each in Light, Moderate and Heavy versions (408 rows, 6 of them retired), kept in a spreadsheet and seeded into the database in Phase 1\.  
 > * Every Standard quest is built on exactly one activity. An Elite quest is built on one activity, and its upgrades can add related activities. Milestone quests are a later phase.  
 > * Logging during the day by progressing or completing a quest.  
 > * End-of-day logging at logout, with quick picks, a category dropdown and "Help me find it" search.  
@@ -60,7 +60,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 | Reward | Rule |
 | :---- | :---- |
 | Character XP | Small, flat amount based on the activity's intensity (Light, Moderate or Heavy). Kept small on purpose: quests and achievements are the main source of character XP. The log screen shows it only as the day's total next to Today's logs; each log card shows the attribute points and any mastery-up it gave instead (decided 12/14/2026). |
-| Skill XP | Goes to the activity's primary skill. Heavier versions give more. This is the main reward from an activity. |
+| Skill XP | Goes to the activity's primary skill. Heavier versions give more. This is the main reward from an activity. It counts even when the skill isn't in a slot, and shows once the skill is slotted (decided 12/22/2026). |
 | Attributes | Each activity raises one attribute (Strength, Endurance, Dexterity, Knowledge, Focus, Vitality or Charisma). Heavier versions give more attribute points, and points count even when the skill isn't in a slot. See [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit). |
 | Buffs and debuffs | Applied when the activity has a rule and the logged amount meets it. Examples: A good night's sleep gives Well Rested (set by the morning sleep check-in, see \[PROGRESSION\]SLEEP\_SYSTEM). Meditation gives Focused Mind. |
 | Quest progress | Adds the logged amount to every active quest it qualifies for. Logs add up, and logs of other activities can count too (rules in Quest Progress, \[PROGRESSION\]QUEST\_SYSTEM). |
@@ -107,7 +107,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 
 > * **Quick picks: 8 one-tap buttons. First, activities that count toward one of the player's open quests; then the most logged; then the most recent. Remaining spots are filled from the catalog's default set, which is all a new player sees (decided 12/03/2026).**  
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
-> * **Help me find it:** plain text search over activity names and aliases (for example, "lifting" finds Gym workout).  
+> * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026).  
 > * The player confirms the amount, which defaults to the activity's default amount.  
 > * Skipping is always allowed and costs nothing.
 
@@ -134,7 +134,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 
 ## **Catalog Spreadsheet**
 
-The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. Its main tabs are Activities (405 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
+The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. Its main tabs are Activities (408 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
 
 | Column | Example | Notes |
 | :---- | :---- | :---- |
@@ -157,7 +157,7 @@ The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https:
 | default\_quick\_pick | FALSE | Shown to new players as a quick pick. |
 | active | TRUE | Set to FALSE to retire a version without deleting history. |
 
-**New columns (added and drafted 11/29/2026, under review):** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions") and related\_activities (the activity groups an Elite quest upgrade can add). versions\_differ\_by (added 11/30/2026) is set by hand for each activity group since 12/15/2026 (B-063): AMOUNT when the versions are the same action and add up (20 minutes at the gym is partial credit toward a heavy gym session), and KIND when each version is its own action (the driving range doesn't count toward a round of golf). It decides which versions of an activity count toward a quest. See \[PROGRESSION\]QUEST\_SYSTEM. safety\_note (added 12/15/2026, B-062) holds a short "listen to your body" line for activities with real physical risk, such as intense cardio, heavy lifting, swimming, paddling, climbing, the sauna and cold exposure. It shows on the quest card and on the log screen when the activity is picked, and after the player logs the activity a gentle take-care line follows: "Well done, adventurer. Rest up, drink some water and listen to your body." (decided 12/15/2026).
+**New columns (added and drafted 11/29/2026, under review):** quest\_types (STANDARD, ELITE or both), elite\_target (for example "1 session" or "3 sessions") and related\_activities (the activity groups an Elite quest upgrade can add). versions\_differ\_by (added 11/30/2026) is set by hand for each activity group since 12/15/2026 (B-063): AMOUNT when the versions are the same action and add up (20 minutes at the gym is partial credit toward a heavy gym session), and KIND when each version is its own action (the driving range doesn't count toward a round of golf). It decides which versions of an activity count toward a quest. See \[PROGRESSION\]QUEST\_SYSTEM. safety\_note (added 12/15/2026, B-062) holds a short "listen to your body" line for activities with real physical risk, such as intense cardio, heavy lifting, swimming, paddling, climbing, the sauna and cold exposure. It shows on the quest card and on the log screen when the activity is picked, and after the player logs the activity a gentle take-care line follows: "Well done, adventurer. Rest up, drink some water and listen to your body." (decided 12/15/2026). random\_pool (added 12/24/2026) is EVERYONE or CHOSEN. EVERYONE activities can be dealt to any player. CHOSEN activities aren't dealt as Random or attribute cards until the player has chosen them once (see Choosing a Quest in \[PROGRESSION\]QUEST\_SYSTEM). The first list holds back 65 of the 134 active activities (decided 12/24/2026).
 
 ## **Data Model Changes**
 
@@ -202,4 +202,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/15/2026: v0.7. Sleep-support activities can be quests; sleep and naps still can't. B-061 adds 9 Recovery activity groups and a Recovery skill, and moves stretching, yoga and foam rolling to Vitality; the rows are on the Recovery draft tab of the catalog sheet for review (decided 12/15/2026).  
 > * 12/15/2026: v0.8. The B-061 rows are now on the Activities tab (402 rows, 134 activity groups, 39 skills with the new Recovery skill). New safety\_note column for activities with real physical risk, shown on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
 > * 12/15/2026: v0.9. New activity names: activity first, then words that fit the version, with amounts for unit-based activities; old names are now aliases (B-056). versions\_differ\_by is set by hand for every activity group (B-063). The sauna is its own activity, and Relax and unwind is time-based. The Sleep activity is retired; sleep comes from the morning check-in (decided 12/15/2026).  
-> * 12/15/2026: v0.10. Water is counted in cups: Water \- 2, 4 and 6 cups. Water on waking is retired, and a morning glass is logged as Water (B-057, decided 12/15/2026).
+> * 12/15/2026: v0.10. Water is counted in cups: Water \- 2, 4 and 6 cups. Water on waking is retired, and a morning glass is logged as Water (B-057, decided 12/15/2026).  
+> * 12/24/2026: v0.11. Added Physical therapy. Search shows exact alias matches first, then name matches, then partial alias matches. About 1,000 aliases added across 133 activities. New random\_pool column: activities marked CHOSEN aren't dealt at random until the player has chosen them (decided 12/24/2026). Logs for unslotted skills earn mastery, shown once slotted (decided 12/22/2026).

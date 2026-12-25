@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-24 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.16  
+Version: 0.19  
 Status: Draft  
-Last Updated: 12/15/2026  
+Last Updated: 12/24/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -36,7 +36,7 @@ For the slice, this document replaces the phases in the Roadmap.
 > * The database tables already exist from the first migration in M0.  
 > * prisma/seed.ts loads: skills (one per distinct primary\_skill, with its category and specialization), the 375 activities from prisma/data/activities.csv, the mentor lines from prisma/data/mentor\_lines.csv, and the Challenge Accepted achievement (50 XP).  
 > * Seeding can be run again safely (it updates rows by code instead of duplicating them).  
-> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement. Since 12/15/2026 the catalog has 405 activities (6 of them retired: Sleep and Water on waking) and 39 skills (B-061), new names with the old ones as aliases (B-056), a hand-set versions\_differ\_by (B-063) and a safety\_note column (B-062), and water is counted in cups (B-057: a CUPS unit replaces LITERS, and past water logs convert at 4.2 cups per liter); the quest round seeds them.
+> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement. Since 12/15/2026 the catalog has 405 activities (6 of them retired: Sleep and Water on waking) and 41 skills (B-061), new names with the old ones as aliases (B-056), a hand-set versions\_differ\_by (B-063) and a safety\_note column (B-062), and water is counted in cups (B-057: a CUPS unit replaces LITERS, and past water logs convert at 4.2 cups per liter); the quest round seeds them. Since 12/24/2026 it has 408 activities, with Physical therapy and a random\_pool column.
 
 ### **M2: Game rules library**
 
@@ -76,7 +76,7 @@ Pure functions in src/server/game with unit tests, no database. Building these f
 
 ### **M6: Game days and the new-day choice**
 
-> * On the first request of a new game day, the app shows keep or swap for each unfinished quest. Swap drops progress and deals a new offer. Retired 12/14/2026: stale quests (B-060, \[PROGRESSION\]QUEST\_SYSTEM v0.7) replace this daily choice, and their milestones will be written with the quest round.  
+> * On the first request of a new game day, the app shows keep or swap for each unfinished quest. Swap drops progress and deals a new offer. Retired 12/14/2026: stale quests (B-060, \[PROGRESSION\]QUEST\_SYSTEM v0.7) replace this daily choice in the quest round (Q6).  
 > * Settings: change time zone and sleep schedule, applied at the next day change, once per day.  
 > * **Done when:** TC-QUEST-008, TC-STREAK-007 and TC-STREAK-010 pass.
 
@@ -245,7 +245,7 @@ Run each milestone the same way as Round 3, on its own branch, starting the sess
 ## **Round 5: Attributes and Load Pools**
 
 Round 5 covers backlog items B-011 (character creation intake), B-012 (attributes) and B-013 (load pools, diminishing returns and the room check), decided 12/12/2026. The rules are in \[PRODUCT\]CHARACTER\_CREATION v0.6, \[PROGRESSION\]ATTRIBUTES v0.4, \[PROGRESSION\]QUEST\_SYSTEM v0.4 and \[PRODUCT\]ACTIVITY\_CATALOG v0.4. Vitality is on hold (\[PROGRESSION\]ATTRIBUTES), so six attributes are built. Vitality's activities earn no attribute points and stay in the Recovery pool.  
-Not in this round: Overtrained and Burnout Warning (debuffs, Round 6), attribute decay (Skill Upkeep at Level 13, Round 10), avatars (Round 10), interest scores and a first offer that leans toward interests (Round 8), and holding back Heavy versions for the exercise limitation (Round 7).  
+Not in this round: Overtrained and Burnout Warning (debuffs, Round 6), attribute decay (Skill Upkeep at Level 13, Round 10), avatars (Round 10), interest scores and a first offer that leans toward interests (Round 8), and holding back Heavy versions for the exercise limitation (moved from Round 7 to the quest round, Q5, on 12/24/2026).  
 Run each milestone the same way as Round 4, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R5.1." R5.1 and R5.3 change the database, so the live database is migrated after each is merged (npm run db:live:migrate), and R5.3 also needs npm run db:live:seed for the new catalog columns. ATTRIBUTES now syncs to docs/ATTRIBUTES.md, so R5.1 also removes docs/later/ATTRIBUTES.md and its row in docs/README.md.
 
 ### **R5.1: Character creation intake**
@@ -281,6 +281,88 @@ Run each milestone the same way as Round 4, on its own branch, starting the sess
 > * Room check: dealing and rerolls skip Standard cards whose pool is full today (fill of 1 or more), before the usual card order. Cards already dealt stay. The Recovery pool never fills, but its activities can run out, so an offer can have fewer cards than usual, and a slot with nothing left to deal stays empty until there's something to deal (decided 12/13/2026).  
 > * When XP is reduced, the log's result or the quest moment says so in one gentle line.  
 > * **Done when:** TC-QUEST-019 passes; the example in QUEST\_SYSTEM works in the app (100%, then 50%, then 10%); with Physical full, no Physical card is dealt or rerolled in, and cards already on show stay; a session split into two logs gets the same multiplier, weighted by load, as one log (log XP stays a flat amount per log, decided 12/13/2026); Recovery activities are never reduced; and the XpLog total matches the character's XP.
+
+## **Quest Round: The Core Gameplay Loop**
+
+The quest round comes between Round 5 and Round 6 (decided 12/24/2026, \[ROADMAP\]MVP\_PHASE\_2). It covers backlog items B-048 to B-050, B-052, B-053, B-055 to B-057, B-060 to B-063, B-067 to B-071 and B-075. The rules are in \[PROGRESSION\]QUEST\_SYSTEM v0.15, \[PRODUCT\]ACTIVITY\_CATALOG v0.11, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.2, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM v0.7 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.5.  
+Not in this round: Elite quests, upgrades and their rarity cap, and the 4th card (Round 7); interest points and Hide similar quests (Round 8).  
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone Q1." Q2 and Q4 to Q8 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). Q2 and Q5 also need npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built.
+
+### **Q1: Log XP sticks**
+
+> * A new log works out only its own XP, using the logs already made that day: its load pool, the 2 rewarded logs per activity and the 15 XP daily cap. Logs already saved keep their XP (\[PRODUCT\]ACTIVITY\_CATALOG, Diminishing returns; backlog B-055).  
+> * A corrected or deleted log works the day's later logs out again, in the order they were made. Earlier logs keep their XP.  
+> * Late-night logs and Missed Day Entry follow the same rule. Attribute credit doesn't change: the whole day is still credited again.  
+> * **Done when:** a new log never changes another log's XP; deleting a mistaken log gives a later, reduced log its full pay back; and the XpLog total still matches the character's XP.
+
+### **Q2: The new catalog**
+
+> * Before starting: prisma/data/activities.csv has 408 rows and includes the safety\_note and random\_pool columns. The weekly sync has to export both.  
+> * The app and the seed read the CUPS unit, safety\_note and random\_pool.  
+> * Water logs and their corrections, plus open water cards and active water quests, convert at 4.2 cups per liter.  
+> * Retired activities (Sleep and Water on waking) can't be logged or dealt. Their history stays. An active Water on waking quest becomes a Water quest for 1 cup (decided 12/24/2026), and an open card for it is replaced with a new one.  
+> * Stretching, yoga and foam rolling move to Recovery. Dexterity already credited from them stays, even if an old day is credited again (\[PROGRESSION\]ATTRIBUTES).  
+> * A safety note shows on the quest card and on the log screen when the activity is picked. A take-care line follows after the activity is logged.  
+> * Search shows exact alias matches first, then name matches, then partial alias matches (\[PRODUCT\]ACTIVITY\_CATALOG, Logging Flows).  
+> * **Done when:** every test passes on main again; the seed loads 408 activities (402 active) and 41 skills; searching "PT" shows Physical therapy first; an old 1-liter log reads 4.2 cups; and the live database is migrated and seeded.
+
+### **Q3: Quest card rules library**
+
+> * Pure functions with unit tests in src/server/game/quests.ts, following \[PROGRESSION\]QUEST\_SYSTEM. Every number goes in config.ts. Nothing changes in the app yet.  
+> * Dealing: Random, attribute and skill cards. The room check applies only to Random cards. Heavier versions fill an attribute or skill offer that runs short.  
+> * Activities that wait to be chosen: CHOSEN activities stay out of Random and attribute cards until the player has changed a card into one and picked it, logged it or slotted its skill. Skill cards can always deal them.  
+> * Modifying: which activities, versions and targets are allowed, the flat 10 XP, and one modified quest per activity per game day, counted when the card is picked, even if the quest is dropped later. A card set back to exactly what was dealt gets its original XP back.  
+> * Sealed cards: which Heavy versions a player with an exercise limitation can't pick (\[PROGRESSION\]QUEST\_SYSTEM, What a card shows).  
+> * Rerolls: 3 per slot per game day. A reroll with nothing new to deal is refused and isn't used up.  
+> * Daily question and stale quests: when "Want fresh quests for today?" is due, and when a quest has gone 3 game days without moving.  
+> * **Done when:** unit tests cover every rule above, including Tennis dealing its three versions at 10 XP each (TC-QUEST-022), with Tennis \- Match sealed for a player with an exercise limitation, and a quest last moved on Monday asking on Thursday.
+
+### **Q4: The new quest log**
+
+> * The first time the quest log opens on a new game day with a slot open, it asks "Want fresh quests for today?" Yes deals new cards for every open slot, and No keeps the cards. Active quests aren't touched.  
+> * Each open slot shows its rerolls left, out of 3\. This replaces one reroll per card.  
+> * Random cards leave out the activities that wait to be chosen. Earlier logs and skills already in slots count as chosen from the start.  
+> * Each slot is its own panel with the quest's name, a wide progress bar and its numbers. An open slot shows its cards (B-052).  
+> * The total of completed quests shows in the quest log and on the character sheet (B-071).  
+> * Database: where an offer came from and its game date, the day's answer, the rerolls used in each slot that day, and the activities a player has chosen.  
+> * **Done when:** TC-QUEST-004, 010 and 021 pass; Physical therapy is never dealt to a player who hasn't chosen it; and the live database is migrated.
+
+### **Q5: Modify and create quests**
+
+> * From Level 2, every card has a Modify button. The player finds an activity by attribute, by skill or by search, then picks the version and target.  
+> * A changed card shows its old XP crossed out, then 10 XP, with a Reset card button. It says so when the quest will pay less because its load pool is full.  
+> * Tapping an attribute or a skill on the character sheet offers "Create a quest for Strength" or "Create a quest for Tennis" and deals 3 cards for the first open slot. Picking one discards that slot's other cards. With no open slot, a "Quest log full" message leads to the quest log. A skill with no Standard quests, such as Camping, doesn't offer it.  
+> * For a player with an exercise limitation, sealed cards show greyed out with a small seal and their note, and can't be accepted. They can be rerolled or changed. The server refuses the pick too.  
+> * A short guided walkthrough shows how the first time, and once for characters already past Level 2\. The next unlock line and the level-up moment name Modify quests at Level 2\.  
+> * The Two Roads achievement (50 XP) joins the catalog. Quests completed before this round, and skill cards taken without changes, count as taken as dealt.  
+> * Database: a card keeps its original quest and XP beside any change, plus the new achievement.  
+> * **Done when:** TC-QUEST-020, 022 and 023 pass; the server holds to EX-XP-007, 012 and 017; a sealed card can't be picked, and can be once the answer is changed in settings; Two Roads pays once; and the live database is migrated and seeded.
+
+### **Q6: Dropping and stale quests**
+
+> * Any active quest can be dropped from the quest log. Its progress is lost, and the slot gets fresh Random cards.  
+> * A Standard quest that hasn't moved for 3 game days asks "Still on your path?" on its panel, with Keep and Swap. Keep starts the 3 days again, and Swap works like a drop. The question never blocks play.  
+> * The daily keep-or-swap choice goes away: its panel, its API route and its rules.  
+> * Database: dropped quests, and the game dates of a quest's last progress and last keep. Quests already active count from their last progress, or from the pick.  
+> * **Done when:** TC-QUEST-008 passes, apart from the interest cost, which comes in Round 8; a dropped quest's slot shows fresh cards; the old choice is gone; and the live database is migrated.
+
+### **Q7: Hidden mastery**
+
+> * Every log earns mastery XP for its skill, slotted or not, with the usual daily limits and diminishing returns (\[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
+> * Nothing shows while a skill isn't in a slot, and its mastery doesn't count toward achievements. An edit that lowers hidden mastery doesn't show a warning.  
+> * Slotting a skill reveals everything it has earned in one moment, along with any mastery achievements it already qualifies for.  
+> * Backfill: past logs made while a skill wasn't slotted get their mastery XP once. Skills already in a slot show theirs in one moment. The logs' character XP doesn't change.  
+> * **Done when:** TC-SKILL-009 passes; the backfill runs once and a second load gives nothing; and the live database is migrated.
+
+### **Q8: Editing logs**
+
+> * Tapping a log in today's list opens it for editing: its activity, version or amount, or deleting it. It keeps its original time and game date (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
+> * Logs behind a completed quest are no longer locked. If an edit leaves the quest short of its target, the quest is undone and its XP is taken back.  
+> * An undone quest returns to its slot if that slot only shows cards. If the player has already picked a new quest there, the undone one is closed.  
+> * Achievements an edit makes untrue are taken back with their XP, and can be earned again.  
+> * The app warns before saving, and names what changes and the XP it takes back.  
+> * Database: every changed field in the correction history, along with any quest or achievement it undid.  
+> * **Done when:** TC-LOG-001 to 003 pass; EX-XP-015 and EX-ACH-001 hold, so undoing and finishing again pays once overall; the character level never drops; and the live database is migrated.
 
 ## **API Routes**
 
@@ -328,4 +410,7 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/14/2026: v0.13. M6: the daily new-day choice is retired. Stale quests (B-060, QUEST\_SYSTEM v0.7) take its place and will be built in the quest round (decided 12/14/2026).  
 > * 12/15/2026: v0.14. M1 notes that the catalog has grown to 402 activities and 39 skills, with a safety\_note column (B-061, B-062); the quest round seeds them.  
 > * 12/15/2026: v0.15. M1 note updated: 405 activities with new names (B-056) and hand-set versions\_differ\_by (B-063); the quest round seeds them.  
-> * 12/15/2026: v0.16. M1 note: water in cups, with past liter logs converted at 4.2 cups per liter, and Water on waking retired (B-057).
+> * 12/15/2026: v0.16. M1 note: water in cups, with past liter logs converted at 4.2 cups per liter, and Water on waking retired (B-057).  
+> * 12/24/2026: v0.17. M1 note: 408 activities, with Physical therapy and the random\_pool column (B-070, B-075); the quest round seeds them.  
+> * 12/24/2026: v0.18. M1 note: the skill count is corrected to 41\.  
+> * 12/24/2026: v0.19. Added the quest round (Q1 to Q8), between Round 5 and Round 6\. Sealing Heavy physical cards for the exercise limitation moves there from Round 7 (decided 12/24/2026).

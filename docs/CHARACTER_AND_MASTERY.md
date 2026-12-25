@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/19SrS3DK3ZywcwtGcVKIeVBD21mhs-JQZfgU0Etf5-WY/edit | Exported 2026-12-03 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/19SrS3DK3ZywcwtGcVKIeVBD21mhs-JQZfgU0Etf5-WY/edit | Exported 2026-12-24 -->
 
 # **Character Level and Skill Mastery**
 
-Version: 0.1  
+Version: 0.2  
 Status: Draft  
-Last Updated: 12/03/2026  
+Last Updated: 12/24/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]SKILL PROGRESSION, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -18,7 +18,7 @@ Questing RL has two kinds of progress, and they behave differently on purpose. T
 | :---- | :---- | :---- |
 | What it means | Your overall journey | How sharp one skill is |
 | Range | Level 1 to 30 | Mastery 1 to 50, per skill |
-| Earned from | Quests, achievements and activity logs (character XP) | Activity logs for that skill, only while it's in a skill slot (mastery XP) |
+| Earned from | Quests, achievements and activity logs (character XP) | Activity logs for that skill, whether or not it's in a skill slot (mastery XP) |
 | Can it go down? | Never | Yes: through decay (after the MVP) and log corrections |
 | What it unlocks | Everything in \[PROGRESSION\]LEVEL\_UNLOCKS: slots, systems and features | Nothing. Mastery is recognition, not a key. |
 
@@ -38,9 +38,10 @@ Questing RL has two kinds of progress, and they behave differently on purpose. T
 ## **Skill Mastery**
 
 > * Each skill has its own mastery, from 1 to 50, on the curve in \[PROGRESSION\]XP\_TABLES (Skill Levels).  
-> * A skill in a skill slot reaches Mastery 1 with its first log. Mastery 1 comes from the skill's earliest remaining log made while it was slotted, so deleting that log can take the skill back to "not started" (decided 12/02/2026).  
+> * **Mastery follows real life.** Every log earns mastery XP for its skill, including logs made before this rule. While a skill isn't in a slot, its mastery isn't shown anywhere and doesn't count toward achievements. When the player slots it, everything it has earned arrives at once, in one moment, along with any mastery achievements it already qualifies for (decided 12/22/2026).  
+> * A skill reaches Mastery 1 with its first log, and that comes from its earliest remaining log, so deleting that log can take the skill back to "not started" (decided 12/02/2026, updated 12/22/2026).  
 > * **Mastery can go down.** A log correction can lower it, and the app warns before saving (decided 12/02/2026).  
-> * **Decay (after the MVP):** a skill that goes unpracticed loses mastery XP, and can drop mastery levels (decided 12/03/2026). A skill out of its slot is frozen and doesn't decay (\[PROGRESSION\]LEVEL\_UNLOCKS, Swapping skills). Timing and amounts are open decisions.
+> * **Decay (after the MVP):** a skill that goes unpracticed loses mastery XP, and can drop mastery levels (decided 12/03/2026). A skill out of its slot doesn't decay (\[PROGRESSION\]LEVEL\_UNLOCKS, Swapping skills). Timing and amounts are open decisions.
 
 ## **To Build**
 
@@ -58,4 +59,5 @@ The vertical slice currently lets a correction lower the character level, after 
 
 ## **Change Log**
 
-> * 12/03/2026: v0.1 created. Character level never goes down and drives all unlocks; corrections create XP owed. Skills have mastery, which can drop through corrections and, after the MVP, decay.
+> * 12/03/2026: v0.1 created. Character level never goes down and drives all unlocks; corrections create XP owed. Skills have mastery, which can drop through corrections and, after the MVP, decay.  
+> * 12/24/2026: v0.2. Logs for skills that aren't in a slot earn mastery, kept hidden until the skill is slotted (decided 12/22/2026).

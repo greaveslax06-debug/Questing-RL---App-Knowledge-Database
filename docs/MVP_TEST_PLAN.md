@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-24 -->
 
 # **MVP Test Plan**
 
-**Version: 0.6**  
+**Version: 0.8**  
 **Status:** Draft  
-**Last Updated: 12/15/2026**  
+**Last Updated: 12/24/2026**  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -42,14 +42,14 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-001 | REQ-QUEST-001 | Open the Quest Log as a new user. | One Standard quest slot shows an offer of 3 quest cards. | Not Run |
 | TC-QUEST-002 | REQ-QUEST-002 | As a Level 5 player, open the Quest Log. | Standard and Elite quests show in their own slots: 2 Standard quest slots and 1 Elite quest slot. | Not Run |
 | TC-QUEST-003 | REQ-QUEST-003 | Pick one card from a quest offer. | The picked quest fills the slot and the other cards are discarded. Status saved as ACCEPTED. | Not Run |
-| TC-QUEST-004 | REQ-QUEST-004 | Reroll a card, then try to reroll the same card again. | The card is replaced by a different activity. Below Level 20, the second reroll of that card is refused. | Not Run |
+| TC-QUEST-004 | REQ-QUEST-004 | Use an open slot's 3 rerolls on any of its cards, then try a fourth. Then reroll a card in another open slot. | Each reroll replaces the card with a different quest. The fourth is refused until the next game day, and the other slot still has its own 3\. | Not Run |
 | TC-QUEST-005 | REQ-QUEST-005 | Complete an accepted quest. | Status changes to COMPLETED, the quest moves to the Completed section, and a new offer is dealt for that slot. | Not Run |
 | TC-QUEST-006 | REQ-QUEST-006, REQ-QUEST-007 | Complete a quest that lists its rewards. | Exactly the listed rewards are granted, no more and no less. | Not Run |
 | TC-QUEST-007 | REQ-QUEST-008, REQ-QUEST-009 | View the Quest Log with a mix of active and completed quests. | Active quests, completed quests and reward info are all visible. | Not Run |
-| TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Pick a Standard quest and log nothing toward it for 3 game days, then log in. | The quest is still in its slot, and its panel asks "Still on your path?" with Keep and Swap, without blocking play. Keep starts the 3 days again. Swap clears the quest and the slot offers Random or Choose an attribute, at a cost of 3 interest. | Not Run |
+| TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Pick a Standard quest and log nothing toward it for 3 game days, then log in. | The quest is still in its slot, and its panel asks "Still on your path?" with Keep and Swap, without blocking play. Keep starts the 3 days again. Swap clears the quest and the slot gets fresh Random cards, at a cost of 3 interest. | Not Run |
 | TC-QUEST-009 | REQ-QUEST-010 | As a Level 5 player, pick an Elite quest and leave it unfinished for 7 days. | The quest expires with no penalty and the Elite slot deals a new offer. | Not Run |
-| TC-QUEST-010 | REQ-QUEST-013 | Open a quest offer, reroll one card, then close the app and open it again. | The same cards show, and the rerolled card has no rerolls left. | Not Run |
-| TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. As a Level 20 player, reroll one card twice. | Level 11 deals 4 cards. At Level 20 each card can be rerolled twice. | Not Run |
+| TC-QUEST-010 | REQ-QUEST-013 | Open a quest offer, reroll one card, then close the app and open it again. | The same cards show, and the slot has 2 rerolls left. | Not Run |
+| TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. | Level 11 deals 4 cards. | Not Run |
 | TC-QUEST-012 | REQ-QUEST-014 | As a Level 3 player, complete a 30-minute Light gym quest, then complete a physical quest in the second slot with an hour of tennis. | The gym quest pays 100% of its XP. The tennis quest pays 50%, because the Physical pool was already full before its log. | Not Run |
 | TC-QUEST-013 | REQ-QUEST-015 | As a Level 3 player, complete a 30-minute Light gym quest, then look at the next offer. | No Physical quest cards are dealt for the rest of that day. | Not Run |
 | TC-QUEST-014 | REQ-QUEST-016 | Pick a 30-minute gym quest. Log a 15-minute gym session, then a 15-minute Light kettlebell workout. | Both logs count (same skill, same time unit, kettlebell is at least as intense) and the quest completes. | Not Run |
@@ -58,6 +58,10 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-017 | REQ-QUEST-016 | Log a 15-minute walk, then pick a 15-minute walk quest. | The earlier walk doesn't count. Only logs made after the pick count. | Not Run |
 | TC-QUEST-018 | REQ-QUEST-016 | With a "3 gym sessions" Elite quest, log two 30-minute gym sessions on the same day. | Only one session counts for that day (1 of 3). | Not Run |
 | TC-QUEST-019 | REQ-QUEST-014, REQ-QUEST-016 | With no other physical activity that day, finish a 45-minute gym quest as 30 minutes plus 15 minutes. | The quest pays 100% of its XP, the same as one 45-minute log. Its own logs don't lower the multiplier. | Not Run |
+| TC-QUEST-020 | REQ-QUEST-003 | At Level 2, change a Networking card worth 18 XP to Tennis \- Practice, then tap Reset card. | The target fills in as 60 minutes and the XP shows 10\. Reset card brings back Networking and 18 XP. | Not Run |
+| TC-QUEST-021 | REQ-QUEST-001 | Open the quest log on a new game day with a slot open. Answer No, and on the next game day answer Yes. | No keeps yesterday's cards and Yes deals new ones. Active quests stay either way. It doesn't ask again that day. | Not Run |
+| TC-QUEST-022 | REQ-QUEST-017 | At Level 2, create a quest from the Tennis skill. | The 3 cards are Hit against a wall, Practice and Match, and each pays 10 XP. | Not Run |
+| TC-QUEST-023 | REQ-QUEST-018 | With a new character, deal Random cards many times. Then change a card into Physical therapy, pick it, and deal again. | Physical therapy never shows before it's chosen. From then on it can be dealt. | Not Run |
 | TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
 | TC-LOG-002 | REQ-LOG-002 | Complete a 30-minute quest with one 40-minute log. Change the log to 35 minutes, then to 20 minutes. | At 35 minutes the quest stays complete. At 20 the app warns first; after saving, the quest's XP and any achievement it made untrue are taken back, and the quest returns to its slot at 20 of 30 if no new quest was picked there. | Not Run |
 | TC-LOG-003 | REQ-LOG-001 | After 3:00 AM, try to edit a log from the previous game day. Then, between 12:00 and 3:00 AM, edit a log from the day that just ended. | The first edit is refused: only logs from the current game day can be corrected. The second is allowed, because the day that just ended stays open until 3:00 AM. | Not Run |
@@ -90,6 +94,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-SKILL-006 | REQ-SKILL-003 | Set a skill to Level 50 and complete another quest for it. | Skill stays at 50 (the cap). Character XP is still awarded. | Not Run |
 | TC-SKILL-007 | REQ-SKILL-008 | Log the first Light activity for a skill in a slot. | The skill reaches Level 1 with a "New skill" moment and shows 5 of 15 XP toward Level 2\. | Not Run |
 | TC-SKILL-008 | REQ-SKILL-008 | Bring a skill to 15 total skill XP, then to 32\. | Level 2 at 15 total and Level 3 at 32 total, matching \[PROGRESSION\]XP\_TABLES. | Not Run |
+| TC-SKILL-009 | REQ-SKILL-008, REQ-UNLOCK-006 | Log an activity three times for a skill that isn't in a slot, then put the skill in a slot. | No mastery shows before. After, all three logs' mastery arrives in one moment. | Not Run |
 | TC-ACH-001 | REQ-ACH-001, REQ-ACH-002 | Review achievement list in the database or UI. | Each achievement has written unlock criteria. | Not Run |
 | TC-ACH-002 | REQ-ACH-003, REQ-ACH-004 | Complete your first quest as a new user. | "First Steps" (or equivalent) unlocks automatically and an unlock banner shows. Quest XP plus achievement XP (at least 60\) takes the player to Level 2 in the same moment, and the level-up animation plays. This must work even for the lowest-XP Standard quest. | Not Run |
 | TC-ACH-003 | REQ-ACH-005 | Unlock an achievement, then view the achievement list. | Achievement is recorded as unlocked with a date. | Not Run |
@@ -110,7 +115,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-STREAK-008 | REQ-STREAK-004 | Earn a first Grace with 3 marks in a row, then mark 6 more days in a row. | A second Grace is earned on day 9\. The next one needs 12 more marks. | Not Run |
 | TC-STREAK-009 | REQ-STREAK-004 | While holding 2 Graces with 7 of 12 marks toward the next one, miss a day. | One Grace is used and the requirement drops to 6, so a Grace is earned straight away. The player still holds 2, with 1 mark toward the next 12, and the streak count doesn't change. | Not Run |
 | TC-STREAK-010 | REQ-TIME-002 | Between 12:00 and 3:00 AM, log an activity and answer yes to "It's late. Did this happen on \[date\]?", then log another and answer no. Log once more after 3:00 AM. | The first log counts for the day that just ended (its streak, daily limits and quests), and the second counts for today. After 3:00 AM no question is asked. (Round 4\) | Not Run |
-| TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
+| TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested with a Good check-in, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
 | TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. | Not Run |
 | TC-BUFF-003 | REQ-BUFF-005 | View Character Sheet with one buff and one debuff active. | Both are shown with time remaining. | Not Run |
 | TC-BUFF-004 | REQ-BUFF-006 | Let a buff's duration pass, then complete a quest. | Buff no longer displays and no longer modifies XP. | Not Run |
@@ -156,8 +161,8 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * **Minimum daily activity:** RESOLVED 12/04/2026. At least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).  
 > * **Streak-at-risk time: PROPOSED 11/30/2026. The logout prompt near bedtime doubles as the warning when the day isn't marked yet. It needs notifications, so it comes after the vertical slice.**  
 > * **Currency values:** moved to a later phase on 11/24/2026. The TC-CUR tests are kept for that phase and are not run for the MVP. Streak protection no longer needs currency: RESOLVED 11/30/2026, Ilyra's Grace is earned through streaks (\[PROGRESSION\]STREAK\_SYSTEM).  
-> * **Buff durations and stacking:** how long buffs last and whether two buffs stack is not defined (blocks TC-BUFF tests).  
-> * **Debuff triggers:** what causes Burnout Warning is not defined (blocks TC-BUFF-002).  
+> * **Buff durations and stacking:** RESOLVED 12/24/2026. Durations are on the Effects tab of the catalog spreadsheet. Different buffs add up to at most \+25% XP, and the same buff refreshes its timer.  
+> * **Debuff triggers:** RESOLVED 12/24/2026. 10 or more hours of focused work logged in a day causes Burnout Warning the next day (Effects tab).  
 > * **Exploration rate:** RESOLVED 11/29/2026. 10% of quest cards come from the discovery group (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM).
 
 ## **Change Log**
@@ -165,4 +170,6 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/04/2026: v0.3. Minimum daily activity resolved: at least one logged activity in the game day (\[PROGRESSION\]STREAK\_SYSTEM).  
 > * 12/07/2026: v0.4. TC-STREAK-010 rewritten for the late-night question that comes with midnight days (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, Round 4).  
 > * 12/14/2026: v0.5. TC-STREAK-007 and TC-LOG-003 rewritten for midnight days: the day changes at midnight, and the day that just ended stays open for corrections until 3:00 AM.  
-> * 12/15/2026: v0.6. TC-QUEST-008 tests stale quests instead of the new-day choice (B-060), and TC-LOG-002 tests a log edit that undoes a completed quest instead of a locked log (B-048).
+> * 12/15/2026: v0.6. TC-QUEST-008 tests stale quests instead of the new-day choice (B-060), and TC-LOG-002 tests a log edit that undoes a completed quest instead of a locked log (B-048).  
+> * 12/24/2026: v0.7. TC-QUEST-020 to 023 test modifying cards, the daily fresh quests question, skill cards and activities that wait to be chosen. TC-SKILL-009 tests hidden mastery. TC-QUEST-004, 008, 010 and 011 match 3 rerolls a day in each slot (decided 12/24/2026).  
+> * 12/24/2026: v0.8. Buff durations, stacking and the Burnout Warning trigger resolved, and TC-BUFF-001 names the check-in rating (decided 12/24/2026).
