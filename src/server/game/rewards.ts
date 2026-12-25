@@ -15,6 +15,8 @@ import { levelUnlocks } from "./slots";
 
 export type StoredDayLog = DayLog & {
   skillId: string;
+  /** The skill `stored` was paid to, when an edit has just changed the log's activity to another skill's. */
+  paidSkillId?: string;
   deleted: boolean;
   /** What the log has been given so far. */
   stored: LogReward;
@@ -67,9 +69,16 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: Day
   let characterXpDelta = 0;
   const skillXpDelta = new Map<string, number>();
 
+  const addSkillXp = (skillId: string, xp: number) => {
+    if (xp !== 0) skillXpDelta.set(skillId, (skillXpDelta.get(skillId) ?? 0) + xp);
+  };
+
   for (const log of toPay) {
     const next = log.deleted ? NO_REWARD : (computed.get(log.id) ?? NO_REWARD);
     const prev = log.stored;
+    const paidSkillId = log.paidSkillId ?? log.skillId;
+    addSkillXp(paidSkillId, -prev.skillXpAwarded);
+    addSkillXp(log.skillId, next.skillXpAwarded);
     if (
       next.rewarded === prev.rewarded &&
       next.characterXpAwarded === prev.characterXpAwarded &&
@@ -79,10 +88,6 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: Day
     }
     updates.push({ id: log.id, reward: next });
     characterXpDelta += next.characterXpAwarded - prev.characterXpAwarded;
-    const skillChange = next.skillXpAwarded - prev.skillXpAwarded;
-    if (skillChange !== 0) {
-      skillXpDelta.set(log.skillId, (skillXpDelta.get(log.skillId) ?? 0) + skillChange);
-    }
   }
   for (const [skillId, delta] of skillXpDelta) {
     if (delta === 0) skillXpDelta.delete(skillId);

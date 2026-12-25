@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achievementsEarnedOn, daySummary, dayToEnd, questsMovedForward } from "./endDay";
+import { achievementsEarnedOn, daySummary, dayToEnd, questsMovedForward, standingRewards } from "./endDay";
 import { missedDayEntryDates } from "./missedDays";
 
 // New York is UTC-5 in December, so 05:00Z is midnight and 08:00Z is 3:00 AM.
@@ -50,17 +50,33 @@ describe("the day End the day ends", () => {
 });
 
 describe("the day's summary", () => {
+  const entry = (sourceType: string, sourceId: string, amount: number, payout = 1) => ({ sourceType, sourceId, amount, payout });
+
   it("adds up logs, corrections, quests and achievements, and lists the quests", () => {
     expect(
       daySummary([
-        { sourceType: "ACTIVITY_LOG", sourceId: "log1", amount: 5 },
-        { sourceType: "QUEST", sourceId: "quest1", amount: 18 },
-        { sourceType: "ACHIEVEMENT", sourceId: "unlock1", amount: 50 },
-        { sourceType: "ACTIVITY_LOG", sourceId: "log2", amount: 5 },
-        { sourceType: "LOG_CORRECTION", sourceId: "fix1", amount: -5 },
-        { sourceType: "QUEST", sourceId: "quest2", amount: 10 },
+        entry("ACTIVITY_LOG", "log1", 5),
+        entry("QUEST", "quest1", 18),
+        entry("ACHIEVEMENT", "unlock1", 50),
+        entry("ACTIVITY_LOG", "log2", 5),
+        entry("LOG_CORRECTION", "fix1", -5),
+        entry("QUEST", "quest2", 10),
       ]),
     ).toEqual({ xpEarned: 83, questIds: ["quest1", "quest2"], unlockIds: ["unlock1"] });
+  });
+
+  it("EX-XP-015, EX-ACH-001: leaves out what a log edit took back, and counts a quest finished again once", () => {
+    const undone = [
+      entry("QUEST", "quest1", 18),
+      entry("ACHIEVEMENT", "unlock1", 50),
+      entry("LOG_CORRECTION", "fix1", -1),
+      entry("QUEST_UNDONE", "quest1", -18),
+      entry("ACHIEVEMENT_TAKEN_BACK", "unlock1", -50),
+    ];
+    expect(daySummary(undone)).toEqual({ xpEarned: -1, questIds: [], unlockIds: [] });
+    const again = [...undone, entry("QUEST", "quest1", 9, 2), entry("ACHIEVEMENT", "unlock2", 50)];
+    expect(daySummary(again)).toEqual({ xpEarned: 58, questIds: ["quest1"], unlockIds: ["unlock2"] });
+    expect(standingRewards(again, "QUEST").map((e) => e.amount)).toEqual([9]);
   });
 
   it("is empty for a day with nothing logged", () => {

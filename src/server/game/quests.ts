@@ -650,7 +650,6 @@ export type QuestSettlement = {
     xpPaid: number;
     /** The pool whose load lowered it, or null when it paid in full. */
     reducedPool: LoadPool | null;
-    lockedLogIds: string[];
   }[];
   /**
    * Quest XP. Achievements the completions earn (Challenge Accepted and the rest) come from
@@ -672,33 +671,16 @@ export function settleQuests(params: {
 }): QuestSettlement {
   const progress: QuestSettlement["progress"] = [];
   const completed: QuestSettlement["completed"] = [];
-  const dateOfLog = new Map(params.logs.map((l) => [l.id, l.gameDate]));
 
   for (const quest of [...params.quests].sort((a, b) => a.slotIndex - b.slotIndex)) {
-    const result = objectiveProgress({
-      objective: quest.objective.activity,
-      targetAmount: quest.objective.targetAmount,
-      pickedAt: quest.pickedAt,
-      pickedOn: quest.pickedOn,
-      logs: params.logs,
-    });
-    progress.push({
-      questId: quest.id,
-      objectiveId: quest.objective.id,
-      contributions: result.contributions,
-      progress: result.progress,
-      lastProgressOn: result.contributions.reduce<GameDate | null>((latest, { logId }) => {
-        const date = dateOfLog.get(logId)!;
-        return latest === null || date > latest ? date : latest;
-      }, null),
-    });
+    const result = questProgress(quest, params.logs);
+    progress.push(progressEntry(quest, result, params.logs));
     if (result.complete) {
-      const lockedLogIds = result.contributions.map((c) => c.logId);
       const { attribute } = quest.objective.activity;
       const multiplier = questMultiplier({
         attribute,
         dayLogs: params.day.logs,
-        questLogIds: new Set(lockedLogIds),
+        questLogIds: new Set(result.contributions.map((c) => c.logId)),
         optimal: params.day.optimal,
       });
       const xpPaid = reducedXp(quest.xpReward, multiplier);
@@ -707,12 +689,70 @@ export function settleQuests(params: {
         slotIndex: quest.slotIndex,
         xpPaid,
         reducedPool: xpPaid < quest.xpReward ? poolOf(attribute) : null,
-        lockedLogIds,
       });
     }
   }
 
   return { progress, completed, totalXp: completed.reduce((sum, q) => sum + q.xpPaid, 0) };
+}
+
+function questProgress(quest: ActiveQuestInput, logs: readonly ProgressLog[]): ObjectiveProgress {
+  const { activity, targetAmount } = quest.objective;
+  return objectiveProgress({ objective: activity, targetAmount, pickedAt: quest.pickedAt, pickedOn: quest.pickedOn, logs });
+}
+
+function progressEntry(
+  quest: ActiveQuestInput,
+  result: ObjectiveProgress,
+  logs: readonly ProgressLog[],
+): QuestSettlement["progress"][number] {
+  const counted = new Set(result.contributions.map((c) => c.logId));
+  return {
+    questId: quest.id,
+    objectiveId: quest.objective.id,
+    contributions: result.contributions,
+    progress: result.progress,
+    lastProgressOn: logs
+      .filter((l) => counted.has(l.id))
+      .reduce<GameDate | null>((latest, l) => (latest === null || l.gameDate > latest ? l.gameDate : latest), null),
+  };
+}
+
+/**
+ * What becomes of a completed quest that an edit undid. It returns to its slot, active, unless a
+ * new quest has been picked there (SLOT_TAKEN) or its activity is now in another active quest
+ * (SAME_ACTIVITY): then it's closed.
+ */
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "SAME_ACTIVITY";
+
+/**
+ * Checks completed quests again after one of the logs that counted toward them was edited or
+ * deleted (docs/ACTIVITY_CATALOG.md, Log corrections). A quest that still reaches its target,
+ * from any of the logs made since it was picked, stays completed with the XP it paid. One left
+ * short is undone. Pass the non-deleted logs. When two undone quests held the same slot, the
+ * one picked last gets it.
+ */
+export function settleEditedQuests(params: {
+  quests: readonly ActiveQuestInput[];
+  logs: readonly ProgressLog[];
+  activeQuests: readonly { slotIndex: number; activityGroup: string }[];
+}): { progress: QuestSettlement["progress"]; undone: { questId: string; outcome: UndoneQuestOutcome }[] } {
+  const active = [...params.activeQuests];
+  const progress: QuestSettlement["progress"] = [];
+  const undone: { questId: string; outcome: UndoneQuestOutcome }[] = [];
+  for (const quest of [...params.quests].sort((a, b) => b.pickedAt.getTime() - a.pickedAt.getTime())) {
+    const result = questProgress(quest, params.logs);
+    progress.push(progressEntry(quest, result, params.logs));
+    if (result.complete) continue;
+    const { slotIndex } = quest;
+    const { activityGroup } = quest.objective.activity;
+    let outcome: UndoneQuestOutcome = "RETURNS";
+    if (active.some((q) => q.slotIndex === slotIndex)) outcome = "SLOT_TAKEN";
+    else if (active.some((q) => q.activityGroup === activityGroup)) outcome = "SAME_ACTIVITY";
+    else active.push({ slotIndex, activityGroup });
+    undone.push({ questId: quest.id, outcome });
+  }
+  return { progress, undone };
 }
 
 /** Finds the card at `position` among an offer's cards on show. */

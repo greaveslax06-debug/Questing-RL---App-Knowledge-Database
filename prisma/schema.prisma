@@ -321,6 +321,8 @@ model Activity {
   logs       ActivityLog[]
   cards      QuestCard[]
   changedCards QuestCard[] @relation("ChangedCards")
+  correctedFrom LogCorrection[] @relation("CorrectedFrom")
+  correctedTo   LogCorrection[] @relation("CorrectedTo")
   objectives QuestObjective[]
 
   @@index([skillId])
@@ -407,7 +409,6 @@ model ActivityLog {
   characterXpAwarded Int     @default(0)     // After the 15 XP daily cap
   skillXpAwarded     Int     @default(0)     // Hidden while the skill isn't in a slot
 
-  lockedAt  DateTime? // Set when a quest this log counted toward is completed
   deletedAt DateTime? // Deleted logs are kept for history and ignored everywhere else
 
   character   Character       @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -419,16 +420,40 @@ model ActivityLog {
   @@index([characterId, activityId, gameDate])
 }
 
+// One edit of a log. Kept behind the scenes: the player doesn't see it.
 model LogCorrection {
   id        String   @id @default(cuid())
   logId     String
   oldAmount Float
   newAmount Float?   // Null = the log was deleted
+  // The activity version before and after, both null when it didn't change. Corrections from
+  // before Q8 never recorded one.
+  oldActivityId String?
+  newActivityId String?
   changedAt DateTime @default(now())
 
-  log ActivityLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  log         ActivityLog      @relation(fields: [logId], references: [id], onDelete: Cascade)
+  oldActivity Activity?        @relation("CorrectedFrom", fields: [oldActivityId], references: [id])
+  newActivity Activity?        @relation("CorrectedTo", fields: [newActivityId], references: [id])
+  undone      CorrectionUndo[]
 
   @@index([logId])
+}
+
+// A completed quest an edit undid, or an achievement it took back (exactly one of the two).
+model CorrectionUndo {
+  id            String  @id @default(cuid())
+  correctionId  String
+  questId       String?
+  achievementId String?
+  xpTakenBack   Int
+
+  correction  LogCorrection @relation(fields: [correctionId], references: [id], onDelete: Cascade)
+  quest       Quest?        @relation(fields: [questId], references: [id], onDelete: Cascade)
+  achievement Achievement?  @relation(fields: [achievementId], references: [id])
+
+  @@index([correctionId])
+  @@index([questId])
 }
 
 // ------------------------------------------------------
@@ -570,6 +595,7 @@ enum QuestStatus {
   COMPLETED
   DROPPED // By the player, from the quest log
   SWAPPED // The answer to "Still on your path?", which works like a drop
+  UNDONE  // Completed, then left short by a log edit and closed because it couldn't return
 }
 
 model Quest {
@@ -593,11 +619,12 @@ model Quest {
   lastProgressOn DateTime? @db.Date
   lastKeptOn     DateTime? @db.Date
   completedAt DateTime?
-  droppedAt   DateTime? // When it was dropped or swapped
+  droppedAt   DateTime? // When it was dropped, swapped or closed as undone
 
   character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   card       QuestCard        @relation(fields: [cardId], references: [id])
   objectives QuestObjective[]
+  undoneBy   CorrectionUndo[]
 
   @@index([characterId, status])
 }
@@ -617,7 +644,7 @@ model QuestObjective {
 }
 
 // How much of a log counted toward an objective. Progress = sum of amountCounted,
-// capped at the target. Lets corrections recalculate and lets completion lock logs.
+// capped at the target. Says which completed quests an edited log has to be checked against.
 model QuestProgress {
   id            String   @id @default(cuid())
   objectiveId   String
@@ -660,6 +687,7 @@ model Achievement {
   sortOrder   Int // The catalog's order (docs/ACHIEVEMENT_SYSTEM.md)
 
   unlocks CharacterAchievement[]
+  takenBackBy CorrectionUndo[]
 }
 
 model CharacterAchievement {
@@ -677,14 +705,17 @@ model CharacterAchievement {
 // ------------------------------------------------------
 // 8. XP AUDIT LOG
 // Every XP change is recorded once. The unique key makes a second payout for the
-// same source fail (REQ-XP-005).
+// same source fail (REQ-XP-005). A log edit that takes a reward back adds an entry with the
+// same source, payout and game date, and the opposite amount.
 // ------------------------------------------------------
 
 enum XpSourceType {
   QUEST          // sourceId = Quest.id
+  QUEST_UNDONE   // sourceId = Quest.id; negative
   ACTIVITY_LOG   // sourceId = ActivityLog.id
   LOG_CORRECTION // sourceId = LogCorrection.id; amount can be negative
-  ACHIEVEMENT    // sourceId = CharacterAchievement.id
+  ACHIEVEMENT    // sourceId = CharacterAchievement.id, a new one each time it's earned
+  ACHIEVEMENT_TAKEN_BACK // sourceId = the CharacterAchievement.id it was, now deleted; negative
 }
 
 model XpLog {
@@ -692,13 +723,15 @@ model XpLog {
   characterId String
   sourceType  XpSourceType
   sourceId    String
+  // 1, or 2 and up for a quest completed again after a log edit undid it.
+  payout      Int          @default(1)
   amount      Int          // Character XP
   gameDate    DateTime     @db.Date
   createdAt   DateTime     @default(now())
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
-  @@unique([sourceType, sourceId])
+  @@unique([sourceType, sourceId, payout])
   @@index([characterId, gameDate])
 }
 

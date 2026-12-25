@@ -26,6 +26,7 @@ import {
   pickBlock,
   rerollCard,
   rollQuestXp,
+  settleEditedQuests,
   settleQuests,
   skillHasQuests,
   slotRerollsLeft,
@@ -971,14 +972,15 @@ describe("settleQuests", () => {
     expect(lastProgressOn([today, dayBefore])).toBe(today.gameDate);
   });
 
-  it("TC-QUEST-005: completes the quest when the target is reached and locks only the logs that counted", () => {
+  it("TC-QUEST-005: completes the quest when the target is reached, with only the logs that counted", () => {
     const first = logOf("FIT_WALK_L", 10, 5);
     const second = logOf("FIT_WALK_L", 10, 20);
     const after = logOf("FIT_WALK_L", 10, 30);
     const result = settleQuests({ quests: [walkQuest], logs: [after, second, first], day: FRESH_DAY });
     expect(result.completed).toEqual([
-      { questId: "q-walk", slotIndex: 0, xpPaid: 12, reducedPool: null, lockedLogIds: [first.id, second.id] },
+      { questId: "q-walk", slotIndex: 0, xpPaid: 12, reducedPool: null },
     ]);
+    expect(result.progress[0].contributions.map((c) => c.logId)).toEqual([first.id, second.id]);
     expect(result.progress[0].progress).toBe(15); // The extra 5 minutes are dropped.
   });
 
@@ -1150,5 +1152,61 @@ describe("Turn in amount (R2.2)", () => {
     expect(amountStillNeeded(1, 0.1 + 0.2)).toBe(0.7);
     expect(amountStillNeeded(1, 0.333)).toBe(0.67);
     expect(0.333 + amountStillNeeded(1, 0.333)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("settleEditedQuests: a log behind a completed quest was edited", () => {
+  const walk = (target = 30) => ({
+    id: "q-walk",
+    slotIndex: 0,
+    pickedAt: PICKED_AT,
+    pickedOn: PICKED_ON,
+    xpReward: 18,
+    objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: target },
+  });
+  const edited = (logs: ProgressLog[], activeQuests: { slotIndex: number; activityGroup: string }[] = []) =>
+    settleEditedQuests({ quests: [walk()], logs, activeQuests });
+
+  it("TC-LOG-002: stays complete at 35 of 30 minutes, and is undone at 20", () => {
+    expect(edited([logOf("FIT_WALK_L", 35)]).undone).toEqual([]);
+    const short = edited([logOf("FIT_WALK_L", 20)]);
+    expect(short.undone).toEqual([{ questId: "q-walk", outcome: "RETURNS" }]);
+    expect(short.progress[0]).toMatchObject({ progress: 20, lastProgressOn: PICKED_ON });
+  });
+
+  it("is undone when its only log is deleted or becomes another activity", () => {
+    expect(edited([]).undone).toHaveLength(1);
+    expect(edited([logOf("FIT_GYM_L", 30)]).undone).toHaveLength(1);
+    expect(edited([]).progress[0]).toMatchObject({ progress: 0, contributions: [], lastProgressOn: null });
+  });
+
+  it("stays complete when a log made after it finished covers what the edit took away", () => {
+    const first = logOf("FIT_WALK_L", 10, 5);
+    const after = logOf("FIT_WALK_L", 25, 60);
+    const result = edited([first, after]);
+    expect(result.undone).toEqual([]);
+    expect(result.progress[0].contributions).toEqual([
+      { logId: first.id, amountCounted: 10 },
+      { logId: after.id, amountCounted: 20 },
+    ]);
+  });
+
+  it("closes the quest when a new one was picked in its slot, or its activity is in another active quest", () => {
+    expect(edited([], [{ slotIndex: 0, activityGroup: "FIT_GYM" }]).undone[0].outcome).toBe("SLOT_TAKEN");
+    expect(edited([], [{ slotIndex: 1, activityGroup: "FIT_WALK" }]).undone[0].outcome).toBe("SAME_ACTIVITY");
+    expect(edited([], [{ slotIndex: 1, activityGroup: "FIT_GYM" }]).undone[0].outcome).toBe("RETURNS");
+  });
+
+  it("gives the slot to the quest picked last when one edit undoes two from the same slot", () => {
+    const newer = {
+      ...walk(),
+      id: "q-newer",
+      pickedAt: new Date(PICKED_AT.getTime() + 60_000),
+      objective: { id: "o-newer", activity: activity("FIT_GYM_L"), targetAmount: 30 },
+    };
+    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeQuests: [] }).undone).toEqual([
+      { questId: "q-newer", outcome: "RETURNS" },
+      { questId: "q-walk", outcome: "SLOT_TAKEN" },
+    ]);
   });
 });

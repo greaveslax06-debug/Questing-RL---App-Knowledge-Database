@@ -4,6 +4,7 @@ import {
   achievementProgress,
   achievementXp,
   comebackStreak,
+  madeUntrue,
   newlyEarned,
   settleAchievements,
   type AchievementFacts,
@@ -290,5 +291,43 @@ describe("settleAchievements", () => {
       levelReached: 2,
     });
     expect(result).toEqual({ earned: [], xp: 0, characterXpAfter: 140, level: 2 });
+  });
+});
+
+describe("madeUntrue: achievements a log edit takes back", () => {
+  const all = new Set(ACHIEVEMENTS.map((a) => a.code));
+  const before = facts({
+    level: 10,
+    streak: { count: 7, best: 7 },
+    questsCompleted: 1,
+    categoriesWithQuest: new Set<AchievementCategory>(["FITNESS"]),
+    bestMastery: { FITNESS: 10, HOBBIES: 25 },
+  });
+  const kinds = (after: AchievementFacts, held: ReadonlySet<string> = all) =>
+    madeUntrue(ACHIEVEMENTS, before, after, held).map((a) => [a.kind, a.category, a.target]);
+
+  it("takes back quest and category achievements when the only completed quest is undone", () => {
+    const after = { ...before, questsCompleted: 0, categoriesWithQuest: new Set<AchievementCategory>() };
+    expect(kinds(after)).toEqual(
+      expect.arrayContaining([["QUESTS_COMPLETED", null, 1], ["CATEGORY_FIRST_QUEST", "FITNESS", 1]]),
+    );
+    expect(kinds(after)).toHaveLength(2);
+  });
+
+  it("takes back a mastery achievement when the category's best mastery drops below its target", () => {
+    expect(kinds({ ...before, bestMastery: { FITNESS: 9, HOBBIES: 25 } })).toEqual([["CATEGORY_MASTERY", "FITNESS", 10]]);
+    expect(kinds({ ...before, bestMastery: { FITNESS: 10, HOBBIES: 24 } })).toEqual([["CATEGORY_MASTERY", "HOBBIES", 25]]);
+  });
+
+  it("takes back Two Roads when no modified quest is left", () => {
+    const both = facts({ questsCompleted: 2, modifiedQuestsCompleted: 1 });
+    const after = facts({ questsCompleted: 1 });
+    expect(madeUntrue(ACHIEVEMENTS, both, after, all).map((a) => a.kind)).toEqual(["BOTH_QUEST_PATHS"]);
+  });
+
+  it("leaves levels, streaks, what isn't held and what the edit didn't change", () => {
+    expect(kinds({ ...before, level: 1 })).toEqual([]);
+    expect(kinds({ ...before, questsCompleted: 0 }, new Set())).toEqual([]);
+    expect(kinds(before)).toEqual([]); // Holding one that was already untrue isn't this edit's doing.
   });
 });

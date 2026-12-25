@@ -103,7 +103,7 @@ export async function fillMissedDay(
         character,
         gameDate,
         change: { newLogIds: logIds },
-        confirmMasteryLoss: true, // New logs never take XP away.
+        confirmed: true, // New logs never take anything away.
         now,
         rng,
       });

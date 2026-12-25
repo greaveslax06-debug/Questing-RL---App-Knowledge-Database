@@ -154,19 +154,19 @@ export function checkLogAmount(amount: number, maxAmountPerLog: number): AmountC
   return { ok: true };
 }
 
-export type CorrectionBlock = "NOT_TODAY" | "LOCKED" | "DELETED";
+export type CorrectionBlock = "NOT_TODAY" | "DELETED";
 
 /**
  * Why a log can't be edited or deleted, or null if it can. Only logs from the current
  * game day can be corrected, and those of the day that just ended while its late-night
- * window is open. Logs behind a completed quest are locked.
+ * window is open. A log behind a completed quest can be edited too: an edit that leaves the
+ * quest short undoes it (settleEditedQuests in quests.ts).
  */
 export function correctionBlock(
-  log: { gameDate: GameDate; lockedAt: Date | null; deletedAt: Date | null },
+  log: { gameDate: GameDate; deletedAt: Date | null },
   day: Pick<DayState, "gameDate" | "lateNightDate">,
 ): CorrectionBlock | null {
   if (log.deletedAt) return "DELETED";
   if (log.gameDate !== day.gameDate && log.gameDate !== day.lateNightDate) return "NOT_TODAY";
-  if (log.lockedAt) return "LOCKED";
   return null;
 }

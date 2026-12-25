@@ -1,20 +1,20 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { MASTERY_LOSS_CONFIRM_PARAM, correctLogInput } from "@/lib/logs";
+import { EDIT_CONFIRM_PARAM, correctLogInput } from "@/lib/logs";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { correctLog } from "@/server/services/logs";
 
-// PATCH: change the amount of one of today's logs. Body: { amount }.
+// PATCH: change the activity, version or amount of one of today's logs. Body: { amount, activityCode? }.
 // DELETE: delete one of today's logs.
 // Until 3:00 AM the logs of the day that just ended can be changed too.
-// Both answer 409 MASTERY_LOSS_WARNING (with details) if the change would lower a skill's
-// mastery; repeat with ?confirmMasteryLoss=true once the player has confirmed. The
-// character level never drops, so taking back character XP needs no confirmation.
+// Both answer 409 EDIT_WARNING (with details) if the change would lower a skill's mastery, undo
+// a completed quest or take back an achievement; repeat with ?confirm=true once the player has
+// confirmed. The character level never drops, so a log's own XP needs no confirmation.
 
 const logId = z.string().min(1).max(64);
 
 function confirmed(request: NextRequest): boolean {
-  return request.nextUrl.searchParams.get(MASTERY_LOSS_CONFIRM_PARAM) === "true";
+  return request.nextUrl.searchParams.get(EDIT_CONFIRM_PARAM) === "true";
 }
 
 function respond(result: Awaited<ReturnType<typeof correctLog>>) {
@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/logs/[
   const parsed = await parseBody(request, correctLogInput);
   if (!parsed.ok) return parsed.response;
 
-  return respond(await correctLog(userId, id.data, { amount: parsed.data.amount }, confirmed(request), new Date(), Math.random));
+  return respond(await correctLog(userId, id.data, parsed.data, confirmed(request), new Date(), Math.random));
 }
 
 export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/logs/[id]">) {

@@ -42,8 +42,11 @@ export const fillMissedDayInput = z.strictObject({
     .max(MISSED_DAY_MAX_ACTIVITIES, `One entry holds up to ${MISSED_DAY_MAX_ACTIVITIES} activities.`),
 });
 
-/** PATCH /api/logs/[id]: the corrected amount. */
-export const correctLogInput = z.strictObject({ amount });
+/**
+ * PATCH /api/logs/[id]: how much it really was, and the activity or version it really was. As
+ * with a new log, the amount picks the version when the versions add up.
+ */
+export const correctLogInput = z.strictObject({ activityCode: activityCode.optional(), amount });
 
-/** ?confirmMasteryLoss=true on PATCH and DELETE: the player saw the mastery-loss warning. */
-export const MASTERY_LOSS_CONFIRM_PARAM = "confirmMasteryLoss";
+/** ?confirm=true on PATCH and DELETE: the player saw what the edit takes back (EDIT_WARNING). */
+export const EDIT_CONFIRM_PARAM = "confirm";

@@ -1,5 +1,11 @@
 import "server-only";
-import { achievementBoard, comebackStreak, settleAchievements, type AchievementFacts } from "@/server/game/achievements";
+import {
+  achievementBoard,
+  comebackStreak,
+  madeUntrue,
+  settleAchievements,
+  type AchievementFacts,
+} from "@/server/game/achievements";
 import { ACHIEVEMENTS, MAIN_STREAK, type AchievementCategory, type AchievementDefinition } from "@/server/game/config";
 import { characterProgress, skillProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
@@ -92,6 +98,46 @@ export async function loadAchievementsView(db: Db, characterId: string, level: n
       unlockedAt: e.unlockedAt.toISOString(),
     })),
   };
+}
+
+/** The facts achievements are judged by, without the level. */
+export async function loadAchievementFacts(tx: Tx, characterId: string): Promise<Omit<AchievementFacts, "level">> {
+  return (await loadState(tx, characterId)).facts;
+}
+
+/**
+ * Takes back the achievements a log edit made untrue, once its other changes are saved
+ * (docs/ACHIEVEMENT_SYSTEM.md, How Achievements Work): the unlock goes, and an XpLog entry takes
+ * back its XP, dated to the day it was earned on. Earning it again is a new unlock. `before` is
+ * what was true before the edit. The caller takes the XP off the character.
+ */
+export async function takeBackAchievements(
+  tx: Tx,
+  params: { characterId: string; correctionId: string; before: Omit<AchievementFacts, "level"> },
+): Promise<{ code: string; title: string; xpTakenBack: number }[]> {
+  const { characterId, correctionId, before } = params;
+  const { facts, unlocked } = await loadState(tx, characterId);
+  const takenBack: { code: string; title: string; xpTakenBack: number }[] = [];
+  for (const { code, title } of madeUntrue(ACHIEVEMENTS, before, facts, unlocked)) {
+    const unlock = await tx.characterAchievement.findFirstOrThrow({ where: { characterId, achievement: { code } } });
+    const paid = await tx.xpLog.findFirst({ where: { characterId, sourceType: "ACHIEVEMENT", sourceId: unlock.id } });
+    await tx.characterAchievement.delete({ where: { id: unlock.id } });
+    if (paid) {
+      await tx.xpLog.create({
+        data: {
+          characterId,
+          sourceType: "ACHIEVEMENT_TAKEN_BACK",
+          sourceId: unlock.id,
+          amount: -paid.amount,
+          gameDate: paid.gameDate,
+        },
+      });
+    }
+    const xpTakenBack = paid?.amount ?? 0;
+    await tx.correctionUndo.create({ data: { correctionId, achievementId: unlock.achievementId, xpTakenBack } });
+    takenBack.push({ code, title, xpTakenBack });
+  }
+  return takenBack;
 }
 
 export type AchievementPlan = {
