@@ -9,6 +9,7 @@
 import type { GameEvent } from "@/lib/types";
 import { LOGGING } from "./config";
 import { characterProgress, skillProgress } from "./levels";
+import { reducedXp } from "./attributes";
 import { dayLogRewards, type DayLog, type LogReward } from "./logging";
 import { levelUnlocks } from "./slots";
 
@@ -89,12 +90,41 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: Day
   return { updates, characterXpDelta, skillXpDelta };
 }
 
+/**
+ * The mastery XP owed to past logs made while their skill wasn't in a slot, before every log
+ * earned it (Q7). `multiplier` is what diminishing returns leave on the log's own day. The
+ * day's limit of 2 rewarded logs was already applied when it was logged, so a log past it
+ * still gets nothing, and one already paid is never paid again.
+ */
+export function unpaidMastery(
+  logs: readonly {
+    id: string;
+    skillId: string;
+    skillXp: number;
+    skillSlotted: boolean;
+    rewarded: boolean;
+    skillXpAwarded: number;
+    multiplier: number;
+  }[],
+): { updates: { id: string; skillXpAwarded: number }[]; xpBySkill: Map<string, number> } {
+  const updates: { id: string; skillXpAwarded: number }[] = [];
+  const xpBySkill = new Map<string, number>();
+  for (const log of logs) {
+    if (log.skillSlotted || !log.rewarded || log.skillXpAwarded > 0) continue;
+    const skillXpAwarded = reducedXp(log.skillXp, log.multiplier);
+    if (skillXpAwarded === 0) continue;
+    updates.push({ id: log.id, skillXpAwarded });
+    xpBySkill.set(log.skillId, (xpBySkill.get(log.skillId) ?? 0) + skillXpAwarded);
+  }
+  return { updates, xpBySkill };
+}
+
 export type SkillChange = {
   skillId: string;
   skillName: string;
   xpBefore: number;
   xpAfter: number;
-  /** Level 1 reached (first log while in a slot) before and after. */
+  /** Level 1 reached (its first log) before and after. */
   unlockedBefore: boolean;
   unlockedAfter: boolean;
 };
@@ -109,7 +139,8 @@ export type MasteryLoss = {
  * the character level afterwards, and any mastery lost, which the player is warned about
  * before a correction is saved. The character level is the higher of `levelReached` and
  * the level the XP gives, so a correction never lowers it (docs/CHARACTER_AND_MASTERY.md);
- * XP it takes back becomes XP owed.
+ * XP it takes back becomes XP owed. Pass only skills in a slot: hidden mastery has no moments
+ * and no warning.
  */
 export function progressEvents(params: {
   characterXpBefore: number;

@@ -235,7 +235,6 @@ function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null
       `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
     );
   }
-  if (!log.skillSlotted) notes.push(`${log.skillName} isn't in a skill slot, so this log gives no mastery XP.`);
   if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
   if (log.reducedPool) notes.push(reducedXpLine(log.reducedPool, "log"));
   return notes;

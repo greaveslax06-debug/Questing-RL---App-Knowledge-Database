@@ -18,7 +18,7 @@ import type {
 } from "@/lib/types";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
-import { SheetScreen } from "./SheetScreen";
+import { SheetScreen, type SheetUpdate } from "./SheetScreen";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 import {
   Button,
@@ -53,7 +53,7 @@ export function CharacterSheetView() {
   );
 }
 
-function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void }) {
+function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: SheetUpdate }) {
   const [tab, setTab] = useState<TabId>("character");
   const openSkillSlots = sheet.skillSlots.empty.length;
 
@@ -324,7 +324,7 @@ function XpBar({ progress, label, mastery = false }: { progress: LevelView; labe
 // Skills
 // ---------------------------------------------------------------------------
 
-function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void }) {
+function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: SheetUpdate }) {
   const [filling, setFilling] = useState<number | null>(null);
   return (
     <section className="flex flex-col gap-3">
@@ -339,9 +339,9 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (shee
             slotIndex={slotIndex}
             slotted={new Set(sheet.skillSlots.slots.map((s) => s.skillId))}
             onCancel={() => setFilling(null)}
-            onFilled={(next) => {
+            onFilled={(next, events) => {
               setFilling(null);
-              onUpdate(next);
+              onUpdate(next, events);
             }}
           />
         ) : (
@@ -372,7 +372,7 @@ function FillSlot(props: {
   slotIndex: number;
   slotted: ReadonlySet<string>;
   onCancel: () => void;
-  onFilled: (sheet: CharacterSheet) => void;
+  onFilled: SheetUpdate;
 }) {
   const { catalog, error: catalogError } = useSkillCatalog();
   const [picked, setPicked] = useState<string | null>(null);
@@ -391,7 +391,7 @@ function FillSlot(props: {
       });
       const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
       if (res.ok && body && "character" in body) {
-        props.onFilled(body.character);
+        props.onFilled(body.character, body.events);
         return;
       }
       setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");

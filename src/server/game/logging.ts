@@ -61,8 +61,6 @@ export type DayLog = {
   characterXp: number;
   /** The catalog row's skill_xp */
   skillXp: number;
-  /** Whether the activity's skill was in one of the player's skill slots when logged. */
-  skillSlotted: boolean;
   /** What diminishing returns leave of its XP: 1 is all of it (logMultipliers in attributes.ts). */
   multiplier: number;
 };
@@ -81,7 +79,8 @@ export type LogReward = {
  *   what's left.
  * - Only the first 2 logs of each activity (all its versions together) give XP.
  * - Character XP from logs stops at 15 for the day.
- * - Skill XP only goes to skills in a slot.
+ * - Skill XP goes to the activity's skill, whether or not it's in a slot (hidden mastery,
+ *   docs/CHARACTER_AND_MASTERY.md).
  */
 export function dayLogRewards(
   logsInOrder: readonly DayLog[],
@@ -111,7 +110,7 @@ export function dayLogRewards(
     rewards.set(log.id, {
       rewarded: true,
       characterXpAwarded,
-      skillXpAwarded: log.skillSlotted ? reducedXp(log.skillXp, log.multiplier) : 0,
+      skillXpAwarded: reducedXp(log.skillXp, log.multiplier),
     });
   }
   return rewards;
@@ -122,10 +121,11 @@ export function dayLogRewards(
  * Read from what it was actually paid. Its multiplier may have changed since (a training
  * answer, a filled-in day before it) while its XP stayed, so the multiplier only decides
  * when the daily cap could be the reason too. `dayCharacterXp` is what all the day's logs
- * were paid.
+ * were paid. With `masteryShown` false (a skill that isn't in a slot), mastery XP is left out,
+ * so the line never hints at it.
  */
 export function rewardLimits(
-  log: DayLog & LogReward,
+  log: DayLog & LogReward & { masteryShown: boolean },
   dayCharacterXp: number,
 ): { reduced: boolean; capReached: boolean } {
   if (!log.rewarded) return { reduced: false, capReached: false };
@@ -134,7 +134,7 @@ export function rewardLimits(
   return {
     reduced:
       // Mastery XP has no daily cap, so only a full load pool lowers it.
-      (log.skillSlotted && log.skillXpAwarded < log.skillXp) ||
+      (log.masteryShown && log.skillXpAwarded < log.skillXp) ||
       (log.characterXpAwarded < log.characterXp && (!capUsedUp || characterXp < log.characterXp)),
     /** The day's character XP from logs had already run out. */
     capReached: log.characterXpAwarded === 0 && capUsedUp && characterXp > 0,

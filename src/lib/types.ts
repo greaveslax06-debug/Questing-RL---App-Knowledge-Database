@@ -30,6 +30,16 @@ export type GameEvent =
       achievements: { code: string; title: string; xpReward: number }[];
       xpTotal: number;
     }
+  /**
+   * Mastery earned while skills weren't in a slot, shown at once when one is slotted, or for
+   * past logs as Q7 went live. `mastery` is what each has now, and `achievements` are the mastery
+   * achievements it brought.
+   */
+  | {
+      type: "MASTERY_REVEALED";
+      skills: { skillName: string; mastery: number; xpGained: number }[];
+      achievements: { code: string; title: string; xpReward: number }[];
+    }
   /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
   | { type: "ATTRIBUTE_LEVEL_UP"; name: string; from: number; to: number }
   /**
@@ -175,9 +185,8 @@ export type LogView = {
   loggedAt: string;
   rewarded: boolean;
   characterXp: number;
-  /** 0 when the skill wasn't in a slot, or the log was past the daily limit. */
+  /** 0 when the log was past the daily limit, or its skill isn't in a slot (its mastery is hidden). */
   skillXp: number;
-  skillSlotted: boolean;
   /** The load pool that was too full for this log's whole XP, or null when none lowered it. */
   reducedPool: EffortPool | null;
   /** The day's character XP from activities had run out before this log. */

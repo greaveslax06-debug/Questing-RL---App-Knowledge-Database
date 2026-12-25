@@ -18,7 +18,7 @@ import { ATTRIBUTE_INFO, CHARACTER_LEVELS, STANDARD_QUESTS, type LoadPool } from
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { canModifyQuests, nextLevelUnlock } from "@/server/game/slots";
-import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import {
   activeQuestVersions,
   cardNow,
@@ -39,6 +39,7 @@ import {
   trainingColumns,
 } from "@/server/services/intake";
 import { interestNames } from "@/server/services/skills";
+import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -137,7 +138,7 @@ export async function createCharacter(
             create: slots.slots.map((s) => ({ slotIndex: s.slotIndex, skillId: s.skillId, assignedAt: now })),
           },
           // Level 0 until each skill's first log (firstLoggedAt stays null).
-          skills: { create: slots.slots.map((s) => ({ skillId: s.skillId })) },
+          skills: { create: slots.slots.map((s) => ({ skillId: s.skillId, firstSlottedAt: now })) },
         },
         select: { id: true },
       });
@@ -168,18 +169,29 @@ export async function createCharacter(
 
 /**
  * Puts a skill in one of the character's empty, unlocked skill slots: a starter slot
- * left empty at creation, or one unlocked by leveling up.
+ * left empty at creation, or one unlocked by leveling up. Any mastery the skill earned before
+ * shows in one moment.
  */
 export async function fillEmptySkillSlot(
   userId: string,
   input: { slotIndex: number; skillId: string },
   now: Date,
+  rng: Rng = Math.random, // Only used when a level-up opens a quest slot.
 ): Promise<{ ok: true; character: CharacterSheet; events: GameEvent[] } | ServiceError> {
+  const events: GameEvent[] = [];
   try {
     const result = await prisma.$transaction(async (tx) => {
+      // The lock keeps a log made at the same moment out until its skill's mastery is shown.
+      await tx.$queryRaw`SELECT id FROM "Character" WHERE "userId" = ${userId} FOR UPDATE`;
       const character = await tx.character.findUnique({
         where: { userId },
-        select: { id: true, totalXp: true, levelReached: true, skillSlots: { select: { slotIndex: true, skillId: true } } },
+        select: {
+          id: true,
+          totalXp: true,
+          levelReached: true,
+          ...DAY_CLOCK_SELECT,
+          skillSlots: { select: { slotIndex: true, skillId: true } },
+        },
       });
       if (!character) return noCharacter();
 
@@ -199,15 +211,17 @@ export async function fillEmptySkillSlot(
       await tx.skillSlot.create({
         data: { characterId: character.id, slotIndex: input.slotIndex, skillId: input.skillId, assignedAt: now },
       });
-      // Level 0 until its first log, unless the character has trained it before.
-      await tx.characterSkill.upsert({
-        where: { characterId_skillId: { characterId: character.id, skillId: input.skillId } },
-        create: { characterId: character.id, skillId: input.skillId },
-        update: {},
+      const revealed = await revealMastery(tx, {
+        characterId: character.id,
+        skillId: input.skillId,
+        gameDate: gameDateToDb(dayState(character, now).gameDate),
+        now,
+        rng,
       });
-      return { ok: true as const };
+      return { ok: true as const, revealed };
     }, TRANSACTION_OPTIONS);
     if (!result.ok) return result;
+    events.push(...result.revealed);
   } catch (error) {
     // Two requests for the same slot or skill at once: the unique constraints let one through.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -216,7 +230,6 @@ export async function fillEmptySkillSlot(
     throw error;
   }
 
-  const events: GameEvent[] = [];
   const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after filling a skill slot");
   return { ok: true, character, events };
@@ -307,6 +320,12 @@ export async function getCharacterSheet(
 
   const dayChangeEvents = await judgeMainStreak(character.id, now, rng);
   events?.push(...dayChangeEvents);
+  // Once per character from before Q7, and only where its moment can be shown. It changes the
+  // skills loaded above, so load the sheet again.
+  if (character.masteryBackfilledAt === null && events) {
+    events.push(...(await backfillMastery(character.id, now, rng)));
+    return getCharacterSheet(userId, now, events, rng);
+  }
   // Achievements unlocked at the day change change XP, level, unlocks and maybe offers:
   // load the sheet again (nothing is left to judge, so this returns straight away).
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {

@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -117,7 +117,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Eligible days:** the 3 days before today that have closed, on or after the character's first game date (`Character.firstGameDate`), not ended with End the day, not already filled in, and not passed over. A day that already has logs is eligible.
 - The app never sends a date. It sends back the id the server gave the day, and the server matches it against its own list; anything else is refused (409 `DAY_NOT_OPEN`).
 - Each day can be filled in once (`FilledDay`, one row per character per game date). If one activity is refused, nothing is saved and the day stays open.
-- The logs get that day's date and full rewards, with limits shared with the day's other logs. Mastery XP follows the skill slots at the time of saving. They can't be corrected afterward, because the day is closed.
+- The logs get that day's date and full rewards, with limits shared with the day's other logs. Mastery XP for a skill that isn't in a slot stays hidden, like any log's. They can't be corrected afterward, because the day is closed.
 - **No quest credit:** the logs carry `ActivityLog.missedDayEntry`, and quest progress always skips them.
 - **Streak:** judged again from that day on. A Grace used that day is given back (and can cover a later missed day), and a streak the day broke is restored. The personal best never goes down, and earned achievements stay.
 - **Moments:** STREAK_RESTORED and STREAK_GRACE_RETURNED, then the usual ones.
@@ -146,9 +146,13 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
 - Skills have **mastery**, not levels: "Climbing, Mastery 7", "Mastery up", "mastery XP". Code and database names (`skillXp`, `SKILL_LEVEL_UP`) can stay. The tier names (Beginner to Master) stay.
 - Character creation picks 1 to 5 starter skills from any categories. Empty skill slots stay open, and the player fills them whenever they're ready.
-- A skill in a slot reaches Mastery 1 with its first log, and that log's mastery XP counts toward Mastery 2. Mastery 1 comes from the earliest remaining log made while the skill was slotted.
+- A skill reaches Mastery 1 with its first log, and that log's mastery XP counts toward Mastery 2. Mastery 1 comes from its earliest remaining log, slotted or not.
 - For Mastery 2 and up, mastery XP for that mastery = 15 × 1.1^(M − 2), rounded half up. The cap is Mastery 50.
-- Logs for skills that aren't in a slot are saved but give no mastery XP. Their activity and skill names are shown as normal.
+- **Hidden mastery (Q7):** every log earns mastery XP for its skill, slotted or not, with the usual limits and diminishing returns. While a skill isn't in a slot, nothing about its mastery shows (the server sends 0), it counts toward no achievement, and a correction that lowers it gives no warning. Activity and skill names are shown as normal.
+  - **Slotting a skill** shows everything it has earned in one moment (MASTERY_REVEALED), with the mastery achievements it already qualifies for. A level-up follows it. A skill with no logs shows nothing.
+  - `CharacterSkill.firstSlottedAt` is when a skill was first put in a slot. Achievements count only skills that have it.
+  - **Backfill:** a character with `masteryBackfilledAt` empty (one from before Q7) gets the mastery XP of its past unslotted logs at its next sheet load. Skills in a slot show theirs in one moment; character XP doesn't change. `ActivityLog.skillSlotted` is read only for this, and new logs don't set it.
+  - In code: `unpaidMastery` (`game/rewards.ts`), `revealMastery` and `backfillMastery` (`services/mastery.ts`).
 
 ### Attributes and load pools (`docs/ATTRIBUTES.md`; `docs/QUEST_SYSTEM.md`, Diminishing Returns)
 - **Load:** attribute points (Light 1, Moderate 2, Heavy 3) × amount ÷ the version's default amount. A day's logs for an attribute add up.
@@ -268,7 +272,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
 - Each has a kind (CHARACTER_LEVEL, STREAK, STREAK_COMEBACK, QUESTS_COMPLETED, BOTH_QUEST_PATHS, CATEGORY_FIRST_QUEST, CATEGORY_MASTERY), a target, a category for the two category kinds, and `hidden` (Comeback Story only). Level achievements give no XP.
 - Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
-- Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
+- Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category that has ever been in a slot, even if it has left it (decided 12/07/2026, updated 12/22/2026).
 - Two Roads needs one completed quest taken as dealt and one modified. A quest is modified when its card was changed; quests from before Q5 and unchanged skill cards count as dealt.
 - Each achievement unlocks once per character and is never taken back.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.

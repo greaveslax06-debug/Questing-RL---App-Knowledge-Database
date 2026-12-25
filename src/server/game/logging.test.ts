@@ -105,9 +105,9 @@ describe("the amount picks the version", () => {
 });
 
 let nextId = 0;
-function log(activityGroup: string, intensity: "L" | "M" | "H" = "L", skillSlotted = true, multiplier = 1): DayLog {
+function log(activityGroup: string, intensity: "L" | "M" | "H" = "L", masteryShown = true, multiplier = 1) {
   const xp = { L: [2, 5], M: [3, 10], H: [5, 20] }[intensity];
-  return { id: `log${++nextId}`, activityGroup, characterXp: xp[0], skillXp: xp[1], skillSlotted, multiplier };
+  return { id: `log${++nextId}`, activityGroup, characterXp: xp[0], skillXp: xp[1], masteryShown, multiplier } satisfies DayLog & { masteryShown: boolean };
 }
 
 describe("dayLogRewards", () => {
@@ -131,15 +131,6 @@ describe("dayLogRewards", () => {
     expect(rewards.get(logs[4].id)).toEqual({ rewarded: true, characterXpAwarded: 0, skillXpAwarded: 5 });
   });
 
-  it("gives no skill XP for a skill that isn't in a slot", () => {
-    const logs = [log("HOB_PHOTO", "L", false)];
-    expect(dayLogRewards(logs).get(logs[0].id)).toEqual({
-      rewarded: true,
-      characterXpAwarded: 2,
-      skillXpAwarded: 0,
-    });
-  });
-
   it("recalculates after a delete: a later log moves into the rewarded two", () => {
     const logs = [log("FIT_WALK"), log("FIT_WALK"), log("FIT_WALK")];
     expect(dayLogRewards(logs).get(logs[2].id)?.rewarded).toBe(false);
@@ -156,7 +147,7 @@ describe("dayLogRewards", () => {
 });
 
 describe("diminishing returns on log XP", () => {
-  const paid = (l: DayLog) => ({ ...l, ...dayLogRewards([l]).get(l.id)! });
+  const paid = (l: ReturnType<typeof log>) => ({ ...l, ...dayLogRewards([l]).get(l.id)! });
 
   it("multiplies character and mastery XP and rounds to whole numbers, halves up", () => {
     const awarded = ([1, 0.75, 0.5, 0.25, 0.1] as const).map((m) => {
@@ -187,6 +178,12 @@ describe("diminishing returns on log XP", () => {
     // Past the 2 rewarded logs, that's the reason given instead.
     const third = { ...log("A", "L", true, 0.1), rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
     expect(rewardLimits(third, 5)).toEqual({ reduced: false, capReached: false });
+  });
+
+  it("doesn't hint at hidden mastery: only its character XP gives a reason", () => {
+    // At 75%, a Light log's 2 XP rounds back to 2, but its 5 mastery XP drops to 4.
+    expect(rewardLimits(paid(log("A", "L", true, 0.75)), 2)).toEqual({ reduced: true, capReached: false });
+    expect(rewardLimits(paid(log("A", "L", false, 0.75)), 2)).toEqual({ reduced: false, capReached: false });
   });
 
   it("still gives the reason a log was paid less after the day's numbers change", () => {
