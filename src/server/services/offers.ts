@@ -54,6 +54,39 @@ export function openSlotKey(characterId: string, slotIndex: number) {
   return `${characterId}:STANDARD:${slotIndex}`;
 }
 
+/** The key of an open offer from an attribute or a skill, one of each at a time. */
+export function sourceOfferKey(characterId: string, source: Exclude<CardSource, { kind: "RANDOM" }>) {
+  return `${characterId}:STANDARD:${source.kind}:${source.kind === "SKILL" ? source.skillId : source.attribute}`;
+}
+
+/**
+ * The offers that are open on a game date. A Random one stays until a card is picked. One from
+ * an attribute or a skill lasts for its game date only (docs/QUEST_SYSTEM.md, Server Rules).
+ */
+export function openOffers(characterId: string, today: GameDate) {
+  return {
+    characterId,
+    status: "OPEN",
+    OR: [{ source: "RANDOM" }, { gameDate: gameDateToDb(today) }],
+  } satisfies Prisma.QuestOfferWhereInput;
+}
+
+/** What a card asks for now: the player's change to it, or the quest it was dealt with. */
+export function cardNow<A>(card: {
+  activity: A;
+  targetAmount: number;
+  xpReward: number;
+  changedActivity: A | null;
+  changedTargetAmount: number | null;
+  changedXpReward: number | null;
+}): { activity: A; targetAmount: number; xpReward: number; modified: boolean } {
+  const { changedActivity, changedTargetAmount, changedXpReward } = card;
+  if (changedActivity === null || changedTargetAmount === null || changedXpReward === null) {
+    return { activity: card.activity, targetAmount: card.targetAmount, xpReward: card.xpReward, modified: false };
+  }
+  return { activity: changedActivity, targetAmount: changedTargetAmount, xpReward: changedXpReward, modified: true };
+}
+
 const VERSION = { select: { code: true, activityGroup: true } } as const;
 
 /** What the character's active quests ask for. */
@@ -65,13 +98,36 @@ export async function activeQuestVersions(tx: Tx, characterId: string): Promise<
   return objectives.map((o) => o.activity);
 }
 
-/** Every open card in every slot. */
-async function openCardVersions(tx: Tx, characterId: string): Promise<VersionRef[]> {
+/**
+ * Every open card in every slot. A changed card gives its original quest too, which stays
+ * reserved so Reset card always works. `exceptCardId` leaves one card out.
+ */
+export async function openCardVersions(
+  tx: Tx,
+  characterId: string,
+  today: GameDate,
+  exceptCardId?: string,
+): Promise<VersionRef[]> {
   const cards = await tx.questCard.findMany({
-    where: { active: true, offer: { characterId, status: "OPEN" } },
-    select: { activity: VERSION },
+    where: { active: true, offer: openOffers(characterId, today), id: { not: exceptCardId } },
+    select: { activity: VERSION, changedActivity: VERSION },
   });
-  return cards.map((c) => c.activity);
+  return cards.flatMap((c) => (c.changedActivity ? [c.activity, c.changedActivity] : [c.activity]));
+}
+
+/** The activities picked as a modified quest on a game date, whatever became of the quest since. */
+export async function modifiedGroupsOn(
+  tx: Pick<Tx, "questObjective">,
+  characterId: string,
+  gameDate: GameDate,
+): Promise<Set<string>> {
+  const objectives = await tx.questObjective.findMany({
+    where: {
+      quest: { characterId, pickedOn: gameDateToDb(gameDate), card: { changedActivityId: { not: null } } },
+    },
+    select: { activity: { select: { activityGroup: true } } },
+  });
+  return new Set(objectives.map((o) => o.activity.activityGroup));
 }
 
 /** The slot's latest completed and latest swapped quests, for justCompletedGroups. */
@@ -193,7 +249,7 @@ export async function slotCandidates(
 ): Promise<CardCandidates> {
   const [activeQuests, openCards, ended] = await Promise.all([
     activeQuestVersions(tx, context.characterId),
-    openCardVersions(tx, context.characterId),
+    openCardVersions(tx, context.characterId, context.today),
     endedQuestsInSlot(tx, context.characterId, slotIndex),
   ]);
   return cardCandidates(source, { ...context, activeQuests, openCards, justCompleted: justCompletedGroups(ended) });
@@ -208,6 +264,43 @@ function cardColumns(context: DealContext, card: DealtCard) {
     dealtAt: context.now,
     dealtOn: gameDateToDb(context.today),
   };
+}
+
+/**
+ * Deals and saves an offer from an attribute or a skill for an open slot, or null when there's
+ * nothing to deal. The same attribute's or skill's offer from an earlier day is closed.
+ */
+export async function dealSourceOffer(
+  tx: Tx,
+  context: DealContext,
+  slotIndex: number,
+  source: Exclude<CardSource, { kind: "RANDOM" }>,
+  candidates: CardCandidates,
+) {
+  const { characterId, mentorLines, rng } = context;
+  const cards = dealOffer({ ...candidates, mentorLines, rng });
+  if (cards.length === 0) return null;
+  const key = sourceOfferKey(characterId, source);
+  await tx.questOffer.updateMany({
+    where: { openSlotKey: key },
+    data: { status: "CLOSED", openSlotKey: null, closedAt: context.now },
+  });
+  return tx.questOffer.create({
+    data: {
+      characterId,
+      slotIndex,
+      kind: "STANDARD",
+      status: "OPEN",
+      openSlotKey: key,
+      source: source.kind,
+      sourceAttribute: source.kind === "ATTRIBUTE" ? source.attribute : null,
+      sourceSkillId: source.kind === "SKILL" ? source.skillId : null,
+      gameDate: gameDateToDb(context.today),
+      createdAt: context.now,
+      cards: { create: cards.map((card, position) => ({ position, ...cardColumns(context, card) })) },
+    },
+    select: { id: true, slotIndex: true },
+  });
 }
 
 /**
@@ -263,25 +356,26 @@ export async function replaceRetiredCards(
   params: { characterId: string; now: Date; rng: Rng },
 ): Promise<number> {
   const { characterId } = params;
+  const { today } = await tx.character
+    .findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT })
+    .then((clock) => ({ today: dayState(clock, params.now).gameDate }));
+  const activity = { select: { activityGroup: true, active: true } } as const;
   const offers = await tx.questOffer.findMany({
-    where: { characterId, status: "OPEN", cards: { some: { active: true, activity: { active: false } } } },
+    where: openOffers(characterId, today),
     orderBy: { slotIndex: "asc" },
     include: {
-      cards: {
-        where: { active: true },
-        orderBy: { position: "asc" },
-        include: { activity: { select: { activityGroup: true, active: true } } },
-      },
+      cards: { where: { active: true }, orderBy: { position: "asc" }, include: { activity, changedActivity: activity } },
     },
   });
-  if (offers.length === 0) return 0;
+  const isRetired = (card: (typeof offers)[number]["cards"][number]) => !cardNow(card).activity.active;
+  if (!offers.some((o) => o.cards.some(isRetired))) return 0;
   const context = await loadDealContext(tx, params);
   let replaced = 0;
   for (const offer of offers) {
-    for (const old of offer.cards.filter((c) => !c.activity.active)) {
+    for (const old of offer.cards.filter(isRetired)) {
       const card = dealReplacement({
         ...(await slotCandidates(tx, context, offer.slotIndex, offerSource(offer))),
-        shownGroups: new Set(offer.cards.map((c) => c.activity.activityGroup)),
+        shownGroups: new Set(offer.cards.map((c) => cardNow(c).activity.activityGroup)),
         mentorLines: context.mentorLines,
         rng: context.rng,
       });
@@ -294,8 +388,8 @@ export async function replaceRetiredCards(
 }
 
 /**
- * Deals an offer for every Standard slot that has neither an active quest nor an open
- * offer: the slots the character's level has unlocked (the level never goes down, so
+ * Deals a Random offer for every Standard slot that has neither an active quest nor an open
+ * Random offer: the slots the character's level has unlocked (the level never goes down, so
  * neither do the slots), plus any slot named in `alsoSlots` (a slot whose quest was just
  * completed). A slot is left empty only when today's full pools leave nothing to deal.
  */
@@ -306,7 +400,10 @@ export async function dealMissingOffers(
   const { characterId } = params;
   const [quests, offers] = await Promise.all([
     tx.quest.findMany({ where: { characterId, kind: "STANDARD", status: "ACTIVE" }, select: { slotIndex: true } }),
-    tx.questOffer.findMany({ where: { characterId, kind: "STANDARD", status: "OPEN" }, select: { slotIndex: true } }),
+    tx.questOffer.findMany({
+      where: { characterId, kind: "STANDARD", status: "OPEN", source: "RANDOM" },
+      select: { slotIndex: true },
+    }),
   ]);
   const occupied = new Set([...quests, ...offers].map((r) => r.slotIndex));
   const levelSlots = standardQuestSlots(params.level);

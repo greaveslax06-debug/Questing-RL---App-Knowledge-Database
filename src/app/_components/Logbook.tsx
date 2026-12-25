@@ -34,7 +34,7 @@ import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton, Safet
 // The server decides the date, XP and limits; this shows what comes back.
 
 const INTENSITY_ORDER = { LIGHT: 0, MODERATE: 1, HEAVY: 2 } as const;
-const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
+export const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
 
 type Feedback = { lines: string[]; tone: "good" | "info" };
 
@@ -247,7 +247,8 @@ function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null
 
 type Group = { group: string; label: string; versions: ActivityOption[] };
 
-function groupActivities(activities: readonly ActivityOption[]): Group[] {
+/** One row per activity, by name, with its versions from Light to Heavy. */
+export function groupActivities(activities: readonly ActivityOption[]): Group[] {
   const byGroup = new Map<string, ActivityOption[]>();
   for (const a of activities) byGroup.set(a.activityGroup, [...(byGroup.get(a.activityGroup) ?? []), a]);
   return [...byGroup.entries()]
@@ -339,7 +340,7 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
 }
 
 /** One search result, with the alias that found it unless the name already says it. */
-function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (a: ActivityOption) => void }) {
+export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (a: ActivityOption) => void }) {
   const { activity: a, alias } = match;
   const showAlias = alias !== null && !a.name.toLowerCase().includes(alias.toLowerCase());
   return (

@@ -25,6 +25,7 @@ const NEW_CHARACTER: AchievementFacts = {
   streak: { count: 0, best: 0 },
   comeback: null,
   questsCompleted: 0,
+  modifiedQuestsCompleted: 0,
   categoriesWithQuest: new Set(),
   bestMastery: {},
 };
@@ -104,6 +105,15 @@ describe("achievementProgress", () => {
   it("earns Challenge Accepted with the first quest", () => {
     expect(progress("CHALLENGE_ACCEPTED", facts({ questsCompleted: 1 })).qualifies).toBe(true);
     expect(progress("CHALLENGE_ACCEPTED", NEW_CHARACTER).qualifies).toBe(false);
+  });
+
+  it("earns Two Roads with one quest as dealt and one modified, in either order", () => {
+    const twoRoads = (questsCompleted: number, modifiedQuestsCompleted: number) =>
+      progress("TWO_ROADS", facts({ questsCompleted, modifiedQuestsCompleted }));
+    expect(twoRoads(0, 0)).toMatchObject({ current: 0, target: 2, started: false, qualifies: false });
+    expect(twoRoads(5, 0)).toMatchObject({ current: 1, started: true, qualifies: false, progressKind: "quests" });
+    expect(twoRoads(5, 5)).toMatchObject({ current: 1, started: true, qualifies: false });
+    expect(twoRoads(2, 1)).toMatchObject({ current: 2, qualifies: true });
   });
 
   it("earns a category's first-quest achievement only in that category", () => {
@@ -187,6 +197,7 @@ describe("achievementBoard", () => {
       "ADVENTURER 7/10",
       "BATTLE_HARDENED 13/25",
       "BOUNTY_HUNTER 5/10",
+      "TWO_ROADS 1/2",
       "SEASONED_HERO 7/20",
       "BUILDING_MOMENTUM 2/7",
       "TITAN 13/50",

@@ -22,12 +22,13 @@ type Db = Pick<Tx, "characterStreak" | "quest" | "questObjective" | "characterSk
 
 /** What the character has done, as the achievement rules read it, and what it already holds. */
 async function loadState(tx: Db, characterId: string) {
-  const [streak, questsCompleted, questCategories, skills, unlocks] = await Promise.all([
+  const [streak, questsCompleted, modifiedQuestsCompleted, questCategories, skills, unlocks] = await Promise.all([
     tx.characterStreak.findFirst({
       where: { characterId, streak: { code: MAIN_STREAK.code } },
       select: { count: true, best: true, periods: { select: { result: true }, orderBy: { periodDate: "asc" } } },
     }),
     tx.quest.count({ where: { characterId, status: "COMPLETED" } }),
+    tx.quest.count({ where: { characterId, status: "COMPLETED", card: { changedActivityId: { not: null } } } }),
     tx.questObjective.findMany({
       where: { quest: { characterId, status: "COMPLETED" } },
       select: { activity: { select: { category: true } } },
@@ -54,6 +55,7 @@ async function loadState(tx: Db, characterId: string) {
     streak: { count: streak?.count ?? 0, best: streak?.best ?? 0 },
     comeback: comebackStreak((streak?.periods ?? []).map((p) => p.result)),
     questsCompleted,
+    modifiedQuestsCompleted,
     categoriesWithQuest: new Set(questCategories.map((o) => o.activity.category)),
     bestMastery,
   };

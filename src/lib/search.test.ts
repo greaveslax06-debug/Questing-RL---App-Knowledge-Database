@@ -23,6 +23,8 @@ function act(name: string, skillName: string, aliases: string[] = [], specializa
     startsAt: null,
     safetyNote: null,
     loggable: true,
+    attribute: "DEX",
+    canBeQuest: true,
   };
 }
 
@@ -93,7 +95,7 @@ describe("searchActivities", () => {
 
   it("lists Physical therapy first for PT in the real catalog, then Elliptical", () => {
     const rows = parseActivities(parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")));
-    const catalog = rows.filter((a) => a.active).map((a) => ({ ...a, skillId: a.skillName, startsAt: null, loggable: true }));
+    const catalog = rows.filter((a) => a.active).map((a) => ({ ...a, skillId: a.skillName, startsAt: null, loggable: true, canBeQuest: true }));
     const groups = [...new Set(searchActivities(catalog, "PT").map((m) => m.activity.activityGroup))];
     expect(groups.slice(0, 2)).toEqual(["HLT_PT", "FIT_ELLIPTICAL"]);
   });

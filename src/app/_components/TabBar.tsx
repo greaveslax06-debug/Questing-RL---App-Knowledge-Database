@@ -23,6 +23,7 @@ const TAB_OF_SCREEN: Record<string, (typeof TABS)[number]["href"]> = {
   "/settings": "/settings",
   "/end-day": "/",
   "/missed-day": "/",
+  "/create-quest": "/",
   "/complete-character": "/",
 };
 

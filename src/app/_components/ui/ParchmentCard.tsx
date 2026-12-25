@@ -7,7 +7,7 @@ import { cx } from "./cx";
  * right corner. Its content is centered.
  */
 export function ParchmentCard(props: {
-  badge: string;
+  badge: ReactNode;
   /** An IconButton. */
   corner?: ReactNode;
   pill: { label: string; value: number; max: number; text: string };
@@ -23,7 +23,7 @@ export function ParchmentCard(props: {
       <Flourish className="bottom-0.5 right-0.5 rotate-180" />
       <Flourish className="bottom-0.5 left-0.5 -rotate-90" />
       <p className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 drop-shadow-md">
-        <span className="block bg-accent px-7 py-1.5 font-display text-lg font-bold text-surface clip-ribbon">{props.badge}</span>
+        <span className="block whitespace-nowrap bg-accent px-7 py-1.5 font-display text-lg font-bold text-surface clip-ribbon">{props.badge}</span>
       </p>
       {props.corner && <div className="absolute right-3 top-3">{props.corner}</div>}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">

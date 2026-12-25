@@ -68,6 +68,12 @@ export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
   return `Your ${tired} has done more than a full day's work, so this ${what} gave less XP. Rest is part of the journey too.`;
 }
 
+/** On a quest card whose load pool is already full today. */
+export function fullPoolLine(pool: EffortPool): string {
+  const tired = pool === "PHYSICAL" ? "body" : "mind";
+  return `Your ${tired} has already done a full day's work, so this quest will pay less today.`;
+}
+
 /** Follows a log of an activity with a safety note (docs/ACTIVITY_CATALOG.md, safety_note). */
 export const TAKE_CARE_LINE = "Well done, adventurer. Rest up, drink some water and listen to your body.";
 

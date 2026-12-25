@@ -1,33 +1,47 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { STANDARD_QUESTS } from "@/server/game/config";
+import { ATTRIBUTE_INFO, STANDARD_QUESTS } from "@/server/game/config";
+import { characterProgress } from "@/server/game/levels";
 import {
+  allOnActiveQuests,
   cardAtPosition,
+  changeCard,
   dealFreshCards,
+  emptyQuestSlots,
   freshQuestsDue,
   pickBlock,
   rerollCard,
-  type PickBlock,
+  skillHasQuests,
+  type CardSource,
+  type ChangeRefusal,
   type Rng,
 } from "@/server/game/quests";
+import { canModifyQuests, standardQuestSlots } from "@/server/game/slots";
 import { getCharacterSheet, rerollsLeft, type ServiceError } from "@/server/services/character";
 import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import {
   activeQuestVersions,
+  cardNow,
+  dealSourceOffer,
   loadDealContext,
+  modifiedGroupsOn,
   offerSource,
+  openCardVersions,
+  openOffers,
   openSlotKey,
   saveCard,
   slotCandidates,
+  sourceOfferKey,
   toQuestActivity,
 } from "@/server/services/offers";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
+import { PICK_BLOCK_LINES, type CreateQuestInput } from "@/lib/quests";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
-// Picking, rerolling and refreshing quest cards (docs/QUEST_SYSTEM.md, Choosing a Quest and
-// Server Rules). The client sends only the offer and a card position, or a yes or no; the
-// server decides the cards, rerolls left and rewards. Each action locks the character row so
+// Picking, rerolling, changing, creating and refreshing quest cards (docs/QUEST_SYSTEM.md,
+// Choosing a Quest and Server Rules). The client sends only choices: a card, what to change it
+// to, an attribute or a skill, or a yes or no. The server decides the cards, rerolls left and rewards. Each action locks the character row so
 // two requests at once can't both use the same reroll or both fill the slot.
 
 type Result = { ok: true; response: CharacterResponse } | ServiceError;
@@ -49,14 +63,20 @@ async function runQuestAction(userId: string, now: Date, action: (tx: Tx) => Pro
   return { ok: true, response: { character, events } };
 }
 
+type LockedCharacter = Awaited<ReturnType<typeof lockCharacter>>;
+
+const levelOf = (character: LockedCharacter) => characterProgress(character.totalXp, character.levelReached).level;
+
+const CARD_ACTIVITY = { include: { skill: { select: { name: true } } } } as const;
+
 /** The character's open offer with its cards on show, or "not found". */
-async function openOffer(tx: Tx, characterId: string, offerId: string) {
+async function openOffer(tx: Tx, character: LockedCharacter, offerId: string, now: Date) {
   const offer = await tx.questOffer.findFirst({
-    where: { id: offerId, characterId, status: "OPEN" },
+    where: { id: offerId, ...openOffers(character.id, dayState(character, now).gameDate) },
     include: {
       cards: {
         where: { active: true },
-        include: { activity: { include: { skill: { select: { name: true } } } }, mentorLine: true },
+        include: { activity: CARD_ACTIVITY, changedActivity: CARD_ACTIVITY, mentorLine: true },
       },
     },
   });
@@ -68,24 +88,19 @@ function noCard(): never {
   refuse(404, "CARD_NOT_FOUND", "There's no card in that position.");
 }
 
-const PICK_REFUSALS: Record<PickBlock, string> = {
-  ACTIVITY_IN_USE: "You're already on a quest for this activity. Finish that one first, then this card can be yours.",
-  SEALED:
-    "Your body comes first, adventurer. This heavy trial stays sealed for now. Reroll it, change it to something lighter, or update your answer in Settings.",
-  ALREADY_MODIFIED_TODAY: "You've already shaped a quest from this activity today. Choose another, or come back tomorrow.",
-};
-
 /**
- * Picks a card: it becomes the slot's active quest and the other cards are discarded.
- * Only logs made after this moment count toward it, and none for an earlier game date.
+ * Picks a card: it becomes the slot's active quest and the slot's other cards are discarded,
+ * those from an attribute or a skill included. Only logs made after this moment count toward it, and none for an earlier game date.
  */
 export function pickCard(userId: string, offerId: string, position: number, now: Date) {
   return runQuestAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
-    const offer = await openOffer(tx, character.id, offerId);
+    const offer = await openOffer(tx, character, offerId, now);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
+    const quest = cardNow(card);
+    const today = dayState(character, now).gameDate;
     // Retired since it was dealt, so it can't be logged. The next sheet load replaces it.
-    if (!card.activity.active) {
+    if (!quest.activity.active) {
       refuse(409, "CARD_RETIRED", "That quest has left the realm. Refresh the page for a new card.");
     }
     const { exerciseLimitation } = await tx.character.findUniqueOrThrow({
@@ -93,18 +108,26 @@ export function pickCard(userId: string, offerId: string, position: number, now:
       select: { exerciseLimitation: true },
     });
     const block = pickBlock({
-      activity: toQuestActivity(card.activity),
-      // Cards can't be modified until Q5.
-      modified: false,
-      modifiedToday: new Set(),
+      activity: toQuestActivity(quest.activity),
+      modified: quest.modified,
+      modifiedToday: await modifiedGroupsOn(tx, character.id, today),
       activeQuests: await activeQuestVersions(tx, character.id),
       exerciseLimitation,
     });
-    if (block) refuse(409, block, PICK_REFUSALS[block]);
+    if (block) refuse(409, block, PICK_BLOCK_LINES[block]);
 
+    // Changing a card into an activity that waits to be chosen, and picking it, chooses it.
+    if (quest.modified && quest.activity.randomPool === "CHOSEN") {
+      const chosen = { characterId: character.id, activityGroup: quest.activity.activityGroup };
+      await tx.chosenActivity.createMany({ data: [{ ...chosen, chosenAt: now }], skipDuplicates: true });
+    }
     await tx.questOffer.update({
       where: { id: offer.id },
       data: { status: "PICKED", openSlotKey: null, closedAt: now },
+    });
+    await tx.questOffer.updateMany({
+      where: { characterId: character.id, kind: offer.kind, slotIndex: offer.slotIndex, status: "OPEN" },
+      data: { status: "CLOSED", openSlotKey: null, closedAt: now },
     });
     await tx.quest.create({
       data: {
@@ -114,12 +137,12 @@ export function pickCard(userId: string, offerId: string, position: number, now:
         cardId: card.id,
         status: "ACTIVE",
         activeSlotKey: openSlotKey(character.id, offer.slotIndex),
-        xpReward: card.xpReward,
+        xpReward: quest.xpReward,
         flavorText: card.mentorLine.line,
         speaker: card.mentorLine.speaker,
         pickedAt: now,
-        pickedOn: gameDateToDb(dayState(character, now).gameDate),
-        objectives: { create: { activityId: card.activityId, targetAmount: card.targetAmount } },
+        pickedOn: gameDateToDb(today),
+        objectives: { create: { activityId: quest.activity.id, targetAmount: quest.targetAmount } },
       },
     });
   });
@@ -133,7 +156,7 @@ export function pickCard(userId: string, offerId: string, position: number, now:
 export function rerollOfferCard(userId: string, offerId: string, position: number, now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
-    const offer = await openOffer(tx, character.id, offerId);
+    const offer = await openOffer(tx, character, offerId, now);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
 
     const context = await loadDealContext(tx, { characterId: character.id, now, rng });
@@ -143,7 +166,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
     const result = rerollCard({
       ...(await slotCandidates(tx, context, offer.slotIndex, offerSource(offer))),
       rerollsLeft: left,
-      shownGroups: new Set(offer.cards.map((c) => c.activity.activityGroup)),
+      shownGroups: new Set(offer.cards.map((c) => cardNow(c).activity.activityGroup)),
       mentorLines: context.mentorLines,
       rng,
     });
@@ -151,7 +174,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
       if (result.reason === "NO_REROLLS_LEFT") {
         refuse(409, "NO_REROLLS_LEFT", "This slot's rerolls are used up for today. Pick a card, or come back tomorrow for more.");
       }
-      refuse(409, "NO_NEW_CARD", "There's no other quest to deal right now, so your reroll is safe. Pick one of these cards.");
+      refuse(409, "NO_NEW_CARD", "There's no other quest to deal right now, so your reroll is safe. Pick one of these cards, or modify it.");
     }
 
     await saveCard(tx, context, { offerId: offer.id, position: card.position, card: result.card });
@@ -167,10 +190,139 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
   });
 }
 
+const CHANGE_REFUSALS: Record<ChangeRefusal, string> = {
+  LEVEL_TOO_LOW: "You'll learn to modify quests at Level 2. Keep going, adventurer.",
+  ACTIVITY_NOT_ALLOWED: "That activity can't become a quest. Choose another.",
+  ACTIVITY_IN_USE: "That activity is already in one of your quests or on another of your cards. Choose another.",
+  ALREADY_MODIFIED_TODAY: PICK_BLOCK_LINES.ALREADY_MODIFIED_TODAY,
+  TARGET_TOO_LOW: "A quest needs at least the version's usual amount. Raise the target, or choose a lighter version.",
+  TARGET_TOO_HIGH: "That's more than one log of this activity can hold. Lower the target a little.",
+};
+
+/**
+ * Changes a card's activity, version or target, as often as the player likes until it's picked.
+ * The original quest and XP stay beside the change. The server works out the XP by comparing
+ * the card with the one it dealt (EX-XP-012, EX-XP-017), and no reroll is used.
+ */
+export function changeOfferCard(
+  userId: string,
+  offerId: string,
+  position: number,
+  change: { activityCode: string; targetAmount?: number },
+  now: Date,
+) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const today = dayState(character, now).gameDate;
+    const offer = await openOffer(tx, character, offerId, now);
+    const card = cardAtPosition(offer.cards, position) ?? noCard();
+    const [target, activeQuests, otherCards, modifiedToday] = await Promise.all([
+      tx.activity.findUnique({ where: { code: change.activityCode }, ...CARD_ACTIVITY }),
+      activeQuestVersions(tx, character.id),
+      openCardVersions(tx, character.id, today, card.id),
+      modifiedGroupsOn(tx, character.id, today),
+    ]);
+    const result = changeCard({
+      dealt: { activityCode: card.activity.code, targetAmount: card.targetAmount, xpReward: card.xpReward },
+      change,
+      catalog: target ? [toQuestActivity(target)] : [],
+      level: levelOf(character),
+      activeQuests,
+      otherCards,
+      modifiedToday,
+    });
+    if (!result.ok) refuse(409, result.reason, CHANGE_REFUSALS[result.reason]);
+    await tx.questCard.update({
+      where: { id: card.id },
+      data: result.modified
+        ? {
+            changedActivityId: target!.id,
+            changedTargetAmount: result.quest.targetAmount,
+            changedXpReward: result.xpReward,
+          }
+        : AS_DEALT,
+    });
+  });
+}
+
+const AS_DEALT = { changedActivityId: null, changedTargetAmount: null, changedXpReward: null } as const;
+
+/** Reset card: brings back the quest and XP the card was dealt with. */
+export function resetOfferCard(userId: string, offerId: string, position: number, now: Date) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const offer = await openOffer(tx, character, offerId, now);
+    const card = cardAtPosition(offer.cards, position) ?? noCard();
+    await tx.questCard.update({ where: { id: card.id }, data: AS_DEALT });
+  });
+}
+
+/**
+ * Create a quest for an attribute or a skill, from Level 2: deals up to 3 cards from its
+ * activities for the first open slot. Asking again on the same game day brings back the same
+ * cards, changes included, so it can't be used to draw new ones; if an earlier slot has opened
+ * since, they move there.
+ */
+export function createQuestCards(userId: string, input: CreateQuestInput, now: Date, rng: Rng) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const level = levelOf(character);
+    if (!canModifyQuests(level)) {
+      refuse(409, "LEVEL_TOO_LOW", "You'll learn to create quests at Level 2. Keep going, adventurer.");
+    }
+    const source: Exclude<CardSource, { kind: "RANDOM" }> =
+      "skillId" in input ? { kind: "SKILL", skillId: input.skillId } : { kind: "ATTRIBUTE", attribute: input.attribute };
+    const context = await loadDealContext(tx, { characterId: character.id, now, rng });
+    if (source.kind === "SKILL" && !skillHasQuests(context.catalog, source.skillId)) {
+      refuse(404, "NO_QUESTS_FOR_SKILL", "There are no quests for that skill yet. Every log still trains it.");
+    }
+
+    const active = await tx.quest.findMany({
+      where: { characterId: character.id, kind: "STANDARD", status: "ACTIVE" },
+      select: { slotIndex: true },
+    });
+    const slotIndex = emptyQuestSlots(standardQuestSlots(level), active.map((q) => q.slotIndex)).at(0);
+    if (slotIndex === undefined) {
+      refuse(409, "QUEST_LOG_FULL", "Every quest slot holds a quest. Finish one, and its slot opens again.");
+    }
+
+    const [candidates, activeQuests] = await Promise.all([
+      slotCandidates(tx, context, slotIndex, source),
+      activeQuestVersions(tx, character.id),
+    ]);
+    if (allOnActiveQuests(candidates.eligible, activeQuests)) {
+      const name = source.kind === "SKILL" ? candidates.eligible[0].skillName : ATTRIBUTE_INFO[source.attribute].name;
+      refuse(409, "ALREADY_ON_QUEST", `There's already a quest for ${name} in your quest log. Finish that one, then create another.`);
+    }
+    const existing = await tx.questOffer.findFirst({
+      where: { openSlotKey: sourceOfferKey(character.id, source), gameDate: gameDateToDb(context.today) },
+      select: { id: true, slotIndex: true },
+    });
+    if (existing) {
+      if (existing.slotIndex !== slotIndex) {
+        await tx.questOffer.update({ where: { id: existing.id }, data: { slotIndex } });
+      }
+      return;
+    }
+    if (!(await dealSourceOffer(tx, context, slotIndex, source, candidates))) {
+      refuse(409, "NO_NEW_CARD", "Everything it could offer is already on your open cards. Pick or modify one of those.");
+    }
+  });
+}
+
+/** The walkthrough on modifying and creating quests is finished, so it doesn't show again. */
+export function finishQuestGuide(userId: string, now: Date) {
+  return runQuestAction(userId, now, async (tx) => {
+    const { id } = await lockCharacter(tx, userId);
+    await tx.character.updateMany({ where: { id, questGuideSeenAt: null }, data: { questGuideSeenAt: now } });
+  });
+}
+
 /**
  * Answers "Want fresh quests for today?". Yes replaces every open card from an earlier day,
  * in every slot, with activities that weren't on show; cards dealt today and active quests
- * stay. Either answer settles the question for the game day, so it can't redraw cards twice
+ * stay. Offers from an attribute or a skill never wait for it, because they last for one game
+ * day. Either answer settles the question for the game day, so it can't redraw cards twice
  * (EX-XP-006).
  */
 export function answerFreshQuests(userId: string, answer: "YES" | "NO", now: Date, rng: Rng) {
@@ -180,10 +332,16 @@ export function answerFreshQuests(userId: string, answer: "YES" | "NO", now: Dat
     const [{ freshQuestsAnsweredOn }, offers] = await Promise.all([
       tx.character.findUniqueOrThrow({ where: { id: character.id }, select: { freshQuestsAnsweredOn: true } }),
       tx.questOffer.findMany({
-        where: { characterId: character.id, kind: "STANDARD", status: "OPEN" },
+        where: { characterId: character.id, kind: "STANDARD", status: "OPEN", source: "RANDOM" },
         orderBy: { slotIndex: "asc" },
         include: {
-          cards: { where: { active: true }, include: { activity: { select: { activityGroup: true } } } },
+          cards: {
+            where: { active: true },
+            include: {
+              activity: { select: { activityGroup: true } },
+              changedActivity: { select: { activityGroup: true } },
+            },
+          },
         },
       }),
     ]);
@@ -200,7 +358,7 @@ export function answerFreshQuests(userId: string, answer: "YES" | "NO", now: Dat
 
     const context = await loadDealContext(tx, { characterId: character.id, now, rng });
     // Every card on show before the answer, so one slot's old card isn't another's fresh one.
-    const shown = cards.map((c) => c.activity.activityGroup);
+    const shown = cards.flatMap((c) => [c.activity.activityGroup, cardNow(c).activity.activityGroup]);
     for (const offer of offers) {
       const candidates = await slotCandidates(tx, context, offer.slotIndex, offerSource(offer));
       const fresh = dealFreshCards({

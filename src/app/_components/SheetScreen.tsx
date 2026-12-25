@@ -6,6 +6,7 @@ import type { CharacterSheet } from "@/lib/types";
 import { useCharacterSheet } from "./GameState";
 import { MomentOverlay } from "./Moments";
 import { NewDayChoicePanel } from "./NewDayChoicePanel";
+import { QuestGuide } from "./QuestGuide";
 import { ErrorNotice, Notice } from "./ui";
 
 /**
@@ -18,6 +19,8 @@ export function SheetScreen(props: {
   loading: string;
   /** The new-day choice takes this screen's place while it waits. */
   newDayChoice?: boolean;
+  /** Shows the walkthrough on modifying and creating quests here, once, after any moments. */
+  questGuide?: boolean;
   /** `reload` loads the sheet again, for when it turns out to be out of date. */
   children: (sheet: CharacterSheet, onUpdate: (sheet: CharacterSheet) => void, reload: () => void) => ReactNode;
 }) {
@@ -26,6 +29,7 @@ export function SheetScreen(props: {
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">{props.loading}</p>;
 
+  const choosing = props.newDayChoice ? sheet.newDayChoice : null;
   return (
     <>
       {events.length > 0 && <MomentOverlay events={events} nextUnlock={sheet.nextUnlock} onDone={clearEvents} />}
@@ -34,9 +38,12 @@ export function SheetScreen(props: {
           Your time zone is now {formatTimeZone(newTimeZone)}.
         </Notice>
       )}
-      {props.newDayChoice && sheet.newDayChoice ? (
+      {props.questGuide && sheet.modifyQuests.guideDue && events.length === 0 && !choosing && (
+        <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />
+      )}
+      {choosing ? (
         // The new-day choice comes first: keep or swap each unfinished quest.
-        <NewDayChoicePanel choice={sheet.newDayChoice} onDone={updateSheet} onGone={reload} />
+        <NewDayChoicePanel choice={choosing} onDone={updateSheet} onGone={reload} />
       ) : (
         props.children(sheet, updateSheet, reload)
       )}

@@ -34,6 +34,7 @@ export function validateAchievements(achievements: readonly AchievementDefinitio
       errors.push(`${label}: target is above the mastery cap`);
     }
     if (a.kind === "CATEGORY_FIRST_QUEST" && a.target !== 1) errors.push(`${label}: target must be 1`);
+    if (a.kind === "BOTH_QUEST_PATHS" && a.target !== 2) errors.push(`${label}: target must be 2`);
   }
 
   if (errors.length > 0) {

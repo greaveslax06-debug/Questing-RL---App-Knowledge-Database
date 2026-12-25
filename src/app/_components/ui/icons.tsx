@@ -32,6 +32,26 @@ export function ShieldIcon(props: IconProps) {
   );
 }
 
+/** A wax seal with its ribbon: a quest card that can't be accepted. */
+export function SealIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 2.8 14 4.4l2.6-.1.7 2.5 2.1 1.5-.9 2.4.9 2.4-2.1 1.5-.7 2.5-2.6-.1-2 1.6-2-1.6-2.6.1-.7-2.5-2.1-1.5.9-2.4-.9-2.4 2.1-1.5.7-2.5 2.6.1Z" />
+      <path d="M9.8 10V9a2.2 2.2 0 0 1 4.4 0v1M9 10h6v3.6H9Z" />
+      <path d="m8.8 17.2-1.3 4.3 3-1.2M15.2 17.2l1.3 4.3-3-1.2" />
+    </Icon>
+  );
+}
+
+/** Points down, and up when what it opens is open. */
+export function ChevronIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 9.5 6 6 6-6" />
+    </Icon>
+  );
+}
+
 /** An adventurer's helmet: the Character tab. */
 export function HelmetIcon(props: IconProps) {
   return (

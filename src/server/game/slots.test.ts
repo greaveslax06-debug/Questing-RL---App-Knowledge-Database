@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSlotUnlock, skillSlots, slotsUnlocked, standardQuestSlots } from "./slots";
+import { canModifyQuests, levelUnlocks, nextLevelUnlock, skillSlots, standardQuestSlots } from "./slots";
 
 describe("slots", () => {
   it("matches the LEVEL_UNLOCKS slot table", () => {
@@ -20,21 +20,28 @@ describe("slots", () => {
   });
 });
 
-describe("slot unlocks", () => {
-  it("counts the slots a level-up opens", () => {
-    expect(slotsUnlocked(1, 2)).toEqual({ questSlots: 0, skillSlots: 0 });
-    expect(slotsUnlocked(2, 3)).toEqual({ questSlots: 1, skillSlots: 0 });
-    expect(slotsUnlocked(3, 4)).toEqual({ questSlots: 0, skillSlots: 1 });
-    expect(slotsUnlocked(11, 12)).toEqual({ questSlots: 1, skillSlots: 1 });
-    expect(slotsUnlocked(1, 9)).toEqual({ questSlots: 3, skillSlots: 2 });
+describe("level unlocks", () => {
+  const slots = (questSlots: number, skillSlots: number) => ({ questSlots, skillSlots, modifyQuests: false });
+
+  it("counts what a level-up opens", () => {
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, skillSlots: 0, modifyQuests: true });
+    expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
+    expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
+    expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
+    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, skillSlots: 2, modifyQuests: true });
   });
 
-  it("names the next level that opens a slot", () => {
-    expect(nextSlotUnlock(1, 30)).toEqual({ level: 3, questSlots: 1, skillSlots: 0 });
-    expect(nextSlotUnlock(3, 30)).toEqual({ level: 4, questSlots: 0, skillSlots: 1 });
-    expect(nextSlotUnlock(11, 30)).toEqual({ level: 12, questSlots: 1, skillSlots: 1 });
+  it("opens modifying quests at Level 2 and keeps it", () => {
+    expect([1, 2, 30].map(canModifyQuests)).toEqual([false, true, true]);
+  });
+
+  it("names the next level that unlocks something", () => {
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, skillSlots: 0, modifyQuests: true });
+    expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
+    expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
+    expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });
     // Skill slots stop at 12 (Level 28); the last quest slot comes at Level 30.
-    expect(nextSlotUnlock(28, 30)).toEqual({ level: 30, questSlots: 1, skillSlots: 0 });
-    expect(nextSlotUnlock(30, 30)).toBeNull();
+    expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0) });
+    expect(nextLevelUnlock(30, 30)).toBeNull();
   });
 });

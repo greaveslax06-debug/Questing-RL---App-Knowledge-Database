@@ -8,7 +8,16 @@ export { Input, Select } from "./Field";
 export { MomentDialog } from "./Moment";
 export type { MomentContent } from "./Moment";
 export { ErrorNotice, Notice } from "./Notice";
-export { HelmetIcon, QuillIcon, RerollIcon, ScrollIcon, SettingsIcon, ShieldIcon } from "./icons";
+export {
+  ChevronIcon,
+  HelmetIcon,
+  QuillIcon,
+  RerollIcon,
+  ScrollIcon,
+  SealIcon,
+  SettingsIcon,
+  ShieldIcon,
+} from "./icons";
 export { Panel } from "./Panel";
 export { ParchmentCard } from "./ParchmentCard";
 export { ProgressBar } from "./ProgressBar";

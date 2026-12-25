@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatDate, formatDuration, formatGameDate, formatQuestsCompleted } from "@/lib/format";
+import { createQuestHref } from "@/lib/quests";
 import type {
   AchievementProgressKind,
   AchievementsView,
@@ -19,7 +20,19 @@ import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
 import { SheetScreen } from "./SheetScreen";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
-import { Button, Card, ErrorNotice, Eyebrow, Panel, ProgressBar, Tabs, Tag, buttonClass, type TabItem } from "./ui";
+import {
+  Button,
+  Card,
+  ChevronIcon,
+  ErrorNotice,
+  Eyebrow,
+  Panel,
+  ProgressBar,
+  Tabs,
+  Tag,
+  buttonClass,
+  type TabItem,
+} from "./ui";
 import { XpReward } from "./XpReward";
 
 // The character sheet, in tabs. Renders what the API returns; it works nothing out.
@@ -118,7 +131,7 @@ function CharacterTab(props: {
         />
       )}
 
-      <Attributes attributes={sheet.attributes} />
+      <Attributes attributes={sheet.attributes} canCreate={sheet.modifyQuests.unlocked} />
     </div>
   );
 }
@@ -163,31 +176,56 @@ function StreakCard({ streak }: { streak: StreakView }) {
   );
 }
 
+/**
+ * An attribute or a skill that opens to "Create a quest for ..." when tapped. Without
+ * `canCreate` (below Level 2, or a skill with no quests) it's only shown.
+ */
+function QuestSource(props: {
+  source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
+  canCreate: boolean;
+  children: ReactNode;
+}) {
+  if (!props.canCreate) return <div className="flex flex-col gap-1">{props.children}</div>;
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">{props.children}</div>
+        <ChevronIcon className="mt-0.5 size-5 opacity-60 group-open:rotate-180" />
+      </summary>
+      <Link href={createQuestHref(props.source)} className={buttonClass("primary", "md", "mt-3 block text-center")}>
+        Create a quest for {props.source.name}
+      </Link>
+    </details>
+  );
+}
+
 /** The six attributes (docs/ATTRIBUTES.md, How Attributes Are Shown). */
-function Attributes({ attributes }: { attributes: AttributeView[] }) {
+function Attributes({ attributes, canCreate }: { attributes: AttributeView[]; canCreate: boolean }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">Attributes</h2>
       <ul className="flex flex-col gap-4">
         {attributes.map((a) => (
-          <li key={a.code} className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-3">
-              <h3 className="font-semibold">
-                {a.name} {a.level}
-              </h3>
-              <p className="text-right text-xs opacity-70">
-                {a.sessionsToNextLevel === null
-                  ? "As high as it goes"
-                  : `${a.name} ${a.level + 1} in about ${formatAmount(a.sessionsToNextLevel, "SESSIONS")}`}
-              </p>
-            </div>
-            <ProgressBar
-              label={`${a.name} progress`}
-              value={a.pointsIntoLevel}
-              max={a.pointsForNextLevel ?? a.pointsIntoLevel}
-              percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
-            />
-            <p className="text-sm opacity-70">{attributeLine(a)}</p>
+          <li key={a.code}>
+            <QuestSource source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} canCreate={canCreate}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="font-semibold">
+                  {a.name} {a.level}
+                </h3>
+                <p className="text-right text-xs opacity-70">
+                  {a.sessionsToNextLevel === null
+                    ? "As high as it goes"
+                    : `${a.name} ${a.level + 1} in about ${formatAmount(a.sessionsToNextLevel, "SESSIONS")}`}
+                </p>
+              </div>
+              <ProgressBar
+                label={`${a.name} progress`}
+                value={a.pointsIntoLevel}
+                max={a.pointsForNextLevel ?? a.pointsIntoLevel}
+                percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
+              />
+              <p className="text-sm opacity-70">{attributeLine(a)}</p>
+            </QuestSource>
           </li>
         ))}
       </ul>
@@ -223,6 +261,7 @@ function EndDay({ ended }: { ended: boolean }) {
 
 function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> }) {
   const parts = [
+    next.modifyQuests ? "the power to modify quests" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a new quest slot" : `${next.questSlots} new quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
   ].filter(Boolean);
@@ -322,7 +361,7 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (shee
       )}
       <ul className="flex flex-col gap-2">
         {sheet.skillSlots.slots.map((s) => (
-          <SkillRow key={s.slotIndex} skill={s} />
+          <SkillRow key={s.slotIndex} skill={s} canCreate={sheet.modifyQuests.unlocked && s.hasQuests} />
         ))}
       </ul>
     </section>
@@ -389,19 +428,21 @@ function FillSlot(props: {
   );
 }
 
-function SkillRow({ skill }: { skill: SkillSlotView }) {
+function SkillRow({ skill, canCreate }: { skill: SkillSlotView; canCreate: boolean }) {
   return (
-    <Card as="li" className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{skill.name}</span>
-        <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
-      </div>
-      <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
-      {skill.unlocked ? (
-        <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
-      ) : (
-        <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
-      )}
+    <Card as="li">
+      <QuestSource source={{ kind: "SKILL", id: skill.skillId, name: skill.name }} canCreate={canCreate}>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-semibold">{skill.name}</span>
+          <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
+        </div>
+        <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
+        {skill.unlocked ? (
+          <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
+        ) : (
+          <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
+        )}
+      </QuestSource>
     </Card>
   );
 }
