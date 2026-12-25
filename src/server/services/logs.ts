@@ -2,7 +2,7 @@ import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
-import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
+import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits, versionForAmount } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
 import { payOrder, progressEvents, recalculateDay, type DayChange, type MasteryLoss } from "@/server/game/rewards";
 import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
@@ -276,8 +276,9 @@ async function runLogAction(
 }
 
 /**
- * Logs an activity. The client sends only the activity, the amount and, in the late-night
- * window, yes or no; the server decides the rest, the date included (EX-STREAK-003).
+ * Logs an activity. The client sends only the activity, the amount (which picks the version
+ * when the versions add up) and, in the late-night window, yes or no; the server decides
+ * the rest, the date included (EX-STREAK-003).
  */
 export function createLog(
   userId: string,
@@ -288,8 +289,7 @@ export function createLog(
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
 
-    const activity = await tx.activity.findUnique({ where: { code: input.activityCode } });
-    checkLoggable(activity, input.amount);
+    const [activity] = await activitiesToLog(tx, [input]);
 
     const date = logGameDate(now, dayClock(character), input.lateNight ?? null);
     if (!date.ok) throw new LateNightQuestion(date.askAbout);
@@ -331,9 +331,10 @@ export function createLog(
 
 /**
  * Changes the amount of, or deletes, one of today's logs, or one from the day that just
- * ended while its late-night window is open. Works out that log and the day's later ones
- * again, keeps the old and new amounts in the log's history, and asks for confirmation (409
- * MASTERY_LOSS_WARNING) before taking back a level.
+ * ended while its late-night window is open. When the amount picks the version, a new amount
+ * picks it again. Works out that log and the day's later ones again, keeps the old and new
+ * amounts in the log's history, and asks for confirmation (409 MASTERY_LOSS_WARNING) before
+ * taking back a level.
  */
 export function correctLog(
   userId: string,
@@ -349,7 +350,7 @@ export function correctLog(
     // Scoped to the player's own character: someone else's log is "not found".
     const log = await tx.activityLog.findFirst({
       where: { id: logId, characterId: character.id },
-      include: { activity: { select: { maxAmountPerLog: true } } },
+      include: { activity: true },
     });
     if (!log) refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
 
@@ -372,6 +373,12 @@ export function correctLog(
       if (change.amount === log.amount) return { events: [], logId: log.id };
     }
 
+    let version = log.activity;
+    if ("amount" in change) {
+      const versions = await tx.activity.findMany({ where: { activityGroup: log.activity.activityGroup } });
+      version = versionForAmount(log.activity, versions, change.amount);
+    }
+
     const correction = await tx.logCorrection.create({
       data: {
         logId: log.id,
@@ -383,7 +390,7 @@ export function correctLog(
     });
     await tx.activityLog.update({
       where: { id: log.id },
-      data: "amount" in change ? { amount: change.amount } : { deletedAt: now },
+      data: "amount" in change ? { amount: change.amount, activityId: version.id } : { deletedAt: now },
     });
 
     const events = await settleDay(tx, {
@@ -398,8 +405,32 @@ export function correctLog(
   });
 }
 
+/**
+ * The activity version each entry is saved as, in the order given. Refuses the whole list if
+ * one activity can't be logged or has a bad amount. The amount decides the version when an
+ * activity's versions add up, whatever version the app sent.
+ */
+export async function activitiesToLog(
+  tx: Tx,
+  entries: readonly { activityCode: string; amount: number }[],
+): Promise<Activity[]> {
+  const chosen = await tx.activity.findMany({ where: { code: { in: entries.map((e) => e.activityCode) } } });
+  const versions = await tx.activity.findMany({
+    where: { activityGroup: { in: chosen.map((a) => a.activityGroup) }, active: true },
+  });
+  return entries.map(({ activityCode, amount }) => {
+    const activity = chosen.find((a) => a.code === activityCode);
+    checkLoggable(activity, amount);
+    return versionForAmount(
+      activity,
+      versions.filter((v) => v.activityGroup === activity.activityGroup),
+      amount,
+    );
+  });
+}
+
 /** Refuses an activity that can't be logged, or an amount outside what one log can hold. */
-export function checkLoggable(activity: Activity | null | undefined, amount: number): asserts activity is Activity {
+function checkLoggable(activity: Activity | null | undefined, amount: number): asserts activity is Activity {
   if (!activity || !activity.active) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in the catalog.");
   if (!isLoggableActivity(activity.activityGroup)) {
     refuse(400, "NOT_LOGGABLE", "A night's sleep isn't logged here.");

@@ -1,5 +1,108 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkLogAmount, correctionBlock, dayLogRewards, isLoggableActivity, rewardLimits, type DayLog } from "./logging";
+import { parseActivities } from "../catalog/catalog";
+import { parseCsv } from "../catalog/csv";
+import { logLoad } from "./attributes";
+import {
+  checkLogAmount,
+  correctionBlock,
+  dayLogRewards,
+  isLoggableActivity,
+  nextVersion,
+  rewardLimits,
+  versionForAmount,
+  versionStarts,
+  versionsByAmount,
+  type DayLog,
+} from "./logging";
+
+// The real catalog, by activity.
+const CATALOG = parseActivities(
+  parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")),
+);
+const versionsOf = (group: string) => CATALOG.filter((a) => a.activityGroup === group);
+const activity = (code: string) => CATALOG.find((a) => a.code === code)!;
+
+describe("the amount picks the version", () => {
+  /** The version a request for `code` is saved as. */
+  const saved = (code: string, amount: number) =>
+    versionForAmount(activity(code), versionsOf(activity(code).activityGroup), amount).code;
+  const load = (code: string, amount: number) => {
+    const version = activity(saved(code, amount));
+    return logLoad({ ...version, amount, next: nextVersion(version.code, versionsOf(version.activityGroup)) });
+  };
+
+  it("picks the heaviest version whose default was reached, and Light below them all", () => {
+    expect([20, 30, 44, 45, 59, 60, 180].map((minutes) => saved("FIT_GYM_L", minutes))).toEqual([
+      "FIT_GYM_L",
+      "FIT_GYM_L",
+      "FIT_GYM_L",
+      "FIT_GYM_M",
+      "FIT_GYM_M",
+      "FIT_GYM_H",
+      "FIT_GYM_H",
+    ]);
+  });
+
+  it("EX-ACT-004: ignores the version that was sent", () => {
+    expect(saved("FIT_GYM_H", 10)).toBe("FIT_GYM_L");
+    expect(saved("FIT_GYM_L", 60)).toBe("FIT_GYM_H");
+  });
+
+  it("asks when the versions are different actions, or two share a default amount", () => {
+    for (const group of ["HOB_TENNIS", "HLT_MEAL", "HLT_HOMECOOK"]) {
+      const versions = versionsOf(group);
+      expect(versions, group).toHaveLength(3);
+      expect(versionStarts(versions), group).toBeNull();
+      for (const v of versions) {
+        expect(versionForAmount(v, versions, v.maxAmountPerLog).code).toBe(v.code);
+        expect(nextVersion(v.code, versions)).toBeNull();
+      }
+    }
+  });
+
+  it("asks for only those two of the activities whose versions add up", () => {
+    const groups = [...new Set(CATALOG.filter((a) => a.versionsDifferBy === "AMOUNT").map((a) => a.activityGroup))];
+    expect(groups.filter((g) => versionsByAmount(versionsOf(g)) === null)).toEqual(["HLT_MEAL", "HLT_HOMECOOK"]);
+  });
+
+  it("gives the log form the amount each version starts at", () => {
+    expect([...versionStarts(versionsOf("FIT_GYM"))!]).toEqual([
+      ["FIT_GYM_L", 0],
+      ["FIT_GYM_M", 45],
+      ["FIT_GYM_H", 60],
+    ]);
+  });
+
+  it("never counts more for less load: 20, 29 and 30 push-ups are 2, 75 are 3", () => {
+    expect([10, 20, 29, 30, 45, 74, 75, 150].map((reps) => load("FIT_PUSHUPS_L", reps))).toEqual([1, 2, 2, 2, 3, 3, 3, 6]);
+    expect(load("FIT_GYM_L", 44)).toBeCloseTo(1.47);
+    expect(load("FIT_GYM_L", 90)).toBe(4.5);
+  });
+
+  it("holds for every activity where the amount picks: a bigger amount never has less load", () => {
+    const picking = [...new Set(CATALOG.map((a) => a.activityGroup))].filter((g) => versionsByAmount(versionsOf(g)));
+    expect(picking.length).toBe(87);
+    for (const group of picking) {
+      const { code, maxAmountPerLog } = versionsOf(group)[0];
+      // One limit for all three versions, so picking another never goes past it.
+      expect(new Set(versionsOf(group).map((v) => v.maxAmountPerLog)).size, group).toBe(1);
+      let before = 0;
+      for (let quarter = 1; quarter <= maxAmountPerLog * 4; quarter++) {
+        const now = load(code, quarter / 4);
+        if (now < before) throw new Error(`${group}: ${quarter / 4} has a load of ${now}, less than ${before}`);
+        before = now;
+      }
+    }
+  });
+
+  it("leaves the load of a log saved before this rule as it was", () => {
+    // 50 minutes saved as Light, past the Moderate default: not limited.
+    const light = activity("FIT_GYM_L");
+    expect(logLoad({ ...light, amount: 50, next: nextVersion(light.code, versionsOf("FIT_GYM")) })).toBeCloseTo(50 / 30);
+  });
+});
 
 let nextId = 0;
 function log(activityGroup: string, intensity: "L" | "M" | "H" = "L", skillSlotted = true, multiplier = 1): DayLog {

@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/server/db";
-import { isLoggableActivity } from "@/server/game/logging";
+import { isLoggableActivity, versionStarts } from "@/server/game/logging";
 import { quickPicks } from "@/server/game/rewards";
 import type { ActivitiesResponse } from "@/lib/types";
 
@@ -49,6 +49,10 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
     defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.code).sort(), // By code.
   });
 
+  const byGroup = new Map<string, typeof rows>();
+  for (const a of rows) byGroup.set(a.activityGroup, [...(byGroup.get(a.activityGroup) ?? []), a]);
+  const starts = new Map([...byGroup.values()].flatMap((versions) => [...(versionStarts(versions) ?? [])]));
+
   return {
     activities: rows.map((a) => ({
       code: a.code,
@@ -63,6 +67,7 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
       unit: a.unit,
       defaultAmount: a.defaultAmount,
       maxAmountPerLog: a.maxAmountPerLog,
+      startsAt: starts.get(a.code) ?? null,
       safetyNote: a.safetyNote,
       loggable: loggableCodes.has(a.code),
     })),

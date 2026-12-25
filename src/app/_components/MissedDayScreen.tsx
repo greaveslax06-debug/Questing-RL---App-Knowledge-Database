@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TAKE_CARE_LINE, formatAmount, formatGameDate, nameBesideAmount, reducedXpLine } from "@/lib/format";
+import { TAKE_CARE_LINE, amountDone, formatGameDate, reducedXpLine } from "@/lib/format";
 import { MISSED_DAY_MAX_ACTIVITIES } from "@/lib/logs";
 import type {
   ActivitiesResponse,
@@ -218,8 +218,8 @@ function DayEntry(props: {
           submitLabel="Add it"
           onChange={setPicked}
           onCancel={() => setPicked(null)}
-          onSubmit={(amount) => {
-            setEntries([...entries, { key: nextKey, activity: picked, amount }]);
+          onSubmit={(amount, version) => {
+            setEntries([...entries, { key: nextKey, activity: version, amount }]);
             setNextKey(nextKey + 1);
             setPicked(null);
           }}
@@ -241,11 +241,11 @@ function DayEntry(props: {
         ) : (
           <>
             <ul className="flex flex-col gap-2">
-              {entries.map((e) => (
+              {entries.map((e) => ({ ...e, done: amountDone(e.activity.name, e.amount, e.activity.unit) })).map((e) => (
                 <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
                   <span>
-                    <span className="font-semibold">{nameBesideAmount(e.activity.name, e.activity.unit)}</span>{" "}
-                    <span className="text-sm opacity-80">{formatAmount(e.amount, e.activity.unit)}</span>
+                    <span className="font-semibold">{e.done.name}</span>{" "}
+                    <span className="text-sm opacity-80">{e.done.amount}</span>
                   </span>
                   <Button
                     variant="link"
@@ -300,11 +300,11 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
 function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp?: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
-      {logs.map((l) => (
+      {logs.map((l) => ({ ...l, done: amountDone(l.activityName, l.amount, l.unit) })).map((l) => (
         <Card as="li" key={l.id} className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{nameBesideAmount(l.activityName, l.unit)}</span>
-            <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
+            <span className="font-semibold">{l.done.name}</span>
+            <span className="shrink-0 text-sm">{l.done.amount}</span>
           </div>
           {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
           {showXp && l.reducedPool && <p className="text-xs opacity-70">{reducedXpLine(l.reducedPool, "log")}</p>}

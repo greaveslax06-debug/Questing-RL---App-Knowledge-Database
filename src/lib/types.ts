@@ -138,6 +138,11 @@ export type ActivityOption = {
   unit: string;
   defaultAmount: number;
   maxAmountPerLog: number;
+  /**
+   * The amount this version starts at when the amount picks the version (0 for Light), so the
+   * log form can show it. Null when the player says which version they did.
+   */
+  startsAt: number | null;
   /** A short "listen to your body" line for an activity with real physical risk, or null. */
   safetyNote: string | null;
   /** False for a night's sleep, which isn't logged through the activity log. */

@@ -37,7 +37,8 @@ export type DealtCard = {
   mentorLineId: string;
 };
 
-const INTENSITY_RANK: Record<Intensity, number> = { LIGHT: 0, MODERATE: 1, HEAVY: 2 };
+/** Light to Heavy. */
+export const INTENSITY_RANK: Record<Intensity, number> = { LIGHT: 0, MODERATE: 1, HEAVY: 2 };
 const TIME_UNITS: ReadonlySet<ActivityUnit> = new Set(["MINUTES", "HOURS"]);
 
 // ---------------------------------------------------------------------------

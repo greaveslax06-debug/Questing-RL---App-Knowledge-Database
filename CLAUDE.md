@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -152,6 +152,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 
 ### Attributes and load pools (`docs/ATTRIBUTES.md`; `docs/QUEST_SYSTEM.md`, Diminishing Returns)
 - **Load:** attribute points (Light 1, Moderate 2, Heavy 3) × amount ÷ the version's default amount. A day's logs for an attribute add up.
+  - **More never counts for less (Q2b):** when the amount picks the version, a log below the next version's default has at most that version's points: Light stops at 2, Moderate at 3 (29 and 30 push-ups are both 2). Credit already saved stays until its day is credited again.
 - **Optimal load:** 1, 2, 3 or 4, from attribute levels 1, 5, 10 and 15. Strength and Endurance start at 1, 2 or 3 from the intake's training frequency, until their own level gives more.
 - **Age** (Strength, Endurance, Dexterity) multiplies the optimal load when measuring how full a day is: 1 under 35, 0.9 from 35, 0.8 from 50, 0.7 from 65. Credited points use the unadjusted optimal load. No answers: no adjustment, and a starting optimal load of 1.
 - **Daily credit:** full up to the optimal load, half to 2 times it, a quarter to 3 times, then nothing. Well-Paced (1 to 1.5 times) adds 20% of the optimal load.
@@ -174,6 +175,11 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
+- **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
+  - The server ignores the version the app sends for these. The form shows the picked version and its safety note as the amount changes, from the `startsAt` amounts the server sends.
+  - KIND activities, Healthy eating and Home cooking (two versions share a default) ask which version was done.
+  - A corrected amount picks the version again. Logs already saved keep theirs until then. A quest card's target never changes its version.
+  - In code: `versionForAmount` and `versionsByAmount` (`game/logging.ts`), `activitiesToLog` (`services/logs.ts`).
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
@@ -181,7 +187,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
-- **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`.
+- **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`. A log beside what was done uses `amountDone` ("Vegetables", "3 servings").
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections:**
   - The player can change the amount of, or delete, logs from the current game day only, plus those of the day that just ended until 3:00 AM.
@@ -281,7 +287,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ## Glossary
 
 - **Activity:** a catalog entry the player can log, such as `FIT_WALK_L`, the Short walk.
-- **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version.
+- **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version. When the versions add up, a log's amount picks its version.
 - **Log:** one record of doing an activity, with an amount in the activity's unit.
 - **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
 - **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.

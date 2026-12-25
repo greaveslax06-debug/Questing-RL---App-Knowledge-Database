@@ -39,6 +39,17 @@ export function nameBesideAmount(name: string, unit: string): string {
   return isAmount ? base : name;
 }
 
+/**
+ * How a log reads: its name and what was done, never two amounts that disagree. A version named
+ * after an amount lends its word instead: 3 of "Vegetables - 2 servings" is "Vegetables" and
+ * "3 servings".
+ */
+export function amountDone(name: string, amount: number, unit: string): { name: string; amount: string } {
+  const word = name.match(/ - [\d.]+ ([a-z]+)$/)?.[1].replace(/s$/, "");
+  if (word === undefined) return { name, amount: formatAmount(amount, unit) };
+  return { name: activityBaseName(name), amount: `${formatNumber(amount)} ${amount === 1 ? word : `${word}s`}` };
+}
+
 /** 45 -> "45 minutes"; 210 -> "3.5 hours". */
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return formatAmount(minutes, "MINUTES");
