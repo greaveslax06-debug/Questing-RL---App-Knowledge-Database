@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.22  
+Version: 0.24  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -284,7 +284,7 @@ Run each milestone the same way as Round 4, on its own branch, starting the sess
 
 ## **Quest Round: The Core Gameplay Loop**
 
-The quest round comes between Round 5 and Round 6 (decided 12/24/2026, \[ROADMAP\]MVP\_PHASE\_2). It covers backlog items B-048 to B-050, B-052, B-053, B-055 to B-057, B-060 to B-063, B-067 to B-071 and B-075. The rules are in \[PROGRESSION\]QUEST\_SYSTEM v0.17, \[PRODUCT\]ACTIVITY\_CATALOG v0.11, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.2, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM v0.7 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.5.  
+The quest round comes between Round 5 and Round 6 (decided 12/24/2026, \[ROADMAP\]MVP\_PHASE\_2). It covers backlog items B-048 to B-050, B-052, B-053, B-055 to B-057, B-060 to B-063, B-067 to B-071 and B-075. The rules are in \[PROGRESSION\]QUEST\_SYSTEM v0.18, \[PRODUCT\]ACTIVITY\_CATALOG v0.11, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.2, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM v0.7 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.5.  
 Not in this round: Elite quests, upgrades and their rarity cap, and the 4th card (Round 7); interest points and Hide similar quests (Round 8).  
 Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone Q1." Q2 and Q4 to Q8 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). Q2 and Q5 also need npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built.
 
@@ -367,13 +367,14 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **Q8: Editing logs**
 
+> * Before starting: update what Q5 built to match \[PROGRESSION\]QUEST\_SYSTEM v0.18 (decided 12/24/2026). A card changed to another category gets a new line from that category's mentor, and Reset card brings back the original line, so the database keeps both. Cards from an attribute or a skill no longer lapse at midnight. They stay, with any changes, until they're used or replaced. The daily question covers them, and Yes deals new cards from the same attribute or skill.  
 > * Tapping a log in today's list opens it for editing: its activity, version (where the app asks for one, see Q2b) or amount, or deleting it. It keeps its original time and game date (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
 > * Logs behind a completed quest are no longer locked. If an edit leaves the quest short of its target, the quest is undone and its XP is taken back.  
 > * An undone quest returns to its slot if that slot only shows cards. If the player has already picked a new quest there, the undone one is closed.  
 > * Achievements an edit makes untrue are taken back with their XP, and can be earned again.  
 > * The app warns before saving, and names what changes and the XP it takes back.  
 > * Database: every changed field in the correction history, along with any quest or achievement it undid.  
-> * **Done when:** TC-LOG-001 to 003 pass; EX-XP-015 and EX-ACH-001 hold, so undoing and finishing again pays once overall; the character level never drops; and the live database is migrated.
+> * **Done when:** TC-LOG-001 to 003, TC-QUEST-020 and TC-QUEST-026 pass; EX-XP-015 and EX-ACH-001 hold, so undoing and finishing again pays once overall; the character level never drops; and the live database is migrated.
 
 ## **API Routes**
 
@@ -427,4 +428,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.19. Added the quest round (Q1 to Q8), between Round 5 and Round 6\. Sealing Heavy physical cards for the exercise limitation moves there from Round 7 (decided 12/24/2026).  
 > * 12/24/2026: v0.20. Added Q2b, between Q2 and Q3: for activities whose versions add up, the amount picks the version (B-076, decided 12/24/2026).  
 > * 12/24/2026: v0.21. Q2b also makes sure doing more never counts for less load, and says quest cards keep their version whatever the target (decided 12/24/2026).  
-> * 12/24/2026: v0.22. Q4 and Q5 follow three decisions: the fresh quests question is only for cards from an earlier day, an activity can be in only one active quest at a time, and a raised target stops at the activity's maximum per log. Q4 starts by updating the Q3 rules library to match (decided 12/24/2026).
+> * 12/24/2026: v0.22. Q4 and Q5 follow three decisions: the fresh quests question is only for cards from an earlier day, an activity can be in only one active quest at a time, and a raised target stops at the activity's maximum per log. Q4 starts by updating the Q3 rules library to match (decided 12/24/2026).  
+> * 12/24/2026: v0.23. Q7 starts with two changes to what Q5 built: a new mentor line when a card changes category, and cards from an attribute or a skill that stay from day to day (decided 12/24/2026).  
+> * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.

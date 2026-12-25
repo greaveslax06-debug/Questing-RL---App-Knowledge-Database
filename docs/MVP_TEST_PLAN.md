@@ -2,7 +2,7 @@
 
 # **MVP Test Plan**
 
-**Version: 0.9**  
+**Version: 0.10**  
 **Status:** Draft  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -58,12 +58,13 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-017 | REQ-QUEST-016 | Log a 15-minute walk, then pick a 15-minute walk quest. | The earlier walk doesn't count. Only logs made after the pick count. | Not Run |
 | TC-QUEST-018 | REQ-QUEST-016 | With a "3 gym sessions" Elite quest, log two 30-minute gym sessions on the same day. | Only one session counts for that day (1 of 3). | Not Run |
 | TC-QUEST-019 | REQ-QUEST-014, REQ-QUEST-016 | With no other physical activity that day, finish a 45-minute gym quest as 30 minutes plus 15 minutes. | The quest pays 100% of its XP, the same as one 45-minute log. Its own logs don't lower the multiplier. | Not Run |
-| TC-QUEST-020 | REQ-QUEST-003 | At Level 2, change a Networking card worth 18 XP to Tennis \- Practice, then tap Reset card. | The target fills in as 60 minutes and the XP shows 10\. Reset card brings back Networking and 18 XP. | Not Run |
+| TC-QUEST-020 | REQ-QUEST-003 | At Level 2, change a Networking card worth 18 XP to Tennis \- Practice, then tap Reset card. | The target fills in as 60 minutes and the XP shows 10\. The mentor changes from Quartermaster Thorne to Bard Wren, with one of Bard Wren's lines. Reset card brings back Networking, 18 XP and its original line. | Not Run |
 | TC-QUEST-021 | REQ-QUEST-001 | Open the quest log on a new game day with yesterday's cards in an open slot. Answer No, and on the next game day answer Yes. On a third game day, start with no slot open, complete a quest, then open the quest log. | No keeps yesterday's cards and Yes replaces them. Active quests stay either way. It doesn't ask again that day. On the third day it doesn't ask, because every open card was dealt that day. | Not Run |
 | TC-QUEST-022 | REQ-QUEST-017 | At Level 2, create a quest from the Tennis skill. | The 3 cards are Hit against a wall, Practice and Match, and each pays 10 XP. | Not Run |
 | TC-QUEST-023 | REQ-QUEST-018 | With a new character, deal Random cards many times. Then change a card into Physical therapy, pick it, and deal again. | Physical therapy never shows before it's chosen. From then on it can be dealt. | Not Run |
 | TC-QUEST-024 | REQ-QUEST-003, REQ-QUEST-017 | With a Tennis quest active and another slot open, create a quest from the Tennis skill. Then send a pick request for a Tennis card still open in another slot. | The app says there's already a Tennis quest and deals no cards. The pick is refused until the active quest ends. | Not Run |
 | TC-QUEST-025 | REQ-QUEST-003 | At Level 2, change a card to Push-ups and set the target to 300, then to 301\. | 300 is allowed. 301 is refused, because the maximum per log is 300\. | Not Run |
+| TC-QUEST-026 | REQ-QUEST-001, REQ-QUEST-017 | At Level 2, create cards from Strength, change one of them and pick none. On the next game day, answer No to fresh quests and tap Strength again. On the day after, answer Yes. | After No, the same Strength cards show, with the change kept. After Yes, new Strength cards replace them. | Not Run |
 | TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
 | TC-LOG-002 | REQ-LOG-002 | Complete a 30-minute quest with one 40-minute log. Change the log to 35 minutes, then to 20 minutes. | At 35 minutes the quest stays complete. At 20 the app warns first; after saving, the quest's XP and any achievement it made untrue are taken back, and the quest returns to its slot at 20 of 30 if no new quest was picked there. | Not Run |
 | TC-LOG-003 | REQ-LOG-001 | After 3:00 AM, try to edit a log from the previous game day. Then, between 12:00 and 3:00 AM, edit a log from the day that just ended. | The first edit is refused: only logs from the current game day can be corrected. The second is allowed, because the day that just ended stays open until 3:00 AM. | Not Run |
@@ -175,4 +176,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/15/2026: v0.6. TC-QUEST-008 tests stale quests instead of the new-day choice (B-060), and TC-LOG-002 tests a log edit that undoes a completed quest instead of a locked log (B-048).  
 > * 12/24/2026: v0.7. TC-QUEST-020 to 023 test modifying cards, the daily fresh quests question, skill cards and activities that wait to be chosen. TC-SKILL-009 tests hidden mastery. TC-QUEST-004, 008, 010 and 011 match 3 rerolls a day in each slot (decided 12/24/2026).  
 > * 12/24/2026: v0.8. Buff durations, stacking and the Burnout Warning trigger resolved, and TC-BUFF-001 names the check-in rating (decided 12/24/2026).  
-> * 12/24/2026: v0.9. TC-QUEST-021 covers cards from an earlier day. TC-QUEST-024 tests one active quest per activity, and TC-QUEST-025 tests the maximum target (decided 12/24/2026).
+> * 12/24/2026: v0.9. TC-QUEST-021 covers cards from an earlier day. TC-QUEST-024 tests one active quest per activity, and TC-QUEST-025 tests the maximum target (decided 12/24/2026).  
+> * 12/24/2026: v0.10. TC-QUEST-020 checks the mentor line of a modified card, and TC-QUEST-026 tests cards from an attribute on later days (decided 12/24/2026).
