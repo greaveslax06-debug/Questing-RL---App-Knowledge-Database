@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatGameDate, reducedXpLine, unitName } from "@/lib/format";
+import {
+  TAKE_CARE_LINE,
+  activityBaseName,
+  formatAmount,
+  formatGameDate,
+  nameBesideAmount,
+  reducedXpLine,
+  unitName,
+} from "@/lib/format";
 import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
-import { searchActivities } from "@/lib/search";
+import { searchActivities, type ActivityMatch } from "@/lib/search";
 import type {
   ActivitiesResponse,
   ActivityOption,
@@ -19,7 +27,7 @@ import type {
 } from "@/lib/types";
 import { DayRecap } from "./DayRecap";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton } from "./ui";
+import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton, SafetyNote } from "./ui";
 
 // The logbook: quick picks first, then search ("Help me find it") and the category lists,
 // with the open days' logs below. Shared by the log screen and End the day's logout log.
@@ -202,8 +210,15 @@ function eventLines(events: GameEvent[]): string[] {
   });
 }
 
-/** Which day a late-night log counts for, and gentle notes on why a log gave less than usual. */
+/**
+ * Which day a late-night log counts for, gentle notes on why a log gave less than usual, and
+ * the take-care line after an activity with a safety note.
+ */
 function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
+  return [...rewardNotes(log, today, answer), ...(log.safetyNote ? [TAKE_CARE_LINE] : [])];
+}
+
+function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
   const notes: string[] = [];
   const forToday = log.gameDate === today;
   if (!forToday) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
@@ -238,8 +253,7 @@ function groupActivities(activities: readonly ActivityOption[]): Group[] {
   return [...byGroup.entries()]
     .map(([group, versions]) => {
       const sorted = [...versions].sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]);
-      const label = (sorted.find((v) => v.intensity === "MODERATE") ?? sorted[0]).name;
-      return { group, label, versions: sorted };
+      return { group, label: activityBaseName(sorted[0].name), versions: sorted };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -249,6 +263,8 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
   const loggable = useMemo(() => catalog.activities.filter((a) => a.loggable), [catalog.activities]);
   const byCode = useMemo(() => new Map(loggable.map((a) => [a.code, a])), [loggable]);
   const results = useMemo(() => searchActivities(loggable, query), [loggable, query]);
+  const found = results.filter((m) => m.by !== "ALSO_KNOWN_AS");
+  const alsoKnownAs = results.filter((m) => m.by === "ALSO_KNOWN_AS");
   const groupsByCategory = useMemo(
     () => Object.fromEntries(CATEGORIES.map((c) => [c, groupActivities(loggable.filter((a) => a.category === c))])),
     [loggable],
@@ -286,15 +302,12 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
             {results.length === 0 && (
               <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or browse below.</li>
             )}
-            {results.map((a) => (
-              <li key={a.code}>
-                <RowButton onClick={() => onPick(a)}>
-                  <span>{a.name}</span>
-                  <span className="shrink-0 text-xs opacity-60">
-                    {a.skillName} · {INTENSITY_LABEL[a.intensity]}
-                  </span>
-                </RowButton>
-              </li>
+            {found.map((m) => (
+              <SearchResult key={m.activity.code} match={m} onPick={onPick} />
+            ))}
+            {alsoKnownAs.length > 0 && <li className="pt-2 text-sm font-semibold">Also known as</li>}
+            {alsoKnownAs.map((m) => (
+              <SearchResult key={m.activity.code} match={m} onPick={onPick} />
             ))}
           </ul>
         )}
@@ -322,6 +335,25 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
         ))}
       </div>
     </section>
+  );
+}
+
+/** One search result, with the alias that found it unless the name already says it. */
+function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (a: ActivityOption) => void }) {
+  const { activity: a, alias } = match;
+  const showAlias = alias !== null && !a.name.toLowerCase().includes(alias.toLowerCase());
+  return (
+    <li>
+      <RowButton onClick={() => onPick(a)}>
+        <span>
+          {a.name}
+          {showAlias && <span className="opacity-60"> ({alias})</span>}
+        </span>
+        <span className="shrink-0 text-xs opacity-60">
+          {a.skillName} · {INTENSITY_LABEL[a.intensity]}
+        </span>
+      </RowButton>
+    </li>
   );
 }
 
@@ -464,6 +496,8 @@ export function ActivityForm(props: {
           {activity.skillName} · {CATEGORY_LABELS[activity.category]}
         </p>
       </div>
+
+      <SafetyNote note={activity.safetyNote} />
 
       {versions.length > 1 && (
         <fieldset className="flex flex-col gap-2">
@@ -643,7 +677,7 @@ function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResp
   return (
     <Card as="li" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{log.activityName}</span>
+        <span className="font-semibold">{nameBesideAmount(log.activityName, log.unit)}</span>
         <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
       </div>
       <p className="text-xs opacity-70">{xpText}</p>

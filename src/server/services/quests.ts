@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { cardAtPosition, rerollCard, type Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dayState, gameDateToDb } from "@/server/services/day";
-import { loadDealContext, openSlotKey } from "@/server/services/offers";
+import { loadDealContext, openSlotKey, saveReplacementCard } from "@/server/services/offers";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
@@ -39,7 +39,7 @@ async function openOffer(tx: Tx, characterId: string, offerId: string) {
     include: {
       cards: {
         where: { active: true },
-        include: { activity: { select: { activityGroup: true } }, mentorLine: true },
+        include: { activity: { select: { activityGroup: true, active: true } }, mentorLine: true },
       },
     },
   });
@@ -60,6 +60,10 @@ export function pickCard(userId: string, offerId: string, position: number, now:
     const character = await lockCharacter(tx, userId);
     const offer = await openOffer(tx, character.id, offerId);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
+    // Retired since it was dealt, so it can't be logged. The next sheet load replaces it.
+    if (!card.activity.active) {
+      refuse(409, "CARD_RETIRED", "That quest has left the realm. Refresh the page for a new card.");
+    }
 
     await tx.questOffer.update({
       where: { id: offer.id },
@@ -115,18 +119,12 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
       refuse(409, "NO_NEW_CARD", "There's no other quest to deal right now. Pick one of these cards.");
     }
 
-    await tx.questCard.update({ where: { id: card.id }, data: { active: false } });
-    await tx.questCard.create({
-      data: {
-        offerId: offer.id,
-        position: card.position,
-        activityId: context.activityIdByCode.get(result.card.activityCode)!,
-        targetAmount: result.card.targetAmount,
-        xpReward: result.card.xpReward,
-        mentorLineId: result.card.mentorLineId,
-        rerollsLeft: result.rerollsLeft,
-        dealtAt: now,
-      },
+    await saveReplacementCard(tx, {
+      replaced: card,
+      card: result.card,
+      activityIdByCode: context.activityIdByCode,
+      rerollsLeft: result.rerollsLeft,
+      now,
     });
   });
 }

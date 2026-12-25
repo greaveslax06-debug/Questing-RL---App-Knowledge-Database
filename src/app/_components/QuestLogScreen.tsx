@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction } from "@/lib/format";
+import { formatAmount, formatFraction, nameBesideAmount } from "@/lib/format";
 import { turnInHref } from "@/lib/turnIn";
 import type {
   ActiveQuestView,
@@ -16,7 +16,7 @@ import type {
   QuestOfferView,
 } from "@/lib/types";
 import { SheetScreen } from "./SheetScreen";
-import { Button, ErrorNotice, Eyebrow, IconButton, Notice, ParchmentCard, RerollIcon, buttonClass } from "./ui";
+import { Button, ErrorNotice, Eyebrow, IconButton, Notice, ParchmentCard, RerollIcon, SafetyNote, buttonClass } from "./ui";
 
 // The quest log: one open slot's cards to choose from, the active quests, then the
 // completed ones. Renders what the API returns; it works nothing out.
@@ -171,10 +171,11 @@ function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: ()
     >
       <QuestFace
         kind={`${card.skillName} · ${CATEGORY_LABELS[card.category]}`}
-        name={card.activityName}
+        name={nameBesideAmount(card.activityName, card.unit)}
         target={formatAmount(card.targetAmount, card.unit)}
         mentor={card.mentor}
       />
+      <SafetyNote note={card.safetyNote} />
       <Button onClick={props.onPick} disabled={busy !== null} className="w-full font-semibold">
         {busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
       </Button>
@@ -193,7 +194,13 @@ function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
         text: formatFraction(q.progress, q.targetAmount),
       }}
     >
-      <QuestFace kind={q.skillName} name={q.activityName} target={formatAmount(q.targetAmount, q.unit)} mentor={q.mentor} />
+      <QuestFace
+        kind={q.skillName}
+        name={nameBesideAmount(q.activityName, q.unit)}
+        target={formatAmount(q.targetAmount, q.unit)}
+        mentor={q.mentor}
+      />
+      <SafetyNote note={q.safetyNote} />
       <Link
         href={turnInHref(q.activityCode, q.remaining)}
         aria-label={`Turn in ${q.activityName}`}
@@ -230,7 +237,7 @@ function CompletedQuests({ quests }: { quests: CompletedQuestView[] }) {
         {quests.map((q) => (
           <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">
             <span>
-              ✓ {q.activityName} · {formatAmount(q.targetAmount, q.unit)}
+              ✓ {nameBesideAmount(q.activityName, q.unit)} · {formatAmount(q.targetAmount, q.unit)}
             </span>
             <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>
           </li>

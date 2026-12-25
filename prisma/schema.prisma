@@ -246,12 +246,19 @@ enum ActivityUnit {
   COUNT
   REPS
   PAGES
-  LITERS
+  CUPS // An 8 oz cup
 }
 
 enum QuestKind {
   STANDARD
   ELITE
+}
+
+// Who an activity can be dealt to on a Random quest card (docs/ACTIVITY_CATALOG.md). Saved
+// from the catalog; dealing uses it from Q4.
+enum RandomPool {
+  EVERYONE
+  CHOSEN // Only once the player has chosen the activity
 }
 
 // How an activity's three versions differ (docs/QUEST_SYSTEM.md, Quest Progress)
@@ -272,12 +279,12 @@ model Skill {
   characters CharacterSkill[]
 }
 
-// One row per activity version (375 rows: 125 groups x Light, Moderate, Heavy).
+// One row per activity version (408 rows: 136 groups x Light, Moderate, Heavy).
 model Activity {
   id               String           @id @default(cuid())
   code             String           @unique // e.g. "FIT_GYM_L"
   activityGroup    String           // e.g. "FIT_GYM"
-  name             String           // e.g. "Light gym session"
+  name             String           // e.g. "Gym - Light session"
   intensity        Intensity
   category         Category
   specialization   String           // e.g. "Outdoor Training". Can differ from the skill's (Endurance spans Cardio and Outdoor Training)
@@ -293,8 +300,10 @@ model Activity {
   attributePoints  Int              // Light 1, Moderate 2, Heavy 3: sets a log's load
   questKinds       QuestKind[]      // From quest_types; empty = never a quest
   versionsDifferBy VersionsDifferBy
+  randomPool       RandomPool       @default(EVERYONE)
+  safetyNote       String?          // Shown on the quest card and the log screen; null = no real physical risk
   defaultQuickPick Boolean          @default(false)
-  active           Boolean          @default(true)
+  active           Boolean          @default(true) // False = retired: can't be logged or dealt, history stays
 
   skill      Skill            @relation(fields: [skillId], references: [id])
   logs       ActivityLog[]
@@ -367,6 +376,10 @@ model ActivityLog {
   // Whether the activity's skill was in a skill slot when logged. Decides skill XP, and
   // keeps recalculations after a correction faithful to the moment of logging.
   skillSlotted Boolean @default(false)
+
+  // The attribute the activity built when this was logged. Loads and credit use it, so moving
+  // an activity to another attribute never changes past days.
+  attribute Attribute
 
   // Added later through Missed Day Entry. Quest progress always skips these logs.
   missedDayEntry Boolean @default(false)

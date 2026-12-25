@@ -85,7 +85,7 @@ export type Attribute = BuiltAttribute | "VIT";
 export const ATTRIBUTE_INFO: Readonly<Record<BuiltAttribute, { name: string; builtBy: string }>> = {
   STR: { name: "Strength", builtBy: "strength training, bodyweight work and climbing" },
   END: { name: "Endurance", builtBy: "cardio, hiking, swimming and gardening" },
-  DEX: { name: "Dexterity", builtBy: "instruments, sports, crafts, yoga and stretching" },
+  DEX: { name: "Dexterity", builtBy: "instruments, sports, crafts, drawing and cooking" },
   KNO: { name: "Knowledge", builtBy: "study, reading, courses and technical work" },
   FOC: { name: "Focus", builtBy: "deep work, meditation, planning and journaling" },
   CHA: { name: "Charisma", builtBy: "meetings, presenting, mentoring and conversations" },
@@ -155,10 +155,11 @@ export const STANDARD_QUESTS = {
   rerollsPerCard: 1,
   xpMin: 10,
   xpMax: 25,
-  /** Sleep and naps are never dealt as quests (docs/ACTIVITY_CATALOG.md, Sleep). */
+  /**
+   * Sleep and naps are never dealt as quests. Activities that support sleep, such as the
+   * wind-down routine, can be (docs/ACTIVITY_CATALOG.md, Sleep; decided 12/15/2026).
+   */
   neverQuestGroups: ["HLT_SLEEP", "HLT_NAP"],
-  /** No activity of these skills is ever dealt as a quest (decided 2026-12-02). */
-  neverQuestSkills: ["Sleep"],
   /** The Turn in amount is rounded up to this many decimals, so turning it in always completes. */
   turnInDecimals: 2,
   /**

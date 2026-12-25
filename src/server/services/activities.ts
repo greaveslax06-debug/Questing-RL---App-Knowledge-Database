@@ -17,7 +17,8 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
     prisma.activity.findMany({
       where: { active: true },
       include: { skill: { select: { name: true } } },
-      orderBy: { code: "asc" },
+      // The catalog's own order: category, activity, then Light to Heavy. Search results keep it.
+      orderBy: [{ category: "asc" }, { activityGroup: "asc" }, { intensity: "asc" }],
     }),
     prisma.character.findUnique({ where: { userId }, select: { id: true } }),
   ]);
@@ -45,7 +46,7 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
     history: history
       .map((h) => ({ code: h.activity.code, loggedAt: h.loggedAt }))
       .filter((h) => loggableCodes.has(h.code)),
-    defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.code),
+    defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.code).sort(), // By code.
   });
 
   return {
@@ -62,6 +63,7 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
       unit: a.unit,
       defaultAmount: a.defaultAmount,
       maxAmountPerLog: a.maxAmountPerLog,
+      safetyNote: a.safetyNote,
       loggable: loggableCodes.has(a.code),
     })),
     quickPicks: picks,

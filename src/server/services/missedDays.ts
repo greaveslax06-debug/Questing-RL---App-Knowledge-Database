@@ -82,6 +82,7 @@ export async function fillMissedDay(
           characterId: character.id,
           activityId: activity.id,
           amount,
+          attribute: activity.attribute,
           gameDate: dbDate,
           // A millisecond apart, so the daily limits take them in the order they were added.
           loggedAt: new Date(now.getTime() + i),

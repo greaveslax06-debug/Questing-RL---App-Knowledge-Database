@@ -8,6 +8,7 @@ import {
   amountStillNeeded,
   cardAtPosition,
   dealOffer,
+  dealReplacement,
   emptyQuestSlots,
   eligibleStandardActivities,
   justCompletedGroups,
@@ -100,19 +101,19 @@ describe("eligibleStandardActivities", () => {
     expect(groups).not.toContain("HLT_SLEEP");
   });
 
-  it("never deals any Sleep skill activity, even if the catalog marked it", () => {
-    // The catalog no longer marks any Sleep activity STANDARD (sync of 2026-12-05), so
-    // mark them here to check the rule still holds if a row is marked again.
-    const marked = CATALOG.map((a) =>
-      a.skillName === "Sleep" ? { ...a, questKinds: [...new Set([...a.questKinds, "STANDARD" as const])] } : a,
-    );
-    expect(marked.some((a) => a.skillName === "Sleep" && a.questKinds.includes("STANDARD"))).toBe(true);
-    expect(eligibleStandardActivities(marked, STARTER_SKILLS).filter((a) => a.skillName === "Sleep")).toEqual([]);
+  it("deals activities that support sleep", () => {
+    // docs/ACTIVITY_CATALOG.md, Sleep (decided 12/15/2026): the rest of the Sleep skill.
+    const groups = eligible.filter((a) => a.skillName === "Sleep").map((a) => a.activityGroup);
+    expect(groups.sort()).toEqual(["HLT_BEDTIME", "HLT_SUNLIGHT", "HLT_WINDDOWN"]);
   });
 
   it("skips retired activities", () => {
     const retired = CATALOG.map((a) => (a.code === "FIT_GYM_L" ? { ...a, active: false } : a));
     expect(eligibleStandardActivities(retired, STARTER_SKILLS).map((a) => a.code)).not.toContain("FIT_GYM_L");
+    // Water on waking, retired in the catalog itself.
+    const hydration = eligibleStandardActivities(CATALOG, new Set(["Hydration"])).map((a) => a.activityGroup);
+    expect(hydration).toContain("HLT_WATER");
+    expect(hydration).not.toContain("HLT_MORNINGWATER");
   });
 });
 
@@ -207,8 +208,8 @@ describe("slotted skills first, then fallbacks", () => {
       expect(a.skillName).not.toBe("Guitar");
     }
     for (const a of fallbacks[1]) expect(a.category).not.toBe("HOBBIES");
-    // The Sleep rule still holds in the fallbacks.
-    expect(fallbacks.flat().some((a) => a.skillName === "Sleep")).toBe(false);
+    // Naps are never quests, in the fallbacks either.
+    expect(fallbacks.flat().some((a) => a.activityGroup === "HLT_NAP")).toBe(false);
   });
 
   it("deals the slotted skill's activity first and fills the rest from the same category", () => {
@@ -358,7 +359,7 @@ describe("quest progress", () => {
     expect(logCountsToward(activity("FIT_GYM_L"), { ...activity("FIT_KETTLEBELL_L"), unit: "HOURS" })).toBe(false);
   });
 
-  it("only accepts the same activity for COUNT, REPS, PAGES and LITERS objectives", () => {
+  it("only accepts the same activity for COUNT, REPS, PAGES and CUPS objectives", () => {
     const update = activity("CAR_PRESENT_L"); // COUNT, Communication
     const otherCount = CATALOG.find(
       (a) => a.skillId === update.skillId && a.unit === "COUNT" && a.activityGroup !== update.activityGroup,
@@ -596,6 +597,24 @@ describe("the room check", () => {
       expect(cards).toHaveLength(3);
       expect(pools(cards)).not.toContain("PHYSICAL");
     }
+  });
+
+  it("replaces a retired card without repeating it, a card on show or one in use", () => {
+    const { eligible, fallbacks } = standardQuestCandidates(CATALOG, new Set(["Hydration"]));
+    const hydration = eligible.map((a) => a.activityGroup);
+    const params = { eligible, fallbacks, mentorLines: MENTOR_LINES };
+    for (let seed = 1; seed <= 50; seed++) {
+      const card = dealReplacement({
+        ...params,
+        shownGroups: new Set(["HLT_MORNINGWATER", hydration[0]]),
+        excludedGroups: new Set([hydration[1]]),
+        rng: seededRng(seed),
+      });
+      expect(card?.activityGroup).toBe(hydration[2]);
+    }
+    expect(
+      dealReplacement({ eligible: [], mentorLines: MENTOR_LINES, shownGroups: new Set(), excludedGroups: new Set(), rng: seededRng(1) }),
+    ).toBeNull();
   });
 
   it("never rerolls into a full pool", () => {

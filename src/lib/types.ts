@@ -138,6 +138,8 @@ export type ActivityOption = {
   unit: string;
   defaultAmount: number;
   maxAmountPerLog: number;
+  /** A short "listen to your body" line for an activity with real physical risk, or null. */
+  safetyNote: string | null;
   /** False for a night's sleep, which isn't logged through the activity log. */
   loggable: boolean;
 };
@@ -155,6 +157,8 @@ export type LogView = {
   skillName: string;
   unit: string;
   amount: number;
+  /** The activity's safety note, or null. A new log with one is followed by the take-care line. */
+  safetyNote: string | null;
   loggedAt: string;
   rewarded: boolean;
   characterXp: number;
@@ -295,6 +299,7 @@ export type QuestCardView = {
   targetAmount: number;
   xpReward: number;
   rerollsLeft: number;
+  safetyNote: string | null;
   mentor: { speaker: string; line: string };
 };
 
@@ -313,6 +318,7 @@ export type ActiveQuestView = {
   /** What the Turn in button fills in: the amount still needed, worked out on the server. */
   remaining: number;
   xpReward: number;
+  safetyNote: string | null;
   mentor: { speaker: string; line: string };
 };
 

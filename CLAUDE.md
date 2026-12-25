@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -157,6 +157,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Daily credit:** full up to the optimal load, half to 2 times it, a quarter to 3 times, then nothing. Well-Paced (1 to 1.5 times) adds 20% of the optimal load.
 - **Attribute level:** 1 to 20, from total credited points. Level L to L + 1 costs (2L + 1) × the level band's optimal load.
 - **What counts:** every log that isn't deleted, whether or not its skill is slotted or it gave XP. Vitality's activities earn nothing.
+- **Each log keeps its attribute (Q2):** `ActivityLog.attribute` is what the activity built when it was logged, and loads and credit use it, never the activity's current one. So stretching, yoga and foam rolling, which moved to Recovery, keep the Dexterity they had credited, even if an old day is credited again.
 - **Crediting:** each game date's load and points are saved per attribute (`AttributeCredit`) and never added to. When a day's logs change, that day is credited again from its logs, then every later day in order, because a day uses the level the attribute had at its start. A changed training answer credits today again. A correction can lower an attribute.
 - **Backfill:** a character with `attributesBackfilledAt` empty (one from before R5.3) gets all its past days credited at its next sheet load, shown as one moment.
 - **Shown:** the Character tab lists the six attributes with a bar, "Strength 4 in about 3 sessions" and one line from the last 30 days of logs. Describe what the player did, never who they are. Some attributes share a name with a skill (Strength, Endurance), so say "Attribute up".
@@ -168,7 +169,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
-- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 13 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
+- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 29 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
@@ -176,7 +177,11 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
-- A night's sleep (`HLT_SLEEP_*`) is not logged through the activity log.
+- **Retired activities** (`active` FALSE: Sleep and Water on waking) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
+- **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
+- **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
+- **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
+- **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`.
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections:**
   - The player can change the amount of, or delete, logs from the current game day only, plus those of the day that just ended until 3:00 AM.
@@ -188,11 +193,12 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
 - **Offers:**
   - An empty slot gets an offer of 3 cards, saved on the server.
-  - Each card is one activity at its Light version: a catalog row whose `quest_types` includes `STANDARD`. The target is the row's `default_amount`. Activities of the Sleep skill are never dealt.
+  - Each card is one activity at its Light version: a catalog row whose `quest_types` includes `STANDARD`. The target is the row's `default_amount`. Sleep and naps are never dealt; activities that support sleep, such as the wind-down routine, can be (decided 12/15/2026).
   - Each card shows flavor text, its skill's name, and a character XP reward rolled at random from 10 to 25 when the card is dealt.
   - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
   - A card is never dealt for an activity that's already in an active quest or in another open offer, and an offer never repeats an activity.
   - After a quest is completed, its activity is skipped in that slot's next offer.
+  - An open card whose activity is retired is replaced at the next sheet load, keeping its reroll (`replaceRetiredCards`), and can't be picked before that.
   - The room check can leave out a full load pool's activities, and make an offer smaller (Attributes and load pools, above).
 - **Rerolls:** each card can be rerolled once, following the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused with a prompt to pick a card, and the card keeps its reroll.
 - **Picking:** the picked card fills the slot. The other cards are discarded.
@@ -201,7 +207,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
     - If `versions_differ_by` is AMOUNT, any version counts and adds its full amount.
     - If it's KIND, only the same version or a heavier one counts.
   - Other activities count only if all of these hold: same skill, same time unit (MINUTES or HOURS), and an `intensity_score` at least as high as the objective's.
-  - COUNT, REPS, PAGES and LITERS objectives only accept the same activity.
+  - COUNT, REPS, PAGES and CUPS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP (after diminishing returns), write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
 - **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
@@ -237,7 +243,9 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ## Catalog data
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.
-- **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `default_quick_pick`, `active`.
+- **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `random_pool`, `safety_note`, `default_quick_pick`, `active`.
+- **`random_pool`:** EVERYONE or CHOSEN. Saved in the database; dealing uses it from Q4.
+- **`safety_note`:** empty for an activity without real physical risk.
 - **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).
 - **Mentor lines:** the MentorLines tab of the same sheet is exported to `prisma/data/mentor_lines.csv`. Columns: `line_id`, `category`, `speaker`, `line`, `status` (FINAL or PLACEHOLDER).

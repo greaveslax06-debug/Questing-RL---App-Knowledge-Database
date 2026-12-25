@@ -10,7 +10,7 @@ import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
-import { dealMissingOffers, dealStandardOffer } from "@/server/services/offers";
+import { dealMissingOffers, dealStandardOffer, replaceRetiredCards } from "@/server/services/offers";
 import {
   INTAKE_INCLUDE,
   intakeColumns,
@@ -221,13 +221,15 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
  * Everything the character sheet shows, or null if the user has no character yet.
  * Loading it is also where a new game day's effects are worked out: the main streak's
  * closed days are judged, the new-day choice is offered, and a quest slot left empty because
- * yesterday's load pools were full gets its cards. The streak's moments are added to `events` when given, so the request that judged them shows them.
+ * yesterday's load pools were full gets its cards. An open card whose activity was retired is
+ * replaced here too. The streak's moments are added to `events` when given, so the request
+ * that judged them shows them.
  */
 export async function getCharacterSheet(
   userId: string,
   now: Date,
   events?: GameEvent[],
-  // Only used when a quest slot needs an offer.
+  // Only used when a quest slot needs an offer or a new card.
   rng: Rng = Math.random,
 ): Promise<CharacterSheet | null> {
   const character = await prisma.character.findUnique({
@@ -277,6 +279,12 @@ export async function getCharacterSheet(
   // load the sheet again (nothing is left to judge, so this returns straight away).
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
     return getCharacterSheet(userId, now, undefined, rng);
+  }
+  if (character.offers.some((o) => o.cards.some((c) => !c.activity.active))) {
+    const replaced = await underCharacterLock(character.id, (tx) =>
+      replaceRetiredCards(tx, { characterId: character.id, now, rng }),
+    );
+    if (replaced > 0) return getCharacterSheet(userId, now, events, rng);
   }
   const occupied = [...character.quests, ...character.offers].map((r) => r.slotIndex);
   if (emptyQuestSlots(summary.standardQuestSlots, occupied).length > 0) {
@@ -358,14 +366,21 @@ export async function getCharacterSheet(
  * Deals nothing while that's still so.
  */
 async function dealWaitingOffers(characterId: string, now: Date, rng: Rng): Promise<GameEvent[]> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${characterId} FOR UPDATE`;
+  return underCharacterLock(characterId, async (tx) => {
     const { totalXp, levelReached } = await tx.character.findUniqueOrThrow({
       where: { id: characterId },
       select: { totalXp: true, levelReached: true },
     });
     const { level } = characterSummary(totalXp, levelReached).progress;
     return dealMissingOffers(tx, { characterId, level, now, rng });
+  });
+}
+
+/** Runs `work` in one transaction with the character row locked, so two sheet loads can't both do it. */
+function underCharacterLock<T>(characterId: string, work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Character" WHERE id = ${characterId} FOR UPDATE`;
+    return work(tx);
   }, TRANSACTION_OPTIONS);
 }
 
@@ -388,6 +403,7 @@ function offerView(offer: OfferRow): QuestOfferView {
       targetAmount: card.targetAmount,
       xpReward: card.xpReward,
       rerollsLeft: card.rerollsLeft,
+      safetyNote: card.activity.safetyNote,
       mentor: { speaker: card.mentorLine.speaker, line: card.mentorLine.line },
     })),
   };
@@ -419,6 +435,7 @@ function questView(quest: QuestRow): ActiveQuestView {
     progress: Math.min(counted, objective.targetAmount),
     remaining: amountStillNeeded(objective.targetAmount, counted),
     xpReward: quest.xpReward,
+    safetyNote: objective.activity.safetyNote,
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };
 }
