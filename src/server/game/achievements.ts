@@ -39,6 +39,11 @@ export type AchievementFacts = {
   comeback: ComebackStreak | null;
   /** Quests completed, of any type. */
   questsCompleted: number;
+  /**
+   * How many of those the player had modified before picking. The rest count as taken as dealt:
+   * unchanged skill cards, and every quest from before cards could be modified (Q5).
+   */
+  modifiedQuestsCompleted: number;
   /** Categories with at least one completed quest. */
   categoriesWithQuest: ReadonlySet<AchievementCategory>;
   /** The highest mastery of any skill in each category (missing means none started). */
@@ -74,6 +79,7 @@ const PROGRESS_KIND: Record<AchievementKind, ProgressKind> = {
   STREAK: "streak",
   STREAK_COMEBACK: "streak",
   QUESTS_COMPLETED: "quests",
+  BOTH_QUEST_PATHS: "quests",
   CATEGORY_FIRST_QUEST: "quests",
   CATEGORY_MASTERY: "mastery",
 };
@@ -106,6 +112,11 @@ function measure(a: AchievementDefinition, facts: AchievementFacts): { current: 
       };
     case "QUESTS_COMPLETED":
       return { current: facts.questsCompleted, reached: facts.questsCompleted, started: facts.questsCompleted > 0 };
+    case "BOTH_QUEST_PATHS": {
+      const modified = Math.min(1, facts.modifiedQuestsCompleted);
+      const asDealt = Math.min(1, facts.questsCompleted - facts.modifiedQuestsCompleted);
+      return { current: modified + asDealt, reached: modified + asDealt, started: facts.questsCompleted > 0 };
+    }
     case "CATEGORY_FIRST_QUEST": {
       const done = category !== null && facts.categoriesWithQuest.has(category) ? 1 : 0;
       return { current: done, reached: done, started: done > 0 };

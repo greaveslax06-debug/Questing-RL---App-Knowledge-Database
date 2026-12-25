@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -125,7 +125,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 
 ### Character creation and the intake (`docs/CHARACTER_CREATION.md`)
 - Six screens: name, about you, how active you are, interests, starter skills, your day. Every question says why it's asked.
-- **Required:** birth year, strength and cardio frequency, and 1 to 3 interests (the catalog's specializations, from its activities). **Optional:** sex, weight and the exercise limitation; null means not answered or deleted. A Yes to the limitation shows a safety note and does nothing else until R7.
+- **Required:** birth year, strength and cardio frequency, and 1 to 3 interests (the catalog's specializations, from its activities). **Optional:** sex, weight and the exercise limitation; null means not answered or deleted. A Yes to the limitation shows a safety note and seals Heavy physical quest cards (Modifying and creating quests, below).
 - **Age:** players must be 18 or older. Only the year is asked, so anyone who turns 18 this year is let in (decided 12/12/2026). The server uses the year of the player's game date. A later birth year stops creation.
 - **Weight** is stored in kg to two decimals. The unit shown follows the device's region (lb in the US) and can be switched.
 - **Starter skills:** an interest with one skill pre-fills it; an interest with several, such as Music, only suggests them under "From your interests" (decided 12/12/2026). Interests are saved for R8 and do nothing else yet.
@@ -140,7 +140,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only quest and skill slot unlocks until the other unlocks are built.
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests (Level 2), quest slots and skill slots (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
@@ -203,17 +203,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Each card shows flavor text, its skill's name, and a character XP reward rolled at random from 10 to 25 when the card is dealt.
   - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
   - **Waiting activities (Q4):** ones marked CHOSEN in `random_pool`, such as Physical therapy, are left out until the player has logged one or slotted its skill. What's chosen is saved in `ChosenActivity` when cards are dealt (`loadChosen`, `services/offers.ts`).
-  - Each offer saves where it came from (`source`; always RANDOM until Q5), and each card the game date it was dealt on (`QuestCard.dealtOn`).
+  - Each offer saves where it came from (`source`), and each card the game date it was dealt on (`QuestCard.dealtOn`). An open slot always has a Random offer when there's something to deal; offers from an attribute or a skill sit beside it.
   - A card is never dealt for an activity that's already in an active quest (in any version) or in another open offer, and an offer never repeats an activity.
   - After a quest is completed, its activity is skipped in that slot's next offer.
   - An open card whose activity is retired is replaced at the next sheet load, without using a reroll (`replaceRetiredCards`), and can't be picked before that.
   - The room check can leave out a full load pool's activities, and make an offer smaller (Attributes and load pools, above).
 - **Fresh quests (Q4):** the quest log asks "Want fresh quests for today?" once per game day, when an open slot has a card from an earlier day. It blocks nothing while it waits.
   - Yes replaces every card from an earlier day, in every slot, with activities that weren't on show, and fills up an offer that was dealt short. Cards dealt today (a rerolled one included) and active quests stay. With too little new to deal, the last older cards stay.
-  - No keeps the cards. Either answer settles the day (`Character.freshQuestsAnsweredOn`); a second one is refused (409 `NO_QUESTION_WAITING`).
+  - No keeps the cards, with any changes made to them. Only Random cards are asked about. Either answer settles the day (`Character.freshQuestsAnsweredOn`); a second one is refused (409 `NO_QUESTION_WAITING`).
   - In code: `freshQuestsDue` and `dealFreshCards` (`game/quests.ts`), `answerFreshQuests` (`services/quests.ts`, `POST /api/quests/fresh`).
 - **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
-- **Picking:** the picked card fills the slot. The other cards are discarded. An activity can be in only one active quest at a time, so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
+- **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time, so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
 - **The quest log screen:** one panel per slot, in slot order: an active quest with its progress bar, or an open slot's cards and rerolls left. The total of completed quests shows there and on the character sheet (`questsCompleted`).
 - **Which logs count:** only logs made after the pick.
   - Same activity:
@@ -233,18 +233,25 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
   - New cards and rerolls use only FINAL lines (10 per mentor; the Hobbies mentor is Bard Wren). PLACEHOLDER lines stay in the database for cards already dealt.
 
-### Quest card rules for Q5 and Q6 (built in Q3; `docs/QUEST_SYSTEM.md`, Choosing a Quest and Running a Quest)
-The rules are built and tested in `game/quests.ts`. The app uses the Random cards, waiting activities, slot rerolls and daily question (under Standard quests, above). It doesn't use attribute and skill cards, modifying and sealed cards (Q5) or stale quests (Q6) yet.
-- **Card sources** (`cardCandidates`, whose result goes into `dealOffer` and `rerollCard`):
-  - Random: the usual card order, with the room check. XP is rolled.
-  - An attribute: activities that raise it, without the room check. XP is rolled.
-  - A skill: activities that train it, without the room check, for a flat 10 XP. A skill with no Standard quests (Camping) can't create one (`skillHasQuests`).
-  - When an attribute or a skill runs short, other versions of its activities fill the offer, lightest first. Only Light versions are marked STANDARD in the catalog, so heavier ones follow their Light version. An activity in an active quest isn't dealt in any version; one on another open card can be, as another version.
-- **Waiting activities** (`random_pool` CHOSEN) stay out of Random and attribute cards until chosen: logged, in a slotted skill, or changed into on a card that was picked (`chosenGroups`). Skill cards can always deal them.
-- **Modifying** (`changeCard`): from Level 2, to any active activity except sleep and naps, and none in use. The target goes from the version's default up to the activity's maximum per log. Any difference from the dealt card pays a flat 10 XP; setting it back to what was dealt brings back its XP.
-- **Picking** (`pickBlock`): one modified quest per activity per game day, counted at the pick. A sealed card is refused, and so is a card for an activity already in an active quest.
-- **Sealed** (`isSealed`): Heavy versions in Fitness or Sports, or that train Strength or Endurance, for a Yes to the exercise limitation.
-- **Stale** (`isQuestStale`): 3 game days after the last progress, pick or keep. Passed-over dates don't count.
+### Modifying and creating quests (`docs/QUEST_SYSTEM.md`, Choosing a Quest)
+From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the player opens the quest log or creates a quest (`QuestGuide.tsx`, `Character.questGuideSeenAt`).
+- **Modifying** (`changeCard`, `POST /api/offers/[id]/change`): until a card is picked, the player can change its activity, version and target as often as they like. No reroll is used.
+  - Any active activity except sleep and naps, and none in an active quest or on another open card. A changed card's original quest stays reserved too, so Reset card always works.
+  - A new activity or version fills in its default target. The target goes from that default up to the activity's maximum per log, and never changes the version.
+  - Any difference from the dealt card pays a flat 10 XP, worked out on the server. Reset card (`/reset`), or setting it back by hand, brings back the original quest and XP.
+  - `QuestCard` keeps the dealt quest and XP (`activity`, `targetAmount`, `xpReward`) and the change beside them (`changed...`, all null when it's as dealt). Read a card through `cardNow` (`services/offers.ts`).
+  - One modified quest per activity per game day, counted at the pick, even if the quest is gone since (`modifiedGroupsOn`).
+- **Creating a quest** (`createQuestCards`, `POST /api/quests/create`, `/create-quest`): tapping an attribute or a skill on the character sheet deals up to 3 cards for the first open slot.
+  - An attribute deals activities that raise it, for rolled XP. A skill deals activities that train it, for a flat 10 XP. Neither uses the room check. When they run short, other versions of their activities fill the offer, lightest first.
+  - One offer per attribute or skill at a time, for one game day. Asking again that day brings back the same cards. At the new day they lapse (`openOffers`), and tapping again deals new ones.
+  - Rerolls draw from the same attribute or skill and use the slot's rerolls.
+  - Refused with `QUEST_LOG_FULL` (no open slot), `ALREADY_ON_QUEST` (all its activities are in active quests) or `NO_QUESTS_FOR_SKILL` (such as Camping, which doesn't offer it).
+- **Sealed cards** (`isSealed`): for a Yes to the exercise limitation, Heavy versions in Fitness or Sports, or that train Strength or Endurance. The card shows greyed out with a seal and its note, and can be rerolled or changed. It follows the card's current version and the current answer.
+- **What a card says:** why it can't be picked (`pickBlock`, texts in `lib/quests.ts`), and that the quest will pay less when its load pool is already full today.
+- **Choosing a waiting activity** (`random_pool` CHOSEN) also happens when a card is changed into it and picked.
+
+### Stale quests, for Q6 (the rule is built, the app doesn't use it yet)
+- `isQuestStale`: 3 game days after the last progress, pick or keep. Passed-over dates don't count.
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
@@ -257,10 +264,11 @@ The rules are built and tested in `game/quests.ts`. The app uses the Random card
 - A day with no log and no Grace ends the streak: the count and progress go back to 0, and the personal best stays. Nothing else is lost.
 
 ### Achievements (`docs/ACHIEVEMENT_SYSTEM.md`, `docs/XP_TABLES.md`)
-- The catalog is `ACHIEVEMENTS` in `config.ts` (33 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
-- Each has a kind (CHARACTER_LEVEL, STREAK, STREAK_COMEBACK, QUESTS_COMPLETED, CATEGORY_FIRST_QUEST, CATEGORY_MASTERY), a target, a category for the two category kinds, and `hidden` (Comeback Story only). Level achievements give no XP.
+- The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
+- Each has a kind (CHARACTER_LEVEL, STREAK, STREAK_COMEBACK, QUESTS_COMPLETED, BOTH_QUEST_PATHS, CATEGORY_FIRST_QUEST, CATEGORY_MASTERY), a target, a category for the two category kinds, and `hidden` (Comeback Story only). Level achievements give no XP.
 - Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
 - Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category, slotted or not (decided 12/07/2026).
+- Two Roads needs one completed quest taken as dealt and one modified. A quest is modified when its card was changed; quests from before Q5 and unchanged skill cards count as dealt.
 - Each achievement unlocks once per character and is never taken back.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.
 - **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Started ones are greyed out with a slim, muted bar in their kind's theme color (`bg-progress-level` and so on) and show only the title; a tap shows the description, XP and "7/10".
@@ -294,7 +302,7 @@ The rules are built and tested in `game/quests.ts`. The app uses the Random card
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
-- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the new-day choice.
+- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the new-day choice and the quest walkthrough.
 - **Pages keep their state:** Next.js keeps a visited page alive in the background, so `useState` values survive leaving and coming back. A screen that should start fresh each visit is keyed by `useRouter().bfcacheId` (see `LogScreen.tsx`).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
@@ -312,6 +320,8 @@ The rules are built and tested in `game/quests.ts`. The app uses the Random card
 - **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
 - **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.
 - **Standard quest:** one activity with one target. It has no timer and stays until it's completed or swapped.
+- **Modified quest:** one whose card the player changed before picking it. It pays a flat 10 XP.
+- **Sealed card:** a Heavy physical card that a player with an exercise limitation can't pick.
 - **Offer:** the set of cards dealt for an empty slot. A **card** is one possible quest in an offer.
 - **Quick picks:** the one-tap activity buttons at the top of the log screen.
 - **Slot:**

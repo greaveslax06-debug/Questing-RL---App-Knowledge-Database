@@ -3,7 +3,9 @@
 import { poolOf, questMultiplier, reducedXp, type DayPools } from "./attributes";
 import { SEALED_CARDS, STANDARD_QUESTS, type Attribute, type BuiltAttribute, type LoadPool } from "./config";
 import { daysBetween, type GameDate } from "./gameDay";
+import { canModifyQuests } from "./slots";
 import type { ExerciseLimitation } from "@/lib/intake";
+import type { PickBlock } from "@/lib/quests";
 
 /** Returns a number in [0, 1). Pass Math.random in production, a seeded one in tests. */
 export type Rng = () => number;
@@ -67,13 +69,13 @@ function pickOne<T>(items: readonly T[], rng: Rng): T {
  * quest_types include STANDARD. Sleep and naps are never quests.
  */
 function isStandardQuestActivity(a: QuestActivity): boolean {
+  return canChangeInto(a) && a.intensity === "LIGHT" && a.questKinds.includes("STANDARD");
+}
+
+/** Whether a card can be changed into an activity: any active one except sleep and naps. */
+export function canChangeInto(a: Pick<QuestActivity, "active" | "activityGroup">): boolean {
   const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
-  return (
-    a.active &&
-    a.intensity === "LIGHT" &&
-    a.questKinds.includes("STANDARD") &&
-    !never.includes(a.activityGroup)
-  );
+  return a.active && !never.includes(a.activityGroup);
 }
 
 /** Standard quest activities for skills in the player's skill slots. */
@@ -199,6 +201,15 @@ export function cardCandidates(
 /** Whether a skill can offer "Create a quest for ...". One with no Standard quests, such as Camping, can't. */
 export function skillHasQuests(catalog: readonly QuestActivity[], skillId: string): boolean {
   return catalog.some((a) => a.skillId === skillId && isStandardQuestActivity(a));
+}
+
+/**
+ * Whether every activity an attribute or a skill deals is already in an active quest, so the
+ * app says there's a quest for it. Tennis has one activity, so one Tennis quest is enough.
+ */
+export function allOnActiveQuests(eligible: readonly VersionRef[], activeQuests: readonly VersionRef[]): boolean {
+  const active = new Set(activeQuests.map((v) => v.activityGroup));
+  return eligible.length > 0 && eligible.every((a) => active.has(a.activityGroup));
 }
 
 /**
@@ -397,18 +408,15 @@ export function changeCard(params: {
 }): ChangeResult {
   const { dealt, change } = params;
   const refuse = (reason: ChangeRefusal): ChangeResult => ({ ok: false, reason });
-  if (params.level < STANDARD_QUESTS.modifyFromLevel) return refuse("LEVEL_TOO_LOW");
+  if (!canModifyQuests(params.level)) return refuse("LEVEL_TOO_LOW");
 
   const activity = params.catalog.find((a) => a.code === change.activityCode);
-  const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
   const quest = activity && {
     activityCode: activity.code,
     targetAmount: change.targetAmount ?? activity.defaultAmount,
   };
   if (quest && !isModified(dealt, quest)) return { ok: true, quest, xpReward: dealt.xpReward, modified: false };
-  if (!activity || !quest || !activity.active || never.includes(activity.activityGroup)) {
-    return refuse("ACTIVITY_NOT_ALLOWED");
-  }
+  if (!activity || !quest || !canChangeInto(activity)) return refuse("ACTIVITY_NOT_ALLOWED");
   const sameActivity = (v: VersionRef) => v.activityGroup === activity.activityGroup;
   if (params.activeQuests.some(sameActivity)) return refuse("ACTIVITY_IN_USE");
   // The version the card was dealt with is its own, even next to other versions of the activity.
@@ -435,8 +443,6 @@ export function isSealed(
     (SEALED_CARDS.attributes as readonly string[]).includes(activity.attribute)
   );
 }
-
-export type PickBlock = "ACTIVITY_IN_USE" | "SEALED" | "ALREADY_MODIFIED_TODAY";
 
 /**
  * Why a card can't be picked, or null if it can. An activity can be in only one active quest

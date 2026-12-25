@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { isLoggableActivity, versionStarts } from "@/server/game/logging";
+import { canChangeInto } from "@/server/game/quests";
 import { quickPicks } from "@/server/game/rewards";
 import type { ActivitiesResponse } from "@/lib/types";
 
@@ -70,6 +71,8 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
       startsAt: starts.get(a.code) ?? null,
       safetyNote: a.safetyNote,
       loggable: loggableCodes.has(a.code),
+      attribute: a.attribute,
+      canBeQuest: canChangeInto(a),
     })),
     quickPicks: picks,
   };

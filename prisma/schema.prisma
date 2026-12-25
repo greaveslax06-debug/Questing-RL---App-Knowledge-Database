@@ -106,6 +106,10 @@ model Character {
   // once per game day (docs/QUEST_SYSTEM.md, Getting cards).
   freshQuestsAnsweredOn DateTime? @db.Date
 
+  // When the player finished the short walkthrough on modifying and creating quests. It shows
+  // once, from Level 2 (docs/LEVEL_UNLOCKS.md). Null until then.
+  questGuideSeenAt DateTime?
+
   // The character creation intake (docs/CHARACTER_CREATION.md, Data Needed). All null for
   // characters made before R5.1 until they answer it. Health-related: only ever sent to the
   // player they belong to, and the optional ones (sex, weight, limitation) can be deleted.
@@ -314,6 +318,7 @@ model Activity {
   skill      Skill            @relation(fields: [skillId], references: [id])
   logs       ActivityLog[]
   cards      QuestCard[]
+  changedCards QuestCard[] @relation("ChangedCards")
   objectives QuestObjective[]
 
   @@index([skillId])
@@ -466,8 +471,8 @@ enum OfferStatus {
 // Where an offer's cards come from (docs/QUEST_SYSTEM.md, Getting cards)
 enum OfferSource {
   RANDOM
-  ATTRIBUTE // From an attribute the player tapped, in sourceAttribute (Q5)
-  SKILL     // From a skill the player tapped, in sourceSkillId (Q5)
+  ATTRIBUTE // From an attribute the player tapped, in sourceAttribute
+  SKILL     // From a skill the player tapped, in sourceSkillId
 }
 
 // The cards dealt for one empty slot. Saved so reopening the app shows the same cards.
@@ -477,7 +482,9 @@ model QuestOffer {
   slotIndex   Int
   kind        QuestKind   @default(STANDARD)
   status      OfferStatus @default(OPEN)
-  // "characterId:kind:slotIndex" while OPEN, null after. Guarantees one open offer per slot.
+  // "characterId:kind:slotIndex" while OPEN, null after. Guarantees one open Random offer per
+  // slot. An offer from an attribute or a skill has its own key, with that attribute or skill
+  // in the slot's place: it's for the first open slot, and lasts for its game date.
   openSlotKey String?     @unique
   source          OfferSource @default(RANDOM)
   sourceAttribute Attribute?
@@ -500,9 +507,15 @@ model QuestCard {
   id           String   @id @default(cuid())
   offerId      String
   position     Int      // 0, 1, 2
+  // The quest and XP it was dealt with. They never change, so Reset card can bring them back.
   activityId   String
   targetAmount Float    // The version's defaultAmount
-  xpReward     Int      // Rolled 10-25 when dealt
+  xpReward     Int      // Rolled 10-25 when dealt, or a flat 10 for a card from a skill
+  // What the player changed it to, or all null for a card as it was dealt. A quest picked from
+  // a changed card is a modified quest.
+  changedActivityId   String?
+  changedTargetAmount Float?
+  changedXpReward     Int?
   mentorLineId String
   active       Boolean  @default(true)
   dealtAt      DateTime @default(now())
@@ -512,6 +525,7 @@ model QuestCard {
 
   offer      QuestOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
   activity   Activity   @relation(fields: [activityId], references: [id])
+  changedActivity Activity? @relation("ChangedCards", fields: [changedActivityId], references: [id])
   mentorLine MentorLine @relation(fields: [mentorLineId], references: [id])
   quest      Quest?
 
@@ -616,6 +630,7 @@ enum AchievementKind {
   STREAK
   STREAK_COMEBACK
   QUESTS_COMPLETED
+  BOTH_QUEST_PATHS
   CATEGORY_FIRST_QUEST
   CATEGORY_MASTERY
 }

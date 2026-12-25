@@ -195,7 +195,7 @@ describe("progressEvents", () => {
     const { events } = progressEvents({ levelReached: 1, characterXpBefore: 48, characterXpAfter: 51, skills: [] });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 3 },
-      { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, skillSlots: 0 } },
+      { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, skillSlots: 0, modifyQuests: true } },
     ]);
   });
 
@@ -226,7 +226,7 @@ describe("progressEvents", () => {
     });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 130 },
-      { type: "LEVEL_UP", from: 2, to: 3, unlocks: { questSlots: 1, skillSlots: 0 } },
+      { type: "LEVEL_UP", from: 2, to: 3, unlocks: { questSlots: 1, skillSlots: 0, modifyQuests: false } },
     ]);
     expect(levelReached).toBe(3);
   });

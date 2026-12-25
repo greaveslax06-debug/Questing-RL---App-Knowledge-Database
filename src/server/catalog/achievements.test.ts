@@ -9,12 +9,12 @@ describe("the achievement catalog (docs/ACHIEVEMENT_SYSTEM.md, R3)", () => {
     expect(() => validateAchievements(ACHIEVEMENTS)).not.toThrow();
   });
 
-  it("has the 33 decided achievements, with fixed codes in the doc's order", () => {
+  it("has the 34 decided achievements, with fixed codes in the doc's order", () => {
     // Codes are database keys: a renamed title must not change one once it's live.
     expect(ACHIEVEMENTS.map((a) => a.code)).toEqual([
       "ADVENTURER", "SEASONED_HERO", "LIVING_LEGEND",
       "SHOWING_UP", "BUILDING_MOMENTUM", "RELENTLESS", "IRON_WILL", "UNBREAKABLE", "COMEBACK_STORY",
-      "CHALLENGE_ACCEPTED", "BOUNTY_HUNTER", "VETERAN_ADVENTURER", "WORLD_WALKER",
+      "CHALLENGE_ACCEPTED", "BOUNTY_HUNTER", "VETERAN_ADVENTURER", "WORLD_WALKER", "TWO_ROADS",
       "TRAILHEAD", "STRONGER_THAN_YESTERDAY", "BATTLE_HARDENED", "TITAN",
       "SANCTUARY_FOUND", "STEADY_VESSEL", "DEEP_ROOTS", "EVERGREEN",
       "AMBITIOUS", "CLIMBING_THE_LADDER", "TRUSTED_HAND", "MASTER_CRAFTSMAN",
@@ -28,6 +28,7 @@ describe("the achievement catalog (docs/ACHIEVEMENT_SYSTEM.md, R3)", () => {
     const xp = (codes: string[]) => codes.map((c) => byCode(c).xpReward);
     expect(xp(["CHALLENGE_ACCEPTED"])).toEqual([50]);
     expect(xp(["BOUNTY_HUNTER", "VETERAN_ADVENTURER", "WORLD_WALKER"])).toEqual([50, 250, 1000]);
+    expect(xp(["TWO_ROADS"])).toEqual([50]);
     expect(xp(["SHOWING_UP", "BUILDING_MOMENTUM", "RELENTLESS", "IRON_WILL", "UNBREAKABLE"])).toEqual([25, 100, 500, 1000, 2500]);
     expect(xp(["COMEBACK_STORY"])).toEqual([250]);
     expect(xp(["ADVENTURER", "SEASONED_HERO", "LIVING_LEGEND"])).toEqual([0, 0, 0]);
@@ -39,6 +40,7 @@ describe("the achievement catalog (docs/ACHIEVEMENT_SYSTEM.md, R3)", () => {
     expect(targets("STREAK")).toEqual([3, 7, 30, 100, 365]);
     expect(targets("STREAK_COMEBACK")).toEqual([30]);
     expect(targets("QUESTS_COMPLETED")).toEqual([1, 10, 100, 1000]);
+    expect(targets("BOTH_QUEST_PATHS")).toEqual([2]);
   });
 
   it("has the same four achievements in each category", () => {

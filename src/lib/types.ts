@@ -1,6 +1,7 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
 import type { Category } from "./categories";
+import type { PickBlock } from "./quests";
 import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
 
 export type ApiError = { error: { code: string; message: string; details?: unknown } };
@@ -8,10 +9,13 @@ export type ApiError = { error: { code: string; message: string; details?: unkno
 /** The load pools that can fill up and lower XP (docs/ATTRIBUTES.md, Load Pools). */
 export type EffortPool = "PHYSICAL" | "MENTAL";
 
+/** What a level opens. `modifyQuests` is changing cards and creating quests. */
+export type LevelUnlocksView = { questSlots: number; skillSlots: number; modifyQuests: boolean };
+
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
   | { type: "XP_GAINED"; amount: number }
-  | { type: "LEVEL_UP"; from: number; to: number; unlocks: { questSlots: number; skillSlots: number } }
+  | { type: "LEVEL_UP"; from: number; to: number; unlocks: LevelUnlocksView }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   /** `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any. */
@@ -147,6 +151,10 @@ export type ActivityOption = {
   safetyNote: string | null;
   /** False for a night's sleep, which isn't logged through the activity log. */
   loggable: boolean;
+  /** The attribute it builds, such as "STR". */
+  attribute: string;
+  /** Whether a quest card can be changed into it. */
+  canBeQuest: boolean;
 };
 
 export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: string[] };
@@ -291,6 +299,8 @@ export type SkillSlotView = {
   category: Category;
   /** False until the skill's first log takes it to Level 1. */
   unlocked: boolean;
+  /** Whether quests can be created from it. Camping has none, for example. */
+  hasQuests: boolean;
   progress: LevelView;
 };
 
@@ -305,6 +315,12 @@ export type QuestCardView = {
   xpReward: number;
   safetyNote: string | null;
   mentor: { speaker: string; line: string };
+  /** What Reset card brings back, or null for a card that's as it was dealt. */
+  dealt: { activityName: string; unit: string; targetAmount: number; xpReward: number } | null;
+  /** Why it can't be picked right now, or null when it can. */
+  blocked: PickBlock | null;
+  /** Its load pool, when that's already full today and the quest would pay less. */
+  fullPool: EffortPool | null;
 };
 
 export type QuestOfferView = {
@@ -312,6 +328,13 @@ export type QuestOfferView = {
   /** The slot's rerolls for today, to use on any of its cards. */
   rerolls: { left: number; perDay: number };
   cards: QuestCardView[];
+};
+
+/** An offer made with "Create a quest for ...", for the slot it would fill. */
+export type CreatedOfferView = QuestOfferView & {
+  slotIndex: number;
+  /** The attribute's code or the skill's id, and its name. */
+  source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
 };
 
 export type ActiveQuestView = {
@@ -393,9 +416,15 @@ export type CharacterSheet = {
   intake: IntakeView;
   /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
+  /** Each slot's quest or its Random cards. */
   questSlots: QuestSlotView[];
-  /** The next level that opens a quest or skill slot, or null past the last one. */
-  nextUnlock: { level: number; questSlots: number; skillSlots: number } | null;
+  /** Today's cards from an attribute or a skill, beside the Random ones. */
+  createdOffers: CreatedOfferView[];
+  /** Modifying cards and creating quests: whether it's unlocked, and whether to show the walkthrough
+   * and the flat XP a modified quest pays. */
+  modifyQuests: { unlocked: boolean; guideDue: boolean; xp: number };
+  /** The next level that unlocks something, or null past the last one. */
+  nextUnlock: ({ level: number } & LevelUnlocksView) | null;
   /** Whether the quest log asks "Want fresh quests for today?". */
   freshQuestsDue: boolean;
   /** How many quests the character has completed in all. */

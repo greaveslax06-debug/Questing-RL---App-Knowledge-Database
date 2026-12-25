@@ -1,6 +1,6 @@
-// Slot counts from character level (docs/LEVEL_UNLOCKS.md).
+// Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { SLOTS } from "./config";
+import { SLOTS, STANDARD_QUESTS } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -12,25 +12,36 @@ export function skillSlots(level: number): number {
   return Math.min(SLOTS.skillMax, SLOTS.skillBase + Math.floor(level / SLOTS.skillEveryLevels));
 }
 
-export type SlotUnlocks = { questSlots: number; skillSlots: number };
+/** Whether a character can modify quest cards and create quests from an attribute or a skill. */
+export function canModifyQuests(level: number): boolean {
+  return level >= STANDARD_QUESTS.modifyFromLevel;
+}
 
-/** Slots gained going from one level to a higher one (shown on the level-up moment). */
-export function slotsUnlocked(fromLevel: number, toLevel: number): SlotUnlocks {
+export type LevelUnlocks = {
+  questSlots: number;
+  skillSlots: number;
+  /** Modifying cards, and creating quests from an attribute or a skill. */
+  modifyQuests: boolean;
+};
+
+/** What going from one level to a higher one unlocks (shown on the level-up moment). */
+export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
   return {
+    modifyQuests: !canModifyQuests(fromLevel) && canModifyQuests(toLevel),
     questSlots: Math.max(0, standardQuestSlots(toLevel) - standardQuestSlots(fromLevel)),
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),
   };
 }
 
 /**
- * The next level that adds a quest or skill slot, or null past the last one. The
- * character sheet shows it so there's always something to look forward to
- * (docs/LEVEL_UNLOCKS.md, Unlock Rules). The slice only builds slot unlocks.
+ * The next level that unlocks something, or null past the last one. The character sheet
+ * shows it so there's always something to look forward to (docs/LEVEL_UNLOCKS.md, Unlock
+ * Rules). It names only the unlocks that are built.
  */
-export function nextSlotUnlock(level: number, maxLevel: number): ({ level: number } & SlotUnlocks) | null {
+export function nextLevelUnlock(level: number, maxLevel: number): ({ level: number } & LevelUnlocks) | null {
   for (let next = level + 1; next <= maxLevel; next++) {
-    const unlocks = slotsUnlocked(next - 1, next);
-    if (unlocks.questSlots > 0 || unlocks.skillSlots > 0) return { level: next, ...unlocks };
+    const unlocks = levelUnlocks(next - 1, next);
+    if (unlocks.modifyQuests || unlocks.questSlots > 0 || unlocks.skillSlots > 0) return { level: next, ...unlocks };
   }
   return null;
 }

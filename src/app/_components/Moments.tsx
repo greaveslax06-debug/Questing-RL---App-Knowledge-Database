@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { reducedXpLine } from "@/lib/format";
-import type { GameEvent } from "@/lib/types";
+import type { GameEvent, LevelUnlocksView } from "@/lib/types";
 import { MomentDialog, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
@@ -12,10 +12,13 @@ import { MomentDialog, type MomentContent } from "./ui";
 
 type Moment = MomentContent & { key: string };
 
-type CharacterUnlock = { level: number; questSlots: number; skillSlots: number } | null;
+type CharacterUnlock = ({ level: number } & LevelUnlocksView) | null;
 
-function unlockLines(u: { questSlots: number; skillSlots: number }): string[] {
+function unlockLines(u: LevelUnlocksView): string[] {
   const lines: string[] = [];
+  if (u.modifyQuests) {
+    lines.push("You can now modify quests. Change any quest card, or create a quest from an attribute or a skill.");
+  }
   if (u.questSlots > 0) {
     lines.push(u.questSlots === 1 ? "A new quest slot opens. Fresh quest cards await." : `${u.questSlots} new quest slots open.`);
   }
@@ -28,6 +31,7 @@ function unlockLines(u: { questSlots: number; skillSlots: number }): string[] {
 function nextUnlockLine(next: CharacterUnlock): string | null {
   if (!next) return null;
   const what = [
+    next.modifyQuests ? "the power to modify quests" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a quest slot" : `${next.questSlots} quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
   ]

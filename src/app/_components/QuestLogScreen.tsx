@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CATEGORY_LABELS } from "@/lib/categories";
 import {
   formatAmount,
-  formatFraction,
   formatGameDate,
   formatProgress,
   formatQuestsCompleted,
   nameBesideAmount,
 } from "@/lib/format";
+import { createQuestHref } from "@/lib/quests";
 import { turnInHref } from "@/lib/turnIn";
 import type {
   ActiveQuestView,
@@ -19,10 +18,11 @@ import type {
   CharacterResponse,
   CharacterSheet,
   CompletedQuestView,
-  QuestCardView,
+  CreatedOfferView,
   QuestOfferView,
   QuestSlotView,
 } from "@/lib/types";
+import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
 import { XpReward } from "./XpReward";
 import {
@@ -30,12 +30,9 @@ import {
   Card,
   ErrorNotice,
   Eyebrow,
-  IconButton,
   Notice,
   Panel,
-  ParchmentCard,
   ProgressBar,
-  RerollIcon,
   SafetyNote,
   Tag,
   buttonClass,
@@ -44,8 +41,6 @@ import {
 // The quest log: a panel for each quest slot, with its active quest or the cards to choose
 // from, then the completed quests. Renders what the API returns; it works nothing out.
 
-const COULD_NOT_REACH = "Couldn't reach the guild hall. Check your connection and try again.";
-
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
 export function QuestLogScreen() {
   return <QuestLogVisit key={useRouter().bfcacheId} />;
@@ -53,7 +48,7 @@ export function QuestLogScreen() {
 
 function QuestLogVisit() {
   return (
-    <SheetScreen loading="Unrolling your quest log…" newDayChoice>
+    <SheetScreen loading="Unrolling your quest log…" newDayChoice questGuide>
       {(sheet, onUpdate, reload) => <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} />}
     </SheetScreen>
   );
@@ -82,6 +77,7 @@ function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterShe
         <QuestSlot
           key={slot.slotIndex}
           slot={slot}
+          sheet={sheet}
           justAccepted={accepted === slot.slotIndex}
           onUpdate={onUpdate}
           onAccepted={() => setAccepted(slot.slotIndex)}
@@ -157,11 +153,13 @@ const slotHeadingId = (slotIndex: number) => `quest-slot-${slotIndex}`;
 /** One quest slot's panel: its active quest, or the cards to choose from. */
 function QuestSlot(props: {
   slot: QuestSlotView;
+  sheet: CharacterSheet;
   justAccepted: boolean;
   onUpdate: (sheet: CharacterSheet) => void;
   onAccepted: () => void;
 }) {
-  const { slot } = props;
+  const { slot, sheet } = props;
+  const created = sheet.createdOffers.filter((o) => o.slotIndex === slot.slotIndex);
   const headingId = slotHeadingId(slot.slotIndex);
   if (slot.quest) {
     return <ActiveQuest quest={slot.quest} headingId={headingId} justAccepted={props.justAccepted} />;
@@ -171,6 +169,8 @@ function QuestSlot(props: {
       <QuestOffer
         key={slot.offer.id}
         offer={slot.offer}
+        created={created}
+        sheet={sheet}
         headingId={headingId}
         onUpdate={props.onUpdate}
         onAccepted={props.onAccepted}
@@ -185,116 +185,43 @@ function QuestSlot(props: {
       <p className="text-sm opacity-70">
         You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.
       </p>
+      <CreatedOffers offers={created} />
     </Panel>
   );
 }
 
-/** An open slot's cards, and the rerolls it has left today. */
+/** An open slot: its Random cards, and links to any made today with Create a quest. */
 function QuestOffer(props: {
   offer: QuestOfferView;
+  created: CreatedOfferView[];
   headingId: string;
+  sheet: CharacterSheet;
   onUpdate: (sheet: CharacterSheet) => void;
   onAccepted: () => void;
 }) {
-  const { offer } = props;
-  const { rerolls } = offer;
-  const [busy, setBusy] = useState<string | null>(null);
-  /** Shown under the card it happened on, so it's in view. */
-  const [error, setError] = useState<{ position: number; message: string } | null>(null);
-
-  async function act(action: "pick" | "reroll", card: QuestCardView) {
-    const { position } = card;
-    setBusy(`${action}-${position}`);
-    setError(null);
-    try {
-      const res = await fetch(`/api/offers/${encodeURIComponent(offer.id)}/${action}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ position }),
-      });
-      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
-      if (res.ok && body && "character" in body) {
-        props.onUpdate(body.character);
-        if (action === "pick") props.onAccepted();
-      } else {
-        setError({ position, message: body && "error" in body ? body.error.message : "That didn't work. Try again." });
-      }
-    } catch {
-      setError({ position, message: COULD_NOT_REACH });
-    }
-    setBusy(null);
-  }
-
   return (
     <Panel as="section" tone="open" aria-labelledby={props.headingId} className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1">
-        <h2 id={props.headingId} className="flex items-center gap-2 text-lg font-semibold">
-          <Tag>Open</Tag> Choose your quest
-        </h2>
-        <p className="text-sm opacity-80">
-          Rerolls left today: {rerolls.left} of {rerolls.perDay}
-        </p>
-      </div>
-      {offer.cards.map((card) => (
-        <div key={card.position} className="flex flex-col">
-          <QuestCard
-            card={card}
-            busy={busy}
-            canReroll={rerolls.left > 0}
-            onPick={() => act("pick", card)}
-            onReroll={() => act("reroll", card)}
-          />
-          {error?.position === card.position && <ErrorNotice>{error.message}</ErrorNotice>}
-        </div>
-      ))}
+      <h2 id={props.headingId} className="flex items-center gap-2 text-lg font-semibold">
+        <Tag>Open</Tag> Choose your quest
+      </h2>
+      <CreatedOffers offers={props.created} />
+      <OfferCards offer={props.offer} sheet={props.sheet} onUpdate={props.onUpdate} onAccepted={props.onAccepted} />
     </Panel>
   );
 }
 
-function QuestCard(props: {
-  card: QuestCardView;
-  busy: string | null;
-  canReroll: boolean;
-  onPick: () => void;
-  onReroll: () => void;
-}) {
-  const { card, busy, canReroll } = props;
+/** The way back to cards from an attribute or a skill, which last until the day ends. */
+function CreatedOffers({ offers }: { offers: CreatedOfferView[] }) {
+  if (offers.length === 0) return null;
   return (
-    <ParchmentCard
-      badge={`${card.xpReward} XP`}
-      corner={
-        <IconButton
-          label={canReroll ? `Reroll ${card.activityName}` : "No rerolls left in this slot today"}
-          onClick={props.onReroll}
-          disabled={busy !== null || !canReroll}
-        >
-          <RerollIcon
-            className={busy === `reroll-${card.position}` ? "size-7 motion-safe:animate-spin" : "size-7"}
-          />
-        </IconButton>
-      }
-      pill={{
-        label: `${card.activityName} quest progress`,
-        value: 0,
-        max: card.targetAmount,
-        text: formatFraction(0, card.targetAmount),
-      }}
-    >
-      <p className="px-9 text-xs opacity-75">
-        {card.skillName} · {CATEGORY_LABELS[card.category]}
-      </p>
-      <h3 className="flex flex-col gap-1 text-balance">
-        <span className="font-display text-2xl font-bold tracking-heading">
-          {nameBesideAmount(card.activityName, card.unit)}
-        </span>{" "}
-        <span className="text-xl font-semibold">{formatAmount(card.targetAmount, card.unit)}</span>
-      </h3>
-      <MentorLine mentor={card.mentor} />
-      <SafetyNote note={card.safetyNote} />
-      <Button onClick={props.onPick} disabled={busy !== null} className="w-full font-semibold">
-        {busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
-      </Button>
-    </ParchmentCard>
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <p className="opacity-80">Also dealt for you today:</p>
+      {offers.map((o) => (
+        <Link key={o.id} href={createQuestHref(o.source)} className={buttonClass("secondary", "sm")}>
+          {o.source.name} cards
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -334,14 +261,6 @@ function ActiveQuest(props: { quest: ActiveQuestView; headingId: string; justAcc
         Turn in
       </Link>
     </Card>
-  );
-}
-
-function MentorLine({ mentor }: { mentor: { line: string; speaker: string } }) {
-  return (
-    <p className="text-sm italic opacity-85">
-      “{mentor.line}” <span className="whitespace-nowrap not-italic opacity-80">— {mentor.speaker}</span>
-    </p>
   );
 }
 

@@ -1,0 +1,140 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { readCreateQuest, type CreateQuestInput } from "@/lib/quests";
+import type { ApiError, CharacterResponse, CharacterSheet } from "@/lib/types";
+import { COULD_NOT_REACH, OfferCards } from "./OfferCards";
+import { SheetScreen } from "./SheetScreen";
+import { Button, Notice, Panel, Tag, buttonClass } from "./ui";
+
+// Create a quest for an attribute or a skill (docs/QUEST_SYSTEM.md, Getting cards). Opening the
+// screen asks the server for its cards: new ones the first time that day, the same ones after.
+
+/** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
+export function CreateQuestScreen() {
+  const wanted = readCreateQuest(new URLSearchParams(useSearchParams().toString()));
+  const visit = useRouter().bfcacheId;
+  return (
+    <SheetScreen key={visit} loading="Shuffling the quest cards…" questGuide>
+      {(sheet, onUpdate) =>
+        wanted ? (
+          <CreateQuest key={JSON.stringify(wanted)} wanted={wanted} sheet={sheet} onUpdate={onUpdate} />
+        ) : (
+          <Panel as="section" padding="lg" className="flex flex-col gap-3">
+            <h1 className="text-2xl font-bold">Create a quest</h1>
+            <p>Tap an attribute or a skill on your character sheet to create a quest for it.</p>
+            <SheetLink />
+          </Panel>
+        )
+      }
+    </SheetScreen>
+  );
+}
+
+function CreateQuest(props: {
+  wanted: CreateQuestInput;
+  sheet: CharacterSheet;
+  onUpdate: (sheet: CharacterSheet) => void;
+}) {
+  const { wanted, sheet, onUpdate } = props;
+  const router = useRouter();
+  const [asking, setAsking] = useState(true);
+  const [problem, setProblem] = useState<{ code: string; message: string } | null>(null);
+  const [asks, setAsks] = useState(0);
+  const askAgain = useCallback(() => {
+    setAsking(true);
+    setProblem(null);
+    setAsks((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let found: typeof problem = null;
+      try {
+        const res = await fetch("/api/quests/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(wanted),
+        });
+        const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+        if (cancelled) return;
+        if (res.ok && body && "character" in body) onUpdate(body.character);
+        else found = body && "error" in body ? body.error : { code: "FAILED", message: "No cards came. Try again." };
+      } catch {
+        found = { code: "UNREACHABLE", message: COULD_NOT_REACH };
+      }
+      if (cancelled) return;
+      setProblem(found);
+      setAsking(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // `wanted` is read from the link, and a new link remounts this through its key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asks, onUpdate]);
+
+  const id = "skillId" in wanted ? wanted.skillId : wanted.attribute;
+  const offer = sheet.createdOffers.find((o) => o.source.id === id);
+  const name =
+    offer?.source.name ??
+    ("skillId" in wanted
+      ? sheet.skillSlots.slots.find((s) => s.skillId === id)?.name
+      : sheet.attributes.find((a) => a.code === id)?.name);
+  const title = name ? `Create a quest for ${name}` : "Create a quest";
+
+  if (asking) return <p className="py-12 text-center opacity-60">Shuffling the quest cards…</p>;
+
+  if (problem) {
+    const full = problem.code === "QUEST_LOG_FULL";
+    const toQuestLog = full || problem.code === "ALREADY_ON_QUEST" || problem.code === "NO_NEW_CARD";
+    const retry = problem.code === "FAILED" || problem.code === "UNREACHABLE";
+    return (
+      <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
+        <h1 className="text-2xl font-bold">{full ? "Quest log full" : title}</h1>
+        <p role="status">{problem.message}</p>
+        {toQuestLog && (
+          <Link href="/quests" className={buttonClass("primary", "md", "text-center")}>
+            Open the quest log
+          </Link>
+        )}
+        {retry && <Button onClick={askAgain}>Try again</Button>}
+        <SheetLink />
+      </Panel>
+    );
+  }
+
+  if (!offer) {
+    return (
+      <Panel as="section" padding="lg" className="flex flex-col gap-3">
+        <h1 className="text-2xl font-bold">{title}</h1>
+        <Notice role="status">A new day has begun, so those cards have moved on.</Notice>
+        <Button onClick={askAgain}>Deal today&apos;s cards</Button>
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel as="section" tone="open" aria-labelledby="create-quest-title" className="flex flex-col gap-2">
+      <h1 id="create-quest-title" className="text-xl font-bold">
+        <Tag>Open</Tag> {title}
+      </h1>
+      <p className="text-sm opacity-80">
+        The one you accept fills your first open quest slot. These cards wait here until the day ends.
+      </p>
+      <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />
+      <SheetLink />
+    </Panel>
+  );
+}
+
+function SheetLink() {
+  return (
+    <Link href="/" className={buttonClass("link", "md", "self-start text-sm")}>
+      Back to your character sheet
+    </Link>
+  );
+}

@@ -218,6 +218,7 @@ export const MAIN_STREAK = {
  * - STREAK: the main streak count reaches `target` days.
  * - STREAK_COMEBACK: after a streak ends, a new streak reaches `target` days.
  * - QUESTS_COMPLETED: `target` quests completed, of any type.
+ * - BOTH_QUEST_PATHS: a quest completed as it was dealt, and one the player modified (`target` is 2).
  * - CATEGORY_FIRST_QUEST: the first quest completed in `category` (`target` is 1).
  * - CATEGORY_MASTERY: a skill in `category` reaches mastery `target`.
  */
@@ -226,6 +227,7 @@ export const ACHIEVEMENT_KINDS = [
   "STREAK",
   "STREAK_COMEBACK",
   "QUESTS_COMPLETED",
+  "BOTH_QUEST_PATHS",
   "CATEGORY_FIRST_QUEST",
   "CATEGORY_MASTERY",
 ] as const;
@@ -324,6 +326,7 @@ const ACHIEVEMENT_ROWS: AchievementRow[] = [
   { code: "BOUNTY_HUNTER", title: "Bounty Hunter", description: "Complete 10 quests.", xpReward: 50, kind: "QUESTS_COMPLETED", target: 10 },
   { code: "VETERAN_ADVENTURER", title: "Veteran Adventurer", description: "Complete 100 quests.", xpReward: 250, kind: "QUESTS_COMPLETED", target: 100 },
   { code: "WORLD_WALKER", title: "World Walker", description: "Complete 1,000 quests.", xpReward: 1000, kind: "QUESTS_COMPLETED", target: 1000 },
+  { code: "TWO_ROADS", title: "Two Roads", description: "Complete one quest just as it was dealt and one you modified.", xpReward: 50, kind: "BOTH_QUEST_PATHS", target: 2 },
   // Categories
   ...categoryAchievements("FITNESS", ["Trailhead", "Stronger Than Yesterday", "Battle-Hardened", "Titan"]),
   ...categoryAchievements("HEALTH", ["Sanctuary Found", "Steady Vessel", "Deep Roots", "Evergreen"]),

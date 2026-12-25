@@ -7,17 +7,30 @@ import {
   amountStillNeeded,
   emptyQuestSlots,
   freshQuestsDue,
+  pickBlock,
+  skillHasQuests,
   slotRerollsLeft,
   visibleQuestSlots,
   type Rng,
 } from "@/server/game/quests";
-import { CHARACTER_LEVELS, STANDARD_QUESTS } from "@/server/game/config";
+import { poolOf } from "@/server/game/attributes";
+import { ATTRIBUTE_INFO, CHARACTER_LEVELS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
-import { nextSlotUnlock } from "@/server/game/slots";
+import { canModifyQuests, nextLevelUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
-import { dealMissingOffers, dealStandardOffer, loadDealContext, replaceRetiredCards } from "@/server/services/offers";
+import {
+  activeQuestVersions,
+  cardNow,
+  dealMissingOffers,
+  dealStandardOffer,
+  loadDealContext,
+  modifiedGroupsOn,
+  offerSource,
+  replaceRetiredCards,
+  toQuestActivity,
+} from "@/server/services/offers";
 import {
   INTAKE_INCLUDE,
   intakeColumns,
@@ -30,13 +43,17 @@ import { interestNames } from "@/server/services/skills";
 import { questXpPaid } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
-import { backfillAttributes, loadAttributesView } from "@/server/services/attributes";
+import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
+import type { ExerciseLimitation } from "@/lib/intake";
 import type {
   ActiveQuestView,
   CharacterSheet,
   CompletedQuestView,
+  CreatedOfferView,
+  EffortPool,
   GameEvent,
+  QuestCardView,
   QuestOfferView,
   QuestSlotView,
   SkillSlotView,
@@ -252,8 +269,13 @@ export async function getCharacterSheet(
           cards: {
             where: { active: true },
             orderBy: { position: "asc" },
-            include: { activity: { include: { skill: true } }, mentorLine: true },
+            include: {
+              activity: { include: { skill: true } },
+              changedActivity: { include: { skill: true } },
+              mentorLine: true,
+            },
           },
+          sourceSkill: { select: { name: true } },
         },
       },
       quests: {
@@ -276,6 +298,10 @@ export async function getCharacterSheet(
   const day = dayState(character, now);
   const gameDate = day.gameDate;
 
+  // Cards from an attribute or a skill last for one game day (openOffers in services/offers.ts).
+  const openToday = character.offers.filter((o) => o.source === "RANDOM" || gameDateFromDb(o.gameDate) === gameDate);
+  const randomOffers = openToday.filter((o) => o.source === "RANDOM");
+
   // Once per character from before R5.3. Only where its moment can be shown.
   if (character.attributesBackfilledAt === null && events) {
     events.push(...(await backfillAttributes(character.id, now)));
@@ -288,13 +314,13 @@ export async function getCharacterSheet(
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
     return getCharacterSheet(userId, now, undefined, rng);
   }
-  if (character.offers.some((o) => o.cards.some((c) => !c.activity.active))) {
+  if (openToday.some((o) => o.cards.some((c) => !cardNow(c).activity.active))) {
     const replaced = await underCharacterLock(character.id, (tx) =>
       replaceRetiredCards(tx, { characterId: character.id, now, rng }),
     );
     if (replaced > 0) return getCharacterSheet(userId, now, events, rng);
   }
-  const occupied = [...character.quests, ...character.offers].map((r) => r.slotIndex);
+  const occupied = [...character.quests, ...randomOffers].map((r) => r.slotIndex);
   if (emptyQuestSlots(summary.standardQuestSlots, occupied).length > 0) {
     const dealt = await dealWaitingOffers(character.id, now, rng);
     events?.push(...dealt);
@@ -313,6 +339,12 @@ export async function getCharacterSheet(
     })),
   });
 
+  const standardActivities = (
+    await prisma.activity.findMany({
+      where: { active: true, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
+      include: { skill: { select: { name: true } } },
+    })
+  ).map(toQuestActivity);
   const skillXp = new Map(character.skills.map((s) => [s.skillId, s]));
   const skillSlots: SkillSlotView[] = character.skillSlots.map((slot) => {
     const owned = skillXp.get(slot.skillId);
@@ -323,6 +355,7 @@ export async function getCharacterSheet(
       name: slot.skill.name,
       category: slot.skill.category,
       unlocked,
+      hasQuests: skillHasQuests(standardActivities, slot.skillId),
       progress: skillProgress(owned?.totalXp ?? 0, unlocked),
     };
   });
@@ -331,18 +364,32 @@ export async function getCharacterSheet(
   // correction lowered the level.
   const slotCount = visibleQuestSlots(summary.standardQuestSlots, [
     ...character.quests.map((q) => q.slotIndex),
-    ...character.offers.map((o) => o.slotIndex),
+    ...randomOffers.map((o) => o.slotIndex),
   ]);
+  const cardView = openToday.length > 0 ? await cardViews(character, gameDate, now) : null;
+  const viewOffer = (offer: OfferRow): QuestOfferView => ({
+    id: offer.id,
+    rerolls: {
+      left: rerollsLeft(character.slotRerolls, offer.slotIndex, gameDate),
+      perDay: STANDARD_QUESTS.rerollsPerSlotPerDay,
+    },
+    cards: offer.cards.map(cardView!),
+  });
   const questSlots: QuestSlotView[] = [];
   for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
     const quest = character.quests.find((q) => q.slotIndex === slotIndex);
-    const offer = character.offers.find((o) => o.slotIndex === slotIndex);
+    const offer = randomOffers.find((o) => o.slotIndex === slotIndex);
     questSlots.push({
       slotIndex,
       quest: quest ? questView(quest) : null,
-      offer: offer ? offerView(offer, rerollsLeft(character.slotRerolls, slotIndex, gameDate)) : null,
+      offer: offer ? viewOffer(offer) : null,
     });
   }
+  const createdOffers = openToday.flatMap((offer): CreatedOfferView[] => {
+    const source = sourceView(offer);
+    return source ? [{ ...viewOffer(offer), slotIndex: offer.slotIndex, source }] : [];
+  });
+  const modifyUnlocked = canModifyQuests(summary.progress.level);
 
   return {
     name: character.name,
@@ -358,11 +405,17 @@ export async function getCharacterSheet(
       ),
     },
     questSlots,
-    nextUnlock: nextSlotUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
+    createdOffers,
+    modifyQuests: {
+      unlocked: modifyUnlocked,
+      guideDue: modifyUnlocked && character.questGuideSeenAt === null,
+      xp: STANDARD_QUESTS.flatXp,
+    },
+    nextUnlock: nextLevelUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     freshQuestsDue: freshQuestsDue({
       today: gameDate,
       answeredOn: character.freshQuestsAnsweredOn && gameDateFromDb(character.freshQuestsAnsweredOn),
-      cardsDealtOn: character.offers.flatMap((o) => o.cards.map((c) => gameDateFromDb(c.dealtOn))),
+      cardsDealtOn: randomOffers.flatMap((o) => o.cards.map((c) => gameDateFromDb(c.dealtOn))),
     }),
     questsCompleted: await prisma.quest.count({ where: { characterId: character.id, status: "COMPLETED" } }),
     completedQuests: await completedQuests(character.id),
@@ -400,7 +453,14 @@ function underCharacterLock<T>(characterId: string, work: (tx: Prisma.Transactio
 
 type OfferRow = Prisma.QuestOfferGetPayload<{
   include: {
-    cards: { include: { activity: { include: { skill: true } }; mentorLine: true } };
+    cards: {
+      include: {
+        activity: { include: { skill: true } };
+        changedActivity: { include: { skill: true } };
+        mentorLine: true;
+      };
+    };
+    sourceSkill: { select: { name: true } };
   };
 }>;
 
@@ -414,23 +474,66 @@ export function rerollsLeft(
   return slotRerollsLeft(row ? { gameDate: gameDateFromDb(row.gameDate), count: row.used } : null, today);
 }
 
-function offerView(offer: OfferRow, rerolls: number): QuestOfferView {
-  return {
-    id: offer.id,
-    rerolls: { left: rerolls, perDay: STANDARD_QUESTS.rerollsPerSlotPerDay },
-    cards: offer.cards.map((card) => ({
+/** The attribute or skill an offer was created from, or null for a Random one. */
+function sourceView(offer: OfferRow): CreatedOfferView["source"] | null {
+  const source = offerSource(offer);
+  switch (source.kind) {
+    case "RANDOM":
+      return null;
+    case "ATTRIBUTE":
+      return { kind: "ATTRIBUTE", id: source.attribute, name: ATTRIBUTE_INFO[source.attribute].name };
+    case "SKILL":
+      return { kind: "SKILL", id: source.skillId, name: offer.sourceSkill?.name ?? "" };
+  }
+}
+
+/** How each card shows, with whether it can be picked and whether its load pool is full today. */
+async function cardViews(
+  character: { id: string; exerciseLimitation: ExerciseLimitation | null },
+  today: GameDate,
+  now: Date,
+): Promise<(card: OfferRow["cards"][number]) => QuestCardView> {
+  const [activeQuests, modifiedToday, fullPools] = await Promise.all([
+    activeQuestVersions(prisma, character.id),
+    modifiedGroupsOn(prisma, character.id, today),
+    fullPoolsToday(prisma, character.id, now),
+  ]);
+  return (card) => {
+    const { activity, targetAmount, xpReward, modified } = cardNow(card);
+    return {
       position: card.position,
-      activityCode: card.activity.code,
-      activityName: card.activity.name,
-      skillName: card.activity.skill.name,
-      category: card.activity.category,
-      unit: card.activity.unit,
-      targetAmount: card.targetAmount,
-      xpReward: card.xpReward,
-      safetyNote: card.activity.safetyNote,
+      activityCode: activity.code,
+      activityName: activity.name,
+      skillName: activity.skill.name,
+      category: activity.category,
+      unit: activity.unit,
+      targetAmount,
+      xpReward,
+      safetyNote: activity.safetyNote,
       mentor: { speaker: card.mentorLine.speaker, line: card.mentorLine.line },
-    })),
+      dealt: modified
+        ? {
+            activityName: card.activity.name,
+            unit: card.activity.unit,
+            targetAmount: card.targetAmount,
+            xpReward: card.xpReward,
+          }
+        : null,
+      blocked: pickBlock({
+        activity: toQuestActivity(activity),
+        modified,
+        activeQuests,
+        exerciseLimitation: character.exerciseLimitation,
+        modifiedToday,
+      }),
+      fullPool: effortPool(poolOf(activity.attribute), fullPools),
+    };
   };
+}
+
+/** The pool, if it's one of today's full ones. Recovery never fills. */
+function effortPool(pool: LoadPool, full: ReadonlySet<LoadPool>): EffortPool | null {
+  return pool !== "RECOVERY" && full.has(pool) ? pool : null;
 }
 
 type QuestRow = Prisma.QuestGetPayload<{

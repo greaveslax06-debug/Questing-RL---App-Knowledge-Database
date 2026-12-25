@@ -8,6 +8,7 @@ import {
   amountStillNeeded,
   cardAtPosition,
   cardCandidates,
+  allOnActiveQuests,
   changeCard,
   chosenGroups,
   dealFreshCards,
@@ -468,6 +469,24 @@ describe("cards from a skill", () => {
     expect(skillHasQuests(CATALOG, "Tennis")).toBe(true);
     expect(skillHasQuests(CATALOG, "Camping")).toBe(false);
     expect(deal({ kind: "SKILL", skillId: "Camping" }, 1)).toEqual([]);
+  });
+});
+
+describe("a skill or attribute already on a quest", () => {
+  const eligible = (skill: string) =>
+    cardCandidates({ kind: "SKILL", skillId: activity(skill).skillId }, {
+      catalog: CATALOG, slottedSkillIds: new Set(), chosen: new Set(), activeQuests: [], openCards: [], justCompleted: [], fullPools: new Set(),
+    }).eligible;
+
+  it("TC-QUEST-024: says so when its only activity is an active quest, in any version", () => {
+    expect(allOnActiveQuests(eligible("HOB_TENNIS_L"), [activity("HOB_TENNIS_M")])).toBe(true);
+    expect(allOnActiveQuests(eligible("HOB_TENNIS_L"), [])).toBe(false);
+  });
+
+  it("doesn't while another of its activities is free", () => {
+    const cardio = eligible("FIT_WALK_L");
+    expect(new Set(cardio.map((a) => a.activityGroup)).size).toBeGreaterThan(1);
+    expect(allOnActiveQuests(cardio, [activity("FIT_WALK_L")])).toBe(false);
   });
 });
 
