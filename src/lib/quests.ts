@@ -8,6 +8,9 @@ export const cardChoiceInput = z.strictObject({
   position: z.number().int().min(0).max(7),
 });
 
+/** Body of POST /api/quests/fresh: the answer to "Want fresh quests for today?". */
+export const freshQuestsInput = z.strictObject({ answer: z.enum(["YES", "NO"]) });
+
 /** Offer ids (an unknown id answers "not found"). */
 export const offerIdParam = z.string().min(1).max(64);
 

@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction, nameBesideAmount } from "@/lib/format";
+import {
+  formatAmount,
+  formatFraction,
+  formatGameDate,
+  formatProgress,
+  formatQuestsCompleted,
+  nameBesideAmount,
+} from "@/lib/format";
 import { turnInHref } from "@/lib/turnIn";
 import type {
   ActiveQuestView,
@@ -14,12 +21,30 @@ import type {
   CompletedQuestView,
   QuestCardView,
   QuestOfferView,
+  QuestSlotView,
 } from "@/lib/types";
 import { SheetScreen } from "./SheetScreen";
-import { Button, ErrorNotice, Eyebrow, IconButton, Notice, ParchmentCard, RerollIcon, SafetyNote, buttonClass } from "./ui";
+import { XpReward } from "./XpReward";
+import {
+  Button,
+  Card,
+  ErrorNotice,
+  Eyebrow,
+  IconButton,
+  Notice,
+  Panel,
+  ParchmentCard,
+  ProgressBar,
+  RerollIcon,
+  SafetyNote,
+  Tag,
+  buttonClass,
+} from "./ui";
 
-// The quest log: one open slot's cards to choose from, the active quests, then the
-// completed ones. Renders what the API returns; it works nothing out.
+// The quest log: a panel for each quest slot, with its active quest or the cards to choose
+// from, then the completed quests. Renders what the API returns; it works nothing out.
+
+const COULD_NOT_REACH = "Couldn't reach the guild hall. Check your connection and try again.";
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
 export function QuestLogScreen() {
@@ -29,73 +54,150 @@ export function QuestLogScreen() {
 function QuestLogVisit() {
   return (
     <SheetScreen loading="Unrolling your quest log…" newDayChoice>
-      {(sheet, onUpdate) => <QuestLog sheet={sheet} onUpdate={onUpdate} />}
+      {(sheet, onUpdate, reload) => <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} />}
     </SheetScreen>
   );
 }
 
-function QuestLog({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void }) {
-  /** The quest accepted last on this visit. Accepting it brings up the next open slot's cards. */
-  const [accepted, setAccepted] = useState<{ name: string } | null>(null);
-  const top = useRef<HTMLHeadingElement>(null);
+function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void; reload: () => void }) {
+  const { sheet, onUpdate } = props;
+  /** The slot filled last on this visit. */
+  const [accepted, setAccepted] = useState<number | null>(null);
 
-  // The next slot's cards take the place of the ones just chosen from, so start at the top.
+  // The cards make way for one quest, so bring its panel back into view.
   useEffect(() => {
-    if (!accepted) return;
-    window.scrollTo(0, 0);
-    top.current?.focus({ preventScroll: true });
+    if (accepted !== null) document.getElementById(slotHeadingId(accepted))?.focus();
   }, [accepted]);
-
-  const offers = sheet.questSlots.flatMap((s) => (s.offer && !s.quest ? [s.offer] : []));
-  const quests = sheet.questSlots.flatMap((s) => (s.quest ? [s.quest] : []));
-  const waiting = sheet.questSlots.some((s) => !s.offer && !s.quest);
-  const offer = offers[0];
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 ref={top} tabIndex={-1} className="text-2xl font-bold outline-none">
-        Quest log
-      </h1>
-      {accepted && <Notice role="status">Quest accepted: {accepted.name}.</Notice>}
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">Quest log</h1>
+        <p className="text-sm opacity-70">{formatQuestsCompleted(sheet.questsCompleted)}</p>
+      </header>
 
-      {offer && (
-        <QuestOffer
-          key={offer.id}
-          offer={offer}
-          slotsOpen={offers.length}
+      {sheet.freshQuestsDue && <FreshQuestsPanel gameDate={sheet.gameDate} onUpdate={onUpdate} onGone={props.reload} />}
+
+      {sheet.questSlots.map((slot) => (
+        <QuestSlot
+          key={slot.slotIndex}
+          slot={slot}
+          justAccepted={accepted === slot.slotIndex}
           onUpdate={onUpdate}
-          onAccepted={(name) => setAccepted({ name })}
+          onAccepted={() => setAccepted(slot.slotIndex)}
         />
-      )}
-
-      {quests.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Active quests</h2>
-          <p className="text-sm opacity-70">Activities you log after accepting a quest count toward it.</p>
-          {quests.map((q) => (
-            <ActiveQuest key={q.id} quest={q} />
-          ))}
-        </section>
-      )}
-      {/* Only once no cards are left to choose from: an open slot's cards come first. */}
-      {waiting && !offer && (
-        <p className="text-sm opacity-70">
-          You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.
-        </p>
-      )}
-      <CompletedQuests quests={sheet.completedQuests} />
+      ))}
+      <CompletedQuests quests={sheet.completedQuests} total={sheet.questsCompleted} />
     </div>
   );
 }
 
-/** One open slot's cards. The other open slots wait their turn. */
+/** "Want fresh quests for today?", once per game day. Everything else works while it waits. */
+function FreshQuestsPanel(props: {
+  gameDate: string;
+  onUpdate: (sheet: CharacterSheet) => void;
+  /** The question isn't waiting any more: it was answered elsewhere. */
+  onGone: () => void;
+}) {
+  const [saving, setSaving] = useState<"YES" | "NO" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function answer(choice: "YES" | "NO") {
+    setSaving(choice);
+    setError(null);
+    try {
+      const res = await fetch("/api/quests/fresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answer: choice }),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        props.onUpdate(body.character);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "NO_QUESTION_WAITING") {
+        props.onGone();
+        return;
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError(COULD_NOT_REACH);
+    }
+    setSaving(null);
+  }
+
+  return (
+    <Panel as="section" tone="accent" padding="lg" aria-labelledby="fresh-quests-title" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <Eyebrow>{formatGameDate(props.gameDate)}</Eyebrow>
+        <h2 id="fresh-quests-title" className="text-lg font-semibold">
+          Want fresh quests for today?
+        </h2>
+        <p className="text-sm opacity-80">
+          Some of your cards are from an earlier day. Trade them for new ones, or keep them. Quests you&apos;ve accepted
+          stay either way.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => answer("YES")} disabled={saving !== null}>
+          {saving === "YES" ? "Dealing…" : "Yes, new cards"}
+        </Button>
+        <Button variant="secondary" onClick={() => answer("NO")} disabled={saving !== null}>
+          {saving === "NO" ? "Keeping…" : "No, keep these"}
+        </Button>
+      </div>
+      <ErrorNotice>{error}</ErrorNotice>
+    </Panel>
+  );
+}
+
+const slotHeadingId = (slotIndex: number) => `quest-slot-${slotIndex}`;
+
+/** One quest slot's panel: its active quest, or the cards to choose from. */
+function QuestSlot(props: {
+  slot: QuestSlotView;
+  justAccepted: boolean;
+  onUpdate: (sheet: CharacterSheet) => void;
+  onAccepted: () => void;
+}) {
+  const { slot } = props;
+  const headingId = slotHeadingId(slot.slotIndex);
+  if (slot.quest) {
+    return <ActiveQuest quest={slot.quest} headingId={headingId} justAccepted={props.justAccepted} />;
+  }
+  if (slot.offer) {
+    return (
+      <QuestOffer
+        key={slot.offer.id}
+        offer={slot.offer}
+        headingId={headingId}
+        onUpdate={props.onUpdate}
+        onAccepted={props.onAccepted}
+      />
+    );
+  }
+  return (
+    <Panel as="section" aria-labelledby={headingId} className="flex flex-col gap-1">
+      <h2 id={headingId} className="text-lg font-semibold">
+        Resting quest slot
+      </h2>
+      <p className="text-sm opacity-70">
+        You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.
+      </p>
+    </Panel>
+  );
+}
+
+/** An open slot's cards, and the rerolls it has left today. */
 function QuestOffer(props: {
   offer: QuestOfferView;
-  slotsOpen: number;
+  headingId: string;
   onUpdate: (sheet: CharacterSheet) => void;
-  onAccepted: (activityName: string) => void;
+  onAccepted: () => void;
 }) {
-  const { offer, slotsOpen } = props;
+  const { offer } = props;
+  const { rerolls } = offer;
   const [busy, setBusy] = useState<string | null>(null);
   /** Shown under the card it happened on, so it's in view. */
   const [error, setError] = useState<{ position: number; message: string } | null>(null);
@@ -113,47 +215,56 @@ function QuestOffer(props: {
       const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
       if (res.ok && body && "character" in body) {
         props.onUpdate(body.character);
-        if (action === "pick") props.onAccepted(card.activityName);
+        if (action === "pick") props.onAccepted();
       } else {
         setError({ position, message: body && "error" in body ? body.error.message : "That didn't work. Try again." });
       }
     } catch {
-      setError({ position, message: "Couldn't reach the guild hall. Check your connection and try again." });
+      setError({ position, message: COULD_NOT_REACH });
     }
     setBusy(null);
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      {slotsOpen > 1 && <Eyebrow>{slotsOpen} open quest slots</Eyebrow>}
-      <h2 className="text-lg font-semibold">A new quest awaits</h2>
-      <p className="text-sm opacity-70">
-        {slotsOpen > 1 ? "Choose your path. The next slot's cards come after this one." : "Choose your path."}
-      </p>
+    <Panel as="section" tone="open" aria-labelledby={props.headingId} className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
+        <h2 id={props.headingId} className="flex items-center gap-2 text-lg font-semibold">
+          <Tag>Open</Tag> Choose your quest
+        </h2>
+        <p className="text-sm opacity-80">
+          Rerolls left today: {rerolls.left} of {rerolls.perDay}
+        </p>
+      </div>
       {offer.cards.map((card) => (
         <div key={card.position} className="flex flex-col">
           <QuestCard
             card={card}
             busy={busy}
+            canReroll={rerolls.left > 0}
             onPick={() => act("pick", card)}
             onReroll={() => act("reroll", card)}
           />
           {error?.position === card.position && <ErrorNotice>{error.message}</ErrorNotice>}
         </div>
       ))}
-    </section>
+    </Panel>
   );
 }
 
-function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: () => void; onReroll: () => void }) {
-  const { card, busy } = props;
-  const canReroll = card.rerollsLeft > 0;
+function QuestCard(props: {
+  card: QuestCardView;
+  busy: string | null;
+  canReroll: boolean;
+  onPick: () => void;
+  onReroll: () => void;
+}) {
+  const { card, busy, canReroll } = props;
   return (
     <ParchmentCard
       badge={`${card.xpReward} XP`}
       corner={
         <IconButton
-          label={canReroll ? `Reroll ${card.activityName}` : `${card.activityName} was already rerolled`}
+          label={canReroll ? `Reroll ${card.activityName}` : "No rerolls left in this slot today"}
           onClick={props.onReroll}
           disabled={busy !== null || !canReroll}
         >
@@ -169,12 +280,16 @@ function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: ()
         text: formatFraction(0, card.targetAmount),
       }}
     >
-      <QuestFace
-        kind={`${card.skillName} · ${CATEGORY_LABELS[card.category]}`}
-        name={nameBesideAmount(card.activityName, card.unit)}
-        target={formatAmount(card.targetAmount, card.unit)}
-        mentor={card.mentor}
-      />
+      <p className="px-9 text-xs opacity-75">
+        {card.skillName} · {CATEGORY_LABELS[card.category]}
+      </p>
+      <h3 className="flex flex-col gap-1 text-balance">
+        <span className="font-display text-2xl font-bold tracking-heading">
+          {nameBesideAmount(card.activityName, card.unit)}
+        </span>{" "}
+        <span className="text-xl font-semibold">{formatAmount(card.targetAmount, card.unit)}</span>
+      </h3>
+      <MentorLine mentor={card.mentor} />
       <SafetyNote note={card.safetyNote} />
       <Button onClick={props.onPick} disabled={busy !== null} className="w-full font-semibold">
         {busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
@@ -183,23 +298,33 @@ function QuestCard(props: { card: QuestCardView; busy: string | null; onPick: ()
   );
 }
 
-function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
+/** A quest under way: its name, a wide progress bar with its numbers, and the way to turn it in. */
+function ActiveQuest(props: { quest: ActiveQuestView; headingId: string; justAccepted: boolean }) {
+  const { quest: q } = props;
+  const progress = formatProgress(q.progress, q.targetAmount, q.unit);
   return (
-    <ParchmentCard
-      badge={`${q.xpReward} XP`}
-      pill={{
-        label: `${q.activityName} quest progress`,
-        value: q.progress,
-        max: q.targetAmount,
-        text: formatFraction(q.progress, q.targetAmount),
-      }}
-    >
-      <QuestFace
-        kind={q.skillName}
-        name={nameBesideAmount(q.activityName, q.unit)}
-        target={formatAmount(q.targetAmount, q.unit)}
-        mentor={q.mentor}
-      />
+    <Card as="article" className="flex flex-col gap-3">
+      {props.justAccepted && <Notice role="status">Quest accepted. Activities you log from now on count toward it.</Notice>}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
+            {nameBesideAmount(q.activityName, q.unit)}
+          </h2>
+          <XpReward xp={q.xpReward} />
+        </div>
+        <p className="text-xs opacity-75">{q.skillName}</p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <ProgressBar
+          label={`${q.activityName} quest progress`}
+          value={q.progress}
+          max={q.targetAmount}
+          percent={(q.progress / q.targetAmount) * 100}
+          valueText={progress}
+        />
+        <p className="text-sm font-semibold tabular-nums">{progress}</p>
+      </div>
+      <MentorLine mentor={q.mentor} />
       <SafetyNote note={q.safetyNote} />
       <Link
         href={turnInHref(q.activityCode, q.remaining)}
@@ -208,31 +333,25 @@ function ActiveQuest({ quest: q }: { quest: ActiveQuestView }) {
       >
         Turn in
       </Link>
-    </ParchmentCard>
+    </Card>
   );
 }
 
-/** What every quest card says: its skill, the objective in large text, and the mentor's line. */
-function QuestFace(props: { kind: string; name: string; target: string; mentor: { line: string; speaker: string } }) {
+function MentorLine({ mentor }: { mentor: { line: string; speaker: string } }) {
   return (
-    <>
-      <p className="px-9 text-xs opacity-75">{props.kind}</p>
-      <h3 className="flex flex-col gap-1 text-balance">
-        <span className="font-display text-2xl font-bold tracking-heading">{props.name}</span>{" "}
-        <span className="text-xl font-semibold">{props.target}</span>
-      </h3>
-      <p className="text-sm italic opacity-85">
-        “{props.mentor.line}” <span className="whitespace-nowrap not-italic opacity-80">— {props.mentor.speaker}</span>
-      </p>
-    </>
+    <p className="text-sm italic opacity-85">
+      “{mentor.line}” <span className="whitespace-nowrap not-italic opacity-80">— {mentor.speaker}</span>
+    </p>
   );
 }
 
-function CompletedQuests({ quests }: { quests: CompletedQuestView[] }) {
+/** The most recent completed quests. `total` counts every one. */
+function CompletedQuests({ quests, total }: { quests: CompletedQuestView[]; total: number }) {
   if (quests.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold">Completed quests</h2>
+      {total > quests.length && <p className="text-sm opacity-70">Your latest {quests.length} of {total}.</p>}
       <ul className="flex flex-col gap-1">
         {quests.map((q) => (
           <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">

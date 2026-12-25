@@ -18,7 +18,8 @@ export function SheetScreen(props: {
   loading: string;
   /** The new-day choice takes this screen's place while it waits. */
   newDayChoice?: boolean;
-  children: (sheet: CharacterSheet, onUpdate: (sheet: CharacterSheet) => void) => ReactNode;
+  /** `reload` loads the sheet again, for when it turns out to be out of date. */
+  children: (sheet: CharacterSheet, onUpdate: (sheet: CharacterSheet) => void, reload: () => void) => ReactNode;
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
 
@@ -37,7 +38,7 @@ export function SheetScreen(props: {
         // The new-day choice comes first: keep or swap each unfinished quest.
         <NewDayChoicePanel choice={sheet.newDayChoice} onDone={updateSheet} onGone={reload} />
       ) : (
-        props.children(sheet, updateSheet)
+        props.children(sheet, updateSheet, reload)
       )}
     </>
   );

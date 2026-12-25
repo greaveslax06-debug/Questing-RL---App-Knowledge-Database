@@ -303,12 +303,16 @@ export type QuestCardView = {
   unit: string;
   targetAmount: number;
   xpReward: number;
-  rerollsLeft: number;
   safetyNote: string | null;
   mentor: { speaker: string; line: string };
 };
 
-export type QuestOfferView = { id: string; cards: QuestCardView[] };
+export type QuestOfferView = {
+  id: string;
+  /** The slot's rerolls for today, to use on any of its cards. */
+  rerolls: { left: number; perDay: number };
+  cards: QuestCardView[];
+};
 
 export type ActiveQuestView = {
   id: string;
@@ -392,6 +396,10 @@ export type CharacterSheet = {
   questSlots: QuestSlotView[];
   /** The next level that opens a quest or skill slot, or null past the last one. */
   nextUnlock: { level: number; questSlots: number; skillSlots: number } | null;
+  /** Whether the quest log asks "Want fresh quests for today?". */
+  freshQuestsDue: boolean;
+  /** How many quests the character has completed in all. */
+  questsCompleted: number;
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
   /**
@@ -410,4 +418,4 @@ export type CharacterSheet = {
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };
 
-export type QuestsResponse = { questSlots: QuestSlotView[]; completedQuests: CompletedQuestView[] };
+export type QuestsResponse = Pick<CharacterSheet, "questSlots" | "freshQuestsDue" | "questsCompleted" | "completedQuests">;
