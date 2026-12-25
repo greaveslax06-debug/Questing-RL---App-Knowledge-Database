@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.19  
+Version: 0.21  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -306,6 +306,16 @@ Run the milestones in order, each on its own branch, starting the session with: 
 > * Search shows exact alias matches first, then name matches, then partial alias matches (\[PRODUCT\]ACTIVITY\_CATALOG, Logging Flows).  
 > * **Done when:** every test passes on main again; the seed loads 408 activities (402 active) and 41 skills; searching "PT" shows Physical therapy first; an old 1-liter log reads 4.2 cups; and the live database is migrated and seeded.
 
+### **Q2b: The amount picks the version**
+
+> * For activities whose versions add up (versions\_differ\_by is AMOUNT), the player enters only the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 20 and 44 minutes are Light, 45 is Moderate and 60 is Heavy (\[PRODUCT\]ACTIVITY\_CATALOG, Logging Flows; backlog B-076).  
+> * Healthy eating and Home cooking still ask for the version, because two of their versions share the same default amount. Activities with separate versions (KIND) still ask too.  
+> * The log form shows the version as the amount changes, such as "45 minutes: Gym \- Full session", along with that version's safety note if it has one. The same form is used for quick picks, Turn in, the logout log and Missed Day Entry.  
+> * The rule is a pure function with unit tests in src/server/game/logging.ts. The server works out the version from the amount and ignores any version the app sends for these activities. XP, limits and quest progress then work as they do now. Quest cards don't change: a card's target never changes its version (decided 12/24/2026).  
+> * Attributes: for these activities, a Light log's load stops at 2 and a Moderate log's at 3 while the amount is below the next version's default, so doing more never counts for less load (\[PROGRESSION\]ATTRIBUTES v0.9, Load). Credit already saved isn't worked out again at launch. A day that's credited again uses the new rule.  
+> * Changing a log's amount picks its version again. Logs already saved keep theirs until they're edited.  
+> * **Done when:** 20, 44, 45, 59 and 60 minutes at the gym log as Light, Light, Moderate, Moderate and Heavy; a request for a Heavy 10-minute gym session is saved as Light; Tennis, Healthy eating and Home cooking still ask which version; correcting a 60-minute gym log to 30 minutes gives a Light log's XP; 29 and 30 push-ups both have a load of 2; and for every activity where the amount picks the version, a bigger amount never has less load.
+
 ### **Q3: Quest card rules library**
 
 > * Pure functions with unit tests in src/server/game/quests.ts, following \[PROGRESSION\]QUEST\_SYSTEM. Every number goes in config.ts. Nothing changes in the app yet.  
@@ -356,7 +366,7 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **Q8: Editing logs**
 
-> * Tapping a log in today's list opens it for editing: its activity, version or amount, or deleting it. It keeps its original time and game date (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
+> * Tapping a log in today's list opens it for editing: its activity, version (where the app asks for one, see Q2b) or amount, or deleting it. It keeps its original time and game date (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
 > * Logs behind a completed quest are no longer locked. If an edit leaves the quest short of its target, the quest is undone and its XP is taken back.  
 > * An undone quest returns to its slot if that slot only shows cards. If the player has already picked a new quest there, the undone one is closed.  
 > * Achievements an edit makes untrue are taken back with their XP, and can be earned again.  
@@ -413,4 +423,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/15/2026: v0.16. M1 note: water in cups, with past liter logs converted at 4.2 cups per liter, and Water on waking retired (B-057).  
 > * 12/24/2026: v0.17. M1 note: 408 activities, with Physical therapy and the random\_pool column (B-070, B-075); the quest round seeds them.  
 > * 12/24/2026: v0.18. M1 note: the skill count is corrected to 41\.  
-> * 12/24/2026: v0.19. Added the quest round (Q1 to Q8), between Round 5 and Round 6\. Sealing Heavy physical cards for the exercise limitation moves there from Round 7 (decided 12/24/2026).
+> * 12/24/2026: v0.19. Added the quest round (Q1 to Q8), between Round 5 and Round 6\. Sealing Heavy physical cards for the exercise limitation moves there from Round 7 (decided 12/24/2026).  
+> * 12/24/2026: v0.20. Added Q2b, between Q2 and Q3: for activities whose versions add up, the amount picks the version (B-076, decided 12/24/2026).  
+> * 12/24/2026: v0.21. Q2b also makes sure doing more never counts for less load, and says quest cards keep their version whatever the target (decided 12/24/2026).

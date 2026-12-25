@@ -2,7 +2,7 @@
 
 # **Quest System**
 
-**Version: 0.15**  
+**Version: 0.16**  
 **Status:** Draft  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -84,7 +84,7 @@ Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the pl
 
 * From Level 2, every card has a Modify button. The player can change the activity, the version (Light, Moderate or Heavy) and the target, as many times as they like, until they pick the card (decided 12/23/2026).  
 * Activities can be found by attribute, by skill (any skill, slotted or not) or by search. Any active catalog activity can be used except sleep and naps, and activities already in an active quest or on another open card.  
-* Changing the activity or version fills in that version's default amount as the target. The target can be raised, but not set below that default.  
+* Changing the activity or version fills in that version's default amount as the target. The target can be raised, but not set below that default. Raising the target never changes the card's version, unlike logging, where the amount picks it (decided 12/24/2026).  
 * Any change drops the card's XP to a flat 10 (50 for an Elite card), and the card shows it straight away: "18 XP" crossed out, then "10 XP". A "Reset card" button brings back the original quest and its XP.  
 * Modifying uses no reroll and costs no interest. An activity can be used for one modified quest per game day, counted when the card is picked.  
 * If the new activity's load pool is already full today, the card says the quest will pay less.  
@@ -254,4 +254,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 12/15/2026: v0.12. Water is counted in cups instead of liters (B-057, decided 12/15/2026).  
 > * 12/24/2026: v0.13. Choosing a Quest rewritten. From Level 2, any card can be modified (activity, version and target) until it's picked, and a modified quest pays a flat 10 XP. The quest log asks once a day whether to deal fresh quests. Quests can be created from an attribute or a skill, with 3 random cards. Each slot has 3 rerolls a day instead of one per card (decided 12/23/2026). Skill cards pay a flat 10 XP, and activities that only suit some players aren't dealt at random until the player has chosen them once (decided 12/24/2026).  
 > * 12/24/2026: v0.14. A modified quest gets no upgrade roll, and Elite cards can be modified for a flat 50 XP (decided 12/24/2026).  
-> * 12/24/2026: v0.15. Sealed cards: a player whose exercise is limited by an injury or health condition can't accept Heavy physical versions (decided 12/24/2026). Cards from an attribute or a skill are for the first open slot, and a modified quest counts when its card is picked.
+> * 12/24/2026: v0.15. Sealed cards: a player whose exercise is limited by an injury or health condition can't accept Heavy physical versions (decided 12/24/2026). Cards from an attribute or a skill are for the first open slot, and a modified quest counts when its card is picked.  
+> * 12/24/2026: v0.16. Raising a card's target never changes its version (decided 12/24/2026).

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-20 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-24 -->
 
 # **Attributes**
 
-**Version: 0.8**  
+**Version: 0.9**  
 **Status:** Draft  
-**Last Updated: 12/15/2026**  
+**Last Updated: 12/24/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit), [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit)
 
@@ -59,7 +59,8 @@ This applies to every attribute, and matters most for Charisma and Focus.
 
 Real training has a sweet spot. Up to it, more work means more progress. Past it, each extra hour adds less and raises the risk of injury and burnout. The daily credit rules follow that pattern.
 
-> * **Load:** each log adds its version's attribute points (Light 1, Moderate 2, Heavy 3\) multiplied by amount ÷ the version's default amount. A 90-minute Heavy gym session (default 60 minutes) is 3 × 90 ÷ 60 \= 4.5. All of the day's logs for an attribute are added together, so splitting one session into several logs changes nothing.  
+> * **Load:** each log adds its version's attribute points (Light 1, Moderate 2, Heavy 3\) multiplied by amount ÷ the version's default amount. A 90-minute Heavy gym session (default 60 minutes) is 3 × 90 ÷ 60 \= 4.5. All of the day's logs for an attribute are added together, so splitting a session changes nothing as long as each part is the same version.  
+> * More never counts for less: when the amount picks the version (\[PRODUCT\]ACTIVITY\_CATALOG, Logging Flows), a log below the next version's default amount never has more load than that version's default session. So a Light log stops at 2 and a Moderate log at 3\. With push-ups (10, 30 and 75), 20, 29 and 30 all have a load of 2, and 75 has 3\. Heavy logs keep growing past their default (decided 12/24/2026).  
 > * **Optimal load:** set by the player's current level in that attribute. Levels 1 to 4: 1\. Levels 5 to 9: 2\. Levels 10 to 14: 3\. Levels 15 to 20: 4\. This matches the catalog's suggestion thresholds for Moderate (level 5\) and Heavy (level 10\) versions. Personal Adjustments below can move it.  
 > * **Credit:** with r \= the day's load ÷ optimal load, the day earns full credit up to r \= 1, half credit from 1 to 2, a quarter from 2 to 3 and nothing past 3\. The most a day can earn is 1.75 times the optimal load.  
 > * **Well-Paced bonus:** \+20% of the optimal load when r is between 1 and 1.5. Going far past the optimal load gives up the bonus.  
@@ -68,8 +69,8 @@ Real training has a sweet spot. Up to it, more work means more progress. Past it
 **Example:** Strength 3, so the optimal load is 1, and the quest is a 30-minute Light gym session.
 
 > * 30-minute Light session: load 1.0, credit 1.2 (full credit plus Well-Paced).  
-> * 45 minutes: load 1.5, credit 1.45 (still Well-Paced).  
-> * 60-minute Moderate session: load 2.0, credit 1.5.  
+> * 44 minutes, still Light: load 1.47, credit 1.43 (still Well-Paced).  
+> * 45-minute Moderate session: load 2.0, credit 1.5.  
 > * 90-minute Heavy session: load 4.5, credit 1.75, and the strain rule below triggers Overtrained.
 
 The 90-minute session earns about 45% more than the 30-minute one for four and a half times the load. Two 30-minute sessions on separate days earn 2.4. Going from Strength 3 to 4 costs 7 points, so the long session moves the player about a quarter of the way.
@@ -203,4 +204,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/14/2026: v0.5. How Attributes Are Shown matches the Round 5 build: a 30-day line and trend, a line on what builds an attribute that has no recent logs, no word "level" in attribute text, and corrections and changed training answers credit the day again.  
 > * 12/15/2026: v0.6. Stretching, yoga and foam rolling move from Dexterity to Vitality, so they join the Recovery pool (B-061, decided 12/15/2026). Dexterity is now coordination and balance; past Dexterity credit from those activities stays.  
 > * 12/15/2026: v0.7. Safety notes move into the MVP: activities with real physical risk show a "listen to your body" note on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
-> * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).
+> * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).  
+> * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.

@@ -2,7 +2,7 @@
 
 # **Activity Catalog**
 
-**Version: 0.11**  
+**Version: 0.12**  
 **Status:** Draft, light version approved for MVP  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -93,7 +93,7 @@ Every activity has a Light, Moderate and Heavy version. New players are offered 
 * Epic quests (purple) use the Heavy version with double the quest target.  
 * Quest rarity multiplies character XP only: ×1.5 for Uncommon, ×2 for Rare and ×3 for Epic. Skill XP, attribute points and buffs come from the activity version itself.  
 * Suggestions (quick picks and recommendations) start with Light versions, add Moderate versions at skill level 5 and Heavy versions at skill level 10\. These thresholds are proposals until the skill XP curve is set. After the MVP they're replaced by readiness, which looks at the player's attribute level and recent training load so suggestions grow with the player without overwhelming, straining or burning them out (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).  
-* Players can always log any version of an activity they actually did.
+* Players can always log any version of an activity they actually did. For activities whose versions add up, the amount decides the version (see Logging Flows).
 
 ## **Logging Flows**
 
@@ -109,6 +109,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
 > * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026).  
 > * The player confirms the amount, which defaults to the activity's default amount.  
+> * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which version was done only when the versions are different actions (KIND), and for Healthy eating and Home cooking, where two versions share the same amount. This applies everywhere activities are logged (decided 12/24/2026).  
 > * Skipping is always allowed and costs nothing.
 
 ### **Repeat activities**
@@ -119,7 +120,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 
 ### Log corrections
 
-> * Tapping a log in today's list opens it for editing. The player can change its activity, its version (Easy, Moderate or Hard) or its amount, or delete it, and the edited log keeps its original time and game date (decided 12/14/2026). Logs from earlier days can't be changed, except that the day that just ended stays open for corrections until 3:00 AM (see \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
+> * Tapping a log in today's list opens it for editing. The player can change its activity, its version (where the app asks for one) or its amount, or delete it. When the amount picks the version, changing the amount picks it again, and the edited log keeps its original time and game date (decided 12/14/2026). Logs from earlier days can't be changed, except that the day that just ended stays open for corrections until 3:00 AM (see \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
 > * The server recalculates everything the log gave: character XP, skill XP, attribute points, the daily limits, quest progress and achievements.  
 > * A correction never lowers the character level: removed character XP becomes XP owed. It can lower a skill's mastery, including taking a skill back to "not started", and the app warns before saving (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
 > * Logs that counted toward a completed quest can be edited too, replacing the locked-log rule (decided 12/14/2026). The quest is undone only when, with the edited log, its progress no longer reaches the target: an edit that leaves it complete, or raises an amount, changes nothing for the quest. Undoing takes back the quest's XP (as XP owed if the level needed it) and its \+5 completion interest. If the quest's slot still shows an unpicked offer, that offer is cleared and the quest returns, active, with the progress it still has. If the player has already picked a new quest there, the new quest stays and the undone quest is closed. Either way it costs no interest and adds no rarity cap. A returned quest that's completed again pays its card's XP with the multiplier at that time (decided 12/15/2026).  
@@ -203,4 +204,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/15/2026: v0.8. The B-061 rows are now on the Activities tab (402 rows, 134 activity groups, 39 skills with the new Recovery skill). New safety\_note column for activities with real physical risk, shown on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
 > * 12/15/2026: v0.9. New activity names: activity first, then words that fit the version, with amounts for unit-based activities; old names are now aliases (B-056). versions\_differ\_by is set by hand for every activity group (B-063). The sauna is its own activity, and Relax and unwind is time-based. The Sleep activity is retired; sleep comes from the morning check-in (decided 12/15/2026).  
 > * 12/15/2026: v0.10. Water is counted in cups: Water \- 2, 4 and 6 cups. Water on waking is retired, and a morning glass is logged as Water (B-057, decided 12/15/2026).  
-> * 12/24/2026: v0.11. Added Physical therapy. Search shows exact alias matches first, then name matches, then partial alias matches. About 1,000 aliases added across 133 activities. New random\_pool column: activities marked CHOSEN aren't dealt at random until the player has chosen them (decided 12/24/2026). Logs for unslotted skills earn mastery, shown once slotted (decided 12/22/2026).
+> * 12/24/2026: v0.11. Added Physical therapy. Search shows exact alias matches first, then name matches, then partial alias matches. About 1,000 aliases added across 133 activities. New random\_pool column: activities marked CHOSEN aren't dealt at random until the player has chosen them (decided 12/24/2026). Logs for unslotted skills earn mastery, shown once slotted (decided 12/22/2026).  
+> * 12/24/2026: v0.12. For activities whose versions add up, the amount picks the version, so the player no longer chooses both (B-076, decided 12/24/2026).
