@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseActivities, parseMentorLines } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import { fullPools, logLoad, poolOf, type DayPools } from "./attributes";
+import { shiftGameDate } from "./gameDay";
 import {
   amountStillNeeded,
   cardAtPosition,
@@ -882,13 +883,15 @@ describe("quest slots", () => {
       ).toEqual(["FIT_WALK"]);
     });
 
-    it("skips nothing when the slot's latest quest was swapped, or the slot has none", () => {
-      expect(
-        justCompletedGroups([
-          { status: "COMPLETED", endedAt: at(8), activityGroups: ["FIT_WALK"] },
-          { status: "SWAPPED", endedAt: at(9), activityGroups: ["FIT_GYM"] },
-        ]),
-      ).toEqual([]);
+    it("skips nothing when the slot's latest quest was dropped or swapped, or the slot has none", () => {
+      for (const status of ["DROPPED", "SWAPPED"] as const) {
+        expect(
+          justCompletedGroups([
+            { status: "COMPLETED", endedAt: at(8), activityGroups: ["FIT_WALK"] },
+            { status, endedAt: at(9), activityGroups: ["FIT_GYM"] },
+          ]),
+        ).toEqual([]);
+      }
       expect(justCompletedGroups([])).toEqual([]);
     });
 
@@ -949,10 +952,23 @@ describe("settleQuests", () => {
     const log = logOf("FIT_WALK_L", 10);
     const result = settleQuests({ quests: [walkQuest], logs: [log], day: FRESH_DAY });
     expect(result.progress).toEqual([
-      { questId: "q-walk", objectiveId: "o-walk", contributions: [{ logId: log.id, amountCounted: 10 }], progress: 10 },
+      { questId: "q-walk", objectiveId: "o-walk", contributions: [{ logId: log.id, amountCounted: 10 }], progress: 10, lastProgressOn: log.gameDate },
     ]);
     expect(result.completed).toEqual([]);
     expect(result.totalXp).toBe(0);
+  });
+
+  it("dates a quest's last progress by the latest day its counted logs are for", () => {
+    const lastProgressOn = (logs: ProgressLog[]) =>
+      settleQuests({ quests: [walkQuest], logs, day: FRESH_DAY }).progress[0].lastProgressOn;
+    const today = { ...logOf("FIT_WALK_L", 3, 5), gameDate: shiftGameDate(PICKED_ON, 2) };
+    // Made later, but for the day before (the late-night window).
+    const dayBefore = { ...logOf("FIT_WALK_L", 3, 10), gameDate: shiftGameDate(PICKED_ON, 1) };
+    const unrelated = { ...logOf("FIT_GYM_L", 10, 20), gameDate: shiftGameDate(PICKED_ON, 3) };
+    expect(lastProgressOn([])).toBeNull();
+    expect(lastProgressOn([unrelated])).toBeNull();
+    expect(lastProgressOn([dayBefore, unrelated])).toBe(dayBefore.gameDate);
+    expect(lastProgressOn([today, dayBefore])).toBe(today.gameDate);
   });
 
   it("TC-QUEST-005: completes the quest when the target is reached and locks only the logs that counted", () => {

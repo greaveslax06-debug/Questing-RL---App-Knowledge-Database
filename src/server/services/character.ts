@@ -18,7 +18,6 @@ import { ATTRIBUTE_INFO, CHARACTER_LEVELS, STANDARD_QUESTS, type LoadPool } from
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { canModifyQuests, nextLevelUnlock } from "@/server/game/slots";
-import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import {
   activeQuestVersions,
@@ -40,7 +39,7 @@ import {
   trainingColumns,
 } from "@/server/services/intake";
 import { interestNames } from "@/server/services/skills";
-import { questXpPaid } from "@/server/services/questProgress";
+import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
@@ -244,7 +243,7 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
 /**
  * Everything the character sheet shows, or null if the user has no character yet.
  * Loading it is also where a new game day's effects are worked out: the main streak's
- * closed days are judged, the new-day choice is offered, and a quest slot left empty because
+ * closed days are judged, quests that have gone stale ask about it, and a quest slot left empty because
  * yesterday's load pools were full gets its cards. An open card whose activity was retired is
  * replaced here too. The streak's moments are added to `events` when given, so the request
  * that judged them shows them.
@@ -295,8 +294,7 @@ export async function getCharacterSheet(
 
   const summary = characterSummary(character.totalXp, character.levelReached);
 
-  const day = dayState(character, now);
-  const gameDate = day.gameDate;
+  const { gameDate } = dayState(character, now);
 
   // Cards from an attribute or a skill last for one game day (openOffers in services/offers.ts).
   const openToday = character.offers.filter((o) => o.source === "RANDOM" || gameDateFromDb(o.gameDate) === gameDate);
@@ -328,16 +326,7 @@ export async function getCharacterSheet(
   }
   const streak = await mainStreakView(character.id, gameDate);
 
-  const choiceQuests = newDayChoiceQuests({
-    day,
-    lastChoiceGameDate: character.lastNewDayGameDate ? gameDateFromDb(character.lastNewDayGameDate) : null,
-    activeQuests: character.quests.map((q) => ({
-      id: q.id,
-      slotIndex: q.slotIndex,
-      pickedOn: gameDateFromDb(q.pickedOn),
-      view: questView(q),
-    })),
-  });
+  const stale = await staleQuestIds(prisma, character.id, gameDate, character.quests);
 
   const standardActivities = (
     await prisma.activity.findMany({
@@ -381,7 +370,7 @@ export async function getCharacterSheet(
     const offer = randomOffers.find((o) => o.slotIndex === slotIndex);
     questSlots.push({
       slotIndex,
-      quest: quest ? questView(quest) : null,
+      quest: quest ? questView(quest, stale.has(quest.id)) : null,
       offer: offer ? viewOffer(offer) : null,
     });
   }
@@ -419,7 +408,6 @@ export async function getCharacterSheet(
     }),
     questsCompleted: await prisma.quest.count({ where: { characterId: character.id, status: "COMPLETED" } }),
     completedQuests: await completedQuests(character.id),
-    newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map((q) => q.view) } : null,
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     attributes: await loadAttributesView(prisma, character.id, gameDate),
     streak,
@@ -547,7 +535,7 @@ type QuestRow = Prisma.QuestGetPayload<{
   };
 }>;
 
-function questView(quest: QuestRow): ActiveQuestView {
+function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
   // Standard quests have exactly one objective.
   const objective = quest.objectives[0];
   const counted = objective.progress.reduce((sum, p) => sum + p.amountCounted, 0);
@@ -561,6 +549,7 @@ function questView(quest: QuestRow): ActiveQuestView {
     targetAmount: objective.targetAmount,
     progress: Math.min(counted, objective.targetAmount),
     remaining: amountStillNeeded(objective.targetAmount, counted),
+    stale,
     xpReward: quest.xpReward,
     safetyNote: objective.activity.safetyNote,
     mentor: { speaker: quest.speaker, line: quest.flavorText },

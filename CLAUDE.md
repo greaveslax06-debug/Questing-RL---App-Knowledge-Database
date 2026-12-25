@@ -7,7 +7,7 @@ Questing RL turns real-life self-improvement into an RPG. The player's character
 
 The vertical slice is done and live. Phase 2 grows it into the full MVP one round at a time (`docs/ROADMAP_PHASE_2.md`). Each round is one bigger item plus a few small wins, built milestone by milestone from `docs/IMPLEMENTATION_SPEC.md`. Read both, and `PROGRESS.md`, before starting any task.
 
-**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, and game days based on the player's time zone.
+**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers), quest progress, the Challenge Accepted achievement, and game days based on the player's time zone.
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -92,14 +92,14 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
 - A day runs from midnight to midnight in the player's time zone. Its game date is its calendar date. Game dates never repeat or go backwards. The sleep schedule doesn't move the day.
 - **Late-night window (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`):** logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. The app sends only `lateNight` YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED` and names the day. Yes: the log counts for that day, with its limits and streak, and only toward quests picked on that day or earlier (`Quest.pickedOn`). No: it counts for today. Outside the window any answer is ignored.
-- A day **closes** when its window ends. Until then its logs can still be changed or deleted. Streak judging and the new-day choice wait for it.
+- A day **closes** when its window ends. Until then its logs can still be changed or deleted. Streak judging waits for it.
 - **Time zone:** it follows the device and isn't a setting. The character sheet request carries it in the `X-Time-Zone` header; when it's valid and different, the server saves it straight away and returns `TIME_ZONE_CHANGED` (the one-line notice).
   - After a move west, the player stays on their date until it comes round in the new zone.
   - A date skipped by a move far east is passed over (`PassedOverDate`): neither marked nor missed, and never offered for Missed Day Entry.
   - A change closes the day that just ended if it's made during the late-night window (decided 12/11/2026).
 - Bedtime and wake time changes apply straight away, as often as the player likes.
 - **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`) lists the days that can be filled in.
-- Day-change effects (daily limits, the new-day choice) are worked out on the next request. No scheduled jobs are needed so far.
+- Day-change effects (daily limits, the fresh quests question, stale quests) are worked out on the next request. No scheduled jobs are needed so far.
 
 ### End the day (`docs/LOGOUT_RITUAL.md`)
 - The "End the day" button on the character sheet opens `/end-day`: the day recap, then the logout log ("What else did you do today?", with the same quick picks, search and categories as the log screen), then a close with that day's XP, completed quests and streak. Skipping the log is always allowed. The player stays signed in.
@@ -224,10 +224,14 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP (after diminishing returns), write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
 - **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
-- **New-day choice:**
-  - At the first request after a new game day's late-night window closes (3:00 AM), the player chooses keep or swap for each unfinished quest picked on an earlier game date. A quest picked today waits until tomorrow, and a quest left out of the answer is kept.
-  - It doesn't block play: logging and picking still work while it waits.
-  - Swapping drops the quest's progress and deals a new offer. Quests can only be swapped here, once per slot per game day.
+- **Dropping (Q6):** any active quest can be dropped from the quest log, at any time and any level (`dropQuest`, `POST /api/quests/[id]/drop`). Its progress is lost and its slot gets fresh Random cards, which can include the dropped activity. Its logs, their XP and the day's modified-quest limit stay.
+- **Stale quests (Q6):** a quest that hasn't moved for 3 game days (`STANDARD_QUESTS.staleAfterDays`) asks "Still on your path?" on its panel, with Keep and Swap (`answerStaleQuest`, `POST /api/quests/[id]/stale`).
+  - The days count from its last progress, its pick or its last Keep, whichever is latest: last moved on Monday, it asks on Thursday from midnight. Passed-over dates don't count.
+  - Last progress is the latest game date among the logs that count toward it (`Quest.lastProgressOn`), so a late-night log for yesterday counts as yesterday, and deleting a log can bring the question back.
+  - Any progress clears the question. Keep starts the days again (`Quest.lastKeptOn`). Swap works like a drop.
+  - It never blocks play, and an unanswered quest is kept. An answer when the question isn't waiting is refused (409 `NO_QUESTION_WAITING`).
+  - Ended quests are saved as DROPPED or SWAPPED, with `droppedAt`. The interest cost comes in R8, and the slot's rarity cap in R7.
+  - In code: `isQuestStale` (`game/quests.ts`), `staleQuestIds` (`services/questProgress.ts`).
 - **Flavor text:**
   - Each card gets one line, picked at random from the mentor lines for the card's category (`prisma/data/mentor_lines.csv`).
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
@@ -249,9 +253,6 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **Sealed cards** (`isSealed`): for a Yes to the exercise limitation, Heavy versions in Fitness or Sports, or that train Strength or Endurance. The card shows greyed out with a seal and its note, and can be rerolled or changed. It follows the card's current version and the current answer.
 - **What a card says:** why it can't be picked (`pickBlock`, texts in `lib/quests.ts`), and that the quest will pay less when its load pool is already full today.
 - **Choosing a waiting activity** (`random_pool` CHOSEN) also happens when a card is changed into it and picked.
-
-### Stale quests, for Q6 (the rule is built, the app doesn't use it yet)
-- `isQuestStale`: 3 game days after the last progress, pick or keep. Passed-over dates don't count.
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
@@ -302,7 +303,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
-- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the new-day choice and the quest walkthrough.
+- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the quest walkthrough.
 - **Pages keep their state:** Next.js keeps a visited page alive in the background, so `useState` values survive leaving and coming back. A screen that should start fresh each visit is keyed by `useRouter().bfcacheId` (see `LogScreen.tsx`).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
@@ -319,7 +320,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **Log:** one record of doing an activity, with an amount in the activity's unit.
 - **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
 - **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.
-- **Standard quest:** one activity with one target. It has no timer and stays until it's completed or swapped.
+- **Standard quest:** one activity with one target. It has no timer and stays until it's completed, dropped or swapped.
 - **Modified quest:** one whose card the player changed before picking it. It pays a flat 10 XP.
 - **Sealed card:** a Heavy physical card that a player with an exercise limitation can't pick.
 - **Offer:** the set of cards dealt for an empty slot. A **card** is one possible quest in an offer.
@@ -336,5 +337,5 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **Load:** how much work a log was. A load of 1 is one default Light session.
 - **Load pool:** the attributes that tire the same body or mind: Physical, Mental or Recovery. Its **fill** is how much of the day's optimal load is used.
 - **Interest:** one of the catalog's specializations, such as Music, that the player picked.
-- **New-day choice:** keep or swap each unfinished quest, once per game day.
+- **Stale quest:** an active quest that hasn't moved for 3 game days. Its panel asks whether to keep or swap it.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

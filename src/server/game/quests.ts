@@ -602,12 +602,12 @@ export function emptyQuestSlots(slotCount: number, occupied: Iterable<number>): 
   return empty;
 }
 
-export type EndedQuest = { status: "COMPLETED" | "SWAPPED"; endedAt: Date; activityGroups: readonly string[] };
+export type EndedQuest = { status: "COMPLETED" | "DROPPED" | "SWAPPED"; endedAt: Date; activityGroups: readonly string[] };
 
 /**
  * Activity groups a slot's next offer skips: the activities of the slot's most recently
  * ended quest, if it was completed, so the cards feel fresh (QUEST_SYSTEM, decided
- * 12/03/2026). A swapped quest's activity may come back. Rerolls on that offer skip
+ * 12/03/2026). A dropped or swapped quest's activity may come back. Rerolls on that offer skip
  * them too; once the offer's card is picked, the slot's latest quest is active again.
  */
 export function justCompletedGroups(endedInSlot: readonly EndedQuest[]): string[] {
@@ -639,6 +639,8 @@ export type QuestSettlement = {
     objectiveId: string;
     contributions: ObjectiveProgress["contributions"];
     progress: number;
+    /** The latest game date a log moved it on, or null. Decides when it goes stale (isQuestStale). */
+    lastProgressOn: GameDate | null;
   }[];
   /** Quests whose target is now reached, by slot. Their logs get locked. */
   completed: {
@@ -670,6 +672,7 @@ export function settleQuests(params: {
 }): QuestSettlement {
   const progress: QuestSettlement["progress"] = [];
   const completed: QuestSettlement["completed"] = [];
+  const dateOfLog = new Map(params.logs.map((l) => [l.id, l.gameDate]));
 
   for (const quest of [...params.quests].sort((a, b) => a.slotIndex - b.slotIndex)) {
     const result = objectiveProgress({
@@ -684,6 +687,10 @@ export function settleQuests(params: {
       objectiveId: quest.objective.id,
       contributions: result.contributions,
       progress: result.progress,
+      lastProgressOn: result.contributions.reduce<GameDate | null>((latest, { logId }) => {
+        const date = dateOfLog.get(logId)!;
+        return latest === null || date > latest ? date : latest;
+      }, null),
     });
     if (result.complete) {
       const lockedLogIds = result.contributions.map((c) => c.logId);

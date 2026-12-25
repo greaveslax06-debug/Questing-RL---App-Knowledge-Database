@@ -130,22 +130,23 @@ export async function modifiedGroupsOn(
   return new Set(objectives.map((o) => o.activity.activityGroup));
 }
 
-/** The slot's latest completed and latest swapped quests, for justCompletedGroups. */
+/** The slot's latest completed quest and its latest dropped or swapped one, for justCompletedGroups. */
 async function endedQuestsInSlot(tx: Tx, characterId: string, slotIndex: number): Promise<EndedQuest[]> {
   const select = {
+    status: true,
     completedAt: true,
-    swappedAt: true,
+    droppedAt: true,
     objectives: { select: { activity: { select: { activityGroup: true } } } },
   } as const;
   const where = { characterId, kind: "STANDARD", slotIndex } as const;
-  const [completed, swapped] = await Promise.all([
+  const [completed, dropped] = await Promise.all([
     tx.quest.findFirst({ where: { ...where, status: "COMPLETED" }, orderBy: { completedAt: "desc" }, select }),
-    tx.quest.findFirst({ where: { ...where, status: "SWAPPED" }, orderBy: { swappedAt: "desc" }, select }),
+    tx.quest.findFirst({ where: { ...where, status: { in: ["DROPPED", "SWAPPED"] } }, orderBy: { droppedAt: "desc" }, select }),
   ]);
   const ended: EndedQuest[] = [];
   const groups = (q: NonNullable<typeof completed>) => q.objectives.map((o) => o.activity.activityGroup);
   if (completed?.completedAt) ended.push({ status: "COMPLETED", endedAt: completed.completedAt, activityGroups: groups(completed) });
-  if (swapped?.swappedAt) ended.push({ status: "SWAPPED", endedAt: swapped.swappedAt, activityGroups: groups(swapped) });
+  if (dropped?.droppedAt) ended.push({ status: "DROPPED", endedAt: dropped.droppedAt, activityGroups: groups(dropped) });
   return ended;
 }
 
@@ -391,7 +392,7 @@ export async function replaceRetiredCards(
  * Deals a Random offer for every Standard slot that has neither an active quest nor an open
  * Random offer: the slots the character's level has unlocked (the level never goes down, so
  * neither do the slots), plus any slot named in `alsoSlots` (a slot whose quest was just
- * completed). A slot is left empty only when today's full pools leave nothing to deal.
+ * completed, dropped or swapped). A slot is left empty only when today's full pools leave nothing to deal.
  */
 export async function dealMissingOffers(
   tx: Tx,

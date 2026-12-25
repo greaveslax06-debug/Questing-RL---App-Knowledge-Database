@@ -48,7 +48,7 @@ export function QuestLogScreen() {
 
 function QuestLogVisit() {
   return (
-    <SheetScreen loading="Unrolling your quest log…" newDayChoice questGuide>
+    <SheetScreen loading="Unrolling your quest log…" questGuide>
       {(sheet, onUpdate, reload) => <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} />}
     </SheetScreen>
   );
@@ -56,13 +56,13 @@ function QuestLogVisit() {
 
 function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void; reload: () => void }) {
   const { sheet, onUpdate } = props;
-  /** The slot filled last on this visit. */
-  const [accepted, setAccepted] = useState<number | null>(null);
+  /** The slot that changed last on this visit: a quest accepted, or one let go for new cards. */
+  const [changed, setChanged] = useState<{ slotIndex: number; to: "QUEST" | "CARDS" } | null>(null);
 
-  // The cards make way for one quest, so bring its panel back into view.
+  // What was on show made way for something else, so bring the slot's panel back into view.
   useEffect(() => {
-    if (accepted !== null) document.getElementById(slotHeadingId(accepted))?.focus();
-  }, [accepted]);
+    if (changed) document.getElementById(slotHeadingId(changed.slotIndex))?.focus();
+  }, [changed]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,9 +78,11 @@ function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterShe
           key={slot.slotIndex}
           slot={slot}
           sheet={sheet}
-          justAccepted={accepted === slot.slotIndex}
+          justAccepted={changed?.to === "QUEST" && changed.slotIndex === slot.slotIndex}
           onUpdate={onUpdate}
-          onAccepted={() => setAccepted(slot.slotIndex)}
+          onAccepted={() => setChanged({ slotIndex: slot.slotIndex, to: "QUEST" })}
+          onLetGo={() => setChanged({ slotIndex: slot.slotIndex, to: "CARDS" })}
+          onGone={props.reload}
         />
       ))}
       <CompletedQuests quests={sheet.completedQuests} total={sheet.questsCompleted} />
@@ -157,12 +159,26 @@ function QuestSlot(props: {
   justAccepted: boolean;
   onUpdate: (sheet: CharacterSheet) => void;
   onAccepted: () => void;
+  /** Its quest was dropped or swapped, and the slot is open again. */
+  onLetGo: () => void;
+  /** The quest or its question changed elsewhere: load the sheet again. */
+  onGone: () => void;
 }) {
   const { slot, sheet } = props;
   const created = sheet.createdOffers.filter((o) => o.slotIndex === slot.slotIndex);
   const headingId = slotHeadingId(slot.slotIndex);
   if (slot.quest) {
-    return <ActiveQuest quest={slot.quest} headingId={headingId} justAccepted={props.justAccepted} />;
+    return (
+      <ActiveQuest
+        key={slot.quest.id}
+        quest={slot.quest}
+        headingId={headingId}
+        justAccepted={props.justAccepted}
+        onUpdate={props.onUpdate}
+        onLetGo={props.onLetGo}
+        onGone={props.onGone}
+      />
+    );
   }
   if (slot.offer) {
     return (
@@ -179,7 +195,7 @@ function QuestSlot(props: {
   }
   return (
     <Panel as="section" aria-labelledby={headingId} className="flex flex-col gap-1">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h2 id={headingId} tabIndex={-1} className="text-lg font-semibold outline-none">
         Resting quest slot
       </h2>
       <p className="text-sm opacity-70">
@@ -201,7 +217,7 @@ function QuestOffer(props: {
 }) {
   return (
     <Panel as="section" tone="open" aria-labelledby={props.headingId} className="flex flex-col gap-2">
-      <h2 id={props.headingId} className="flex items-center gap-2 text-lg font-semibold">
+      <h2 id={props.headingId} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold outline-none">
         <Tag>Open</Tag> Choose your quest
       </h2>
       <CreatedOffers offers={props.created} />
@@ -225,9 +241,52 @@ function CreatedOffers({ offers }: { offers: CreatedOfferView[] }) {
   );
 }
 
-/** A quest under way: its name, a wide progress bar with its numbers, and the way to turn it in. */
-function ActiveQuest(props: { quest: ActiveQuestView; headingId: string; justAccepted: boolean }) {
+/**
+ * A quest under way: its name, a wide progress bar with its numbers, and the ways to turn it in
+ * or drop it. One that hasn't moved for a while asks "Still on your path?"; everything else
+ * works while the question waits.
+ */
+function ActiveQuest(props: {
+  quest: ActiveQuestView;
+  headingId: string;
+  justAccepted: boolean;
+  onUpdate: (sheet: CharacterSheet) => void;
+  onLetGo: () => void;
+  onGone: () => void;
+}) {
   const { quest: q } = props;
+  const [dropping, setDropping] = useState(false);
+  const [saving, setSaving] = useState<"DROP" | "KEEP" | "SWAP" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send(action: "DROP" | "KEEP" | "SWAP") {
+    setSaving(action);
+    setError(null);
+    try {
+      const res = await fetch(`/api/quests/${q.id}/${action === "DROP" ? "drop" : "stale"}`, {
+        method: "POST",
+        ...(action !== "DROP" && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answer: action }),
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
+      if (res.ok && body && "character" in body) {
+        props.onUpdate(body.character);
+        if (action !== "KEEP") props.onLetGo();
+        setSaving(null);
+        return;
+      }
+      if (body && "error" in body && ["QUEST_NOT_FOUND", "NO_QUESTION_WAITING"].includes(body.error.code)) {
+        props.onGone();
+      }
+      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+    } catch {
+      setError(COULD_NOT_REACH);
+    }
+    setSaving(null);
+  }
+
   const progress = formatProgress(q.progress, q.targetAmount, q.unit);
   return (
     <Card as="article" className="flex flex-col gap-3">
@@ -253,6 +312,17 @@ function ActiveQuest(props: { quest: ActiveQuestView; headingId: string; justAcc
       </div>
       <MentorLine mentor={q.mentor} />
       <SafetyNote note={q.safetyNote} />
+      {q.stale && (
+        <LetGoQuestion
+          title="Still on your path?"
+          text={`This quest has been waiting for you. Keep it for as long as you like, or swap it for new cards.${
+            q.progress > 0 ? " Swapping lets its progress go." : ""
+          }`}
+          keep={{ label: saving === "KEEP" ? "Keeping…" : "Keep", onClick: () => send("KEEP") }}
+          letGo={{ label: saving === "SWAP" ? "Dealing…" : "Swap", onClick: () => send("SWAP") }}
+          disabled={saving !== null}
+        />
+      )}
       <Link
         href={turnInHref(q.activityCode, q.remaining)}
         aria-label={`Turn in ${q.activityName}`}
@@ -260,7 +330,58 @@ function ActiveQuest(props: { quest: ActiveQuestView; headingId: string; justAcc
       >
         Turn in
       </Link>
+      {/* The question above already offers to let a stale quest go. */}
+      {!q.stale &&
+        (dropping ? (
+          <LetGoQuestion
+            title="Drop this quest?"
+            text={
+              q.progress > 0
+                ? "Its progress goes with it, and you'll be dealt new cards. What you've logged and earned stays yours."
+                : "You'll be dealt new cards in its place."
+            }
+            keep={{ label: "Keep it", onClick: () => setDropping(false) }}
+            letGo={{ label: saving === "DROP" ? "Dealing…" : "Drop it", onClick: () => send("DROP") }}
+            disabled={saving !== null}
+          />
+        ) : (
+          <Button
+            variant="quietLink"
+            className="self-center text-sm"
+            aria-label={`Drop ${q.activityName}`}
+            onClick={() => setDropping(true)}
+          >
+            Drop quest
+          </Button>
+        ))}
+      <ErrorNotice>{error}</ErrorNotice>
     </Card>
+  );
+}
+
+/** Keep a quest, or let it go for new cards. */
+function LetGoQuestion(props: {
+  title: string;
+  text: string;
+  keep: { label: string; onClick: () => void };
+  letGo: { label: string; onClick: () => void };
+  disabled: boolean;
+}) {
+  return (
+    <Panel tone="accent" role="group" aria-label={props.title} className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-semibold">{props.title}</h3>
+        <p className="text-sm opacity-80">{props.text}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={props.keep.onClick} disabled={props.disabled}>
+          {props.keep.label}
+        </Button>
+        <Button variant="secondary" onClick={props.letGo.onClick} disabled={props.disabled}>
+          {props.letGo.label}
+        </Button>
+      </div>
+    </Panel>
   );
 }
 

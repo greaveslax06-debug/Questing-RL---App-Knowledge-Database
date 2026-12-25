@@ -1,7 +1,8 @@
 import "server-only";
 import type { DayPools } from "@/server/game/attributes";
-import { settleQuests, type QuestSettlement } from "@/server/game/quests";
-import { gameDateFromDb } from "@/server/services/day";
+import type { GameDate } from "@/server/game/gameDay";
+import { isQuestStale, settleQuests, type QuestSettlement } from "@/server/game/quests";
+import { gameDateFromDb, gameDateToDb, passedOverDates } from "@/server/services/day";
 import { toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 import type { LoadPool } from "@/server/game/config";
@@ -85,6 +86,28 @@ export async function planQuestProgress(tx: Tx, characterId: string, day: DayPoo
 }
 
 /**
+ * The active Standard quests that ask "Still on your path?" today. The dates are saved on the
+ * quest, so the server's clock decides (docs/QUEST_SYSTEM.md, Server Rules).
+ */
+export async function staleQuestIds(
+  db: Pick<Tx, "passedOverDate">,
+  characterId: string,
+  today: GameDate,
+  quests: readonly { id: string; pickedOn: Date; lastProgressOn: Date | null; lastKeptOn: Date | null }[],
+): Promise<Set<string>> {
+  if (quests.length === 0) return new Set();
+  const dated = quests.map((q) => ({
+    id: q.id,
+    pickedOn: gameDateFromDb(q.pickedOn),
+    lastProgressOn: q.lastProgressOn && gameDateFromDb(q.lastProgressOn),
+    lastKeptOn: q.lastKeptOn && gameDateFromDb(q.lastKeptOn),
+  }));
+  const firstPick = dated.map((q) => q.pickedOn).reduce((a, b) => (b < a ? b : a));
+  const passedOver = await passedOverDates(db, characterId, firstPick, today);
+  return new Set(dated.filter((q) => isQuestStale({ ...q, today, passedOver })).map((q) => q.id));
+}
+
+/**
  * What completed quests actually paid, by quest id. Diminishing returns can make it less
  * than the card's xpReward, so the XpLog entry is the record of it.
  */
@@ -126,6 +149,10 @@ export async function applyQuestProgress(
   for (const p of settlement.progress) {
     if (sameProgress(plan.stored.get(p.objectiveId), p.contributions)) continue;
     await tx.questProgress.deleteMany({ where: { objectiveId: p.objectiveId } });
+    await tx.quest.update({
+      where: { id: p.questId },
+      data: { lastProgressOn: p.lastProgressOn && gameDateToDb(p.lastProgressOn) },
+    });
     if (p.contributions.length > 0) {
       await tx.questProgress.createMany({
         data: p.contributions.map((c) => ({ objectiveId: p.objectiveId, logId: c.logId, amountCounted: c.amountCounted })),

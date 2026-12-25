@@ -99,9 +99,6 @@ model Character {
   // Day Entry never lists one. Unlike floorDate, it doesn't move with the time zone.
   firstGameDate DateTime @db.Date
 
-  // The game day the new-day choice was last handled for
-  lastNewDayGameDate    DateTime? @db.Date
-
   // The last game date "Want fresh quests for today?" was answered on, yes or no. It's asked
   // once per game day (docs/QUEST_SYSTEM.md, Getting cards).
   freshQuestsAnsweredOn DateTime? @db.Date
@@ -561,7 +558,8 @@ model ChosenActivity {
 enum QuestStatus {
   ACTIVE
   COMPLETED
-  SWAPPED
+  DROPPED // By the player, from the quest log
+  SWAPPED // The answer to "Still on your path?", which works like a drop
 }
 
 model Quest {
@@ -580,8 +578,12 @@ model Quest {
   // The game date it was picked on. A log counts only for a quest picked on its own game
   // date or earlier, so a late-night log for yesterday skips quests picked after midnight.
   pickedOn    DateTime    @db.Date
+  // The latest game date a log moved it on, and the last one the player answered Keep on. With
+  // pickedOn, they decide when it goes stale (docs/QUEST_SYSTEM.md, Stale quests).
+  lastProgressOn DateTime? @db.Date
+  lastKeptOn     DateTime? @db.Date
   completedAt DateTime?
-  swappedAt   DateTime?
+  droppedAt   DateTime? // When it was dropped or swapped
 
   character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   card       QuestCard        @relation(fields: [cardId], references: [id])
