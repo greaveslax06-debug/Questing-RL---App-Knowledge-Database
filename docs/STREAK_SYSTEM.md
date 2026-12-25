@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-25 -->
 
 # **Streak System**
 
-Version: 0.5  
+Version: 0.6  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -33,7 +33,7 @@ Each streak has:
 ## **Streaks in the MVP**
 
 > * **The main streak:** a game day with at least one logged activity (decided 12/04/2026). Any log counts, even one past the daily reward limits or for a skill that isn't in a slot. A log deleted before the day change no longer counts. This is the streak tracked by the 3, 7, 30, 100 and 365-day achievements in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM.  
-> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. For Well Rested\!, a day with no sleep check-in is a miss (decided 12/24/2026). Which ones ship in the MVP is an open decision.
+> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. For Well Rested\!, a day with no sleep check-in is a miss (decided 12/24/2026). It counts from the player's first check-in, and Missed Day Entry can't fill in a check-in. The MVP has two named streaks, Well Rested\! and Forged Weekly\! (see Weekly Streaks), and both come in Round 6 (decided 12/24/2026). Streak achievements follow only the main streak.
 
 ## **Ilyra's Grace**
 
@@ -82,7 +82,11 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 
 > * Weekly streaks use the same rules, counted in weeks. A week runs Monday to Sunday by game date, in the player's time zone.  
 > * Example: "3 gym sessions a week" earns a mark for each week with 3 or more gym sessions, so the first Grace takes 3 weeks.  
-> * A session is a day whose qualifying logs add up to the activity's default amount, and only one session counts per day, the same as Elite quest sessions (\[PROGRESSION\]QUEST\_SYSTEM, Quest Progress).
+> * A session is a day whose qualifying logs add up to the activity's default amount, and only one session counts per day, the same as Elite quest sessions (\[PROGRESSION\]QUEST\_SYSTEM, Quest Progress).  
+> * Forged Weekly\! (decided 12/24/2026): a week with 3 or more gym sessions earns a mark. Only the Gym activity counts, and a day is a session once its gym logs add up to 30 minutes. Sessions filled in with Missed Day Entry count.  
+> * A week is judged once Sunday's late-night window closes, at 3:00 AM on Monday. Until then the streak shows the week so far, for example "2 of 3 this week".  
+> * It stays hidden until the player's first week with 3 sessions has been judged, and counts from that week, so nobody sees a streak they never started. Weeks from before the streak goes live count too.  
+> * Its messages, until final text is written: active "Forged Weekly\! {count} weeks of 3 gym sessions." Broken "Your Forged Weekly streak ended at {count} weeks. This week is a fresh start."
 
 ## **Filled-In Days**
 
@@ -113,7 +117,7 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 
 ## **Open Decisions**
 
-> * Which named streaks ship in the MVP.  
+> * Which named streaks ship in the MVP: decided 12/24/2026. Well Rested\! and Forged Weekly\!, both in Round 6\.  
 > * Streak-at-risk timing.
 
 ## **Change Log**
@@ -122,4 +126,5 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/04/2026: v0.2. Main streak condition decided: any logged activity in the game day. Grace costs keep adding 3 per step after 48 (66, 87, 111). When streaks go live, each character's streak is worked out from its whole history.  
 > * 12/07/2026: v0.3. Days run from midnight to midnight, with a late-night window to 3:00 AM (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), so a day is judged once that window closes. A calendar date skipped by a time zone change is passed over.  
 > * 12/24/2026: v0.4. Current streaks are featured at login. There's no separate login streak (decided 12/22/2026).  
-> * 12/24/2026: v0.5. At the first login of the day, streaks show before the sleep check-in. A day with no check-in is a miss for the Well Rested\! streak (decided 12/24/2026).
+> * 12/24/2026: v0.5. At the first login of the day, streaks show before the sleep check-in. A day with no check-in is a miss for the Well Rested\! streak (decided 12/24/2026).  
+> * 12/24/2026: v0.6. The MVP has two named streaks: Well Rested\!, counted from the first check-in, and Forged Weekly\!, 3 gym sessions a week, which appears after the first week with 3 (decided 12/24/2026).

@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-25 -->
 
 # **Logout Ritual**
 
-Version: 0.9  
+Version: 0.10  
 **Status:** Draft  
 Last Updated: 12/24/2026  
 **Owner:** Travis  
@@ -64,7 +64,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 Missed Day Entry lets a player record what they did on a day the app didn't capture: a day they never opened the app, or a late logout they didn't finish in time. Real life still happened on those days, so the character should still reflect it, but quests stay tied to the days they were active.
 
 > * **What it gives:** full rewards, as if the activities had been logged on that day (decided 12/09/2026): character XP and mastery XP within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored: \[PROGRESSION\]STREAK\_SYSTEM), and any achievements or level-ups that follow. Attribute points join from Round 5\. The logs are saved to the player's history and count toward interest scores. Every activity earns mastery XP for its skill, whether or not the skill is in a slot. Mastery for a skill that isn't in a slot stays hidden until the player slots it (decided 12/22/2026, \[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
-> * **What it doesn't give:** quest credit. Quests that were active that day aren't completed or advanced.  
+> * **What it doesn't give:** quest credit. Quests that were active that day aren't completed or advanced. It also gives no buffs or debuffs, isn't changed by any, and can't fill in a sleep check-in (decided 12/24/2026).  
 > * **Which days:** the app lists the eligible days and the player picks one. A day is eligible if it's one of the 3 days before today (decided 12/09/2026), its late-night window has closed, it's on or after the day the character was created, it wasn't ended with End the day, and it hasn't been filled in already. Dates passed over by a time zone change are never listed. The server sets the date from that list; the app never sends a date. A day that already has logs is still eligible unless it was ended, so a player who doesn't use End the day will see the option most days (decided 12/12/2026).  
 > * **Once per day:** each missed day can be entered once and can't be reopened afterward. All of its activities are saved together, and they can't be changed or deleted once saved (decided 12/12/2026). One entry holds up to 30 activities, a limit on the size of the request rather than a game rule. An achievement an entry earns counts in that day's XP record but shows today as the date earned (decided 12/14/2026).  
 > * **Same limits:** every normal logging limit applies to that day, including the maximum amount per log, the per-activity daily reward limit and the daily character XP cap, shared with any logs the day already has.  
@@ -102,4 +102,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/12/2026: v0.6. End the day opens with a day recap (quests completed and moved forward, every activity logged, XP and achievements earned) before "What else did you do today?". Buffs and debuffs join the recap in Round 6\.  
 > * 12/12/2026: v0.7. Missed Day Entry details from the Round 4 build: mastery XP follows the skill slots at the time of saving, days that already have logs can be filled in unless they were ended, and saved entries can't be changed or deleted.  
 > * 12/14/2026: v0.8. From the Round 4 build: the day counts as ended at the close, the late-night question is asked once before the logout log, a yes after 3:00 AM is refused, one missed-day entry holds up to 30 activities, and an achievement it earns shows today's date.  
-> * 12/24/2026: v0.9. Missed Day Entry gives mastery XP to every skill logged, whether or not it's in a slot, and it stays hidden until the skill is slotted (decided 12/22/2026).
+> * 12/24/2026: v0.9. Missed Day Entry gives mastery XP to every skill logged, whether or not it's in a slot, and it stays hidden until the skill is slotted (decided 12/22/2026).  
+> * 12/24/2026: v0.10. Missed Day Entry gives no buffs or debuffs (decided 12/24/2026).

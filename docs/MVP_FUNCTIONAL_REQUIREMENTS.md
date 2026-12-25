@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-25 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.10  
+Version: 0.11  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis
@@ -143,7 +143,7 @@ Milestone quests are a later phase and are not part of the MVP. From Level 10, t
 
 ### **REQ-QUEST-003**
 
-The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds.
+The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds and a quest that returns after a log edit undoes it.
 
 ### **REQ-QUEST-004**
 
@@ -247,11 +247,11 @@ Achievement progress shall persist between sessions.
 
 ### **REQ-BUFF-001**
 
-The system shall support temporary buffs.
+The system shall support temporary buffs. Buffs start at Level 2 and are earned from activity logs and from one sleep check-in a day, as defined in \[PROGRESSION\]BUFFS\_DEBUFFS and \[PROGRESSION\]SLEEP\_SYSTEM. All active buffs together shall add at most 25%.
 
 ### **REQ-BUFF-002**
 
-The system shall support temporary debuffs.
+The system shall support temporary debuffs. Debuffs start at Level 2 and last the whole day after the one that caused them.
 
 ### **REQ-BUFF-003**
 
@@ -483,5 +483,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/15/2026: v0.7. Log edits follow B-048 (REQ-LOG-001): the activity, version or amount can be changed. Logs behind a completed quest are no longer locked; an edit that leaves the quest short undoes it (REQ-LOG-002), and a correction takes back any achievement it makes untrue (REQ-DATA-003, decided 12/15/2026).  
 * 12/24/2026: v0.8. Quest cards can be modified and created from an attribute or a skill, fresh cards are asked for once a day, and rerolls are 3 a day in each slot (REQ-QUEST-001, 003, 004, 015, 017). Some activities wait to be chosen before they're dealt (REQ-QUEST-018). The quest log and character sheet show the total of completed quests (REQ-QUEST-009). Logs for unslotted skills earn skill XP, shown once slotted (REQ-SKILL-008, REQ-UNLOCK-006).  
 * 12/24/2026: v0.9. The daily question is only about quest cards from an earlier day (REQ-QUEST-001). A target stops at the activity's maximum amount per log, and an activity can be in only one active quest at a time (REQ-QUEST-003) (decided 12/24/2026).  
-* 12/24/2026: v0.10. A card changed to another category gets a line from that category's mentor (REQ-QUEST-003), and cards from an attribute or a skill stay until they're used or replaced (REQ-QUEST-017) (decided 12/24/2026).
+* 12/24/2026: v0.10. A card changed to another category gets a line from that category's mentor (REQ-QUEST-003), and cards from an attribute or a skill stay until they're used or replaced (REQ-QUEST-017) (decided 12/24/2026).  
+* 12/24/2026: v0.11. Buffs and debuffs start at Level 2, and Well Rested comes from a daily sleep check-in (REQ-BUFF-001, REQ-BUFF-002). A quest undone by a log edit can return beside another quest for the same activity (REQ-QUEST-003) (decided 12/24/2026).
 

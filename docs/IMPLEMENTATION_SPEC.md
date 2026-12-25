@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-25 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.24  
+Version: 0.25  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -367,14 +367,60 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **Q8: Editing logs**
 
-> * Before starting: update what Q5 built to match \[PROGRESSION\]QUEST\_SYSTEM v0.18 (decided 12/24/2026). A card changed to another category gets a new line from that category's mentor, and Reset card brings back the original line, so the database keeps both. Cards from an attribute or a skill no longer lapse at midnight. They stay, with any changes, until they're used or replaced. The daily question covers them, and Yes deals new cards from the same attribute or skill.  
 > * Tapping a log in today's list opens it for editing: its activity, version (where the app asks for one, see Q2b) or amount, or deleting it. It keeps its original time and game date (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).  
 > * Logs behind a completed quest are no longer locked. If an edit leaves the quest short of its target, the quest is undone and its XP is taken back.  
 > * An undone quest returns to its slot if that slot only shows cards. If the player has already picked a new quest there, the undone one is closed.  
 > * Achievements an edit makes untrue are taken back with their XP, and can be earned again.  
 > * The app warns before saving, and names what changes and the XP it takes back.  
 > * Database: every changed field in the correction history, along with any quest or achievement it undid.  
-> * **Done when:** TC-LOG-001 to 003, TC-QUEST-020 and TC-QUEST-026 pass; EX-XP-015 and EX-ACH-001 hold, so undoing and finishing again pays once overall; the character level never drops; and the live database is migrated.
+> * **Done when:** TC-LOG-001 to 003 pass; EX-XP-015 and EX-ACH-001 hold, so undoing and finishing again pays once overall; the character level never drops; and the live database is migrated.
+
+## **Round 6: Buffs, Debuffs and Sleep**
+
+Round 6 covers backlog items B-014 (buffs and debuffs), B-015 (the sleep check-in and the Well Rested\! streak), B-066 (morning water) and B-077 (the Forged Weekly\! streak), decided 12/24/2026. The rules are in \[PROGRESSION\]BUFFS\_DEBUFFS v0.2, \[PROGRESSION\]SLEEP\_SYSTEM v0.6, \[PROGRESSION\]STREAK\_SYSTEM v0.6 and \[PROGRESSION\]ATTRIBUTES v0.10.  
+Not in this round: the Buff Opportunity Board and Wisdom Guides, imported sleep data, notifications (Round 9), the hydration and sleep achievements (a later round), and the look and sound of streaks at login (Round 11).  
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R6.1." R6.1, R6.3, R6.4 and R6.5 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R6.3 also needs npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built. Docs that join docs/ in this round lose their old copy in docs/later/.
+
+### **R6.1: Left from the quest round**
+
+> * Mentor line: a card changed to another category gets a new line from that category's mentor. Reset card brings back the original line, so the database keeps both (\[PROGRESSION\]QUEST\_SYSTEM, Modifying a card).  
+> * Cards from an attribute or a skill no longer lapse at midnight. They stay, with any changes, until they're used or replaced. Tapping the same attribute or skill again shows the cards already there. The daily question covers them, and Yes deals new cards from the same attribute or skill.  
+> * Undone quests: a quest undone by a log edit returns to its slot, if that slot only shows cards, even when another quest for the same activity is active. A log then counts toward both. The warning no longer says the quest will be closed for that reason.  
+> * **Done when:** TC-QUEST-020, 026 and 027 pass; a slot with a new quest still closes the undone one; and the live database is migrated.
+
+### **R6.2: Buff and debuff rules library**
+
+> * Pure functions with unit tests in src/server/game/effects.ts, following \[PROGRESSION\]BUFFS\_DEBUFFS. Every effect, strength, duration and cap goes in config.ts. Nothing changes in the app yet.  
+> * Reading the catalog: effect\_rule with min, dailyMin and no condition. An unknown effect name stops the seed, except on retired activities, whose rows are skipped (the old Sleep rows still name Sleep Deprived).  
+> * What's active: given a day's logs, the sleep rating and the moment something is logged, which buffs and debuffs apply. This covers the 4-hour clock, midnight, late-night logs, refreshing, and a buff that never boosts the log that earned it.  
+> * Strength: the total for character XP and for one skill's mastery XP, with the \+25% cap first and debuffs after it.  
+> * Debuffs: Burnout Warning from 600 minutes of Deep work in a day, and Overtrained from the day's strain for each attribute, with the attributes it strained.  
+> * **Done when:** unit tests cover TC-BUFF-001, 002 and 004 to 008, every effect in the table, a buff still running after midnight, and a late-night log that uses the day before's buffs.
+
+### **R6.3: Buffs and debuffs in the app**
+
+> * Log and quest XP use the effects active at that moment, after diminishing returns and before the daily limits. Each XpLog entry records the multiplier, and the XpLog total still matches the character's XP.  
+> * An edited or deleted log works its buff and the day's later logs out again, in the same locked transaction. Completed quests keep their XP.  
+> * Attributes: on a day the player is Overtrained, each strained attribute's credited points are cut by 25%. When an earlier day's logs change, the next day is credited again.  
+> * Nothing is worked out for days before this milestone, so past logs don't start a debuff or change XP already paid. Players below Level 2 earn nothing.  
+> * App: the Character tab lists active effects with what they do and the time left. A log's result says when a buff starts, and the day recap lists the day's buffs and debuffs. The Level 2 moment names status effects beside Modify quests.  
+> * **Done when:** TC-BUFF-001 to 008 pass, apart from Well Rested, which comes in R6.4; EX-BUFF-001 to 004 and 006 hold; Missed Day Entry pays its normal XP; and the live database is migrated and seeded.
+
+### **R6.4: The sleep check-in**
+
+> * From Level 2, the first visit of the day from 3:00 AM on shows the player's current streaks, then the check-in: Rough, Decent, Good or Great. It can be skipped, and stays on the character sheet until midnight.  
+> * The app sends only the rating, and the server sets the day. There's one check-in for each character and game date.  
+> * Decent, Good and Great give Well Rested at \+5%, \+10% or \+15%, and 5, 10 or 20 Sleep mastery XP. Rough gives nothing. The mastery stays hidden until Sleep is in a slot.  
+> * A changed rating changes the buff from then on and corrects the mastery XP. XP already earned stays.  
+> * **Done when:** TC-SLEEP-001 to 003 and TC-BUFF-001 pass; EX-STREAK-003, EX-STREAK-004 and EX-BUFF-005 hold; two check-ins sent at once pay once; and the live database is migrated.
+
+### **R6.5: Well Rested\! and Forged Weekly\!**
+
+> * The streak tables hold more than one streak, each with its own condition, period (day or week), target, messages and Ilyra's Grace. The main streak keeps its count, Grace and history.  
+> * Well Rested\!: a day with a check-in of Decent or better earns a mark, judged from the first check-in.  
+> * Forged Weekly\!: a week, Monday to Sunday, with 3 or more days of at least 30 minutes of Gym earns a mark. It's judged from 3:00 AM on Monday, and stays hidden until the first such week. Past weeks count, and filling in a missed day judges its week again.  
+> * App: the streak card on the Character tab shows each streak the player has, and Forged Weekly\! also shows the week so far. Days judged together still give one moment. Achievements follow only the main streak.  
+> * **Done when:** TC-STREAK-011 and 012 pass; the main streak is unchanged after the migration; a week with a passed-over date is judged correctly; and the live database is migrated.
 
 ## **API Routes**
 
@@ -430,4 +476,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.21. Q2b also makes sure doing more never counts for less load, and says quest cards keep their version whatever the target (decided 12/24/2026).  
 > * 12/24/2026: v0.22. Q4 and Q5 follow three decisions: the fresh quests question is only for cards from an earlier day, an activity can be in only one active quest at a time, and a raised target stops at the activity's maximum per log. Q4 starts by updating the Q3 rules library to match (decided 12/24/2026).  
 > * 12/24/2026: v0.23. Q7 starts with two changes to what Q5 built: a new mentor line when a card changes category, and cards from an attribute or a skill that stay from day to day (decided 12/24/2026).  
-> * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.
+> * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.  
+> * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).

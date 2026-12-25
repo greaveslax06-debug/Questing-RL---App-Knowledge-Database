@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-25 -->
 
 # **Attributes**
 
-**Version: 0.9**  
+**Version: 0.10**  
 **Status:** Draft  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -96,8 +96,8 @@ Pools don't change attribute points, which still follow Daily Credit for each at
 Each activity version in the catalog has an intensity\_score from 1 to 10 for how hard it is on the body or mind: sleep and drinking water score 1, walks 2 to 4, a Heavy gym session 8 and the hardest HIIT workout 9\. Light versions sit one point below the activity's base score and Heavy versions one point above.
 
 > * **Strain:** each log's load multiplied by intensity\_score ÷ 5\. A score of 5 counts at face value, a walk at a fraction of it, and the hardest work at up to twice.  
-> * **Overtrained:** triggers when a day's strain for Strength, Endurance or Dexterity reaches 3 times the player's optimal load. High-intensity work reaches the threshold sooner and gentle work later or never. A beginner's 60-minute walk has a strain of 2.4 and doesn't trigger it. A 90-minute Heavy gym session has a strain of 7.2 and does.  
-> * **Credit is unchanged:** intensity only affects the overtraining check, not how many attribute points a day earns.  
+> * **Overtrained:** triggers when a day's strain for Strength, Endurance or Dexterity reaches 3 times the player's optimal load. High-intensity work reaches the threshold sooner and gentle work later or never. A beginner's 60-minute walk has a strain of 2.4 and doesn't trigger it. A 90-minute Heavy gym session has a strain of 7.2 and does. Its effect lasts the whole next day: \-10% Fitness mastery XP, and 25% fewer points for each attribute that was strained. The cut is taken from that day's credited points, after the daily credit rules (decided 12/24/2026). When it applies, and what doesn't count toward it, is in \[PROGRESSION\]BUFFS\_DEBUFFS.  
+> * **Credit is unchanged:** intensity only affects the overtraining check, not how many attribute points a day earns. The Overtrained effect comes the day after.  
 > * **Mental attributes:** Knowledge, Focus and Charisma keep the Burnout Warning trigger (10 or more hours of focused work) in the MVP. Applying the strain rule to them is post-MVP, together with readiness.  
 > * This replaces the old Overtrained trigger of 3 or more Heavy Fitness activities in a day.
 
@@ -190,7 +190,7 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * **Optimal load by activity type:** the starting rules use one optimal load per attribute level band. Some activity types may need their own optimal amounts once there is real data.  
 > * **Personal adjustment values:** the age multipliers and the starting optimal load from training experience are first estimates to tune.  
 > * **Intensity scores:** the base score for each activity in the catalog is a first estimate.  
-> * **Overtrained effect:** it currently gives \-10% Fitness skill XP the next day. Should it also reduce attribute points for the strained attribute?  
+> * **Overtrained effect:** decided 12/24/2026. It gives \-10% Fitness mastery XP the next day, and the strained attribute earns 25% fewer points that day.  
 > * **Creative work:** songwriting and creative writing don't have a natural attribute. They're mapped to Focus for now.  
 > * **Load thresholds:** the 10 to 20% growth target and what counts as a spike need tuning with real data.  
 > * **Vitality:** on hold, decided 12/12/2026. Left out for now because it may need reworking (see Built and Rolling Attributes).
@@ -205,4 +205,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/15/2026: v0.6. Stretching, yoga and foam rolling move from Dexterity to Vitality, so they join the Recovery pool (B-061, decided 12/15/2026). Dexterity is now coordination and balance; past Dexterity credit from those activities stays.  
 > * 12/15/2026: v0.7. Safety notes move into the MVP: activities with real physical risk show a "listen to your body" note on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
 > * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).  
-> * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.
+> * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.  
+> * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).

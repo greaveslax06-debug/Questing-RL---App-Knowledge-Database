@@ -1,7 +1,7 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-25 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.7  
+**Version:** 0.8  
 **Status:** Draft  
 **Last Updated:** 12/24/2026  
 **Owner:** Travis  
@@ -178,7 +178,7 @@ Decided 12/04/2026, made minimal 12/07/2026. The Achievements tab:
 
 Kept for when the systems they need exist. Their names and conditions get settled in that round.
 
-* **Hydrated and Well Rested**: R6, with buffs and the sleep system. Both need new names, because a buff and a named streak already use them.  
+* **Hydrated and Well Rested**: a round after R6, still to be chosen (decided 12/24/2026). Both need new names, because a buff and a named streak already use them.  
 * **Endurance Tested and Lifelong Learner**: need log counts by specialization or category (100 cardio sessions, 1,000 learning activities).  
 * **Semester Conquered, Transformation, The Long Road and Hero's Journey**: post-MVP, with milestone and custom quests.
 
@@ -250,4 +250,5 @@ The player should feel like they are building a legendary character through real
 * 12/05/2026: v0.4. Level achievements no longer use an XP bar. They fill by character level toward their target (7/10), the same way mastery does, and show from Level 2\.  
 * 12/07/2026: v0.5. How Achievements Work: streak achievements are earned by the personal best, Comeback Story needs a streak of at least 1 day to have ended, and mastery achievements count skills that have left their slot. Display made minimal: the last 3 earned and the 3 closest to finished, greyed out, with a See all link. What counts as started is written down.  
 * 12/15/2026: v0.6. Achievements are no longer permanent: a log correction that makes one untrue takes it back with its XP, after a warning, and earning it again unlocks it again (decided 12/15/2026). Level achievements never revert, and corrections can't reach streak achievements.  
-* 12/24/2026: v0.7. Added Two Roads (decided 12/24/2026). Mastery achievements leave out skills that have never been slotted (decided 12/22/2026).
+* 12/24/2026: v0.7. Added Two Roads (decided 12/24/2026). Mastery achievements leave out skills that have never been slotted (decided 12/22/2026).  
+* 12/24/2026: v0.8. The Hydrated and Well Rested achievements move from Round 6 to a later round (decided 12/24/2026).

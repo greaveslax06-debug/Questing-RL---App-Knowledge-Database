@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-25 -->
 
 # **MVP Test Plan**
 
-**Version: 0.10**  
+**Version: 0.11**  
 **Status:** Draft  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -65,6 +65,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-024 | REQ-QUEST-003, REQ-QUEST-017 | With a Tennis quest active and another slot open, create a quest from the Tennis skill. Then send a pick request for a Tennis card still open in another slot. | The app says there's already a Tennis quest and deals no cards. The pick is refused until the active quest ends. | Not Run |
 | TC-QUEST-025 | REQ-QUEST-003 | At Level 2, change a card to Push-ups and set the target to 300, then to 301\. | 300 is allowed. 301 is refused, because the maximum per log is 300\. | Not Run |
 | TC-QUEST-026 | REQ-QUEST-001, REQ-QUEST-017 | At Level 2, create cards from Strength, change one of them and pick none. On the next game day, answer No to fresh quests and tap Strength again. On the day after, answer Yes. | After No, the same Strength cards show, with the change kept. After Yes, new Strength cards replace them. | Not Run |
+| TC-QUEST-027 | REQ-LOG-002, REQ-QUEST-003 | Complete a walk quest, pick another walk quest in a different slot, then shorten the first walk so its quest falls short. The first slot only shows cards. | The first quest returns to its slot, active, beside the second one. A new walk counts toward both. | Not Run |
 | TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
 | TC-LOG-002 | REQ-LOG-002 | Complete a 30-minute quest with one 40-minute log. Change the log to 35 minutes, then to 20 minutes. | At 35 minutes the quest stays complete. At 20 the app warns first; after saving, the quest's XP and any achievement it made untrue are taken back, and the quest returns to its slot at 20 of 30 if no new quest was picked there. | Not Run |
 | TC-LOG-003 | REQ-LOG-001 | After 3:00 AM, try to edit a log from the previous game day. Then, between 12:00 and 3:00 AM, edit a log from the day that just ended. | The first edit is refused: only logs from the current game day can be corrected. The second is allowed, because the day that just ended stays open until 3:00 AM. | Not Run |
@@ -118,10 +119,19 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-STREAK-008 | REQ-STREAK-004 | Earn a first Grace with 3 marks in a row, then mark 6 more days in a row. | A second Grace is earned on day 9\. The next one needs 12 more marks. | Not Run |
 | TC-STREAK-009 | REQ-STREAK-004 | While holding 2 Graces with 7 of 12 marks toward the next one, miss a day. | One Grace is used and the requirement drops to 6, so a Grace is earned straight away. The player still holds 2, with 1 mark toward the next 12, and the streak count doesn't change. | Not Run |
 | TC-STREAK-010 | REQ-TIME-002 | Between 12:00 and 3:00 AM, log an activity and answer yes to "It's late. Did this happen on \[date\]?", then log another and answer no. Log once more after 3:00 AM. | The first log counts for the day that just ended (its streak, daily limits and quests), and the second counts for today. After 3:00 AM no question is asked. (Round 4\) | Not Run |
+| TC-STREAK-011 | REQ-STREAK-001 | Check in as Decent, then Good, then Rough, then skip a day. | Well Rested\! shows 2 after the first two days are judged. The Rough day is a miss, and so is the day with no check-in. Days before the first check-in don't count as misses. | Not Run |
+| TC-STREAK-012 | REQ-STREAK-001 | Log 30 minutes of Gym on 3 days in one week. The next week, log it on 2 days and twice on one of them. | Forged Weekly\! is hidden until the first week is judged on Monday, then shows 1 week. The second week has only 2 sessions, so the streak ends, because no Grace is held yet. | Not Run |
 | TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested with a Good check-in, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
-| TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. | Not Run |
+| TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. For Burnout Warning, a Moderate Career log the next day gives 9 mastery XP instead of 10 (with no diminishing returns), and quest XP doesn't change. | Not Run |
 | TC-BUFF-003 | REQ-BUFF-005 | View Character Sheet with one buff and one debuff active. | Both are shown with time remaining. | Not Run |
 | TC-BUFF-004 | REQ-BUFF-006 | Let a buff's duration pass, then complete a quest. | Buff no longer displays and no longer modifies XP. | Not Run |
+| TC-BUFF-005 | REQ-BUFF-001, REQ-BUFF-003 | Log 10 minutes of meditation, then a Moderate study session, then 10 more minutes of meditation an hour later. | The first meditation isn't boosted, and the study session is: 11 mastery XP instead of 10 (with no diminishing returns). The second meditation restarts the 4 hours and doesn't stack. | Not Run |
+| TC-BUFF-006 | REQ-BUFF-003 | With Well Rested at \+15%, Energized and Nourished active, log a Heavy run as a player whose Physical pool still has room for all of it. | The buffs add up to \+35%, but the log gets \+25%: 25 mastery XP instead of 20\. With Overtrained active too, it gets \+15%: 23\. | Not Run |
+| TC-BUFF-007 | REQ-BUFF-001, REQ-LOG-001 | Log 10 minutes of meditation, then a Moderate study session. Delete the meditation. | Focused Mind is gone, and the study log's mastery XP is worked out again without it. A quest completed while it was active keeps its XP. | Not Run |
+| TC-BUFF-008 | REQ-BUFF-002, REQ-BUFF-004 | As a beginner, log a 90-minute Heavy gym session. The next day, log a Heavy strength workout with no buffs active. | Overtrained lasts all of the next day. The Heavy strength log's mastery XP is 10% lower, taken off after diminishing returns, and Strength earns 25% fewer points that day. Other attributes aren't changed. | Not Run |
+| TC-SLEEP-001 | REQ-BUFF-001 | At Level 2, check in once with each rating, on four different days. Then open the app as a Level 1 player. | Rough gives nothing. Decent, Good and Great give Well Rested at \+5%, \+10% and \+15%, with 5, 10 and 20 Sleep mastery XP. At Level 1 no check-in is offered. | Not Run |
+| TC-SLEEP-002 | REQ-BUFF-001 | At Level 2, open the app at 1:00 AM, then at 8:00 AM. Skip the check-in, then do it at 9:00 PM. | Before 3:00 AM no check-in is offered. After it, the check-in shows after the streaks. Skipping it leaves it on the character sheet until midnight. | Not Run |
+| TC-SLEEP-003 | REQ-BUFF-001 | Check in as Great, log an activity, then change the rating to Decent. | The buff goes from \+15% to \+5% from then on, and earlier XP stays. Sleep mastery XP goes from 20 to 5\. | Not Run |
 | TC-CUR-001 | REQ-CUR-001, REQ-CUR-003 | Later phase, not run for the MVP. View Character Sheet as a new user. | Currency balance shows (starting value as defined). | Not Run |
 | TC-CUR-002 | REQ-CUR-002 | Later phase, not run for the MVP. Complete a quest that awards currency. | Balance increases by the listed amount. | Not Run |
 | TC-CUR-003 | REQ-CUR-004, REQ-CUR-005 | Later phase, not run for the MVP. Spend currency on a quest reroll. | Balance decreases by the reroll cost and new quests appear. | Not Run |
@@ -177,4 +187,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/24/2026: v0.7. TC-QUEST-020 to 023 test modifying cards, the daily fresh quests question, skill cards and activities that wait to be chosen. TC-SKILL-009 tests hidden mastery. TC-QUEST-004, 008, 010 and 011 match 3 rerolls a day in each slot (decided 12/24/2026).  
 > * 12/24/2026: v0.8. Buff durations, stacking and the Burnout Warning trigger resolved, and TC-BUFF-001 names the check-in rating (decided 12/24/2026).  
 > * 12/24/2026: v0.9. TC-QUEST-021 covers cards from an earlier day. TC-QUEST-024 tests one active quest per activity, and TC-QUEST-025 tests the maximum target (decided 12/24/2026).  
-> * 12/24/2026: v0.10. TC-QUEST-020 checks the mentor line of a modified card, and TC-QUEST-026 tests cards from an attribute on later days (decided 12/24/2026).
+> * 12/24/2026: v0.10. TC-QUEST-020 checks the mentor line of a modified card, and TC-QUEST-026 tests cards from an attribute on later days (decided 12/24/2026).  
+> * 12/24/2026: v0.11. Round 6 tests: TC-BUFF-002 is specific, TC-BUFF-005 to 008 test buff timing, the cap, edits and Overtrained, TC-SLEEP-001 to 003 test the check-in, and TC-STREAK-011 and 012 test the named streaks. TC-QUEST-027 tests an undone quest that returns (decided 12/24/2026).

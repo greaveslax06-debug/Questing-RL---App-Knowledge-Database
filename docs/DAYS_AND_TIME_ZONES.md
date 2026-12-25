@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-25 -->
 
 # **Days and Time Zones**
 
-Version: 0.7  
+Version: 0.8  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -46,7 +46,7 @@ Most day-change effects don't need timed jobs. The server works them out the nex
 > * Fresh quests: the first time the player opens the quest log on a new game day with cards from an earlier day in an open slot, it asks "Want fresh quests for today?" (\[PROGRESSION\]QUEST\_SYSTEM). The daily keep-or-swap choice was retired 12/14/2026, and stale quests take its place. Both changes are built in the quest round.  
 > * Streak periods are judged for every day since the last visit, once each day's late-night window has closed.  
 > * Elite quest expiry is checked against the expiry time whenever quests are loaded.  
-> * The sleep check-in is offered at the first login of the day, after the player's current streaks (Round 6, decided 12/24/2026).  
+> * The sleep check-in is offered at the first login of the day from 3:00 AM on, after the player's current streaks (Round 6, decided 12/24/2026).  
 > * Automatic logout can also be worked out on the next visit: a session still open a little after bedtime is treated as logged out at that time.
 
 ## **Timed Jobs**
@@ -73,4 +73,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/07/2026: v0.4. Days run from midnight to midnight, with a late-night window to 3:00 AM in which a log can count for the day that just ended. The time zone comes from the phone and applies straight away; game dates never go backward, and a skipped date is passed over. The sleep schedule no longer moves the day and is used for suggestions only. This replaces the day change halfway through sleep, waiting settings changes and the 20-hour minimum day. Built in Round 4\.  
 > * 12/12/2026: v0.5. A time zone change during the late-night window closes the day that just ended, and the late-night question is no longer asked for it. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).  
 > * 12/24/2026: v0.6. What Happens at the Day Change now has the daily fresh quests question in place of the retired keep-or-swap choice, and the sleep check-in follows the streaks at login (decided 12/24/2026).  
-> * 12/24/2026: v0.7. The fresh quests question is asked only when an open slot has cards from an earlier day (decided 12/24/2026).
+> * 12/24/2026: v0.7. The fresh quests question is asked only when an open slot has cards from an earlier day (decided 12/24/2026).  
+> * 12/24/2026: v0.8. The sleep check-in opens at 3:00 AM and stays open until midnight (decided 12/24/2026).
