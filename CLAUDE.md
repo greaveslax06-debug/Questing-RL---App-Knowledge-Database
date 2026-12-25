@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built; the app starts using it in Q4), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -226,6 +226,21 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
   - New cards and rerolls use only FINAL lines (10 per mentor; the Hobbies mentor is Bard Wren). PLACEHOLDER lines stay in the database for cards already dealt.
 
+### Quest card rules (Q3; `docs/QUEST_SYSTEM.md`, Choosing a Quest and Running a Quest)
+The rules are built and tested in `game/quests.ts`, but **the app doesn't use them yet**: until Q4 to Q6 it works as described under Standard quests, above.
+- **Card sources** (`cardCandidates`, whose result goes into `dealOffer` and `rerollCard`):
+  - Random: the usual card order, with the room check. XP is rolled.
+  - An attribute: activities that raise it, without the room check. XP is rolled.
+  - A skill: activities that train it, without the room check, for a flat 10 XP. A skill with no Standard quests (Camping) can't create one (`skillHasQuests`).
+  - When an attribute or a skill runs short, other versions of its activities fill the offer, lightest first. Only Light versions are marked STANDARD in the catalog, so heavier ones follow their Light version.
+- **Waiting activities** (`random_pool` CHOSEN) stay out of Random and attribute cards until chosen: logged, in a slotted skill, or changed into on a card that was picked (`chosenGroups`). Skill cards can always deal them.
+- **Rerolls:** 3 per slot per game day (`slotRerollsLeft`). A refused reroll isn't used up.
+- **Modifying** (`changeCard`): from Level 2, to any active activity except sleep and naps, and none in use. The target can't go below the version's default. Any difference from the dealt card pays a flat 10 XP; setting it back to what was dealt brings back its XP.
+- **Picking** (`pickBlock`): one modified quest per activity per game day, counted at the pick. A sealed card is refused.
+- **Sealed** (`isSealed`): Heavy versions in Fitness or Sports, or that train Strength or Endurance, for a Yes to the exercise limitation.
+- **Daily question** (`freshQuestsDue`): once per game day with a slot open, never on the first day.
+- **Stale** (`isQuestStale`): 3 game days after the last progress, pick or keep. Passed-over dates don't count.
+
 ### Main streak (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
 - **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
@@ -250,7 +265,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.
 - **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `random_pool`, `safety_note`, `default_quick_pick`, `active`.
-- **`random_pool`:** EVERYONE or CHOSEN. Saved in the database; dealing uses it from Q4.
+- **`random_pool`:** EVERYONE or CHOSEN (waits to be chosen). The rules use it since Q3; the app does from Q4.
 - **`safety_note`:** empty for an activity without real physical risk.
 - **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).
