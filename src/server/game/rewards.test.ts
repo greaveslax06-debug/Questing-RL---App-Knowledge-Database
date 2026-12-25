@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newLogXp, progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
+import { payOrder, progressEvents, quickPicks, recalculateDay, type StoredDayLog } from "./rewards";
 
 const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 
@@ -21,11 +21,14 @@ function log(
   };
 }
 const PAID = { rewarded: true, characterXpAwarded: 2, skillXpAwarded: 5 };
+const HALF = { rewarded: true, characterXpAwarded: 1, skillXpAwarded: 3 };
+const added = (...logs: StoredDayLog[]) => ({ newLogIds: logs.map((l) => l.id) });
+const corrected = (log: StoredDayLog) => ({ correctedLogId: log.id });
 
 describe("recalculateDay", () => {
   it("rewards a new log and reports the XP it adds", () => {
     const fresh = log("FIT_WALK");
-    const result = recalculateDay([log("FIT_STRETCH", { stored: PAID }), fresh]);
+    const result = recalculateDay([log("FIT_STRETCH", { stored: PAID }), fresh], added(fresh));
     expect(result.updates).toEqual([{ id: fresh.id, reward: PAID }]);
     expect(result.characterXpDelta).toBe(2);
     expect(result.skillXpDelta.get("endurance")).toBe(5);
@@ -33,7 +36,10 @@ describe("recalculateDay", () => {
 
   it("gives a third log of the same activity nothing", () => {
     const third = log("FIT_WALK");
-    const result = recalculateDay([log("FIT_WALK", { stored: PAID }), log("FIT_WALK", { stored: PAID }), third]);
+    const result = recalculateDay(
+      [log("FIT_WALK", { stored: PAID }), log("FIT_WALK", { stored: PAID }), third],
+      added(third),
+    );
     expect(result.updates).toEqual([]); // Stored as nothing already, and stays nothing.
     expect(result.characterXpDelta).toBe(0);
   });
@@ -42,7 +48,7 @@ describe("recalculateDay", () => {
     const first = log("FIT_WALK", { stored: PAID, deleted: true });
     const second = log("FIT_WALK", { stored: PAID });
     const third = log("FIT_WALK", { stored: ZERO });
-    const result = recalculateDay([first, second, third]);
+    const result = recalculateDay([first, second, third], corrected(first));
     expect(result.updates).toEqual([
       { id: first.id, reward: ZERO },
       { id: third.id, reward: PAID },
@@ -52,18 +58,21 @@ describe("recalculateDay", () => {
   });
 
   it("takes back XP when the only log is deleted", () => {
-    const result = recalculateDay([log("FIT_WALK", { stored: PAID, deleted: true })]);
+    const only = log("FIT_WALK", { stored: PAID, deleted: true });
+    const result = recalculateDay([only], corrected(only));
     expect(result.characterXpDelta).toBe(-2);
     expect(result.skillXpDelta.get("endurance")).toBe(-5);
   });
 
   it("changes nothing when the stored rewards are already right", () => {
-    const result = recalculateDay([log("FIT_WALK", { stored: PAID }), log("FIT_GYM", { stored: PAID })]);
+    const first = log("FIT_WALK", { stored: PAID });
+    const result = recalculateDay([first, log("FIT_GYM", { stored: PAID })], corrected(first));
     expect(result).toEqual({ updates: [], characterXpDelta: 0, skillXpDelta: new Map() });
   });
 
   it("gives no skill XP to a log made while its skill wasn't slotted", () => {
-    const result = recalculateDay([log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" })]);
+    const photo = log("HOB_PHOTO", { skillSlotted: false, skillId: "photography" });
+    const result = recalculateDay([photo], added(photo));
     expect(result.characterXpDelta).toBe(2);
     expect(result.skillXpDelta.size).toBe(0);
   });
@@ -71,29 +80,80 @@ describe("recalculateDay", () => {
 
 describe("recalculateDay with diminishing returns", () => {
   it("works later logs out again when a correction makes the pool fuller before them", () => {
-    const corrected = log("FIT_GYM", { stored: PAID });
+    const raised = log("FIT_GYM", { stored: PAID });
     const later = log("FIT_WALK", { stored: PAID, multiplier: 0.5 });
-    const result = recalculateDay([corrected, later]);
-    expect(result.updates).toEqual([{ id: later.id, reward: { rewarded: true, characterXpAwarded: 1, skillXpAwarded: 3 } }]);
+    const result = recalculateDay([raised, later], corrected(raised));
+    expect(result.updates).toEqual([{ id: later.id, reward: HALF }]);
     expect(result.characterXpDelta).toBe(-1);
     expect(result.skillXpDelta.get("endurance")).toBe(-2);
   });
 });
 
-describe("newLogXp", () => {
-  it("EX-BACKFILL-004: splits a missed-day entry's XP between its logs, within limits shared with the day's own", () => {
+describe("log XP sticks (Q1, B-055)", () => {
+  it("never changes another log's XP when a new log is made, even if today's numbers would now differ", () => {
+    // Paid in full, then a training answer changed: worked out today, both would be halved.
+    const saved = [
+      log("FIT_GYM", { stored: PAID, multiplier: 0.5 }),
+      log("FIT_WALK", { stored: HALF, multiplier: 1 }),
+    ];
+    const fresh = log("FIT_RUN", { multiplier: 0.5 });
+    const result = recalculateDay([...saved, fresh], added(fresh));
+    expect(result.updates).toEqual([{ id: fresh.id, reward: HALF }]);
+    expect(result.characterXpDelta).toBe(1);
+  });
+
+  it("counts what the day's logs were really paid toward the 15 XP cap", () => {
+    const saved = log("FIT_GYM", { stored: { rewarded: true, characterXpAwarded: 14, skillXpAwarded: 5 } });
+    const fresh = log("FIT_RUN");
+    const result = recalculateDay([saved, fresh], added(fresh));
+    expect(result.updates).toEqual([{ id: fresh.id, reward: { ...PAID, characterXpAwarded: 1 } }]);
+  });
+
+  it("gives a later, reduced log its full pay back when a mistaken log is deleted", () => {
+    const earlier = log("FIT_STRETCH", { stored: HALF });
+    const mistake = log("FIT_GYM", { stored: PAID, deleted: true });
+    const later = log("FIT_WALK", { stored: HALF });
+    const result = recalculateDay([earlier, mistake, later], corrected(mistake));
+    expect(result.updates).toEqual([
+      { id: mistake.id, reward: ZERO },
+      { id: later.id, reward: PAID }, // The log before the mistake keeps its XP.
+    ]);
+    expect(result.characterXpDelta).toBe(-1);
+  });
+
+  it("works the later logs out in order, after the limits the earlier ones used up", () => {
+    const big = { rewarded: true, characterXpAwarded: 13, skillXpAwarded: 5 };
+    const first = log("FIT_WALK", { stored: big });
+    const mistake = log("FIT_GYM", { stored: PAID, deleted: true });
+    const later = [log("FIT_WALK"), log("FIT_WALK"), log("FIT_RUN")];
+    const result = recalculateDay([first, mistake, ...later], corrected(mistake));
+    expect(result.updates).toEqual([
+      { id: mistake.id, reward: ZERO },
+      { id: later[0].id, reward: PAID }, // The second walk: 15 for the day now.
+      { id: later[2].id, reward: { ...PAID, characterXpAwarded: 0 } }, // The third walk stays unrewarded.
+    ]);
+  });
+
+  it("EX-BACKFILL-004: a missed-day entry shares the limits of the day's own logs, and leaves their XP alone", () => {
     const entry = [log("FIT_WALK"), log("FIT_WALK"), log("FIT_GYM")];
-    const recalc = recalculateDay([log("FIT_WALK", { stored: PAID }), ...entry]);
-    expect(newLogXp(recalc, entry.map((l) => l.id)).map((s) => s.amount)).toEqual([2, 0, 2]);
+    const recalc = recalculateDay([log("FIT_WALK", { stored: PAID, multiplier: 0.1 }), ...entry], added(...entry));
+    expect(recalc.updates).toEqual([
+      { id: entry[0].id, reward: PAID },
+      { id: entry[2].id, reward: PAID },
+    ]);
     expect(recalc.characterXpDelta).toBe(4);
   });
 
-  it("still adds up when a log saved second sorts before one already rewarded", () => {
-    // Two requests at once: the earlier-timed walk was saved last and takes the last rewarded place.
+  it("pays a log saved second last, even if it was made before one already rewarded", () => {
+    // Two requests at once: the earlier-timed walk was saved last, and both places are taken.
     const late = log("FIT_WALK");
-    const recalc = recalculateDay([log("FIT_WALK", { stored: PAID }), late, log("FIT_WALK", { stored: PAID })]);
-    expect(recalc.characterXpDelta).toBe(0);
-    expect(newLogXp(recalc, [late.id])).toEqual([{ logId: late.id, amount: 0 }]);
+    const day = [log("FIT_WALK", { stored: PAID }), late, log("FIT_WALK", { stored: PAID })];
+    expect(payOrder(day, added(late)).map((l) => l.id)).toEqual([day[0].id, day[2].id, late.id]);
+    expect(recalculateDay(day, added(late))).toEqual({ updates: [], characterXpDelta: 0, skillXpDelta: new Map() });
+  });
+
+  it("refuses a corrected log that isn't one of the day's", () => {
+    expect(() => recalculateDay([log("FIT_WALK")], { correctedLogId: "other" })).toThrow();
   });
 });
 

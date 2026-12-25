@@ -1,10 +1,10 @@
 // What a change to a game day's logs does to XP and levels (docs/ACTIVITY_CATALOG.md:
 // What a Logged Activity Gives, Log corrections; docs/XP_TABLES.md).
 //
-// Every log action (new log, amount change, delete) recalculates the whole game day
-// from scratch, compares the result with what was stored, and applies the difference.
-// That keeps the daily limits right after any correction: deleting the first walk of
-// the day lets the third walk into the rewarded two.
+// A log's XP sticks (decided 12/14/2026). A new log works out only its own XP, after the
+// logs the day already has. A correction (amount change, delete) works out the corrected
+// log and the day's later ones again, and applies the difference: deleting the first walk
+// of the day lets the third walk into the rewarded two. Earlier logs always keep theirs.
 
 import type { GameEvent } from "@/lib/types";
 import { LOGGING } from "./config";
@@ -15,11 +15,25 @@ import { slotsUnlocked } from "./slots";
 export type StoredDayLog = DayLog & {
   skillId: string;
   deleted: boolean;
-  /** What the log was given last time the day was worked out. */
+  /** What the log has been given so far. */
   stored: LogReward;
 };
 
 const NO_REWARD: LogReward = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
+
+/** What happened to a game day's logs: some were just made, or one was corrected. */
+export type DayChange = { newLogIds: readonly string[] } | { correctedLogId: string };
+
+/**
+ * A day's logs, given in the order they were made, in the order their XP counts: new logs
+ * come after every log already saved. That's the same order, except when two requests at
+ * once save the later-made log first; the log saved second then takes what's left.
+ */
+export function payOrder<T extends { id: string }>(logsInOrder: readonly T[], change: DayChange): T[] {
+  if ("correctedLogId" in change) return [...logsInOrder];
+  const isNew = (log: T) => change.newLogIds.includes(log.id);
+  return [...logsInOrder.filter((l) => !isNew(l)), ...logsInOrder.filter(isNew)];
+}
 
 export type DayRecalculation = {
   /** Logs whose reward changed, with their new reward. */
@@ -29,16 +43,30 @@ export type DayRecalculation = {
   skillXpDelta: Map<string, number>;
 };
 
-/** Recalculates a game day's logs, given in the order they were made. Deleted logs earn nothing. */
-export function recalculateDay(logsInOrder: readonly StoredDayLog[]): DayRecalculation {
-  const live = logsInOrder.filter((l) => !l.deleted);
-  const computed = dayLogRewards(live);
+/**
+ * Works out the XP a change to a game day's logs calls for: the new logs, or the corrected
+ * log and the ones made after it. The rest keep theirs. Takes all of the day's logs, in the
+ * order they were made. Deleted logs earn nothing.
+ */
+export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: DayChange): DayRecalculation {
+  const ordered = payOrder(logsInOrder, change);
+  const firstToPay =
+    "correctedLogId" in change
+      ? ordered.findIndex((l) => l.id === change.correctedLogId)
+      : ordered.length - change.newLogIds.length;
+  if (firstToPay < 0) throw new Error("The changed log isn't one of the day's logs");
+  const kept = ordered.slice(0, firstToPay);
+  const toPay = ordered.slice(firstToPay);
+  const computed = dayLogRewards(
+    toPay.filter((l) => !l.deleted),
+    kept.map((l) => ({ activityGroup: l.activityGroup, ...l.stored })),
+  );
 
   const updates: DayRecalculation["updates"] = [];
   let characterXpDelta = 0;
   const skillXpDelta = new Map<string, number>();
 
-  for (const log of logsInOrder) {
+  for (const log of toPay) {
     const next = log.deleted ? NO_REWARD : (computed.get(log.id) ?? NO_REWARD);
     const prev = log.stored;
     if (
@@ -59,23 +87,6 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[]): DayRecalcu
     if (delta === 0) skillXpDelta.delete(skillId);
   }
   return { updates, characterXpDelta, skillXpDelta };
-}
-
-/**
- * A day's change in log XP, split between the logs just made (in order), for the XP audit
- * log. The shares always add up to the whole change. Usually each log's share is its own
- * XP; but two requests at once can save a log that sorts before one already rewarded, and
- * then the last new log's share takes in what that changed.
- */
-export function newLogXp(
-  recalc: DayRecalculation,
-  newLogIds: readonly string[],
-): { logId: string; amount: number }[] {
-  const awarded = new Map(recalc.updates.map((u) => [u.id, u.reward.characterXpAwarded]));
-  const shares = newLogIds.map((logId) => ({ logId, amount: awarded.get(logId) ?? 0 }));
-  const last = shares.at(-1);
-  if (last) last.amount += recalc.characterXpDelta - shares.reduce((sum, s) => sum + s.amount, 0);
-  return shares;
 }
 
 export type SkillChange = {

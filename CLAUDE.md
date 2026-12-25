@@ -17,7 +17,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, the 4th card, the second reroll and holding back Heavy versions for the exercise limitation (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2), the quest card rules library (Q3), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -160,7 +162,8 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Shown:** the Character tab lists the six attributes with a bar, "Strength 4 in about 3 sessions" and one line from the last 30 days of logs. Describe what the player did, never who they are. Some attributes share a name with a skill (Strength, Endurance), so say "Attribute up".
 - **Pools:** Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (Vitality's activities; never fills). A pool's fill is its load ÷ the highest adjusted optimal load among its attributes.
 - **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
-  - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Every log action works the whole day out again. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
+  - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
+  - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and Missed Day Entry follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
   - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change it.
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
@@ -177,7 +180,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections:**
   - The player can change the amount of, or delete, logs from the current game day only, plus those of the day that just ended until 3:00 AM.
-  - Recalculate XP, the daily limits and quest progress afterwards.
+  - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress.
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started", so warn the player before saving.
   - Logs that counted toward a completed quest are locked.
   - Keep a history of every change.

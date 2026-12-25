@@ -4,7 +4,7 @@ import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
-import { newLogXp, progressEvents, recalculateDay, type MasteryLoss } from "@/server/game/rewards";
+import { payOrder, progressEvents, recalculateDay, type DayChange, type MasteryLoss } from "@/server/game/rewards";
 import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
@@ -30,8 +30,9 @@ import type {
 // Logging activities and correcting the logs of the days still open (docs/ACTIVITY_CATALOG.md: What a
 // Logged Activity Gives, Proposed Reward Values, Log corrections; M4 of
 // docs/IMPLEMENTATION_SPEC.md). Every action runs in one transaction that locks the
-// character row, recalculates the whole game day and applies the difference, so two
-// requests at once can't both slip under the daily limits.
+// character row, works out the XP it changes from the day's other logs and applies the
+// difference, so two requests at once can't both slip under the daily limits. A new log
+// only decides its own XP; a correction also works the day's later logs out again.
 //
 // Each action also recalculates quest progress (services/questProgress.ts): reaching a
 // target completes the quest, pays its XP, locks the logs that counted (lockedAt, which
@@ -59,10 +60,11 @@ class MasteryLossWarning extends Error {
 }
 
 /**
- * Recalculates one game day after a change and saves the difference: each log's reward,
- * character XP, skill XP, which skills have reached Level 1, quest progress and the
- * achievements all of that earns, and the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one
- * for a correction's change), plus one per quest or achievement reward.
+ * Settles one game day after a change to its logs and saves the difference: the rewards of
+ * the new logs (or of the corrected log and those after it), character XP, skill XP, which
+ * skills have reached Level 1, quest progress and the achievements all of that earns, and
+ * the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one for
+ * a correction's change), plus one per quest or achievement reward.
  * The character level never drops (XP taken back becomes XP owed); a loss of skill
  * mastery the player hasn't confirmed is refused (rolled back).
  */
@@ -72,13 +74,14 @@ export async function settleDay(
     character: { id: string; totalXp: number; levelReached: number };
     gameDate: GameDate;
     /** The logs just made, or the correction. */
-    xpSource: { newLogIds: readonly string[] } | { correctionId: string };
+    change: { newLogIds: readonly string[] } | { correctedLogId: string; correctionId: string };
     confirmMasteryLoss: boolean;
     now: Date;
     rng: Rng;
   },
 ): Promise<GameEvent[]> {
   const { character, gameDate } = params;
+  const change: DayChange = params.change;
   const dbDate = gameDateToDb(gameDate);
 
   const dayLogs = await tx.activityLog.findMany({
@@ -89,7 +92,7 @@ export async function settleDay(
 
   // How full each load pool got as the day went on decides what its logs and quests pay.
   const pools = await loadDayPools(tx, character.id, gameDate);
-  const multipliers = logMultipliers(pools.logs, pools.optimal);
+  const multipliers = logMultipliers(payOrder(pools.logs, change), pools.optimal);
 
   const recalc = recalculateDay(
     dayLogs.map((l) => ({
@@ -107,6 +110,7 @@ export async function settleDay(
         skillXpAwarded: l.skillXpAwarded,
       },
     })),
+    change,
   );
 
   // Skills whose XP or Level 1 status could have changed: any skill logged in a slot today.
@@ -191,12 +195,13 @@ export async function settleDay(
     await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
   }
   const xpEntries =
-    "correctionId" in params.xpSource
-      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.xpSource.correctionId, amount: recalc.characterXpDelta }]
-      : newLogXp(recalc, params.xpSource.newLogIds).map((e) => ({
+    "correctionId" in params.change
+      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.change.correctionId, amount: recalc.characterXpDelta }]
+      : // Only the new logs were worked out, so each one's entry is its own XP.
+        recalc.updates.map((u) => ({
           sourceType: "ACTIVITY_LOG" as const,
-          sourceId: e.logId,
-          amount: e.amount,
+          sourceId: u.id,
+          amount: u.reward.characterXpAwarded,
         }));
   await tx.xpLog.createMany({
     data: xpEntries
@@ -310,7 +315,7 @@ export function createLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
-      xpSource: { newLogIds: [log.id] },
+      change: { newLogIds: [log.id] },
       confirmMasteryLoss: true, // A new log never takes XP away.
       now,
       rng,
@@ -325,8 +330,8 @@ export function createLog(
 
 /**
  * Changes the amount of, or deletes, one of today's logs, or one from the day that just
- * ended while its late-night window is open. Recalculates the log's day, keeps
- * the old and new amounts in the log's history, and asks for confirmation (409
+ * ended while its late-night window is open. Works out that log and the day's later ones
+ * again, keeps the old and new amounts in the log's history, and asks for confirmation (409
  * MASTERY_LOSS_WARNING) before taking back a level.
  */
 export function correctLog(
@@ -383,7 +388,7 @@ export function correctLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
-      xpSource: { correctionId: correction.id },
+      change: { correctedLogId: log.id, correctionId: correction.id },
       confirmMasteryLoss,
       now,
       rng,
@@ -452,17 +457,24 @@ type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>
 /** One character's logs as the screens show them, at the day state `day`. */
 export async function logViews(logs: readonly LogRow[], day: DayState): Promise<LogView[]> {
   const multipliers = new Map<string, number>();
+  const dayXp = new Map<GameDate, number>();
   for (const gameDate of new Set(logs.map((l) => gameDateFromDb(l.gameDate)))) {
-    const pools = await loadDayPools(prisma, logs[0].characterId, gameDate);
+    const { characterId } = logs[0];
+    const pools = await loadDayPools(prisma, characterId, gameDate);
     for (const [id, multiplier] of logMultipliers(pools.logs, pools.optimal)) multipliers.set(id, multiplier);
+    const { _sum } = await prisma.activityLog.aggregate({
+      where: { characterId, gameDate: gameDateToDb(gameDate), deletedAt: null },
+      _sum: { characterXpAwarded: true },
+    });
+    dayXp.set(gameDate, _sum.characterXpAwarded ?? 0);
   }
-  return logs.map((l) => logView(l, day, multipliers.get(l.id) ?? 1));
+  return logs.map((l) => logView(l, day, multipliers.get(l.id) ?? 1, dayXp.get(gameDateFromDb(l.gameDate)) ?? 0));
 }
 
-function logView(l: LogRow, day: DayState, multiplier: number): LogView {
+function logView(l: LogRow, day: DayState, multiplier: number, dayCharacterXp: number): LogView {
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup, attribute } = l.activity;
-  const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier });
+  const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier }, dayCharacterXp);
   const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
   return {
     id: l.id,

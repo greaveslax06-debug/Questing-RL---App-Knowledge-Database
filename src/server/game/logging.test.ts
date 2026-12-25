@@ -73,17 +73,28 @@ describe("diminishing returns on log XP", () => {
   });
 
   it("tells a reduced log from one past the daily cap", () => {
-    expect(rewardLimits(paid(log("A", "L")))).toEqual({ reduced: false, capReached: false });
-    expect(rewardLimits(paid(log("A", "L", false, 0.1)))).toEqual({ reduced: true, capReached: false });
+    expect(rewardLimits(paid(log("A", "L")), 2)).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(paid(log("A", "L", false, 0.1)), 5)).toEqual({ reduced: true, capReached: false });
     const capped = { ...log("A", "L", false), rewarded: true, characterXpAwarded: 0, skillXpAwarded: 0 };
-    expect(rewardLimits(capped)).toEqual({ reduced: false, capReached: true });
+    expect(rewardLimits(capped, 15)).toEqual({ reduced: false, capReached: true });
     // Rounding can still give a reduced log everything, and a log paid in full was never reduced.
-    expect(rewardLimits(paid(log("A", "L", true, 0.95)))).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(paid(log("A", "L", true, 0.95)), 2)).toEqual({ reduced: false, capReached: false });
     const full = { ...log("A", "H", true, 0.5), rewarded: true, characterXpAwarded: 5, skillXpAwarded: 20 };
-    expect(rewardLimits(full)).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(full, 5)).toEqual({ reduced: false, capReached: false });
     // Past the 2 rewarded logs, that's the reason given instead.
     const third = { ...log("A", "L", true, 0.1), rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
-    expect(rewardLimits(third)).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(third, 5)).toEqual({ reduced: false, capReached: false });
+  });
+
+  it("still gives the reason a log was paid less after the day's numbers change", () => {
+    // Paid in the 10% band; a changed training answer has since put it back at 100%.
+    const slotted = { ...paid(log("A", "L", true, 0.1)), multiplier: 1 };
+    const unslotted = { ...paid(log("A", "L", false, 0.1)), multiplier: 1 };
+    expect(rewardLimits(slotted, 5)).toEqual({ reduced: true, capReached: false });
+    expect(rewardLimits(unslotted, 5)).toEqual({ reduced: true, capReached: false });
+    // Cut short by the cap, not by a full load pool.
+    const cut = { ...log("A", "H", true), rewarded: true, characterXpAwarded: 2, skillXpAwarded: 20 };
+    expect(rewardLimits(cut, 15)).toEqual({ reduced: false, capReached: false });
   });
 });
 
