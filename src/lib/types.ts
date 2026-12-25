@@ -349,6 +349,8 @@ export type ActiveQuestView = {
   progress: number;
   /** What the Turn in button fills in: the amount still needed, worked out on the server. */
   remaining: number;
+  /** It hasn't moved for a while, so its panel asks "Still on your path?". */
+  stale: boolean;
   xpReward: number;
   safetyNote: string | null;
   mentor: { speaker: string; line: string };
@@ -405,8 +407,6 @@ export type SettingsOutcome = "SAVED" | "NOTHING_CHANGED";
 /** PATCH /api/character/settings and PATCH /api/character/intake. */
 export type SettingsResponse = { character: CharacterSheet; events: GameEvent[]; outcome: SettingsOutcome };
 
-export type NewDayChoiceView = { gameDate: string; quests: ActiveQuestView[] };
-
 export type CharacterSheet = {
   name: string;
   character: LevelView;
@@ -431,11 +431,6 @@ export type CharacterSheet = {
   questsCompleted: number;
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
-  /**
-   * Keep or swap for unfinished quests, at the first visit after a new game day's
-   * late-night window closes. Null when none waits.
-   */
-  newDayChoice: NewDayChoiceView | null;
   achievements: AchievementsView;
   attributes: AttributeView[];
   streak: StreakView;

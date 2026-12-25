@@ -47,7 +47,7 @@ const TABS: readonly TabItem<TabId>[] = [
 
 export function CharacterSheetView() {
   return (
-    <SheetScreen loading="Unrolling your character sheet…" newDayChoice>
+    <SheetScreen loading="Unrolling your character sheet…">
       {(sheet, onUpdate) => <SheetTabs sheet={sheet} onUpdate={onUpdate} />}
     </SheetScreen>
   );

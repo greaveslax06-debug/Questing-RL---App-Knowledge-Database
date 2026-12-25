@@ -22,7 +22,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
     prisma.quest.findMany({
       where: {
         characterId,
-        status: { not: "SWAPPED" }, // Swapping drops a quest's progress.
+        status: { notIn: ["DROPPED", "SWAPPED"] }, // Their progress is lost.
         OR: [
           { id: { in: completedIds } },
           { objectives: { some: { progress: { some: { log: { gameDate: { in: dbDates } } } } } } },

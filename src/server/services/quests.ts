@@ -23,6 +23,7 @@ import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import {
   activeQuestVersions,
   cardNow,
+  dealMissingOffers,
   dealSourceOffer,
   loadDealContext,
   modifiedGroupsOn,
@@ -35,14 +36,17 @@ import {
   sourceOfferKey,
   toQuestActivity,
 } from "@/server/services/offers";
+import { staleQuestIds } from "@/server/services/questProgress";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { PICK_BLOCK_LINES, type CreateQuestInput } from "@/lib/quests";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
-// Picking, rerolling, changing, creating and refreshing quest cards (docs/QUEST_SYSTEM.md,
-// Choosing a Quest and Server Rules). The client sends only choices: a card, what to change it
-// to, an attribute or a skill, or a yes or no. The server decides the cards, rerolls left and rewards. Each action locks the character row so
-// two requests at once can't both use the same reroll or both fill the slot.
+// Picking, rerolling, changing, creating and refreshing quest cards, and dropping, keeping and
+// swapping quests (docs/QUEST_SYSTEM.md, Choosing a Quest, Running a Quest and Server Rules).
+// The client sends only choices: a card, what to change it to, an attribute or a skill, a yes or
+// no, or a quest to drop. The server decides the cards, rerolls left and rewards. Each action
+// locks the character row so two requests at once can't both use the same reroll or both fill
+// the slot.
 
 type Result = { ok: true; response: CharacterResponse } | ServiceError;
 
@@ -283,7 +287,7 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
     });
     const slotIndex = emptyQuestSlots(standardQuestSlots(level), active.map((q) => q.slotIndex)).at(0);
     if (slotIndex === undefined) {
-      refuse(409, "QUEST_LOG_FULL", "Every quest slot holds a quest. Finish one, and its slot opens again.");
+      refuse(409, "QUEST_LOG_FULL", "Every quest slot holds a quest. Finish or drop one, and its slot opens again.");
     }
 
     const [candidates, activeQuests] = await Promise.all([
@@ -292,7 +296,7 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
     ]);
     if (allOnActiveQuests(candidates.eligible, activeQuests)) {
       const name = source.kind === "SKILL" ? candidates.eligible[0].skillName : ATTRIBUTE_INFO[source.attribute].name;
-      refuse(409, "ALREADY_ON_QUEST", `There's already a quest for ${name} in your quest log. Finish that one, then create another.`);
+      refuse(409, "ALREADY_ON_QUEST", `There's already a quest for ${name} in your quest log. Finish or drop that one, then create another.`);
     }
     const existing = await tx.questOffer.findFirst({
       where: { openSlotKey: sourceOfferKey(character.id, source), gameDate: gameDateToDb(context.today) },
@@ -307,6 +311,64 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
     if (!(await dealSourceOffer(tx, context, slotIndex, source, candidates))) {
       refuse(409, "NO_NEW_CARD", "Everything it could offer is already on your open cards. Pick or modify one of those.");
     }
+  });
+}
+
+/** The character's active quest, or "not found". */
+async function activeQuest(tx: Tx, character: LockedCharacter, questId: string) {
+  const quest = await tx.quest.findFirst({
+    where: { id: questId, characterId: character.id, status: "ACTIVE" },
+    select: { id: true, slotIndex: true, pickedOn: true, lastProgressOn: true, lastKeptOn: true },
+  });
+  if (!quest) refuse(404, "QUEST_NOT_FOUND", "That quest isn't in your quest log any more.");
+  return quest;
+}
+
+/**
+ * Ends an active quest without completing it, and deals its slot fresh Random cards. Only active
+ * quests count logs, so its progress is lost. The quest and its progress rows stay for history.
+ */
+async function endQuest(
+  tx: Tx,
+  character: LockedCharacter,
+  quest: { id: string; slotIndex: number },
+  status: "DROPPED" | "SWAPPED",
+  now: Date,
+  rng: Rng,
+) {
+  await tx.quest.update({ where: { id: quest.id }, data: { status, activeSlotKey: null, droppedAt: now } });
+  await dealMissingOffers(tx, {
+    characterId: character.id,
+    level: levelOf(character),
+    alsoSlots: [quest.slotIndex],
+    now,
+    rng,
+  });
+}
+
+/** Drops an active quest, at any time. */
+export function dropQuest(userId: string, questId: string, now: Date, rng: Rng) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    await endQuest(tx, character, await activeQuest(tx, character, questId), "DROPPED", now, rng);
+  });
+}
+
+/**
+ * Answers "Still on your path?" on a stale quest. Keep starts its days again; Swap works like a
+ * drop. Refused when the question isn't waiting, so an old screen can't swap a quest that has
+ * moved since.
+ */
+export function answerStaleQuest(userId: string, questId: string, answer: "KEEP" | "SWAP", now: Date, rng: Rng) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const quest = await activeQuest(tx, character, questId);
+    const today = dayState(character, now).gameDate;
+    if (!(await staleQuestIds(tx, character.id, today, [quest])).has(quest.id)) {
+      refuse(409, "NO_QUESTION_WAITING", "That quest is already settled. It carries on as it is.");
+    }
+    if (answer === "SWAP") return endQuest(tx, character, quest, "SWAPPED", now, rng);
+    await tx.quest.update({ where: { id: quest.id }, data: { lastKeptOn: gameDateToDb(today) } });
   });
 }
 

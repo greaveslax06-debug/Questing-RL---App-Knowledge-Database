@@ -4,7 +4,7 @@ import { cx } from "./cx";
 export type PanelTone = "accent" | "open" | "plain";
 
 const TONES: Record<PanelTone, string> = {
-  // Something waiting for the player: the new-day choice, a quest or skill prompt.
+  // Something waiting for the player: the fresh quests question, a quest or skill prompt.
   accent: "border border-accent/40 bg-accent/10",
   // An open slot to fill: a bold dashed accent edge that stands out from filled ones.
   open: "border-2 border-dashed border-accent bg-accent/15 shadow-md",

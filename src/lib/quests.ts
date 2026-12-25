@@ -44,7 +44,7 @@ export type PickBlock = "ACTIVITY_IN_USE" | "SEALED" | "ALREADY_MODIFIED_TODAY";
 
 /** What the card says about it, and the server when a pick is sent anyway. */
 export const PICK_BLOCK_LINES: Record<PickBlock, string> = {
-  ACTIVITY_IN_USE: "You're already on a quest for this activity. Finish that one first, then this card can be yours.",
+  ACTIVITY_IN_USE: "You're already on a quest for this activity. Finish or drop that one first, then this card can be yours.",
   SEALED:
     "Your body comes first, adventurer. This heavy trial stays sealed for now. Reroll it, change it to something lighter, or update your answer in Settings.",
   ALREADY_MODIFIED_TODAY: "You've already shaped a quest from this activity today. Choose another, or come back tomorrow.",
@@ -56,12 +56,8 @@ export const freshQuestsInput = z.strictObject({ answer: z.enum(["YES", "NO"]) }
 /** Offer ids (an unknown id answers "not found"). */
 export const offerIdParam = z.string().min(1).max(64);
 
-/**
- * Body of POST /api/quests/new-day: keep or swap for each unfinished quest in today's
- * new-day choice. A quest left out is kept.
- */
-export const newDayChoiceInput = z.strictObject({
-  choices: z
-    .array(z.strictObject({ questId: z.string().min(1).max(64), choice: z.enum(["KEEP", "SWAP"]) }))
-    .max(16),
-});
+/** Quest ids (an unknown id answers "not found"). */
+export const questIdParam = z.string().min(1).max(64);
+
+/** Body of POST /api/quests/[id]/stale: the answer to "Still on your path?". */
+export const staleQuestInput = z.strictObject({ answer: z.enum(["KEEP", "SWAP"]) });
