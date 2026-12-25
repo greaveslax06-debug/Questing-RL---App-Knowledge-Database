@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.8  
+Version: 0.9  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis
@@ -130,7 +130,7 @@ The system shall prevent duplicate XP rewards for the same quest completion even
 
 ### **REQ-QUEST-001**
 
-The system shall deal quest cards whenever a quest slot is empty, as defined in \[PROGRESSION\]QUEST\_SYSTEM. On a new game day, the system shall ask the user once whether to deal fresh quest cards for open slots.
+The system shall deal quest cards whenever a quest slot is empty, as defined in \[PROGRESSION\]QUEST\_SYSTEM. On a new game day, the system shall ask the user once whether to replace open quest cards from an earlier day, if there are any.
 
 ### **REQ-QUEST-002**
 
@@ -143,7 +143,7 @@ Milestone quests are a later phase and are not part of the MVP. From Level 10, t
 
 ### **REQ-QUEST-003**
 
-The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it.
+The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A target shall not go above the activity's maximum amount per log. An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds.
 
 ### **REQ-QUEST-004**
 
@@ -481,5 +481,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/14/2026: v0.5. Game day and settings requirements match midnight days: the day ends at midnight with a late-night window until 3:00 AM, settings changes apply straight away, and the day that just ended stays open for corrections until 3:00 AM.  
 * 12/14/2026: v0.6. Stale quests replace the new-day choice (REQ-QUEST-011, decided 12/14/2026): a Standard quest with no progress for 3 game days, or 7 for Rare and Epic quests, asks the user to keep or swap it. Quests can also be dropped at any time, and drops lower interest like swaps (REQ-QUEST-010, REQ-INT-003).  
 * 12/15/2026: v0.7. Log edits follow B-048 (REQ-LOG-001): the activity, version or amount can be changed. Logs behind a completed quest are no longer locked; an edit that leaves the quest short undoes it (REQ-LOG-002), and a correction takes back any achievement it makes untrue (REQ-DATA-003, decided 12/15/2026).  
-* 12/24/2026: v0.8. Quest cards can be modified and created from an attribute or a skill, fresh cards are asked for once a day, and rerolls are 3 a day in each slot (REQ-QUEST-001, 003, 004, 015, 017). Some activities wait to be chosen before they're dealt (REQ-QUEST-018). The quest log and character sheet show the total of completed quests (REQ-QUEST-009). Logs for unslotted skills earn skill XP, shown once slotted (REQ-SKILL-008, REQ-UNLOCK-006).
+* 12/24/2026: v0.8. Quest cards can be modified and created from an attribute or a skill, fresh cards are asked for once a day, and rerolls are 3 a day in each slot (REQ-QUEST-001, 003, 004, 015, 017). Some activities wait to be chosen before they're dealt (REQ-QUEST-018). The quest log and character sheet show the total of completed quests (REQ-QUEST-009). Logs for unslotted skills earn skill XP, shown once slotted (REQ-SKILL-008, REQ-UNLOCK-006).  
+* 12/24/2026: v0.9. The daily question is only about quest cards from an earlier day (REQ-QUEST-001). A target stops at the activity's maximum amount per log, and an activity can be in only one active quest at a time (REQ-QUEST-003) (decided 12/24/2026).
 

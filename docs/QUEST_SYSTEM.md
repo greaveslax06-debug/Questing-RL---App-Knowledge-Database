@@ -2,7 +2,7 @@
 
 # **Quest System**
 
-**Version: 0.16**  
+**Version: 0.17**  
 **Status:** Draft  
 **Last Updated: 12/24/2026**  
 **Owner:** Travis  
@@ -66,11 +66,11 @@ Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the pl
 
 ### **Getting cards**
 
-* **Fresh quests:** the first time the player opens the quest log on a new game day with a slot open, it asks "Want fresh quests for today?" Yes deals new cards for every open slot. No keeps the cards already there, with any changes made to them. Active quests aren't touched either way. The question is asked once per game day. This replaces dealing every open offer again automatically (decided 12/23/2026).  
+* **Fresh quests:** the first time the player opens the quest log on a new game day with cards from an earlier day in an open slot, it asks "Want fresh quests for today?" Yes replaces those cards and leaves any cards dealt today. No keeps the cards already there, with any changes made to them. Active quests aren't touched either way. The question is asked once per game day. If every open card was dealt today, it isn't asked (decided 12/24/2026). This replaces dealing every open offer again automatically (decided 12/23/2026).  
 * **Random cards:** an open slot gets 3 cards from the usual draw, which steers toward balance. From Level 11, it gets 4\. A slot that opens during the day gets its cards straight away.  
 * **Activities that wait to be chosen:** some activities only suit some players, because they need certain gear, a place, other people or a particular life situation. Physical therapy, golf and exam prep are examples. They aren't dealt as Random or attribute cards until the player has chosen them once, and from then on they join the draw. Choosing means changing a card into the activity and picking it, logging it, or putting its skill in a slot. Earlier logs count. Skill cards can always deal them, because tapping the skill is a choice (decided 12/24/2026). The list is the random\_pool column of the catalog spreadsheet (see \[PRODUCT\]ACTIVITY\_CATALOG).  
 * **From an attribute or skill:** from Level 2, tapping an attribute or a skill on the character sheet offers "Create a quest for Strength" or "Create a quest for Tennis". It deals 3 random cards (4 from Level 11\) from activities that raise that attribute (one of the six built ones) or train that skill. Attribute cards pay the same rolled XP as Random cards. Skill cards pay a flat 10 XP, because the player has already chosen what to work on (decided 12/24/2026). Both can be modified and rerolled like any others, and rerolls draw from the same attribute or skill. The cards are for the first open slot.  
-* **Few activities:** when a skill or attribute has fewer activities to deal than cards, heavier versions fill the offer. Tennis deals Hit against a wall, Practice and Match. A skill with no Standard quests, such as Camping, doesn't offer to create one.  
+* **Few activities:** when a skill or attribute has fewer activities to deal than cards, heavier versions fill the offer. Tennis deals Hit against a wall, Practice and Match. An activity already in an active quest isn't dealt in any version. If that leaves a skill with nothing to deal, the app says there's already a quest for it (decided 12/24/2026). A skill with no Standard quests, such as Camping, doesn't offer to create one.  
 * **No open slot:** a "Quest log full" message takes the player to the quest log, where they can complete or drop a quest (decided 12/14/2026).
 
 ### **What a card shows**
@@ -84,7 +84,7 @@ Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the pl
 
 * From Level 2, every card has a Modify button. The player can change the activity, the version (Light, Moderate or Heavy) and the target, as many times as they like, until they pick the card (decided 12/23/2026).  
 * Activities can be found by attribute, by skill (any skill, slotted or not) or by search. Any active catalog activity can be used except sleep and naps, and activities already in an active quest or on another open card.  
-* Changing the activity or version fills in that version's default amount as the target. The target can be raised, but not set below that default. Raising the target never changes the card's version, unlike logging, where the amount picks it (decided 12/24/2026).  
+* Changing the activity or version fills in that version's default amount as the target. The target can be raised up to the activity's maximum amount per log (decided 12/24/2026), but not set below that default. Raising the target never changes the card's version, unlike logging, where the amount picks it (decided 12/24/2026).  
 * Any change drops the card's XP to a flat 10 (50 for an Elite card), and the card shows it straight away: "18 XP" crossed out, then "10 XP". A "Reset card" button brings back the original quest and its XP.  
 * Modifying uses no reroll and costs no interest. An activity can be used for one modified quest per game day, counted when the card is picked.  
 * If the new activity's load pool is already full today, the card says the quest will pay less.  
@@ -102,7 +102,7 @@ Choosing a quest works like choosing a hero in Hearthstone Battlegrounds: the pl
 * **Upgrade roll:** right after the pick, the server may offer an upgrade (see Upgrades). A modified quest doesn't get the roll. Upgrades are never shown on the cards.  
 * Offers are saved on the server, changes included. Closing the app or backing out and coming back shows the same cards. The player can leave a slot empty as long as they like.  
 * After a quest is completed, its activity is skipped in that slot's next Random cards (decided 12/03/2026). The player can still choose it with Modify.  
-* Each open slot gets its own cards. An activity already in an active quest, or on another open card, isn't dealt again, except as another version when a skill or attribute has few activities.  
+* Each open slot gets its own cards. An activity already in an active quest isn't dealt again in any version. An activity on another open card isn't dealt again either, except as another version when a skill or attribute has few activities. An activity can be in only one active quest at a time, apart from the related activities an Elite upgrade adds. If it's also on a card in another slot, that card stays but can't be picked until the active quest ends (decided 12/24/2026).  
 * **Elite slots** deal Elite quest cards the same way, from Round 7\. They can be modified too, for a flat 50 XP (decided 12/24/2026).
 
 ### **Worked example**
@@ -203,7 +203,7 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 
 ## **Server Rules**
 
-> * The server deals the cards, rolls XP and upgrades, and stores them. The client only sends choices ("fresh quests: yes or no", "change card 1 to this activity, version and target", "reroll card 1", "pick card 2", "drop", "keep" or "swap"). The server checks every change against the catalog, sets the XP itself and refuses to pick a sealed card.  
+> * The server deals the cards, rolls XP and upgrades, and stores them. The client only sends choices ("fresh quests: yes or no", "change card 1 to this activity, version and target", "reroll card 1", "pick card 2", "drop", "keep" or "swap"). The server checks every change against the catalog, sets the XP itself and refuses to pick a sealed card or a card for an activity already in an active quest.  
 > * Each slot has at most one open Random offer and one open offer per attribute or skill for each game day. The rerolls used in each slot are counted on the server, per game day.  
 > * Completing a quest, granting rewards and dealing the next offer happen in one database transaction.  
 > * A quest goes stale by the server's clock, in game days in the player's time zone (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), counted from its last progress, its pick or its last keep, whichever is latest.  
@@ -255,4 +255,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 12/24/2026: v0.13. Choosing a Quest rewritten. From Level 2, any card can be modified (activity, version and target) until it's picked, and a modified quest pays a flat 10 XP. The quest log asks once a day whether to deal fresh quests. Quests can be created from an attribute or a skill, with 3 random cards. Each slot has 3 rerolls a day instead of one per card (decided 12/23/2026). Skill cards pay a flat 10 XP, and activities that only suit some players aren't dealt at random until the player has chosen them once (decided 12/24/2026).  
 > * 12/24/2026: v0.14. A modified quest gets no upgrade roll, and Elite cards can be modified for a flat 50 XP (decided 12/24/2026).  
 > * 12/24/2026: v0.15. Sealed cards: a player whose exercise is limited by an injury or health condition can't accept Heavy physical versions (decided 12/24/2026). Cards from an attribute or a skill are for the first open slot, and a modified quest counts when its card is picked.  
-> * 12/24/2026: v0.16. Raising a card's target never changes its version (decided 12/24/2026).
+> * 12/24/2026: v0.16. Raising a card's target never changes its version (decided 12/24/2026).  
+> * 12/24/2026: v0.17. The daily fresh quests question is asked only when an open slot has cards from an earlier day, and Yes replaces only those. An activity can be in only one active quest at a time, so Tennis can't be dealt or picked while a Tennis quest is active. A raised target stops at the activity's maximum amount per log (decided 12/24/2026).

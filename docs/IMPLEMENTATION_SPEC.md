@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.21  
+Version: 0.22  
 Status: Draft  
 Last Updated: 12/24/2026  
 Owner: Travis  
@@ -284,7 +284,7 @@ Run each milestone the same way as Round 4, on its own branch, starting the sess
 
 ## **Quest Round: The Core Gameplay Loop**
 
-The quest round comes between Round 5 and Round 6 (decided 12/24/2026, \[ROADMAP\]MVP\_PHASE\_2). It covers backlog items B-048 to B-050, B-052, B-053, B-055 to B-057, B-060 to B-063, B-067 to B-071 and B-075. The rules are in \[PROGRESSION\]QUEST\_SYSTEM v0.15, \[PRODUCT\]ACTIVITY\_CATALOG v0.11, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.2, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM v0.7 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.5.  
+The quest round comes between Round 5 and Round 6 (decided 12/24/2026, \[ROADMAP\]MVP\_PHASE\_2). It covers backlog items B-048 to B-050, B-052, B-053, B-055 to B-057, B-060 to B-063, B-067 to B-071 and B-075. The rules are in \[PROGRESSION\]QUEST\_SYSTEM v0.17, \[PRODUCT\]ACTIVITY\_CATALOG v0.11, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.2, \[PROGRESSION\]ACHIEVEMENT\_SYSTEM v0.7 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.5.  
 Not in this round: Elite quests, upgrades and their rarity cap, and the 4th card (Round 7); interest points and Hide similar quests (Round 8).  
 Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone Q1." Q2 and Q4 to Q8 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). Q2 and Q5 also need npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built.
 
@@ -329,7 +329,8 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **Q4: The new quest log**
 
-> * The first time the quest log opens on a new game day with a slot open, it asks "Want fresh quests for today?" Yes deals new cards for every open slot, and No keeps the cards. Active quests aren't touched.  
+> * Before starting: update the Q3 rules library to match \[PROGRESSION\]QUEST\_SYSTEM v0.17 (decided 12/24/2026). The daily question is due only when an open slot has cards from an earlier day. An activity already in an active quest isn't dealt in any version. A raised target can't go above the activity's maximum amount per log.  
+> * The first time the quest log opens on a new game day with cards from an earlier day in an open slot, it asks "Want fresh quests for today?" Yes replaces those cards and leaves any cards dealt today, and No keeps them. Active quests aren't touched.  
 > * Each open slot shows its rerolls left, out of 3\. This replaces one reroll per card.  
 > * Random cards leave out the activities that wait to be chosen. Earlier logs and skills already in slots count as chosen from the start.  
 > * Each slot is its own panel with the quest's name, a wide progress bar and its numbers. An open slot shows its cards (B-052).  
@@ -339,14 +340,14 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **Q5: Modify and create quests**
 
-> * From Level 2, every card has a Modify button. The player finds an activity by attribute, by skill or by search, then picks the version and target.  
+> * From Level 2, every card has a Modify button. The player finds an activity by attribute, by skill or by search, then picks the version and target, up to the activity's maximum amount per log.  
 > * A changed card shows its old XP crossed out, then 10 XP, with a Reset card button. It says so when the quest will pay less because its load pool is full.  
-> * Tapping an attribute or a skill on the character sheet offers "Create a quest for Strength" or "Create a quest for Tennis" and deals 3 cards for the first open slot. Picking one discards that slot's other cards. With no open slot, a "Quest log full" message leads to the quest log. A skill with no Standard quests, such as Camping, doesn't offer it.  
+> * Tapping an attribute or a skill on the character sheet offers "Create a quest for Strength" or "Create a quest for Tennis" and deals 3 cards for the first open slot. Picking one discards that slot's other cards. With no open slot, a "Quest log full" message leads to the quest log. A skill with no Standard quests, such as Camping, doesn't offer it. If a skill's only activity is already in an active quest, as Tennis can be, the app says there's already a quest for it. A card for an activity already in an active quest can't be picked, and the server refuses it too.  
 > * For a player with an exercise limitation, sealed cards show greyed out with a small seal and their note, and can't be accepted. They can be rerolled or changed. The server refuses the pick too.  
 > * A short guided walkthrough shows how the first time, and once for characters already past Level 2\. The next unlock line and the level-up moment name Modify quests at Level 2\.  
 > * The Two Roads achievement (50 XP) joins the catalog. Quests completed before this round, and skill cards taken without changes, count as taken as dealt.  
 > * Database: a card keeps its original quest and XP beside any change, plus the new achievement.  
-> * **Done when:** TC-QUEST-020, 022 and 023 pass; the server holds to EX-XP-007, 012 and 017; a sealed card can't be picked, and can be once the answer is changed in settings; Two Roads pays once; and the live database is migrated and seeded.
+> * **Done when:** TC-QUEST-020 and 022 to 025 pass; the server holds to EX-XP-007, 012, 017 and 018; a sealed card can't be picked, and can be once the answer is changed in settings; Two Roads pays once; and the live database is migrated and seeded.
 
 ### **Q6: Dropping and stale quests**
 
@@ -425,4 +426,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.18. M1 note: the skill count is corrected to 41\.  
 > * 12/24/2026: v0.19. Added the quest round (Q1 to Q8), between Round 5 and Round 6\. Sealing Heavy physical cards for the exercise limitation moves there from Round 7 (decided 12/24/2026).  
 > * 12/24/2026: v0.20. Added Q2b, between Q2 and Q3: for activities whose versions add up, the amount picks the version (B-076, decided 12/24/2026).  
-> * 12/24/2026: v0.21. Q2b also makes sure doing more never counts for less load, and says quest cards keep their version whatever the target (decided 12/24/2026).
+> * 12/24/2026: v0.21. Q2b also makes sure doing more never counts for less load, and says quest cards keep their version whatever the target (decided 12/24/2026).  
+> * 12/24/2026: v0.22. Q4 and Q5 follow three decisions: the fresh quests question is only for cards from an earlier day, an activity can be in only one active quest at a time, and a raised target stops at the activity's maximum per log. Q4 starts by updating the Q3 rules library to match (decided 12/24/2026).
