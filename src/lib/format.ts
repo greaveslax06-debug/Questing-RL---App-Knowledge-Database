@@ -71,6 +71,11 @@ export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
 /** Follows a log of an activity with a safety note (docs/ACTIVITY_CATALOG.md, safety_note). */
 export const TAKE_CARE_LINE = "Well done, adventurer. Rest up, drink some water and listen to your body.";
 
+/** "1 quest completed", "12 quests completed". */
+export function formatQuestsCompleted(count: number): string {
+  return `${count} ${count === 1 ? "quest" : "quests"} completed`;
+}
+
 /** 20, 30 -> "20 / 30", for a quest card's progress pill. */
 export function formatFraction(progress: number, target: number): string {
   return `${formatNumber(progress)} / ${formatNumber(target)}`;

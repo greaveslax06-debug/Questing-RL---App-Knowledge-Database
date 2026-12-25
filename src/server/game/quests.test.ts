@@ -10,6 +10,7 @@ import {
   cardCandidates,
   changeCard,
   chosenGroups,
+  dealFreshCards,
   dealOffer,
   dealReplacement,
   emptyQuestSlots,
@@ -324,7 +325,8 @@ const candidates = (source: CardSource, situation: Situation = {}) =>
     catalog: CATALOG,
     slottedSkillIds: STARTER_SKILLS,
     chosen: NONE,
-    inUse: [],
+    activeQuests: [],
+    openCards: [],
     justCompleted: [],
     fullPools: new Set(),
     ...situation,
@@ -334,7 +336,7 @@ const deal = (source: CardSource, seed: number, situation: Situation = {}) =>
 /** Rerolls one card of an offer that shows `shown`. */
 const reroll = (source: CardSource, shown: string[], seed: number, situation: Situation = {}, rerollsLeft = 3) =>
   rerollCard({
-    ...candidates(source, { ...situation, inUse: [...(situation.inUse ?? []), ...shown.map(activity)] }),
+    ...candidates(source, { ...situation, openCards: [...(situation.openCards ?? []), ...shown.map(activity)] }),
     shownGroups: new Set(shown.map((code) => activity(code).activityGroup)),
     rerollsLeft,
     mentorLines: MENTOR_LINES,
@@ -373,10 +375,10 @@ describe("Random cards", () => {
   });
 
   it("deals only Light versions of activities that aren't in use, for 10 to 25 XP", () => {
-    const inUse = [activity("FIT_GYM_H")]; // A modified quest: the whole activity is taken.
+    const activeQuests = [activity("FIT_GYM_H")]; // A modified quest: the whole activity is taken.
     const xp = new Set<number>();
     for (const seed of SEEDS) {
-      const cards = deal(RANDOM, seed, { inUse });
+      const cards = deal(RANDOM, seed, { activeQuests });
       expect(new Set(cards.map((c) => c.activityGroup)).size).toBe(3);
       for (const card of cards) {
         expect(activity(card.activityCode).intensity).toBe("LIGHT");
@@ -411,9 +413,9 @@ describe("cards from an attribute", () => {
 
   it("fills up with other versions, lightest first, when too few activities are free", () => {
     const light = candidates(strength).eligible.filter((a) => a.randomPool === "EVERYONE");
-    const inUse = light.filter((a) => a.activityGroup !== "FIT_GYM");
+    const openCards = light.filter((a) => a.activityGroup !== "FIT_GYM");
     for (const seed of SEEDS.slice(0, 30)) {
-      const cards = deal(strength, seed, { inUse });
+      const cards = deal(strength, seed, { openCards });
       expect(cards[0].activityCode).toBe("FIT_GYM_L");
       for (const card of cards.slice(1)) expect(activity(card.activityCode).intensity).toBe("MODERATE");
       expect(new Set(cards.map((c) => c.activityCode)).size).toBe(3);
@@ -447,9 +449,19 @@ describe("cards from a skill", () => {
     }
   });
 
-  it("doesn't deal a version that's already an active quest", () => {
-    const cards = deal(tennis, 1, { inUse: [activity("HOB_TENNIS_M")] });
+  it("deals the versions that aren't on another open card", () => {
+    const cards = deal(tennis, 1, { openCards: [activity("HOB_TENNIS_M")] });
     expect(cards.map((c) => c.activityCode)).toEqual(["HOB_TENNIS_L", "HOB_TENNIS_H"]);
+  });
+
+  it("TC-QUEST-024: deals no version of an activity that's already an active quest", () => {
+    expect(deal(tennis, 1, { activeQuests: [activity("HOB_TENNIS_M")] })).toEqual([]);
+    // With other activities free, only the active one is left out.
+    for (const seed of SEEDS.slice(0, 30)) {
+      for (const card of deal(strength, seed, { activeQuests: [activity("FIT_GYM_L")] })) {
+        expect(card.activityGroup).not.toBe("FIT_GYM");
+      }
+    }
   });
 
   it("isn't offered for a skill with no Standard quests", () => {
@@ -519,7 +531,7 @@ describe("changing a card", () => {
     activityCode: string,
     targetAmount?: number,
     params: Partial<Parameters<typeof changeCard>[0]> = {},
-  ) => changeCard({ dealt, change: { activityCode, targetAmount }, catalog: CATALOG, level: 2, inUse: [], modifiedToday: NONE, ...params });
+  ) => changeCard({ dealt, change: { activityCode, targetAmount }, catalog: CATALOG, level: 2, activeQuests: [], otherCards: [], modifiedToday: NONE, ...params });
   const reasonOf = (result: ReturnType<typeof change>) => (result.ok ? null : result.reason);
 
   it("TC-QUEST-020: fills in the version's default and pays 10 XP, and a reset brings back 18", () => {
@@ -545,9 +557,15 @@ describe("changing a card", () => {
   it("lets the target go up without changing the version, but not below the default", () => {
     expect(change("FIT_GYM_L", 90)).toMatchObject({ quest: { activityCode: "FIT_GYM_L", targetAmount: 90 } });
     expect(change("FIT_GYM_L", 30)).toMatchObject({ ok: true });
-    for (const target of [29, 0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const target of [29, 0, -5, Number.NaN]) {
       expect(reasonOf(change("FIT_GYM_L", target))).toBe("TARGET_TOO_LOW");
     }
+  });
+
+  it("TC-QUEST-025: lets the target go up to the activity's maximum per log, and no further", () => {
+    expect(change("FIT_PUSHUPS_L", 300)).toMatchObject({ ok: true, quest: { targetAmount: 300 } });
+    expect(reasonOf(change("FIT_PUSHUPS_L", 301))).toBe("TARGET_TOO_HIGH");
+    expect(reasonOf(change("FIT_PUSHUPS_L", Number.POSITIVE_INFINITY))).toBe("TARGET_TOO_HIGH");
   });
 
   it("EX-XP-012: takes any active activity, even one that's never dealt, but not sleep, naps or retired ones", () => {
@@ -559,13 +577,21 @@ describe("changing a card", () => {
   });
 
   it("refuses an activity in an active quest or on another card, in any version", () => {
-    expect(reasonOf(change("FIT_GYM_H", undefined, { inUse: [activity("FIT_GYM_L")] }))).toBe("ACTIVITY_IN_USE");
+    const gym = [activity("FIT_GYM_L")];
+    expect(reasonOf(change("FIT_GYM_H", undefined, { activeQuests: gym }))).toBe("ACTIVITY_IN_USE");
+    expect(reasonOf(change("FIT_GYM_H", undefined, { otherCards: gym }))).toBe("ACTIVITY_IN_USE");
+  });
+
+  it("refuses to change a card's own activity while it's an active quest, but still resets it", () => {
+    const activeQuests = [activity("CAR_NETWORK_L")];
+    expect(reasonOf(change("CAR_NETWORK_L", 2, { activeQuests }))).toBe("ACTIVITY_IN_USE");
+    expect(change("CAR_NETWORK_L", 1, { activeQuests })).toMatchObject({ ok: true, xpReward: 18, modified: false });
   });
 
   it("lets a Tennis card raise its own target next to other Tennis cards", () => {
     const params = {
       dealt: { activityCode: "HOB_TENNIS_M", targetAmount: 60, xpReward: 10 },
-      inUse: [activity("HOB_TENNIS_L"), activity("HOB_TENNIS_H")],
+      otherCards: [activity("HOB_TENNIS_L"), activity("HOB_TENNIS_H")],
     };
     expect(change("HOB_TENNIS_M", 75, params)).toMatchObject({ ok: true, modified: true });
     expect(reasonOf(change("HOB_TENNIS_L", undefined, params))).toBe("ACTIVITY_IN_USE");
@@ -606,7 +632,15 @@ describe("sealed cards", () => {
 
 describe("picking a card", () => {
   const pick = (code: string, params: Partial<Parameters<typeof pickBlock>[0]> = {}) =>
-    pickBlock({ activity: activity(code), modified: false, exerciseLimitation: null, modifiedToday: NONE, ...params });
+    pickBlock({ activity: activity(code), modified: false, activeQuests: [], exerciseLimitation: null, modifiedToday: NONE, ...params });
+
+  it("EX-XP-018: refuses an activity that's already an active quest, in any version", () => {
+    const activeQuests = [activity("HOB_TENNIS_M")];
+    for (const code of ["HOB_TENNIS_L", "HOB_TENNIS_M", "HOB_TENNIS_H"]) {
+      expect(pick(code, { activeQuests }), code).toBe("ACTIVITY_IN_USE");
+    }
+    expect(pick("FIT_GYM_L", { activeQuests })).toBeNull();
+  });
 
   it("refuses a sealed card, dealt or modified", () => {
     expect(pick("HOB_TENNIS_H", { exerciseLimitation: "YES" })).toBe("SEALED");
@@ -625,17 +659,57 @@ describe("picking a card", () => {
 
 describe("the daily fresh quests question", () => {
   const due = (params: Partial<Parameters<typeof freshQuestsDue>[0]> = {}) =>
-    freshQuestsDue({ today: "2026-12-08", firstGameDate: "2026-12-01", answeredOn: "2026-12-07", openSlots: 1, ...params });
+    freshQuestsDue({ today: "2026-12-08", answeredOn: "2026-12-07", cardsDealtOn: ["2026-12-07"], ...params });
 
-  it("TC-QUEST-021: asks once on a new game day with a slot open", () => {
+  it("TC-QUEST-021: asks once on a new game day with cards from an earlier day", () => {
     expect(due()).toBe(true);
     expect(due({ answeredOn: null })).toBe(true);
     expect(due({ answeredOn: "2026-12-08" })).toBe(false);
   });
 
-  it("doesn't ask without an open slot, or on the player's first day", () => {
-    expect(due({ openSlots: 0 })).toBe(false);
-    expect(due({ firstGameDate: "2026-12-08", answeredOn: null })).toBe(false);
+  it("TC-QUEST-021: doesn't ask with no open cards, or when all of them were dealt today", () => {
+    expect(due({ cardsDealtOn: [] })).toBe(false);
+    expect(due({ cardsDealtOn: ["2026-12-08", "2026-12-08"], answeredOn: null })).toBe(false);
+    expect(due({ cardsDealtOn: ["2026-12-08", "2026-12-05"] })).toBe(true);
+  });
+});
+
+describe("the fresh cards a Yes deals", () => {
+  const today = "2026-12-08";
+  /** An offer showing `shown`, each card with the day it was dealt. */
+  const fresh = (shown: [string, string][], seed: number, situation: Situation = {}) =>
+    dealFreshCards({
+      ...candidates(RANDOM, { openCards: shown.map(([code]) => activity(code)), ...situation }),
+      today,
+      cards: shown.map(([, dealtOn], position) => ({ position, dealtOn })),
+      mentorLines: MENTOR_LINES,
+      rng: seededRng(seed),
+    });
+
+  it("TC-QUEST-021: replaces every card from an earlier day with an activity that wasn't on show", () => {
+    const shown: [string, string][] = [["FIT_GYM_L", "2026-12-07"], ["FIT_WALK_L", "2026-12-07"], ["CAR_NETWORK_L", "2026-12-04"]];
+    for (const seed of SEEDS) {
+      const dealt = fresh(shown, seed);
+      expect(dealt.map((d) => d.position)).toEqual([0, 1, 2]);
+      expect(new Set(dealt.map((d) => d.card.activityGroup)).size).toBe(3);
+      for (const { card } of dealt) expect(["FIT_GYM", "FIT_WALK", "CAR_NETWORK"]).not.toContain(card.activityGroup);
+    }
+  });
+
+  it("leaves a card dealt today, such as a rerolled one", () => {
+    const shown: [string, string][] = [["FIT_GYM_L", "2026-12-07"], ["FIT_WALK_L", today], ["CAR_NETWORK_L", "2026-12-07"]];
+    expect(fresh(shown, 1).map((d) => d.position)).toEqual([0, 2]);
+    expect(fresh(shown.map(([code]) => [code, today]), 1)).toEqual([]);
+  });
+
+  it("fills up an offer that was dealt short", () => {
+    expect(fresh([["HLT_MASSAGE_L", "2026-12-07"]], 1).map((d) => d.position)).toEqual([0, 1, 2]);
+  });
+
+  it("keeps the last older cards when there's too little new to deal", () => {
+    const shown: [string, string][] = [["FIT_GYM_L", "2026-12-07"], ["FIT_WALK_L", "2026-12-07"]];
+    const catalog = ["FIT_GYM_L", "FIT_WALK_L", "FIT_SQUATS_L"].map(activity);
+    expect(fresh(shown, 1, { catalog }).map((d) => [d.position, d.card.activityCode])).toEqual([[0, "FIT_SQUATS_L"]]);
   });
 });
 

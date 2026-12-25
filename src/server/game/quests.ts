@@ -22,6 +22,8 @@ export type QuestActivity = {
   skillName: string;
   unit: ActivityUnit;
   defaultAmount: number;
+  /** The most one log can hold, and the highest target a card can be raised to. */
+  maxAmountPerLog: number;
   intensityScore: number;
   /** The attribute it builds, which sets its load pool. */
   attribute: Attribute;
@@ -141,8 +143,8 @@ export type CardCandidates = {
  * - Attribute: activities that raise it. Only the ones that wait to be chosen are left out.
  * - Skill: activities that train it, all of them, for a flat reward.
  *
- * `inUse` is every version in an active quest or on an open card, the offer being rerolled
- * included. A changed card counts with its original quest too, so Reset card always works.
+ * An activity in an active quest isn't dealt in any version. One on an open card isn't either,
+ * except as another version when an attribute or a skill runs short (decided 12/24/2026).
  */
 export function cardCandidates(
   source: CardSource,
@@ -152,14 +154,20 @@ export function cardCandidates(
     slottedSkillIds: ReadonlySet<string>;
     /** Activities the player has chosen (chosenGroups). */
     chosen: ReadonlySet<string>;
-    inUse: readonly VersionRef[];
+    /** What the active quests ask for. */
+    activeQuests: readonly VersionRef[];
+    /**
+     * Every open card in every slot, the offer being rerolled included. A changed card counts
+     * with its original quest too, so Reset card always works.
+     */
+    openCards: readonly VersionRef[];
     /** The activity just completed in this slot (justCompletedGroups). */
     justCompleted: readonly string[];
     fullPools: ReadonlySet<LoadPool>;
   },
 ): CardCandidates {
-  const { catalog, slottedSkillIds, chosen, inUse } = params;
-  const groupsInUse = inUse.map((v) => v.activityGroup);
+  const { catalog, slottedSkillIds, chosen, activeQuests, openCards } = params;
+  const groupsInUse = [...activeQuests, ...openCards].map((v) => v.activityGroup);
   const canDeal = (a: QuestActivity) => a.randomPool === "EVERYONE" || chosen.has(a.activityGroup);
 
   if (source.kind === "RANDOM") {
@@ -177,8 +185,9 @@ export function cardCandidates(
   );
   // Only Light versions are marked STANDARD, so the others follow their activity's Light one.
   const groups = new Set(eligible.map((a) => a.activityGroup));
-  const codesInUse = new Set(inUse.map((v) => v.code));
-  const spare = catalog.filter((a) => a.active && groups.has(a.activityGroup) && !codesInUse.has(a.code));
+  for (const quest of activeQuests) groups.delete(quest.activityGroup);
+  const codesOnCards = new Set(openCards.map((v) => v.code));
+  const spare = catalog.filter((a) => a.active && groups.has(a.activityGroup) && !codesOnCards.has(a.code));
   return {
     eligible,
     otherVersions: (["LIGHT", "MODERATE", "HEAVY"] as const).map((i) => spare.filter((a) => a.intensity === i)),
@@ -262,12 +271,13 @@ function drawActivity(
  * Mental pools both full, the Recovery activities can run out (decided 12/13/2026).
  */
 export function dealOffer(
-  params: CardCandidates & { mentorLines: readonly MentorLineRef[]; rng: Rng },
+  params: CardCandidates & { mentorLines: readonly MentorLineRef[]; rng: Rng; count?: number },
 ): DealtCard[] {
+  const count = params.count ?? STANDARD_QUESTS.cardsPerOffer;
   const blockedGroups = new Set(params.excludedGroups);
   const blockedCodes = new Set<string>();
   const cards: DealtCard[] = [];
-  while (cards.length < STANDARD_QUESTS.cardsPerOffer) {
+  while (cards.length < count) {
     const activity = drawActivity(params, blockedGroups, blockedCodes, params.rng);
     if (!activity) break;
     blockedGroups.add(activity.activityGroup);
@@ -275,6 +285,30 @@ export function dealOffer(
     cards.push(dealCard(activity, params));
   }
   return cards;
+}
+
+/**
+ * The new cards an open slot gets when the player answers Yes to "Want fresh quests for
+ * today?", with the position each one takes. Cards from an earlier day are replaced, and an
+ * offer that was dealt short is filled up. Cards dealt today stay. Without enough new
+ * activities, the last of the older cards stay too: `excludedGroups` holds the cards on show,
+ * so none of them comes back as a "fresh" one.
+ */
+export function dealFreshCards(
+  params: CardCandidates & {
+    today: GameDate;
+    cards: readonly { position: number; dealtOn: GameDate }[];
+    mentorLines: readonly MentorLineRef[];
+    rng: Rng;
+  },
+): { position: number; card: DealtCard }[] {
+  const { today, cards } = params;
+  const older = cards.filter((c) => c.dealtOn < today).map((c) => c.position);
+  if (older.length === 0) return [];
+  const taken = new Set(cards.map((c) => c.position));
+  const empty = Array.from({ length: STANDARD_QUESTS.cardsPerOffer }, (_, i) => i).filter((i) => !taken.has(i));
+  const positions = [...older.sort((a, b) => a - b), ...empty];
+  return dealOffer({ ...params, count: positions.length }).map((card, i) => ({ position: positions[i], card }));
 }
 
 /** What dealing one new card in place of another needs. */
@@ -290,7 +324,8 @@ type ReplacementParams = CardCandidates & {
  * repeat the activity it replaces, any card on show in this offer, or anything in
  * `excludedGroups`; its XP is rolled again. It comes from `eligible` first, then `fallbacks`,
  * like a dealt card. An offer from an attribute or a skill can also get another version of
- * an activity on show (`otherVersions`, which leaves out the ones in use). On its own it replaces a card whose activity was retired, at no cost.
+ * an activity on show (`otherVersions`, which leaves out the ones in use). On its own it
+ * replaces a card whose activity was retired, at no cost.
  */
 export function dealReplacement(params: ReplacementParams): DealtCard | null {
   const blocked = new Set([...params.shownGroups, ...params.excludedGroups]);
@@ -334,7 +369,9 @@ export type ChangeRefusal =
   | "ACTIVITY_NOT_ALLOWED"
   | "ACTIVITY_IN_USE"
   | "ALREADY_MODIFIED_TODAY"
-  | "TARGET_TOO_LOW";
+  | "TARGET_TOO_LOW"
+  /** Above the activity's maximum amount per log (decided 12/24/2026). */
+  | "TARGET_TOO_HIGH";
 
 export type ChangeResult =
   | { ok: true; quest: CardQuest; xpReward: number; modified: boolean }
@@ -351,8 +388,10 @@ export function changeCard(params: {
   change: { activityCode: string; targetAmount?: number };
   catalog: readonly QuestActivity[];
   level: number;
-  /** Versions in active quests and on every other open card, with their original quests too. */
-  inUse: readonly VersionRef[];
+  /** What the active quests ask for. An activity can be in only one active quest at a time. */
+  activeQuests: readonly VersionRef[];
+  /** Every other open card, with its original quest too. */
+  otherCards: readonly VersionRef[];
   /** Activities already picked as a modified quest today, dropped ones included. */
   modifiedToday: ReadonlySet<string>;
 }): ChangeResult {
@@ -370,14 +409,14 @@ export function changeCard(params: {
   if (!activity || !quest || !activity.active || never.includes(activity.activityGroup)) {
     return refuse("ACTIVITY_NOT_ALLOWED");
   }
+  const sameActivity = (v: VersionRef) => v.activityGroup === activity.activityGroup;
+  if (params.activeQuests.some(sameActivity)) return refuse("ACTIVITY_IN_USE");
   // The version the card was dealt with is its own, even next to other versions of the activity.
-  const inUse = params.inUse.some((v) => v.activityGroup === activity.activityGroup);
-  if (inUse && activity.code !== dealt.activityCode) return refuse("ACTIVITY_IN_USE");
+  if (params.otherCards.some(sameActivity) && activity.code !== dealt.activityCode) return refuse("ACTIVITY_IN_USE");
   if (params.modifiedToday.has(activity.activityGroup)) return refuse("ALREADY_MODIFIED_TODAY");
   // Written this way round so NaN is refused too.
-  if (!(quest.targetAmount >= activity.defaultAmount && Number.isFinite(quest.targetAmount))) {
-    return refuse("TARGET_TOO_LOW");
-  }
+  if (!(quest.targetAmount >= activity.defaultAmount)) return refuse("TARGET_TOO_LOW");
+  if (quest.targetAmount > activity.maxAmountPerLog) return refuse("TARGET_TOO_HIGH");
   return { ok: true, quest, xpReward: STANDARD_QUESTS.flatXp, modified: true };
 }
 
@@ -397,16 +436,22 @@ export function isSealed(
   );
 }
 
+export type PickBlock = "ACTIVITY_IN_USE" | "SEALED" | "ALREADY_MODIFIED_TODAY";
+
 /**
- * Why a card can't be picked, or null if it can. An activity can be one modified quest per
- * game day, and it's the pick that counts, even if the quest is dropped later (EX-XP-007).
+ * Why a card can't be picked, or null if it can. An activity can be in only one active quest
+ * at a time, whatever the version (EX-XP-018), and be one modified quest per game day. It's
+ * the pick that counts, even if the quest is dropped later (EX-XP-007).
  */
 export function pickBlock(params: {
   activity: QuestActivity;
   modified: boolean;
+  /** What the active quests ask for. */
+  activeQuests: readonly VersionRef[];
   exerciseLimitation: ExerciseLimitation | null;
   modifiedToday: ReadonlySet<string>;
-}): "SEALED" | "ALREADY_MODIFIED_TODAY" | null {
+}): PickBlock | null {
+  if (params.activeQuests.some((v) => v.activityGroup === params.activity.activityGroup)) return "ACTIVITY_IN_USE";
   if (isSealed(params.activity, params.exerciseLimitation)) return "SEALED";
   if (params.modified && params.modifiedToday.has(params.activity.activityGroup)) return "ALREADY_MODIFIED_TODAY";
   return null;
@@ -418,18 +463,17 @@ export function pickBlock(params: {
 
 /**
  * Whether opening the quest log asks "Want fresh quests for today?": once per game day, when
- * a slot is open. Not on the player's first day, when every card is already new.
+ * an open slot has a card from an earlier day (decided 12/24/2026).
  */
 export function freshQuestsDue(params: {
   today: GameDate;
-  firstGameDate: GameDate;
   /** The last game date the question was answered on, whatever the answer. */
   answeredOn: GameDate | null;
-  /** Slots without an active quest. */
-  openSlots: number;
+  /** The game date each open card was dealt on. */
+  cardsDealtOn: readonly GameDate[];
 }): boolean {
-  const { today, firstGameDate, answeredOn, openSlots } = params;
-  return openSlots > 0 && today > firstGameDate && (answeredOn === null || answeredOn < today);
+  const { today, answeredOn, cardsDealtOn } = params;
+  return (answeredOn === null || answeredOn < today) && cardsDealtOn.some((date) => date < today);
 }
 
 /**

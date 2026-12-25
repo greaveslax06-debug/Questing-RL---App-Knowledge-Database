@@ -3,14 +3,21 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
-import { amountStillNeeded, emptyQuestSlots, visibleQuestSlots, type Rng } from "@/server/game/quests";
-import { CHARACTER_LEVELS } from "@/server/game/config";
-import { calendarDateIn } from "@/server/game/gameDay";
+import {
+  amountStillNeeded,
+  emptyQuestSlots,
+  freshQuestsDue,
+  slotRerollsLeft,
+  visibleQuestSlots,
+  type Rng,
+} from "@/server/game/quests";
+import { CHARACTER_LEVELS, STANDARD_QUESTS } from "@/server/game/config";
+import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSlotUnlock } from "@/server/game/slots";
 import { newDayChoiceQuests } from "@/server/game/newDay";
 import { dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
-import { dealMissingOffers, dealStandardOffer, replaceRetiredCards } from "@/server/services/offers";
+import { dealMissingOffers, dealStandardOffer, loadDealContext, replaceRetiredCards } from "@/server/services/offers";
 import {
   INTAKE_INCLUDE,
   intakeColumns,
@@ -119,7 +126,7 @@ export async function createCharacter(
         select: { id: true },
       });
 
-      const dealt = await dealStandardOffer(tx, { characterId: character.id, slotIndex: 0, now, rng });
+      const dealt = await dealStandardOffer(tx, await loadDealContext(tx, { characterId: character.id, now, rng }), 0);
       if (!dealt) throw new Error("The catalog has no Standard quest to deal: run the seed");
       return { ok: true as const, offer: dealt };
     }, TRANSACTION_OPTIONS);
@@ -238,6 +245,7 @@ export async function getCharacterSheet(
       ...INTAKE_INCLUDE,
       skillSlots: { include: { skill: true }, orderBy: { slotIndex: "asc" } },
       skills: true,
+      slotRerolls: { where: { kind: "STANDARD" } },
       offers: {
         where: { status: "OPEN", kind: "STANDARD" },
         include: {
@@ -332,7 +340,7 @@ export async function getCharacterSheet(
     questSlots.push({
       slotIndex,
       quest: quest ? questView(quest) : null,
-      offer: offer ? offerView(offer) : null,
+      offer: offer ? offerView(offer, rerollsLeft(character.slotRerolls, slotIndex, gameDate)) : null,
     });
   }
 
@@ -351,6 +359,12 @@ export async function getCharacterSheet(
     },
     questSlots,
     nextUnlock: nextSlotUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
+    freshQuestsDue: freshQuestsDue({
+      today: gameDate,
+      answeredOn: character.freshQuestsAnsweredOn && gameDateFromDb(character.freshQuestsAnsweredOn),
+      cardsDealtOn: character.offers.flatMap((o) => o.cards.map((c) => gameDateFromDb(c.dealtOn))),
+    }),
+    questsCompleted: await prisma.quest.count({ where: { characterId: character.id, status: "COMPLETED" } }),
     completedQuests: await completedQuests(character.id),
     newDayChoice: choiceQuests.length > 0 ? { gameDate, quests: choiceQuests.map((q) => q.view) } : null,
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
@@ -390,9 +404,20 @@ type OfferRow = Prisma.QuestOfferGetPayload<{
   };
 }>;
 
-function offerView(offer: OfferRow): QuestOfferView {
+/** Rerolls a slot has left today, from its saved row. */
+export function rerollsLeft(
+  rows: readonly { slotIndex: number; gameDate: Date; used: number }[],
+  slotIndex: number,
+  today: GameDate,
+): number {
+  const row = rows.find((r) => r.slotIndex === slotIndex);
+  return slotRerollsLeft(row ? { gameDate: gameDateFromDb(row.gameDate), count: row.used } : null, today);
+}
+
+function offerView(offer: OfferRow, rerolls: number): QuestOfferView {
   return {
     id: offer.id,
+    rerolls: { left: rerolls, perDay: STANDARD_QUESTS.rerollsPerSlotPerDay },
     cards: offer.cards.map((card) => ({
       position: card.position,
       activityCode: card.activity.code,
@@ -402,7 +427,6 @@ function offerView(offer: OfferRow): QuestOfferView {
       unit: card.activity.unit,
       targetAmount: card.targetAmount,
       xpReward: card.xpReward,
-      rerollsLeft: card.rerollsLeft,
       safetyNote: card.activity.safetyNote,
       mentor: { speaker: card.mentorLine.speaker, line: card.mentorLine.line },
     })),

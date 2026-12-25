@@ -152,8 +152,6 @@ export const DIMINISHING_RETURNS = {
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
 export const STANDARD_QUESTS = {
   cardsPerOffer: 3,
-  /** What the app still uses. Q4 replaces it with rerollsPerSlotPerDay. */
-  rerollsPerCard: 1,
   /** Rerolls each open slot has per game day, to use on any of its cards. */
   rerollsPerSlotPerDay: 3,
   xpMin: 10,

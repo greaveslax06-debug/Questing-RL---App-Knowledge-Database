@@ -7,7 +7,7 @@ Questing RL turns real-life self-improvement into an RPG. The player's character
 
 The vertical slice is done and live. Phase 2 grows it into the full MVP one round at a time (`docs/ROADMAP_PHASE_2.md`). Each round is one bigger item plus a few small wins, built milestone by milestone from `docs/IMPLEMENTATION_SPEC.md`. Read both, and `PROGRESS.md`, before starting any task.
 
-**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers, one reroll per card), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, and game days based on the player's time zone.
+**Built so far (the slice and Round 1):** Google sign-in, short character creation, activity logging with corrections, character XP and levels (the level never goes down; XP owed), skill mastery with skill slots, Standard quests (3-card offers), quest progress, the new-day keep-or-swap choice, the Challenge Accepted achievement, and game days based on the player's time zone.
 
 **Round 2 (built):** a shared theme (design tokens and reusable components), the Turn in button, the main streak with Ilyra's Grace (`docs/STREAK_SYSTEM.md`), and the final mentor lines with the Hobbies mentor, Bard Wren (R2.5).
 
@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built; the app starts using it in Q4), the new quest log (Q4), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5), dropping and stale quests (Q6), hidden mastery (Q7) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -202,12 +202,19 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Each card is one activity at its Light version: a catalog row whose `quest_types` includes `STANDARD`. The target is the row's `default_amount`. Sleep and naps are never dealt; activities that support sleep, such as the wind-down routine, can be (decided 12/15/2026).
   - Each card shows flavor text, its skill's name, and a character XP reward rolled at random from 10 to 25 when the card is dealt.
   - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
-  - A card is never dealt for an activity that's already in an active quest or in another open offer, and an offer never repeats an activity.
+  - **Waiting activities (Q4):** ones marked CHOSEN in `random_pool`, such as Physical therapy, are left out until the player has logged one or slotted its skill. What's chosen is saved in `ChosenActivity` when cards are dealt (`loadChosen`, `services/offers.ts`).
+  - Each offer saves where it came from (`source`; always RANDOM until Q5), and each card the game date it was dealt on (`QuestCard.dealtOn`).
+  - A card is never dealt for an activity that's already in an active quest (in any version) or in another open offer, and an offer never repeats an activity.
   - After a quest is completed, its activity is skipped in that slot's next offer.
-  - An open card whose activity is retired is replaced at the next sheet load, keeping its reroll (`replaceRetiredCards`), and can't be picked before that.
+  - An open card whose activity is retired is replaced at the next sheet load, without using a reroll (`replaceRetiredCards`), and can't be picked before that.
   - The room check can leave out a full load pool's activities, and make an offer smaller (Attributes and load pools, above).
-- **Rerolls:** each card can be rerolled once, following the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused with a prompt to pick a card, and the card keeps its reroll.
-- **Picking:** the picked card fills the slot. The other cards are discarded.
+- **Fresh quests (Q4):** the quest log asks "Want fresh quests for today?" once per game day, when an open slot has a card from an earlier day. It blocks nothing while it waits.
+  - Yes replaces every card from an earlier day, in every slot, with activities that weren't on show, and fills up an offer that was dealt short. Cards dealt today (a rerolled one included) and active quests stay. With too little new to deal, the last older cards stay.
+  - No keeps the cards. Either answer settles the day (`Character.freshQuestsAnsweredOn`); a second one is refused (409 `NO_QUESTION_WAITING`).
+  - In code: `freshQuestsDue` and `dealFreshCards` (`game/quests.ts`), `answerFreshQuests` (`services/quests.ts`, `POST /api/quests/fresh`).
+- **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
+- **Picking:** the picked card fills the slot. The other cards are discarded. An activity can be in only one active quest at a time, so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
+- **The quest log screen:** one panel per slot, in slot order: an active quest with its progress bar, or an open slot's cards and rerolls left. The total of completed quests shows there and on the character sheet (`questsCompleted`).
 - **Which logs count:** only logs made after the pick.
   - Same activity:
     - If `versions_differ_by` is AMOUNT, any version counts and adds its full amount.
@@ -226,19 +233,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
   - New cards and rerolls use only FINAL lines (10 per mentor; the Hobbies mentor is Bard Wren). PLACEHOLDER lines stay in the database for cards already dealt.
 
-### Quest card rules (Q3; `docs/QUEST_SYSTEM.md`, Choosing a Quest and Running a Quest)
-The rules are built and tested in `game/quests.ts`, but **the app doesn't use them yet**: until Q4 to Q6 it works as described under Standard quests, above.
+### Quest card rules for Q5 and Q6 (built in Q3; `docs/QUEST_SYSTEM.md`, Choosing a Quest and Running a Quest)
+The rules are built and tested in `game/quests.ts`. The app uses the Random cards, waiting activities, slot rerolls and daily question (under Standard quests, above). It doesn't use attribute and skill cards, modifying and sealed cards (Q5) or stale quests (Q6) yet.
 - **Card sources** (`cardCandidates`, whose result goes into `dealOffer` and `rerollCard`):
   - Random: the usual card order, with the room check. XP is rolled.
   - An attribute: activities that raise it, without the room check. XP is rolled.
   - A skill: activities that train it, without the room check, for a flat 10 XP. A skill with no Standard quests (Camping) can't create one (`skillHasQuests`).
-  - When an attribute or a skill runs short, other versions of its activities fill the offer, lightest first. Only Light versions are marked STANDARD in the catalog, so heavier ones follow their Light version.
+  - When an attribute or a skill runs short, other versions of its activities fill the offer, lightest first. Only Light versions are marked STANDARD in the catalog, so heavier ones follow their Light version. An activity in an active quest isn't dealt in any version; one on another open card can be, as another version.
 - **Waiting activities** (`random_pool` CHOSEN) stay out of Random and attribute cards until chosen: logged, in a slotted skill, or changed into on a card that was picked (`chosenGroups`). Skill cards can always deal them.
-- **Rerolls:** 3 per slot per game day (`slotRerollsLeft`). A refused reroll isn't used up.
-- **Modifying** (`changeCard`): from Level 2, to any active activity except sleep and naps, and none in use. The target can't go below the version's default. Any difference from the dealt card pays a flat 10 XP; setting it back to what was dealt brings back its XP.
-- **Picking** (`pickBlock`): one modified quest per activity per game day, counted at the pick. A sealed card is refused.
+- **Modifying** (`changeCard`): from Level 2, to any active activity except sleep and naps, and none in use. The target goes from the version's default up to the activity's maximum per log. Any difference from the dealt card pays a flat 10 XP; setting it back to what was dealt brings back its XP.
+- **Picking** (`pickBlock`): one modified quest per activity per game day, counted at the pick. A sealed card is refused, and so is a card for an activity already in an active quest.
 - **Sealed** (`isSealed`): Heavy versions in Fitness or Sports, or that train Strength or Endurance, for a Yes to the exercise limitation.
-- **Daily question** (`freshQuestsDue`): once per game day with a slot open, never on the first day.
 - **Stale** (`isQuestStale`): 3 game days after the last progress, pick or keep. Passed-over dates don't count.
 
 ### Main streak (`docs/STREAK_SYSTEM.md`)
@@ -265,7 +270,7 @@ The rules are built and tested in `game/quests.ts`, but **the app doesn't use th
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.
 - **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `random_pool`, `safety_note`, `default_quick_pick`, `active`.
-- **`random_pool`:** EVERYONE or CHOSEN (waits to be chosen). The rules use it since Q3; the app does from Q4.
+- **`random_pool`:** EVERYONE or CHOSEN (waits to be chosen).
 - **`safety_note`:** empty for an activity without real physical risk.
 - **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).

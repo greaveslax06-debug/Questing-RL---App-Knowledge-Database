@@ -2,8 +2,8 @@ import { cardChoiceInput, offerIdParam } from "@/lib/quests";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { rerollOfferCard } from "@/server/services/quests";
 
-// POST: reroll one card of an open offer. Body: { position }. Each card can be
-// rerolled once; the server deals the new card. Returns the updated character.
+// POST: reroll one card of an open offer. Body: { position }. Each slot has 3
+// rerolls a game day, for any of its cards; the server deals the new card. Returns the updated character.
 
 export async function POST(request: Request, ctx: RouteContext<"/api/offers/[id]/reroll">) {
   const userId = await sessionUserId();

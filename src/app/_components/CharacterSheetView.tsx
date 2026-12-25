@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatDate, formatDuration, formatGameDate } from "@/lib/format";
+import { formatAmount, formatDate, formatDuration, formatGameDate, formatQuestsCompleted } from "@/lib/format";
 import type {
   AchievementProgressKind,
   AchievementsView,
@@ -86,7 +86,9 @@ function CharacterTab(props: {
           <p className="shrink-0 text-lg font-semibold">Level {sheet.character.level}</p>
         </div>
         <XpBar progress={sheet.character} label="Character XP" />
-        <p className="text-sm opacity-70">{sheet.character.totalXp} XP earned in total</p>
+        <p className="text-sm opacity-70">
+          {sheet.character.totalXp} XP earned in total · {formatQuestsCompleted(sheet.questsCompleted)}
+        </p>
         {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
       </header>
 
