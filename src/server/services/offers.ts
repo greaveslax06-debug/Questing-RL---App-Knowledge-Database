@@ -27,6 +27,7 @@ export function toQuestActivity(a: Activity & { skill: { name: string } }): Ques
     activityGroup: a.activityGroup,
     intensity: a.intensity,
     category: a.category,
+    specialization: a.specialization,
     skillId: a.skillId,
     skillName: a.skill.name,
     unit: a.unit,
@@ -35,6 +36,7 @@ export function toQuestActivity(a: Activity & { skill: { name: string } }): Ques
     attribute: a.attribute,
     questKinds: a.questKinds,
     versionsDifferBy: a.versionsDifferBy,
+    randomPool: a.randomPool,
     active: a.active,
   };
 }

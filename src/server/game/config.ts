@@ -152,9 +152,18 @@ export const DIMINISHING_RETURNS = {
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
 export const STANDARD_QUESTS = {
   cardsPerOffer: 3,
+  /** What the app still uses. Q4 replaces it with rerollsPerSlotPerDay. */
   rerollsPerCard: 1,
+  /** Rerolls each open slot has per game day, to use on any of its cards. */
+  rerollsPerSlotPerDay: 3,
   xpMin: 10,
   xpMax: 25,
+  /** What a modified quest or a card from a skill pays instead of a rolled reward. */
+  flatXp: 10,
+  /** From this level, cards can be modified and quests created from an attribute or a skill. */
+  modifyFromLevel: 2,
+  /** A quest that hasn't moved for this many game days asks "Still on your path?". */
+  staleAfterDays: 3,
   /**
    * Sleep and naps are never dealt as quests. Activities that support sleep, such as the
    * wind-down routine, can be (docs/ACTIVITY_CATALOG.md, Sleep; decided 12/15/2026).
@@ -167,6 +176,17 @@ export const STANDARD_QUESTS = {
    * PLACEHOLDER lines stay in the database for cards already dealt.
    */
   dealtMentorLineStatus: "FINAL",
+} as const;
+
+/**
+ * docs/QUEST_SYSTEM.md, Sealed cards: the versions a player with an exercise limitation can't
+ * pick. A Heavy version is sealed when any one of the lists names it.
+ */
+export const SEALED_CARDS = {
+  intensity: "HEAVY",
+  categories: ["FITNESS"],
+  specializations: ["Sports"],
+  attributes: ["STR", "END"],
 } as const;
 
 /**
