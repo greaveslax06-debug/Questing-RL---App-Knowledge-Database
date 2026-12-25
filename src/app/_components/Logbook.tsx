@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import {
   TAKE_CARE_LINE,
@@ -11,23 +11,24 @@ import {
   reducedXpLine,
   unitName,
 } from "@/lib/format";
-import { MASTERY_LOSS_CONFIRM_PARAM } from "@/lib/logs";
+import { EDIT_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities, type ActivityMatch } from "@/lib/search";
 import type {
   ActivitiesResponse,
   ActivityOption,
   ApiError,
+  EditWarningDetails,
   GameEvent,
   LateNightAnswer,
   LateNightDetails,
-  MasteryLossDetails,
   LogActionResponse,
   LogView,
   TodayLogs,
 } from "@/lib/types";
 import { DayRecap } from "./DayRecap";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, Chip, ErrorNotice, Input, Notice, Panel, RowButton, SafetyNote } from "./ui";
+import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RowButton, SafetyNote } from "./ui";
+import { ChevronIcon } from "./ui/icons";
 
 // The logbook: quick picks first, then search ("Help me find it") and the category lists,
 // with the open days' logs below. Shared by the log screen and End the day's logout log.
@@ -95,6 +96,8 @@ export function Logbook(props: {
 }) {
   const { catalog, today, answer = null } = props;
   const [chosen, setChosen] = useState<ActivityOption | null>(props.turnIn?.activity ?? null);
+  /** The log opened for editing, which takes the picker's place. */
+  const [editing, setEditing] = useState<LogView | null>(null);
   /** The amount a Turn in link filled in, until the player picks something else. */
   const [turnInAmount, setTurnInAmount] = useState<number | null>(props.turnIn?.amount ?? null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -106,7 +109,15 @@ export function Logbook(props: {
     setMoments({ events: result.events, nextUnlock: result.character.nextUnlock });
     // Several new offers (a completed quest plus a newly opened slot) read as one line.
     const lines = [...new Set([...eventLines(result.events), ...extra])];
-    setFeedback(lines.length > 0 ? { lines, tone: result.events.length > 0 ? "good" : "info" } : null);
+    const good = result.events.some((e) => e.type !== "QUEST_UNDONE");
+    setFeedback(lines.length > 0 ? { lines, tone: good ? "good" : "info" } : null);
+  }
+
+  function edit(log: LogView) {
+    setChosen(null);
+    setTurnInAmount(null);
+    setFeedback(null);
+    setEditing(log);
   }
 
   // A yes counts only while the day that just ended is still open.
@@ -124,7 +135,18 @@ export function Logbook(props: {
         </Notice>
       )}
 
-      {chosen ? (
+      {editing ? (
+        <EditLog
+          key={editing.id}
+          log={editing}
+          catalog={catalog}
+          onCancel={() => setEditing(null)}
+          onSaved={(result, line) => {
+            setEditing(null);
+            applyResult(result, [line]);
+          }}
+        />
+      ) : chosen ? (
         <LogForm
           activity={chosen}
           turnInAmount={turnInAmount}
@@ -147,7 +169,7 @@ export function Logbook(props: {
         <>
           {props.recapOf && (
             <DayRecap day={recapDay} isToday={recapDay === today}>
-              <LogList title="Activities" inRecap logs={recapDay.logs} onChanged={applyResult} />
+              <LogList title="Activities" inRecap logs={recapDay.logs} onEdit={edit} />
             </DayRecap>
           )}
           {props.children}
@@ -164,7 +186,7 @@ export function Logbook(props: {
           title="Today's logs"
           logs={today.logs}
           empty="Nothing logged yet today. Every step counts."
-          onChanged={applyResult}
+          onEdit={edit}
         />
       )}
       {!props.recapOf && today.lateNight && today.lateNight.logs.length > 0 && (
@@ -172,7 +194,7 @@ export function Logbook(props: {
           title={formatGameDate(today.lateNight.gameDate)}
           note="This day is still open for a little while, so you can change its logs."
           logs={today.lateNight.logs}
-          onChanged={applyResult}
+          onEdit={edit}
         />
       )}
     </>
@@ -198,6 +220,12 @@ function eventLines(events: GameEvent[]): string[] {
         return [`Attribute up! ${e.name} is now ${e.to}.`];
       case "QUEST_COMPLETED":
         return [`Quest complete: ${e.activityName}! +${e.xpPaid} XP`];
+      case "QUEST_UNDONE":
+        return [
+          e.outcome === "RETURNS"
+            ? `Your ${activityBaseName(e.activityName)} quest is back in your quest log, with the progress it still has.`
+            : `Your ${activityBaseName(e.activityName)} quest is closed.`,
+        ];
       case "ACHIEVEMENT_UNLOCKED":
         return [`Achievement unlocked: ${e.title}!${e.xpReward > 0 ? ` +${e.xpReward} XP` : ""}`];
       case "NEW_OFFER":
@@ -451,6 +479,12 @@ export function ActivityForm(props: {
   catalog: readonly ActivityOption[];
   /** Filled in by a quest's Turn in button; the player can still change it. */
   turnInAmount?: number | null;
+  /** Editing a log: the amount it has, which stays when another version is chosen. */
+  loggedAmount?: number;
+  /** A small heading over the activity's name. */
+  eyebrow?: string;
+  /** Extra choices, shown above the buttons. */
+  extra?: ReactNode;
   /** How many times the activity is already on the day this is for. */
   timesThatDay: number;
   dayWord: "today" | "that day";
@@ -465,7 +499,7 @@ export function ActivityForm(props: {
   question?: ReactNode;
 }) {
   const { activity, turnInAmount = null, timesThatDay } = props;
-  const [amount, setAmount] = useState(String(turnInAmount ?? activity.defaultAmount));
+  const [amount, setAmount] = useState(String(props.loggedAmount ?? turnInAmount ?? activity.defaultAmount));
   const [filledFromQuest, setFilledFromQuest] = useState(turnInAmount !== null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const held = Boolean(props.question);
@@ -499,6 +533,7 @@ export function ActivityForm(props: {
   return (
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div>
+        {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
         <h2 className="text-lg font-semibold">{amountPicks ? activityBaseName(activity.name) : activity.name}</h2>
         <p className="text-sm opacity-70">
           {activity.skillName} · {CATEGORY_LABELS[activity.category]}
@@ -519,7 +554,7 @@ export function ActivityForm(props: {
                 disabled={held}
                 onChange={() => {
                   props.onChange(v);
-                  setAmount(String(v.defaultAmount));
+                  if (props.loggedAmount === undefined) setAmount(String(v.defaultAmount));
                   setFilledFromQuest(false);
                 }}
               />
@@ -565,6 +600,8 @@ export function ActivityForm(props: {
       )}
 
       <ErrorNotice>{invalid ?? props.error}</ErrorNotice>
+
+      {!held && props.extra}
 
       {props.question || (
         <div className="flex gap-2">
@@ -621,7 +658,7 @@ function LogList(props: {
   empty?: string;
   /** Inside the day recap, where the title is a smaller heading. */
   inRecap?: boolean;
-  onChanged: (result: LogActionResponse, lines: string[]) => void;
+  onEdit: (log: LogView) => void;
 }) {
   return (
     <section className="flex flex-col gap-2">
@@ -631,12 +668,13 @@ function LogList(props: {
         <h2 className="text-lg font-semibold">{props.title}</h2>
       )}
       {props.note && <p className="text-sm opacity-70">{props.note}</p>}
+      {props.logs.some((l) => l.canEdit) && <p className="text-sm opacity-70">Tap a log to change or delete it.</p>}
       {props.logs.length === 0 ? (
         <p className="text-sm opacity-70">{props.empty}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {[...props.logs].reverse().map((log) => (
-            <LogRow key={log.id} log={log} onChanged={props.onChanged} />
+            <LogRow key={log.id} log={log} onEdit={props.onEdit} />
           ))}
         </ul>
       )}
@@ -644,141 +682,196 @@ function LogList(props: {
   );
 }
 
-type Pending = { kind: "edit"; amount: number } | { kind: "delete" };
-
-function LogRow({ log, onChanged }: { log: LogView; onChanged: (r: LogActionResponse, lines: string[]) => void }) {
-  const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
-  const [amount, setAmount] = useState(String(log.amount));
-  const [error, setError] = useState<string | null>(null);
-  const [warning, setWarning] = useState<{ details: MasteryLossDetails; pending: Pending } | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function send(pending: Pending, confirm: boolean) {
-    setSaving(true);
-    setError(null);
-    const url = `/api/logs/${encodeURIComponent(log.id)}${confirm ? `?${MASTERY_LOSS_CONFIRM_PARAM}=true` : ""}`;
-    try {
-      const res = await fetch(url, {
-        method: pending.kind === "edit" ? "PATCH" : "DELETE",
-        headers: pending.kind === "edit" ? { "Content-Type": "application/json" } : undefined,
-        body: pending.kind === "edit" ? JSON.stringify({ amount: pending.amount }) : undefined,
-      });
-      const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
-      if (res.ok && body && "today" in body) {
-        setWarning(null);
-        setMode("view");
-        // A new amount can be a new version, so an update names the log as it is now.
-        onChanged(body, [pending.kind === "edit" ? `Updated: ${logLine(body.log ?? log)}.` : `Removed: ${logLine(log)}.`]);
-        return;
-      }
-      if (body && "error" in body && body.error.code === "MASTERY_LOSS_WARNING") {
-        setWarning({ details: body.error.details as MasteryLossDetails, pending });
-      } else {
-        setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
-      }
-    } catch {
-      setError("Couldn't reach the guild hall. Check your connection and try again.");
-    }
-    setSaving(false);
-  }
-
+/** One log. While its day is open, a tap opens it for editing. */
+function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void }) {
   const done = amountDone(log.activityName, log.amount, log.unit);
   const xpText = log.rewarded
     ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
         .join(" · ") || (log.reducedPool ? "No XP (past a full day's work)" : "No XP (daily limit reached)")
     : "Counts toward quests (no XP: 2 logs already rewarded that day)";
-
-  return (
-    <Card as="li" className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
+  const content = (
+    <span className="flex min-w-0 flex-1 flex-col gap-2">
+      <span className="flex items-baseline justify-between gap-3">
         <span className="font-semibold">{done.name}</span>
         <span className="shrink-0 text-sm">{done.amount}</span>
-      </div>
-      <p className="text-xs opacity-70">{xpText}</p>
-      {log.history.length > 0 && (
-        <p className="text-xs opacity-60">
-          Changed from {amountDone(log.activityName, log.history[0].oldAmount, log.unit).amount}
-          {log.history.length > 1 ? ` (${log.history.length} changes)` : ""}
-        </p>
-      )}
-
-      {log.correctionBlock === "LOCKED" && (
-        <p className="text-xs opacity-70">🔒 Locked: this log helped complete a quest.</p>
-      )}
-
-      {warning && (
-        <Notice role="alert">
-          <p>{lossText(warning.details, warning.pending)}</p>
-          <div className="mt-2 flex gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setWarning(null)}>
-              Keep it as it was
-            </Button>
-            <Button size="sm" disabled={saving} onClick={() => send(warning.pending, true)}>
-              Save anyway
-            </Button>
-          </div>
-        </Notice>
-      )}
-
-      <ErrorNotice>{error}</ErrorNotice>
-
-      {log.correctionBlock === null && !warning && mode === "view" && (
-        <div className="flex gap-3 text-sm">
-          <Button variant="link" onClick={() => setMode("edit")}>
-            Change amount
-          </Button>
-          <Button variant="link" onClick={() => setMode("delete")}>
-            Delete
-          </Button>
-        </div>
-      )}
-
-      {mode === "edit" && !warning && (
-        <div className="flex gap-2">
-          <Input
-            size="sm"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="any"
-            aria-label="New amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-28"
-          />
-          <Button
-            size="xs"
-            disabled={saving}
-            onClick={() => {
-              const value = Number(amount);
-              if (!Number.isFinite(value) || value <= 0) {
-                setError("Enter an amount above zero.");
-                return;
-              }
-              send({ kind: "edit", amount: value }, false);
-            }}
-          >
-            Save
-          </Button>
-          <Button variant="link" onClick={() => setMode("view")} className="text-sm">
-            Cancel
-          </Button>
-        </div>
-      )}
-
-      {mode === "delete" && !warning && (
-        <div className="flex items-center gap-2 text-sm">
-          <span>Delete this log?</span>
-          <Button size="xs" disabled={saving} onClick={() => send({ kind: "delete" }, false)}>
-            Delete
-          </Button>
-          <Button variant="link" onClick={() => setMode("view")}>
-            Keep it
-          </Button>
-        </div>
+      </span>
+      <span className="text-xs opacity-70">{xpText}</span>
+    </span>
+  );
+  return (
+    <Card as="li">
+      {log.canEdit ? (
+        <button
+          type="button"
+          aria-label={`Edit ${logLine(log)}`}
+          onClick={() => onEdit(log)}
+          className="flex w-full items-center gap-2 text-left"
+        >
+          {content}
+          <ChevronIcon className="size-5 shrink-0 -rotate-90 opacity-60" />
+        </button>
+      ) : (
+        content
       )}
     </Card>
+  );
+}
+
+type Edit = { kind: "change"; activityCode: string; amount: number } | { kind: "delete" };
+
+/**
+ * Editing one log: its activity, version and amount, or deleting it. The server works out what
+ * the edit changes, and asks first when it would take back something already earned.
+ */
+function EditLog(props: {
+  log: LogView;
+  catalog: ActivitiesResponse;
+  onCancel: () => void;
+  onSaved: (result: LogActionResponse, line: string) => void;
+}) {
+  const { log, catalog } = props;
+  const logged = catalog.activities.find((a) => a.code === log.activityCode) ?? null;
+  const [activity, setActivity] = useState(logged);
+  const [choosing, setChoosing] = useState(logged === null);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<{ details: EditWarningDetails; edit: Edit } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // The form opens at the top of the screen, and the log tapped may be far below it.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: "start" });
+  }, [choosing]);
+
+  async function send(edit: Edit, confirm: boolean) {
+    setSaving(true);
+    setError(null);
+    const url = `/api/logs/${encodeURIComponent(log.id)}${confirm ? `?${EDIT_CONFIRM_PARAM}=true` : ""}`;
+    const { kind, ...change } = edit;
+    try {
+      const res = await fetch(url, {
+        method: kind === "change" ? "PATCH" : "DELETE",
+        headers: kind === "change" ? { "Content-Type": "application/json" } : undefined,
+        body: kind === "change" ? JSON.stringify(change) : undefined,
+      });
+      const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
+      if (res.ok && body && "today" in body) {
+        props.onSaved(body, kind === "change" ? `Updated: ${logLine(body.log ?? log)}.` : `Removed: ${logLine(log)}.`);
+        return;
+      }
+      if (body && "error" in body && body.error.code === "EDIT_WARNING") {
+        setWarning({ details: body.error.details as EditWarningDetails, edit });
+      } else {
+        setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+      }
+    } catch {
+      setError("Couldn't reach the guild hall. Check your connection and try again.");
+    }
+    setDeleting(false);
+    setSaving(false);
+  }
+
+  if (choosing || activity === null) {
+    return (
+      <div ref={top} className="flex flex-col gap-4">
+        <div>
+          <Eyebrow>Edit log</Eyebrow>
+          <h2 className="text-lg font-semibold">What was it really?</h2>
+          <p className="text-sm opacity-70">Logged as {logLine(log)}.</p>
+        </div>
+        <Button variant="secondary" onClick={() => (activity ? setChoosing(false) : props.onCancel())} className="self-start">
+          Back
+        </Button>
+        <ActivityPicker
+          catalog={catalog}
+          onPick={(a) => {
+            // Its own activity again: keep the version it was logged as.
+            setActivity(logged && a.activityGroup === logged.activityGroup ? logged : a);
+            setChoosing(false);
+          }}
+        />
+      </div>
+    );
+  }
+
+  const sameActivity = activity.activityGroup === log.activityGroup;
+  return (
+    <div ref={top}>
+      <ActivityForm
+        key={activity.activityGroup}
+        eyebrow="Edit log"
+        activity={activity}
+        catalog={catalog.activities}
+        loggedAmount={sameActivity ? log.amount : undefined}
+        timesThatDay={0}
+        dayWord="today"
+        error={error}
+        saving={saving}
+        submitLabel={saving ? "Saving…" : "Save changes"}
+        onChange={setActivity}
+        onCancel={props.onCancel}
+        onSubmit={(amount, version) => {
+          if (version.code === log.activityCode && amount === log.amount) return props.onCancel();
+          send({ kind: "change", activityCode: version.code, amount }, false);
+        }}
+        extra={
+          <div className="flex gap-4 text-sm">
+            <Button variant="link" disabled={saving} onClick={() => setChoosing(true)}>
+              Change activity
+            </Button>
+            <Button variant="link" disabled={saving} onClick={() => setDeleting(true)}>
+              Delete log
+            </Button>
+          </div>
+        }
+        question={
+          warning ? (
+            <EditQuestion
+              text={warningText(warning.details)}
+              keepLabel="Keep it as it was"
+              confirmLabel={saving ? "Saving…" : "Save anyway"}
+              disabled={saving}
+              onKeep={() => setWarning(null)}
+              onConfirm={() => send(warning.edit, true)}
+            />
+          ) : deleting ? (
+            <EditQuestion
+              text="Delete this log?"
+              keepLabel="Keep it"
+              confirmLabel={saving ? "Deleting…" : "Delete"}
+              disabled={saving}
+              onKeep={() => setDeleting(false)}
+              onConfirm={() => send({ kind: "delete" }, false)}
+            />
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
+function EditQuestion(props: {
+  text: string;
+  keepLabel: string;
+  confirmLabel: string;
+  disabled: boolean;
+  onKeep: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Notice role="alert" className="flex flex-col gap-3">
+      <p>{props.text}</p>
+      <div className="flex gap-2">
+        <Button variant="secondary" disabled={props.disabled} onClick={props.onKeep} className="flex-1">
+          {props.keepLabel}
+        </Button>
+        <Button disabled={props.disabled} onClick={props.onConfirm} className="flex-1">
+          {props.confirmLabel}
+        </Button>
+      </div>
+    </Notice>
   );
 }
 
@@ -788,13 +881,24 @@ function logLine(log: LogView): string {
   return `${name}, ${amount}`;
 }
 
-function lossText(details: MasteryLossDetails, pending: Pending): string {
-  // Only skill mastery can drop; the character level never does.
-  const parts = details.skills.map((s) =>
-    s.to === 0
-      ? `${s.skillName} back to not started`
-      : `${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
-  );
-  const action = pending.kind === "delete" ? "Deleting this log" : "This change";
-  return `${action} would take ${parts.join(" and ")}. You can earn it back. Save anyway?`;
+const listOf = (parts: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(parts);
+
+/** Names everything an edit takes back, with its XP. The character level never drops. */
+function warningText({ quests, achievements, skills }: EditWarningDetails): string {
+  const questName = (name: string) => `your ${activityBaseName(name)} quest`;
+  const parts = [
+    ...quests.map((q) => `undo ${questName(q.activityName)} and take back its ${q.xpTakenBack} XP`),
+    ...achievements.map(
+      (a) => `take back the ${a.title} achievement${a.xpTakenBack > 0 ? ` and its ${a.xpTakenBack} XP` : ""}`,
+    ),
+    ...skills.map((s) =>
+      s.to === 0 ? `take ${s.skillName} back to not started` : `take ${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
+    ),
+  ];
+  const closing = quests.flatMap((q) => {
+    if (q.outcome === "RETURNS") return [];
+    const because = q.outcome === "SLOT_TAKEN" ? "its slot holds a new quest" : "you have another quest for that activity";
+    return [`The ${activityBaseName(q.activityName)} quest will close, because ${because}.`];
+  });
+  return [`This will ${listOf(parts)}.`, ...closing, "Your level stays, and you can earn it all again. Save anyway?"].join(" ");
 }

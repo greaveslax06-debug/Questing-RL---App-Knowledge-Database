@@ -63,6 +63,21 @@ describe("recalculateDay", () => {
     expect(result.skillXpDelta.get("endurance")).toBe(-5);
   });
 
+  it("moves mastery XP to the new skill when an edit changes the log's activity", () => {
+    // Even when the reward itself stays the same.
+    const edited = { ...log("HOB_CHESS", { stored: PAID, skillId: "chess" }), paidSkillId: "endurance" };
+    const result = recalculateDay([edited], corrected(edited));
+    expect(result.characterXpDelta).toBe(0);
+    expect([...result.skillXpDelta]).toEqual([["endurance", -5], ["chess", 5]]);
+  });
+
+  it("pays a later log when an edit moves an earlier one to another activity", () => {
+    const edited = log("FIT_GYM", { stored: PAID }); // Was the day's first walk.
+    const later = [log("FIT_WALK", { stored: PAID }), log("FIT_WALK")];
+    const result = recalculateDay([edited, ...later], corrected(edited));
+    expect(result.updates).toEqual([{ id: later[1].id, reward: PAID }]);
+  });
+
   it("changes nothing when the stored rewards are already right", () => {
     const first = log("FIT_WALK", { stored: PAID });
     const result = recalculateDay([first, log("FIT_GYM", { stored: PAID })], corrected(first));

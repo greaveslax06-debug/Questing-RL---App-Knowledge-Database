@@ -17,7 +17,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
-**Quest round (being built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8). The rules below describe the build, so each milestone updates what it changes.
+**Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -170,8 +170,8 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
   - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
   - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and Missed Day Entry follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
-  - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change it.
-  - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry is what it paid, and that's what screens show (`xpPaid`).
+  - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change it, unless one undoes the quest and it's completed again.
+  - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
 - **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 29 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
@@ -193,12 +193,16 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
 - **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`. A log beside what was done uses `amountDone` ("Vegetables", "3 servings").
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
-- **Corrections:**
-  - The player can change the amount of, or delete, logs from the current game day only, plus those of the day that just ended until 3:00 AM.
+- **Corrections (Q8):** tapping a log opens it for editing (`EditLog` in `Logbook.tsx`; `correctLog`, `services/logs.ts`).
+  - The player can change a log's activity, version or amount, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its time and game date. The version works as it does for a new log.
   - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress.
-  - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started", so warn the player before saving.
-  - Logs that counted toward a completed quest are locked.
-  - Keep a history of every change.
+  - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started".
+  - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log made since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, or its activity is in another active quest, it's closed (status UNDONE).
+  - **Achievements** the edit makes untrue are taken back with their XP: the quest, Two Roads and category kinds, never level or streak ones. They can be earned again.
+  - **XP taken back** is an `XpLog` entry (`QUEST_UNDONE`, `ACHIEVEMENT_TAKEN_BACK`) with the original's source, `payout` number and game date. A quest completed again gets the next `payout`, so it pays once overall.
+  - **The warning:** an edit that would lower shown mastery, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
+  - **History:** `LogCorrection` keeps the old and new activity version and amount, and `CorrectionUndo` what the edit undid. The player never sees it.
+  - In code: `settleEditedQuests` (`game/quests.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
 
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
 - **Offers:**
@@ -274,8 +278,8 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
 - Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category that has ever been in a slot, even if it has left it (decided 12/07/2026, updated 12/22/2026).
 - Two Roads needs one completed quest taken as dealt and one modified. A quest is modified when its card was changed; quests from before Q5 and unchanged skill cards count as dealt.
-- Each achievement unlocks once per character and is never taken back.
-- **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP). Challenge Accepted unlocks the same way as the rest.
+- A character holds each achievement at most once. Only a log edit can take one back, with its XP (Corrections, above). Earning it again is a new unlock with a new date.
+- **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP), with the unlock's own id as its source. Challenge Accepted unlocks the same way as the rest.
 - **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Started ones are greyed out with a slim, muted bar in their kind's theme color (`bg-progress-level` and so on) and show only the title; a tap shows the description, XP and "7/10".
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 

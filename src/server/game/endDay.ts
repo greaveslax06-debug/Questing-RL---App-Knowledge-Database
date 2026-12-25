@@ -24,21 +24,33 @@ export function dayToEnd(now: Date, clock: DayClock, answer: LateNightAnswer | n
   return { ok: true, gameDate: answer === "YES" ? lateNightDate : gameDate };
 }
 
+/** What takes back each kind of reward, with the same source and payout number. */
+const TAKEN_BACK_BY: Record<string, string> = { QUEST: "QUEST_UNDONE", ACHIEVEMENT: "ACHIEVEMENT_TAKEN_BACK" };
+
+export type XpEntry = { sourceType: string; sourceId: string; payout: number; amount: number };
+
+/** The quest and achievement rewards among XP entries that no log edit has taken back since. */
+export function standingRewards<E extends XpEntry>(entries: readonly E[], type: "QUEST" | "ACHIEVEMENT"): E[] {
+  const key = (e: XpEntry) => `${e.sourceId}:${e.payout}`;
+  const takenBack = new Set(entries.filter((e) => e.sourceType === TAKEN_BACK_BY[type]).map(key));
+  return entries.filter((e) => e.sourceType === type && !takenBack.has(key(e)));
+}
+
 /**
  * What a day's XP entries add up to: the character XP earned (logs after corrections,
  * quests and achievements), the quests completed and the achievement unlocks that paid XP,
- * in the order given.
+ * in the order given. A reward a log edit took back is left out; its two entries, dated to the
+ * same day, add up to nothing.
  */
-export function daySummary(entries: readonly { sourceType: string; sourceId: string; amount: number }[]): {
+export function daySummary(entries: readonly XpEntry[]): {
   xpEarned: number;
   questIds: string[];
   unlockIds: string[];
 } {
-  const sources = (type: string) => entries.filter((e) => e.sourceType === type).map((e) => e.sourceId);
   return {
     xpEarned: entries.reduce((sum, e) => sum + e.amount, 0),
-    questIds: sources("QUEST"),
-    unlockIds: sources("ACHIEVEMENT"),
+    questIds: standingRewards(entries, "QUEST").map((e) => e.sourceId),
+    unlockIds: standingRewards(entries, "ACHIEVEMENT").map((e) => e.sourceId),
   };
 }
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/server/db";
-import { achievementsEarnedOn, daySummary, questsMovedForward } from "@/server/game/endDay";
+import { achievementsEarnedOn, daySummary, questsMovedForward, standingRewards } from "@/server/game/endDay";
 import type { GameDate } from "@/server/game/gameDay";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import type { DayRecapView } from "@/lib/types";
@@ -14,15 +14,16 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
   const entries = await prisma.xpLog.findMany({
     where: { characterId, gameDate: { in: dbDates } },
     orderBy: { createdAt: "asc" },
-    select: { sourceType: true, sourceId: true, amount: true, gameDate: true },
+    select: { sourceType: true, sourceId: true, payout: true, amount: true, gameDate: true },
   });
-  const completedIds = entries.filter((e) => e.sourceType === "QUEST").map((e) => e.sourceId);
+  const questRewards = standingRewards(entries, "QUEST");
+  const completedIds = questRewards.map((e) => e.sourceId);
 
   const [quests, unlocks, logs] = await Promise.all([
     prisma.quest.findMany({
       where: {
         characterId,
-        status: { notIn: ["DROPPED", "SWAPPED"] }, // Their progress is lost.
+        status: { notIn: ["DROPPED", "SWAPPED", "UNDONE"] }, // Their progress is lost.
         OR: [
           { id: { in: completedIds } },
           { objectives: { some: { progress: { some: { log: { gameDate: { in: dbDates } } } } } } },
@@ -54,7 +55,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
   ]);
 
   // What each quest paid, which diminishing returns can make less than its card said.
-  const paidByQuest = new Map(entries.filter((e) => e.sourceType === "QUEST").map((e) => [e.sourceId, e.amount]));
+  const paidByQuest = new Map(questRewards.map((e) => [e.sourceId, e.amount]));
   const questById = new Map(quests.map((q) => [q.id, q]));
   const recapQuests = quests.map((q) => ({
     id: q.id,

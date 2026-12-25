@@ -141,8 +141,8 @@ export function achievementProgress(a: AchievementDefinition, facts: Achievement
 }
 
 /**
- * The achievements the facts earn that aren't unlocked yet, in catalog order. Each one
- * unlocks once per character (TC-ACH-005): codes in `unlocked` never come back.
+ * The achievements the facts earn that aren't unlocked yet, in catalog order. A character
+ * holds each one at most once (TC-ACH-005): codes in `unlocked` never come back.
  */
 export function newlyEarned(
   catalog: readonly AchievementDefinition[],
@@ -151,6 +151,24 @@ export function newlyEarned(
 ): AchievementDefinition[] {
   return catalog
     .filter((a) => !unlocked.has(a.code) && achievementProgress(a, facts).qualifies)
+    .sort((x, y) => x.sortOrder - y.sortOrder);
+}
+
+/**
+ * The unlocked achievements an edit or delete of a log made untrue, in catalog order: true for
+ * the facts before it and not after (docs/ACHIEVEMENT_SYSTEM.md, How Achievements Work). Level
+ * achievements never revert, because the level never drops.
+ */
+export function madeUntrue(
+  catalog: readonly AchievementDefinition[],
+  before: Omit<AchievementFacts, "level">,
+  after: Omit<AchievementFacts, "level">,
+  unlocked: ReadonlySet<string>,
+): AchievementDefinition[] {
+  const qualifies = (a: AchievementDefinition, facts: Omit<AchievementFacts, "level">) =>
+    achievementProgress(a, { ...facts, level: 0 }).qualifies;
+  return catalog
+    .filter((a) => a.kind !== "CHARACTER_LEVEL" && unlocked.has(a.code) && qualifies(a, before) && !qualifies(a, after))
     .sort((x, y) => x.sortOrder - y.sortOrder);
 }
 

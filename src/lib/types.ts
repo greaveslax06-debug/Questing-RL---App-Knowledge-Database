@@ -20,6 +20,8 @@ export type GameEvent =
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   /** `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any. */
   | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
+  /** A log edit left a completed quest short of its target. */
+  | { type: "QUEST_UNDONE"; questId: string; activityName: string; outcome: UndoneQuestOutcome }
   | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; description: string; xpReward: number }
   /**
    * Everything a character already qualified for as R3 went live, given at once (R3.3).
@@ -191,10 +193,8 @@ export type LogView = {
   reducedPool: EffortPool | null;
   /** The day's character XP from activities had run out before this log. */
   capReached: boolean;
-  /** Null when the log can be edited or deleted. */
-  correctionBlock: "LOCKED" | "NOT_TODAY" | null;
-  /** Every change to the amount, oldest first. newAmount null means deleted. */
-  history: { oldAmount: number; newAmount: number | null; changedAt: string }[];
+  /** Whether it can be edited or deleted: its day is still open. */
+  canEdit: boolean;
 };
 
 /** What a day has added up to so far, next to its logs: End the day opens with it. */
@@ -227,11 +227,19 @@ export type LogActionResponse = {
 };
 
 /**
- * Sent with a 409 MASTERY_LOSS_WARNING: the skill mastery the correction would take away
- * (`to` 0 means back to not started). The character level never drops, so it isn't here.
+ * What becomes of a completed quest a log edit undid: back in its slot, or closed because the
+ * slot has a new quest or its activity is in another one.
  */
-export type MasteryLossDetails = {
-  skills: { skillId: string; skillName: string; from: number; to: number }[];
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "SAME_ACTIVITY";
+
+/**
+ * Sent with a 409 EDIT_WARNING: what the edit would take back. A skill's `to` of 0 means back to
+ * not started. The character level never drops, so it isn't here.
+ */
+export type EditWarningDetails = {
+  skills: { skillName: string; from: number; to: number }[];
+  quests: { activityName: string; xpTakenBack: number; outcome: UndoneQuestOutcome }[];
+  achievements: { title: string; xpTakenBack: number }[];
 };
 
 /**

@@ -63,7 +63,7 @@ async function dayClose(characterId: string, gameDate: GameDate, today: GameDate
     prisma.xpLog.findMany({
       where: { characterId, gameDate: gameDateToDb(gameDate) },
       orderBy: { createdAt: "asc" },
-      select: { sourceType: true, sourceId: true, amount: true },
+      select: { sourceType: true, sourceId: true, payout: true, amount: true },
     }),
     mainStreakView(characterId, gameDate),
   ]);

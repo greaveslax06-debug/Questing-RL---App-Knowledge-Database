@@ -4,25 +4,31 @@ import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits, versionForAmount } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
-import { payOrder, progressEvents, recalculateDay, type DayChange, type MasteryLoss } from "@/server/game/rewards";
+import { payOrder, progressEvents, recalculateDay, type DayChange } from "@/server/game/rewards";
 import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
-import { applyQuestProgress, effortPool, planQuestProgress } from "@/server/services/questProgress";
+import { applyQuestProgress, effortPool, planQuestProgress, undoShortQuests } from "@/server/services/questProgress";
 import { creditAttributes, loadDayPools } from "@/server/services/attributes";
-import { planAchievements, saveAchievements, splitLevelEvents } from "@/server/services/achievements";
+import {
+  loadAchievementFacts,
+  planAchievements,
+  saveAchievements,
+  splitLevelEvents,
+  takeBackAchievements,
+} from "@/server/services/achievements";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { formatGameDate } from "@/lib/format";
 import type {
+  EditWarningDetails,
   GameEvent,
   LateNightDetails,
   LogActionResponse,
   LogView,
-  MasteryLossDetails,
   OpenDay,
   TodayLogs,
 } from "@/lib/types";
@@ -35,8 +41,9 @@ import type {
 // only decides its own XP; a correction also works the day's later logs out again.
 //
 // Each action also recalculates quest progress (services/questProgress.ts): reaching a
-// target completes the quest, pays its XP, locks the logs that counted (lockedAt, which
-// corrections refuse) and deals a new offer for the slot, all in the same transaction.
+// target completes the quest, pays its XP and deals a new offer for the slot, all in the same
+// transaction. A correction can also undo a completed quest and take back achievements, each
+// with its XP. The player confirms that first.
 //
 // In the late-night window (docs/DAYS_AND_TIME_ZONES.md, The Game Day) a log needs the
 // player's yes or no: yes counts it for the day that just ended. That day's logs stay open
@@ -44,7 +51,7 @@ import type {
 
 type Result =
   | { ok: true; response: LogActionResponse }
-  | (ServiceError & { details?: MasteryLossDetails | LateNightDetails });
+  | (ServiceError & { details?: EditWarningDetails | LateNightDetails });
 
 /** A log in the late-night window without an answer: ask about `askAbout` first. */
 class LateNightQuestion extends Error {
@@ -53,9 +60,10 @@ class LateNightQuestion extends Error {
   }
 }
 
-class MasteryLossWarning extends Error {
-  constructor(readonly loss: MasteryLoss) {
-    super("MASTERY_LOSS_WARNING");
+/** Rolls back an edit that would take something away, until the player confirms it. */
+class EditWarning extends Error {
+  constructor(readonly details: EditWarningDetails) {
+    super("EDIT_WARNING");
   }
 }
 
@@ -64,25 +72,30 @@ class MasteryLossWarning extends Error {
  * the new logs (or of the corrected log and those after it), character XP, skill XP (hidden
  * until the skill is in a slot), which skills have reached Level 1, quest progress and the
  * achievements all of that earns, and the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one for
- * a correction's change), plus one per quest or achievement reward.
- * The character level never drops (XP taken back becomes XP owed); a loss of skill
- * mastery the player can see and hasn't confirmed is refused (rolled back).
+ * a correction's change), plus one per quest or achievement reward given or taken back.
+ * The character level never drops (XP taken back becomes XP owed). A correction that lowers
+ * mastery the player can see, undoes a completed quest or takes back an achievement is refused
+ * (rolled back) until the player has confirmed it.
  */
 export async function settleDay(
   tx: Tx,
   params: {
     character: { id: string; totalXp: number; levelReached: number };
     gameDate: GameDate;
-    /** The logs just made, or the correction. */
-    change: { newLogIds: readonly string[] } | { correctedLogId: string; correctionId: string };
-    confirmMasteryLoss: boolean;
+    /** The logs just made, or the correction, with the skill the log trained before it. */
+    change: { newLogIds: readonly string[] } | { correctedLogId: string; correctionId: string; previousSkillId: string };
+    /** The player has seen what the correction takes away. */
+    confirmed: boolean;
     now: Date;
     rng: Rng;
   },
 ): Promise<GameEvent[]> {
   const { character, gameDate } = params;
   const change: DayChange = params.change;
+  const correction = "correctionId" in params.change ? params.change : null;
   const dbDate = gameDateToDb(gameDate);
+  // What achievements could already see, so only the ones this edit makes untrue are taken back.
+  const factsBefore = correction && (await loadAchievementFacts(tx, character.id));
 
   const dayLogs = await tx.activityLog.findMany({
     where: { characterId: character.id, gameDate: dbDate },
@@ -101,6 +114,7 @@ export async function settleDay(
       characterXp: l.activity.characterXp,
       skillXp: l.activity.skillXp,
       skillId: l.activity.skillId,
+      paidSkillId: l.id === correction?.correctedLogId ? correction.previousSkillId : undefined,
       multiplier: multipliers.get(l.id) ?? 1, // A deleted log has none, and earns nothing.
       deleted: l.deletedAt !== null,
       stored: {
@@ -114,7 +128,9 @@ export async function settleDay(
 
   // Skills whose XP or Level 1 status could have changed: any skill logged that day, slotted
   // or not. A skill's first log gives it its row.
-  const skillIds = [...new Set(dayLogs.map((l) => l.activity.skillId))];
+  const skillIds = [
+    ...new Set([...dayLogs.map((l) => l.activity.skillId), ...(correction ? [correction.previousSkillId] : [])]),
+  ];
   await tx.characterSkill.createMany({
     data: skillIds.map((skillId) => ({ characterId: character.id, skillId })),
     skipDuplicates: true,
@@ -148,21 +164,22 @@ export async function settleDay(
     }),
   );
 
+  // Completed quests an edit leaves short are undone first: one that returns to its slot is
+  // active again for what follows.
+  const undoneQuests = correction
+    ? await undoShortQuests(tx, {
+        characterId: character.id,
+        logId: correction.correctedLogId,
+        correctionId: correction.correctionId,
+        now: params.now,
+      })
+    : [];
+
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
   const questPlan = await planQuestProgress(tx, character.id, pools);
   // Hidden mastery shows no moments, and losing some gives no warning.
   const skills = skillChanges.map((s) => s.change).filter((s) => slotted.has(s.skillId));
-  const xpBeforeAchievements = character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp;
-
-  // A loss of skill mastery the player hasn't confirmed is refused before anything is saved.
-  const { masteryLoss } = progressEvents({
-    characterXpBefore: character.totalXp,
-    characterXpAfter: xpBeforeAchievements,
-    levelReached: character.levelReached,
-    skills,
-  });
-  if (masteryLoss && !params.confirmMasteryLoss) throw new MasteryLossWarning(masteryLoss);
 
   for (const u of recalc.updates) {
     await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
@@ -186,18 +203,37 @@ export async function settleDay(
 
   // Achievements read what was just saved (quests completed, mastery). Their XP joins the
   // rest before the one level-up check; the level never goes down (XP owed instead).
+  const takenBack =
+    correction && factsBefore
+      ? await takeBackAchievements(tx, {
+          characterId: character.id,
+          correctionId: correction.correctionId,
+          before: factsBefore,
+        })
+      : [];
+  const xpTakenBack = [...undoneQuests, ...takenBack].reduce((sum, r) => sum + r.xpTakenBack, 0);
+  const xpBeforeAchievements =
+    character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp - xpTakenBack;
   const achievements = await planAchievements(tx, {
     characterId: character.id,
     characterXp: xpBeforeAchievements,
     levelReached: characterProgress(character.totalXp, character.levelReached).level,
   });
   const characterXpAfter = achievements.characterXpAfter;
-  const { events, levelReached } = progressEvents({
+  const { events, levelReached, masteryLoss } = progressEvents({
     characterXpBefore: character.totalXp,
     characterXpAfter,
     levelReached: character.levelReached,
     skills,
   });
+  // Everything above rolls back unless the player has confirmed what the edit takes away.
+  if (!params.confirmed && (masteryLoss || undoneQuests.length > 0 || takenBack.length > 0)) {
+    throw new EditWarning({
+      skills: (masteryLoss?.skills ?? []).map(({ skillName, from, to }) => ({ skillName, from, to })),
+      quests: undoneQuests.map(({ activityName, xpTakenBack, outcome }) => ({ activityName, xpTakenBack, outcome })),
+      achievements: takenBack.map(({ title, xpTakenBack }) => ({ title, xpTakenBack })),
+    });
+  }
   if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
     await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
   }
@@ -231,7 +267,18 @@ export async function settleDay(
   });
   // Moments in order: quests, their achievements, the level-up and mastery, any
   // level achievement the level-up brought, then attributes.
-  return [...questEvents, ...unlocks.first, ...events, ...unlocks.afterLevelUp, ...attributeEvents, ...offerEvents];
+  const undoneEvents = undoneQuests.map(
+    ({ questId, activityName, outcome }): GameEvent => ({ type: "QUEST_UNDONE", questId, activityName, outcome }),
+  );
+  return [
+    ...undoneEvents,
+    ...questEvents,
+    ...unlocks.first,
+    ...events,
+    ...unlocks.afterLevelUp,
+    ...attributeEvents,
+    ...offerEvents,
+  ];
 }
 
 /** Runs a log action and turns refusals, warnings and questions into service errors. */
@@ -245,13 +292,13 @@ async function runLogAction(
     outcome = await prisma.$transaction(action, TRANSACTION_OPTIONS);
   } catch (error) {
     if (error instanceof Refusal) return error.error;
-    if (error instanceof MasteryLossWarning) {
+    if (error instanceof EditWarning) {
       return {
         ok: false,
         status: 409,
-        code: "MASTERY_LOSS_WARNING",
-        message: "This change would lower a skill's mastery. Confirm to save it anyway.",
-        details: error.loss,
+        code: "EDIT_WARNING",
+        message: "This change would take back something you've earned. Confirm to save it anyway.",
+        details: error.details,
       };
     }
     if (error instanceof LateNightQuestion) {
@@ -318,7 +365,7 @@ export function createLog(
       character,
       gameDate,
       change: { newLogIds: [log.id] },
-      confirmMasteryLoss: true, // A new log never takes XP away.
+      confirmed: true, // A new log never takes anything away.
       now,
       rng,
     });
@@ -331,17 +378,17 @@ export function createLog(
 }
 
 /**
- * Changes the amount of, or deletes, one of today's logs, or one from the day that just
- * ended while its late-night window is open. When the amount picks the version, a new amount
- * picks it again. Works out that log and the day's later ones again, keeps the old and new
- * amounts in the log's history, and asks for confirmation (409 MASTERY_LOSS_WARNING) before
- * taking back a level.
+ * Changes the activity, version or amount of one of today's logs, or deletes it. The day that
+ * just ended is open too, while its late-night window lasts. The log keeps its time and game
+ * date. When the amount picks the version, it picks it again. Works out that log and the day's
+ * later ones again, keeps what changed in the log's history, and asks for confirmation (409
+ * EDIT_WARNING) before taking back mastery, a completed quest or an achievement.
  */
 export function correctLog(
   userId: string,
   logId: string,
-  change: { amount: number } | { delete: true },
-  confirmMasteryLoss: boolean,
+  change: { amount: number; activityCode?: string } | { delete: true },
+  confirmed: boolean,
   now: Date,
   rng: Rng,
 ) {
@@ -357,52 +404,62 @@ export function correctLog(
 
     const gameDate = gameDateFromDb(log.gameDate);
     const block = correctionBlock(
-      { gameDate, lockedAt: log.lockedAt, deletedAt: log.deletedAt },
+      { gameDate, deletedAt: log.deletedAt },
       dayState(character, now),
     );
     if (block === "DELETED") refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
     if (block === "NOT_TODAY") {
       refuse(409, "NOT_TODAY", "Only today's logs can be changed. Earlier days are already written in your chronicle.");
     }
-    if (block === "LOCKED") {
-      refuse(409, "LOCKED", "This log helped complete a quest, so it's locked. That quest's reward has already been given.");
-    }
 
-    if ("amount" in change) {
-      const check = checkLogAmount(change.amount, log.activity.maxAmountPerLog);
-      if (!check.ok) refuse(400, "INVALID_AMOUNT", amountMessage(check.reason, log.activity.maxAmountPerLog));
-      if (change.amount === log.amount) return { events: [], logId: log.id };
-    }
-
+    const edit = "amount" in change ? change : null;
     let version = log.activity;
-    if ("amount" in change) {
-      const versions = await tx.activity.findMany({ where: { activityGroup: log.activity.activityGroup } });
-      version = versionForAmount(log.activity, versions, change.amount);
+    if (edit && edit.activityCode !== undefined && edit.activityCode !== log.activity.code) {
+      [version] = await activitiesToLog(tx, [{ activityCode: edit.activityCode, amount: edit.amount }]);
+    } else if (edit) {
+      // Its own activity is fine even if it has been retired since it was logged.
+      const check = checkLogAmount(edit.amount, log.activity.maxAmountPerLog);
+      if (!check.ok) refuse(400, "INVALID_AMOUNT", amountMessage(check.reason, log.activity.maxAmountPerLog));
+      if (edit.amount !== log.amount) {
+        const versions = await tx.activity.findMany({ where: { activityGroup: log.activity.activityGroup } });
+        version = versionForAmount(log.activity, versions, edit.amount);
+      }
     }
+    const newVersion = version.id !== log.activityId;
+    if (edit && !newVersion && edit.amount === log.amount) return { events: [], logId: log.id };
 
     const correction = await tx.logCorrection.create({
       data: {
         logId: log.id,
         oldAmount: log.amount,
-        newAmount: "amount" in change ? change.amount : null,
+        newAmount: edit && edit.amount,
+        oldActivityId: newVersion ? log.activityId : null,
+        newActivityId: newVersion ? version.id : null,
         changedAt: now,
       },
       select: { id: true },
     });
     await tx.activityLog.update({
       where: { id: log.id },
-      data: "amount" in change ? { amount: change.amount, activityId: version.id } : { deletedAt: now },
+      data: edit
+        ? {
+            amount: edit.amount,
+            activityId: version.id,
+            // The same activity keeps what it built when it was logged (docs/ATTRIBUTES.md).
+            attribute: version.activityGroup === log.activity.activityGroup ? log.attribute : version.attribute,
+          }
+        : { deletedAt: now },
     });
 
     const events = await settleDay(tx, {
       character,
       gameDate,
-      change: { correctedLogId: log.id, correctionId: correction.id },
-      confirmMasteryLoss,
+      change: { correctedLogId: log.id, correctionId: correction.id, previousSkillId: log.activity.skillId },
+      confirmed,
       now,
       rng,
     });
-    return { events, logId: "amount" in change ? log.id : null };
+    return { events, logId: edit ? log.id : null };
   });
 }
 
@@ -482,7 +539,6 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
 
 export const LOG_VIEW_INCLUDE = {
   activity: { include: { skill: { select: { name: true } } } },
-  corrections: { orderBy: { changedAt: "asc" } },
 } satisfies Prisma.ActivityLogInclude;
 
 type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
@@ -524,7 +580,7 @@ function logView(
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup } = l.activity;
   const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier, masteryShown }, dayCharacterXp);
-  const block = correctionBlock({ gameDate, lockedAt: l.lockedAt, deletedAt: l.deletedAt }, day);
+  const block = correctionBlock({ gameDate, deletedAt: l.deletedAt }, day);
   return {
     id: l.id,
     gameDate,
@@ -542,11 +598,6 @@ function logView(
     skillXp: masteryShown ? l.skillXpAwarded : 0,
     reducedPool: limits.reduced ? effortPool(poolOf(l.attribute)) : null,
     capReached: limits.capReached,
-    correctionBlock: block === "DELETED" ? null : block,
-    history: l.corrections.map((c) => ({
-      oldAmount: c.oldAmount,
-      newAmount: c.newAmount,
-      changedAt: c.changedAt.toISOString(),
-    })),
+    canEdit: block === null,
   };
 }
