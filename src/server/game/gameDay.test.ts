@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   changeTimeZone,
   dateClosesAt,
+  dateEndsAt,
+  previousGameDate,
   dayStateAt,
   daysBetween,
   isDateClosed,
@@ -278,5 +280,17 @@ describe("isValidTimeZone", () => {
   it("accepts IANA names and rejects anything else", () => {
     expect(isValidTimeZone("America/New_York")).toBe(true);
     expect(isValidTimeZone("Not/AZone")).toBe(false);
+  });
+});
+
+describe("buffs and debuffs", () => {
+  it("ends a date at local midnight, across a clock change too", () => {
+    expect(dateEndsAt("2026-12-07", "America/New_York")).toEqual(new Date("2026-12-08T05:00:00Z"));
+    expect(dateEndsAt("2026-11-01", "America/New_York")).toEqual(new Date("2026-11-02T05:00:00Z"));
+  });
+
+  it("finds the player's previous date, skipping passed-over ones", () => {
+    expect(previousGameDate("2026-12-01", [])).toBe("2026-11-30");
+    expect(previousGameDate("2026-12-05", ["2026-12-04", "2026-12-03"])).toBe("2026-12-02");
   });
 });

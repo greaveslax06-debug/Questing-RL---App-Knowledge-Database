@@ -5,14 +5,9 @@
 // Missed Day Entry logs earn no effects (logEarnsEffects) and aren't changed by any, so never
 // ask for the effects of one.
 
+import { settle, strainedAttributes, type StrainLimits } from "./attributes";
 import {
-  ageMultiplier,
-  optimalLoad,
-  settle,
-  type AttributeLevels,
-  type TrainingProfile,
-} from "./attributes";
-import {
+  ATTRIBUTE_INFO,
   EFFECT_RULES,
   EFFECTS,
   OVERTRAINING,
@@ -24,6 +19,8 @@ import {
   type StrainAttribute,
 } from "./config";
 import type { GameDate } from "./gameDay";
+import { CATEGORY_LABELS } from "@/lib/categories";
+import { hasStatusEffects } from "./slots";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -53,45 +50,7 @@ export type EffectLog = {
 
 /** Whether a log can earn effects. `level` is the character's level before the log. */
 export function logEarnsEffects(log: { level: number; missedDayEntry: boolean }): boolean {
-  return log.level >= EFFECT_RULES.fromLevel && !log.missedDayEntry;
-}
-
-// ---------------------------------------------------------------------------
-// Strain
-// ---------------------------------------------------------------------------
-
-/** The strain that makes a day Overtrained, for each attribute it's measured for. */
-export type StrainLimits = Readonly<Record<StrainAttribute, number>>;
-
-/**
- * The strain limits of a game date: 3 times each attribute's optimal load, after the personal
- * adjustments. `levels` are the levels each attribute had at the start of that day.
- */
-export function strainLimits(levels: AttributeLevels, profile: TrainingProfile, gameDate: GameDate): StrainLimits {
-  const limit = (a: StrainAttribute) =>
-    settle(OVERTRAINING.strainLimit * optimalLoad(a, levels[a], profile) * ageMultiplier(a, profile, gameDate));
-  return { STR: limit("STR"), END: limit("END"), DEX: limit("DEX") };
-}
-
-/** How hard a log was on the body: its load, scaled by how intense its version is. */
-export function logStrain(log: { load: number; intensityScore: number }): number {
-  return (log.load * log.intensityScore) / OVERTRAINING.faceValueScore;
-}
-
-/** The attributes a day's logs strained past their limit. Any at all means Overtrained. */
-export function strainedAttributes(
-  dayLogs: readonly Pick<EffectLog, "attribute" | "load" | "intensityScore">[],
-  limits: StrainLimits,
-): StrainAttribute[] {
-  return OVERTRAINING.attributes.filter((attribute) => {
-    const strain = dayLogs.reduce((sum, log) => (log.attribute === attribute ? sum + logStrain(log) : sum), 0);
-    return settle(strain) >= limits[attribute];
-  });
-}
-
-/** A strained attribute's credited points for a day the player is Overtrained, after the daily credit rules. */
-export function strainedCredit(points: number): number {
-  return settle((points * (100 - OVERTRAINING.creditCutPercent)) / 100);
+  return hasStatusEffects(log.level) && !log.missedDayEntry;
 }
 
 // ---------------------------------------------------------------------------
@@ -168,8 +127,7 @@ export function activeEffects(params: {
   }
   const today = earnedOn(moment.gameDate, logs);
   const yesterday = earnedOn(dayBefore, logs);
-  const strainLogs = logs.filter((l) => l.gameDate === dayBefore && l.earnsEffects);
-  const strained = strainedAttributes(strainLogs, params.limits);
+  const { strained, from: strainedBy } = strainingLogs(logs, dayBefore, params.limits);
 
   const active: ActiveEffect[] = [];
   for (const [effect, definition] of Object.entries(EFFECTS) as [EffectCode, EffectDefinition][]) {
@@ -180,9 +138,7 @@ export function activeEffects(params: {
     if (typeof percent !== "number") {
       if (sleepRating !== null && percent[sleepRating] > 0) add(percent[sleepRating], []);
     } else if (earnedBy === "STRAIN") {
-      if (strained.length > 0) {
-        add(percent, strainLogs.filter((l) => (strained as readonly Attribute[]).includes(l.attribute)), { strained });
-      }
+      if (strained.length > 0) add(percent, strainedBy, { strained });
     } else if (lasts === "REST_OF_DAY" || lasts === "NEXT_DAY") {
       const from = (lasts === "NEXT_DAY" ? yesterday : today).get(effect);
       if (from) add(percent, from);
@@ -197,6 +153,67 @@ export function activeEffects(params: {
     }
   }
   return active;
+}
+
+/** The logs of a game date that strained these attributes. */
+function strainingLogs(logs: readonly EffectLog[], gameDate: GameDate, limits: StrainLimits) {
+  const dayLogs = logs.filter((l) => l.gameDate === gameDate && l.earnsEffects);
+  const strained = strainedAttributes(dayLogs, limits);
+  return { strained, from: dayLogs.filter((l) => (strained as readonly Attribute[]).includes(l.attribute)) };
+}
+
+export type EarnedEffect = { effect: EffectCode; percent: number; strained: StrainAttribute[] };
+
+/**
+ * Every buff and debuff a game date's logs earned, for its recap, even one that has run out
+ * since. Its debuffs last the next day. `limits` are that date's own strain limits.
+ */
+export function earnedEffects(params: {
+  gameDate: GameDate;
+  logs: readonly EffectLog[];
+  limits: StrainLimits;
+}): EarnedEffect[] {
+  const earned = earnedOn(params.gameDate, params.logs);
+  const { strained } = strainingLogs(params.logs, params.gameDate, params.limits);
+  return (Object.entries(EFFECTS) as [EffectCode, EffectDefinition][]).flatMap(([effect, { percent, earnedBy }]) => {
+    if (typeof percent !== "number") return [];
+    if (earnedBy === "STRAIN") return strained.length > 0 ? [{ effect, percent, strained }] : [];
+    return earned.has(effect) ? [{ effect, percent, strained: [] }] : [];
+  });
+}
+
+/**
+ * The buffs a log started, from what was active for it and what is right after it. `again` is
+ * one that was running and starts its hours over. A buff that already lasts the rest of the day
+ * has nothing new to tell.
+ */
+export function startedBuffs(
+  logId: string,
+  before: readonly ActiveEffect[],
+  after: readonly ActiveEffect[],
+): (ActiveEffect & { again: boolean })[] {
+  return after.flatMap((e) => {
+    if (EFFECTS[e.effect].kind !== "BUFF" || e.earnedBy.at(-1) !== logId) return [];
+    const again = before.some((b) => b.effect === e.effect);
+    return again && e.endsAt === null ? [] : [{ ...e, again }];
+  });
+}
+
+const listNames = (names: readonly string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** What an effect does, for the player: "+10% Education and Career mastery XP". */
+export function effectSummary({ effect, percent, strained }: EarnedEffect): string {
+  const { kind, scope }: EffectDefinition = EFFECTS[effect];
+  const what =
+    "everything" in scope
+      ? "XP from everything"
+      : `${listNames("skills" in scope ? scope.skills : scope.categories.map((c) => CATEGORY_LABELS[c]))} mastery XP`;
+  const cut =
+    strained.length > 0
+      ? `, and ${OVERTRAINING.creditCutPercent}% fewer ${listNames(strained.map((a) => ATTRIBUTE_INFO[a].name))} points`
+      : "";
+  return `${kind === "BUFF" ? "+" : "-"}${percent}% ${what}${cut}`;
 }
 
 // ---------------------------------------------------------------------------

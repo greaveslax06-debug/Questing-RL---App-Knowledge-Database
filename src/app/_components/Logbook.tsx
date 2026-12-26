@@ -205,6 +205,9 @@ export function Logbook(props: {
 // Feedback text
 // ---------------------------------------------------------------------------
 
+/** An instant on the device's own clock: "2:30 PM". */
+const formatClock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
 function eventLines(events: GameEvent[]): string[] {
   return events.flatMap((e) => {
     switch (e.type) {
@@ -228,6 +231,12 @@ function eventLines(events: GameEvent[]): string[] {
         ];
       case "ACHIEVEMENT_UNLOCKED":
         return [`Achievement unlocked: ${e.title}!${e.xpReward > 0 ? ` +${e.xpReward} XP` : ""}`];
+      case "BUFF_STARTED":
+        return [
+          `${e.name} ${e.again ? "starts over" : "begins"}: ${e.does} ${
+            e.endsAt === null ? "for the rest of the day" : `until ${formatClock(e.endsAt)}`
+          }. It starts with your next deed.`,
+        ];
       case "NEW_OFFER":
         return ["New quest cards await in your quest log."];
       case "STREAK_DAY_MARKED":

@@ -161,6 +161,9 @@ model AttributeCredit {
   gameDate    DateTime  @db.Date
   load        Float     // The day's total load for the attribute
   points      Float     // Credited points
+  // The day's strain, from the logs that can earn effects (docs/ATTRIBUTES.md, Overtraining).
+  // Past its limit, the next day is Overtrained. 0 for the mental attributes.
+  strain      Float     @default(0)
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
@@ -316,6 +319,7 @@ model Activity {
   safetyNote       String?          // Shown on the quest card and the log screen; null = no real physical risk
   defaultQuickPick Boolean          @default(false)
   active           Boolean          @default(true) // False = retired: can't be logged or dealt, history stays
+  effectRules      Json             @default("[]") // The buffs and debuffs a log can earn: EffectRule[] in src/server/game/effects.ts
 
   skill      Skill            @relation(fields: [skillId], references: [id])
   logs       ActivityLog[]
@@ -405,10 +409,17 @@ model ActivityLog {
   // Added later through Missed Day Entry. Quest progress always skips these logs.
   missedDayEntry Boolean @default(false)
 
+  // Whether it can earn buffs and debuffs (docs/BUFFS_DEBUFFS.md): logged at Level 2 or later,
+  // and not through Missed Day Entry. False for every log from before R6.3.
+  earnsEffects Boolean @default(false)
+
   // Rewards granted (decided by the server)
   rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day
   characterXpAwarded Int     @default(0)     // After the 15 XP daily cap
   skillXpAwarded     Int     @default(0)     // Hidden while the skill isn't in a slot
+  // What the buffs and debuffs active when it was logged multiplied its XP by
+  characterEffect    Float   @default(1)
+  masteryEffect      Float   @default(1)
 
   deletedAt DateTime? // Deleted logs are kept for history and ignored everywhere else
 
@@ -732,6 +743,8 @@ model XpLog {
   // 1, or 2 and up for a quest completed again after a log edit undid it.
   payout      Int          @default(1)
   amount      Int          // Character XP
+  // What active buffs multiplied it by, already in the amount. A correction's is the corrected log's.
+  effectMultiplier Float   @default(1)
   gameDate    DateTime     @db.Date
   createdAt   DateTime     @default(now())
 

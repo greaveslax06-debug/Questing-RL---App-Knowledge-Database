@@ -16,6 +16,7 @@ import type {
   SkillSlotView,
   StreakView,
 } from "@/lib/types";
+import { Effects } from "./Effects";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
 import { SheetScreen, type SheetUpdate } from "./SheetScreen";
@@ -106,6 +107,7 @@ function CharacterTab(props: {
       </header>
 
       <StreakCard streak={sheet.streak} />
+      {sheet.effects && <Effects effects={sheet.effects} />}
 
       {!sheet.intake.complete && <IntakeCard />}
 
@@ -262,6 +264,7 @@ function EndDay({ ended }: { ended: boolean }) {
 function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> }) {
   const parts = [
     next.modifyQuests ? "the power to modify quests" : null,
+    next.statusEffects ? "buffs from what you do" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a new quest slot" : `${next.questSlots} new quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
   ].filter(Boolean);

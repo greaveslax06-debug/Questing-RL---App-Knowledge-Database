@@ -9,11 +9,13 @@ import {
   BUILT_ATTRIBUTES,
   DIMINISHING_RETURNS,
   LOAD_POOLS,
+  OVERTRAINING,
   type Attribute,
   type BuiltAttribute,
   type LoadPool,
+  type StrainAttribute,
 } from "./config";
-import type { GameDate } from "./gameDay";
+import { previousGameDate, type GameDate } from "./gameDay";
 
 /** The intake answers that counted on a game date. Null when the player hadn't answered yet. */
 export type TrainingProfile = {
@@ -175,11 +177,64 @@ export function sessionsToNextLevel(progress: AttributeProgress, optimalLoad: nu
 }
 
 // ---------------------------------------------------------------------------
+// Strain
+// ---------------------------------------------------------------------------
+
+/** The strain that makes a day Overtrained, for each attribute it's measured for. */
+export type StrainLimits = Readonly<Record<StrainAttribute, number>>;
+
+function strainLimit(optimalLoad: number, ageMultiplier: number): number {
+  return settle(OVERTRAINING.strainLimit * optimalLoad * ageMultiplier);
+}
+
+/**
+ * The strain limits of a game date: 3 times each attribute's optimal load, after the personal
+ * adjustments. `levels` are the levels each attribute had at the start of that day.
+ */
+export function strainLimits(levels: AttributeLevels, profile: TrainingProfile, gameDate: GameDate): StrainLimits {
+  const limit = (a: StrainAttribute) =>
+    strainLimit(optimalLoad(a, levels[a], profile), ageMultiplier(a, profile, gameDate));
+  return { STR: limit("STR"), END: limit("END"), DEX: limit("DEX") };
+}
+
+/** How hard a log was on the body: its load, scaled by how intense its version is. */
+export function logStrain(log: { load: number; intensityScore: number }): number {
+  return (log.load * log.intensityScore) / OVERTRAINING.faceValueScore;
+}
+
+/** Whether a day's strain for an attribute reached its limit. */
+export function isStrained(strain: number, limit: number): boolean {
+  return settle(strain) >= limit;
+}
+
+/** The attributes a day's logs strained past their limit. Any at all means Overtrained. */
+export function strainedAttributes(
+  dayLogs: readonly { attribute: Attribute; load: number; intensityScore: number }[],
+  limits: StrainLimits,
+): StrainAttribute[] {
+  return OVERTRAINING.attributes.filter((attribute) => {
+    const strain = dayLogs.reduce((sum, log) => (log.attribute === attribute ? sum + logStrain(log) : sum), 0);
+    return isStrained(strain, limits[attribute]);
+  });
+}
+
+/** A strained attribute's credited points for a day the player is Overtrained, after the daily credit rules. */
+export function strainedCredit(points: number): number {
+  return settle((points * (100 - OVERTRAINING.creditCutPercent)) / 100);
+}
+
+// ---------------------------------------------------------------------------
 // Crediting a run of days
 // ---------------------------------------------------------------------------
 
 /** An attribute's total load on one game date. */
-export type DayLoad = { gameDate: GameDate; attribute: BuiltAttribute; load: number };
+export type DayLoad = {
+  gameDate: GameDate;
+  attribute: BuiltAttribute;
+  load: number;
+  /** Its strain, from the logs that can earn effects. Always 0 for the mental attributes. */
+  strain: number;
+};
 
 export type DayCredit = DayLoad & { points: number };
 
@@ -191,20 +246,33 @@ export type AttributePoints = Readonly<Record<BuiltAttribute, number>>;
 export const NO_POINTS: AttributePoints = { STR: 0, END: 0, DEX: 0, KNO: 0, FOC: 0, CHA: 0 };
 
 /**
- * Adds up logs into one load per attribute and game date. Vitality is on hold, so its
+ * Adds up logs into one load, and one strain, per attribute and game date. Vitality is on hold, so its
  * activities are left out.
  */
 export function dayLoads(
-  logs: readonly ({ gameDate: GameDate; attribute: Attribute } & LoadInput)[],
+  logs: readonly ({
+    gameDate: GameDate;
+    attribute: Attribute;
+    intensityScore: number;
+    /** See logEarnsEffects in effects.ts. */
+    earnsEffects: boolean;
+  } & LoadInput)[],
 ): DayLoad[] {
   const loads = new Map<string, DayLoad>();
   for (const log of logs) {
     const { gameDate, attribute } = log;
     if (attribute === "VIT") continue;
     const key = `${gameDate} ${attribute}`;
-    loads.set(key, { gameDate, attribute, load: (loads.get(key)?.load ?? 0) + logLoad(log) });
+    const day = loads.get(key) ?? { gameDate, attribute, load: 0, strain: 0 };
+    const load = logLoad(log);
+    const strains = log.earnsEffects && (OVERTRAINING.attributes as readonly Attribute[]).includes(attribute);
+    loads.set(key, {
+      ...day,
+      load: day.load + load,
+      strain: day.strain + (strains ? logStrain({ load, intensityScore: log.intensityScore }) : 0),
+    });
   }
-  return [...loads.values()].map((day) => ({ ...day, load: settle(day.load) }));
+  return [...loads.values()].map((day) => ({ ...day, load: settle(day.load), strain: settle(day.strain) }));
 }
 
 /** The answers that counted on a game date: the latest given on it or before. */
@@ -220,21 +288,31 @@ export function trainingOn(answers: readonly DatedTraining[], gameDate: GameDate
  * the level the attribute had at the start of that day, so changing one day can change the
  * ones after it: credit those again too. `pointsBefore` is each attribute's total from the
  * days before the first one given.
+ *
+ * A day that strained an attribute past its limit makes the next one Overtrained, which cuts
+ * that attribute's points (docs/BUFFS_DEBUFFS.md). `strainedBefore` is what the day before the
+ * first one given strained, and `passedOver` the dates a time zone change skipped.
  */
 export function creditDays(params: {
   pointsBefore: AttributePoints;
   loads: readonly DayLoad[];
   answers: readonly DatedTraining[];
+  passedOver: readonly GameDate[];
+  strainedBefore?: { gameDate: GameDate; attributes: readonly StrainAttribute[] };
 }): { credits: DayCredit[]; pointsAfter: AttributePoints } {
   const total = { ...params.pointsBefore };
+  const { strainedBefore } = params;
+  const strained = new Set(strainedBefore?.attributes.map((a) => `${strainedBefore.gameDate} ${a}`));
   const inOrder = params.loads.filter((d) => d.load > 0).sort((a, b) => a.gameDate.localeCompare(b.gameDate));
   const credits = inOrder.map((day) => {
     const profile = trainingOn(params.answers, day.gameDate);
-    const { points } = dayCredit({
-      load: day.load,
-      optimalLoad: optimalLoad(day.attribute, attributeProgress(total[day.attribute]).level, profile),
-      ageMultiplier: ageMultiplier(day.attribute, profile, day.gameDate),
-    });
+    const optimal = optimalLoad(day.attribute, attributeProgress(total[day.attribute]).level, profile);
+    const age = ageMultiplier(day.attribute, profile, day.gameDate);
+    const full = dayCredit({ load: day.load, optimalLoad: optimal, ageMultiplier: age }).points;
+    const overtrained = strained.has(`${previousGameDate(day.gameDate, params.passedOver)} ${day.attribute}`);
+    const points = overtrained ? strainedCredit(full) : full;
+    // Mental attributes have no strain, so they never get here.
+    if (day.strain > 0 && isStrained(day.strain, strainLimit(optimal, age))) strained.add(`${day.gameDate} ${day.attribute}`);
     total[day.attribute] += points;
     return { ...day, points };
   });

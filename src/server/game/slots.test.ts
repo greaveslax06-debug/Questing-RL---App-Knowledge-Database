@@ -21,14 +21,14 @@ describe("slots", () => {
 });
 
 describe("level unlocks", () => {
-  const slots = (questSlots: number, skillSlots: number) => ({ questSlots, skillSlots, modifyQuests: false });
+  const slots = (questSlots: number, skillSlots: number) => ({ questSlots, skillSlots, modifyQuests: false, statusEffects: false });
 
   it("counts what a level-up opens", () => {
-    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, skillSlots: 0, modifyQuests: true });
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, skillSlots: 0, modifyQuests: true, statusEffects: true });
     expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
     expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
     expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
-    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, skillSlots: 2, modifyQuests: true });
+    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, skillSlots: 2, modifyQuests: true, statusEffects: true });
   });
 
   it("opens modifying quests at Level 2 and keeps it", () => {
@@ -36,7 +36,7 @@ describe("level unlocks", () => {
   });
 
   it("names the next level that unlocks something", () => {
-    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, skillSlots: 0, modifyQuests: true });
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, skillSlots: 0, modifyQuests: true, statusEffects: true });
     expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
     expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
     expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });

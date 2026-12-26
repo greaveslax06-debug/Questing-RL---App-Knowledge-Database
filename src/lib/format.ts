@@ -57,6 +57,13 @@ export function formatDuration(minutes: number): string {
   return formatAmount(Math.round(minutes / 6) / 10, "HOURS");
 }
 
+/** Milliseconds left -> "3 h 20 min left", in whole minutes. The last one reads "1 min left". */
+export function formatTimeLeft(ms: number): string {
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  const parts = [minutes >= 60 ? `${Math.floor(minutes / 60)} h` : null, minutes % 60 > 0 ? `${minutes % 60} min` : null];
+  return `${parts.filter(Boolean).join(" ")} left`;
+}
+
 /** 20, 30, "MINUTES" -> "20 of 30 minutes". */
 export function formatProgress(progress: number, target: number, unit: string): string {
   return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;

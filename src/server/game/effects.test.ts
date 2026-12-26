@@ -3,16 +3,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseActivities } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
-import { logLoad, reducedXp, type AttributeLevels, type TrainingProfile } from "./attributes";
-import { EFFECTS, type SleepRating } from "./config";
 import {
-  activeEffects,
-  effectMultiplier,
-  logEarnsEffects,
+  logLoad,
   logStrain,
+  reducedXp,
   strainedAttributes,
   strainedCredit,
   strainLimits,
+  type AttributeLevels,
+  type TrainingProfile,
+} from "./attributes";
+import { EFFECTS, type SleepRating } from "./config";
+import {
+  activeEffects,
+  earnedEffects,
+  effectMultiplier,
+  effectSummary,
+  logEarnsEffects,
+  startedBuffs,
   type ActiveEffect,
   type EffectLog,
   type XpTarget,
@@ -87,7 +95,7 @@ const masteryXp = (code: string, effects: ActiveEffect[], diminished = 1) =>
 describe("what earns each effect", () => {
   const cases: [name: string, earns: [string, number][], doesNot: [string, number][]][] = [
     ["Hydrated", [["HLT_WATER_L", 6]], [["HLT_WATER_L", 5]]],
-    ["Nourished", [["HLT_MEAL_M", 3]], [["HLT_MEAL_M", 2], ["HLT_MEAL_L", 3]]],
+    ["Nourished", [["HLT_MEAL_L", 3], ["HLT_MEAL_H", 6]], [["HLT_MEAL_L", 2]]],
     ["Energized", [["FIT_RUN_L", 30], ["FIT_GYM_L", 60], ["HOB_TENNIS_M", 60]], [["FIT_RUN_L", 10]]],
     ["Fresh Air", [["FIT_HIKE_L", 60], ["HLT_NATURE_L", 30], ["HOB_CAMP_L", 1]], [["FIT_HIKE_L", 59]]],
     ["Focused Mind", [["HLT_MEDITATE_L", 10]], [["HLT_MEDITATE_L", 9]]],
@@ -125,10 +133,23 @@ describe("what earns each effect", () => {
     expect(active([log("HLT_WATER_L", 4, "20:00", { date: YESTERDAY }), water[0]], "09:00")).toEqual([]);
   });
 
-  it("counts meals toward Nourished in any order, and leaves out snacks", () => {
-    const [meal, snack, meals] = [log("HLT_MEAL_M", 1, "08:00"), log("HLT_MEAL_L", 2, "10:00"), log("HLT_MEAL_M", 2, "18:00")];
-    expect(active([meal, snack], "19:00")).toEqual([]);
-    expect(active([meal, snack, meals], "19:00")).toMatchObject([{ effect: "NOURISHED", earnedBy: [meal.id, meals.id] }]);
+  it("adds up every healthy meal toward Nourished", () => {
+    const [breakfast, lunch, dinner] = ["08:00", "12:00", "18:00"].map((time) => log("HLT_MEAL_L", 1, time));
+    expect(active([breakfast, lunch], "19:00")).toEqual([]);
+    expect(active([breakfast, lunch, dinner], "19:00")).toMatchObject([
+      { effect: "NOURISHED", earnedBy: [breakfast.id, lunch.id, dinner.id] },
+    ]);
+  });
+
+  it("adds up a daily total only from versions that have the rule, in any order", () => {
+    const [meal, other, meals] = [
+      log("HLT_MEAL_L", 1, "08:00"),
+      log("HLT_MEAL_L", 1, "10:00", { effectRules: [] }),
+      log("HLT_MEAL_L", 2, "18:00"),
+    ];
+    expect(active([meal, other], "19:00")).toEqual([]);
+    expect(active([meals, other], "19:00")).toEqual([]);
+    expect(active([meal, other, meals], "19:00")).toMatchObject([{ effect: "NOURISHED", earnedBy: [meal.id, meals.id] }]);
   });
 
   it("needs one session for a min: two 45-minute study sessions don't add up to 60", () => {
@@ -358,5 +379,51 @@ describe("debuffs", () => {
 
   it("refuses a log that isn't among those given", () => {
     expect(() => active([], "09:00", { logId: "missing" })).toThrow(/isn't one of the logs/);
+  });
+});
+
+describe("what the player is told", () => {
+  /** The buffs a log started. */
+  const started = (logs: EffectLog[], logId: string, time: string) =>
+    startedBuffs(logId, forLog(logs, logId), active(logs, time)).map((e) => [EFFECTS[e.effect].name, e.again]);
+
+  it("says when a log starts a buff, or starts its hours over", () => {
+    const logs = [log("HLT_MEDITATE_L", 10, "10:00"), log("HLT_MEDITATE_L", 10, "11:00"), log("HLT_MEDITATE_L", 10, "16:00")];
+    expect(started(logs.slice(0, 1), logs[0].id, "10:00")).toEqual([["Focused Mind", false]]);
+    expect(started(logs.slice(0, 2), logs[1].id, "11:00")).toEqual([["Focused Mind", true]]);
+    expect(started(logs, logs[2].id, "16:00")).toEqual([["Focused Mind", false]]); // It had run out at 3:00 PM.
+  });
+
+  it("doesn't announce a rest-of-day buff twice, or one another log earned", () => {
+    const logs = [log("HLT_WATER_L", 6, "10:00"), log("HLT_WATER_L", 2, "11:00"), log("EDU_STUDY_L", 20, "12:00")];
+    expect(started(logs.slice(0, 1), logs[0].id, "10:00")).toEqual([["Hydrated", false]]);
+    expect(started(logs.slice(0, 2), logs[1].id, "11:00")).toEqual([]);
+    expect(started(logs, logs[2].id, "12:00")).toEqual([]);
+  });
+
+  it("lists everything a day earned, debuffs and expired buffs included", () => {
+    const logs = [
+      log("HLT_MEDITATE_L", 10, "20:00", { date: YESTERDAY }),
+      log("HLT_MEDITATE_L", 10, "06:00"),
+      log("FIT_GYM_L", 90, "07:00"),
+      log("CAR_FOCUS_L", 600, "08:00"),
+    ];
+    expect(earnedEffects({ gameDate: TODAY, logs, limits: LIMITS }).map((e) => EFFECTS[e.effect].name)).toEqual([
+      "Energized",
+      "Focused Mind",
+      "In the Zone",
+      "Burnout Warning",
+      "Overtrained",
+    ]);
+    expect(earnedEffects({ gameDate: YESTERDAY, logs, limits: LIMITS })).toHaveLength(1);
+  });
+
+  it("sums up what an effect does", () => {
+    const summary = (effect: ActiveEffect["effect"], percent: number, strained: ActiveEffect["strained"] = []) =>
+      effectSummary({ effect, percent, strained });
+    expect(summary("WELL_RESTED", 15)).toBe("+15% XP from everything");
+    expect(summary("FOCUSED_MIND", 10)).toBe("+10% Education and Career mastery XP");
+    expect(summary("CONNECTED", 10)).toBe("+10% Leadership, Communication and Career Development mastery XP");
+    expect(summary("OVERTRAINED", 10, ["STR", "END"])).toBe("-10% Fitness mastery XP, and 25% fewer Strength and Endurance points");
   });
 });

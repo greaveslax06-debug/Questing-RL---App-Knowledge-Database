@@ -11,15 +11,19 @@ import {
   optimalLoad,
   poolOptimalLoads,
   sessionsToNextLevel,
+  strainLimits,
+  isStrained,
   trainingOn,
+  type AttributeLevels,
   type AttributePoints,
   type DatedTraining,
   type DayLoad,
   type DayPools,
   type LoadInput,
+  type StrainLimits,
 } from "@/server/game/attributes";
-import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, type BuiltAttribute, type LoadPool } from "@/server/game/config";
-import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
+import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, OVERTRAINING, type BuiltAttribute, type LoadPool, type StrainAttribute } from "@/server/game/config";
+import { previousGameDate, shiftGameDate, type GameDate } from "@/server/game/gameDay";
 import { nextVersion } from "@/server/game/logging";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
@@ -30,22 +34,29 @@ import type { AttributeView, GameEvent } from "@/lib/types";
 // level comes from the sum. Credit is never added to: whenever a day's logs change, that
 // day and every later one are worked out again, with the character row locked.
 
-type Db = Pick<Tx, "activity" | "activityLog" | "attributeCredit" | "character" | "trainingAnswers">;
+export type AttributesDb = Pick<
+  Tx,
+  "activity" | "activityLog" | "attributeCredit" | "character" | "passedOverDate" | "trainingAnswers"
+>;
+type Db = AttributesDb;
 
 /**
  * What a log's load comes from. The attribute is the log's own, from when it was made: an
  * activity that has since moved to another attribute keeps what its earlier logs built
  * (docs/ATTRIBUTES.md, Load Pools).
  */
-const LOAD_SELECT = {
+export const LOAD_SELECT = {
   gameDate: true,
   amount: true,
   attribute: true,
-  activity: { select: { code: true, activityGroup: true, attributePoints: true, defaultAmount: true } },
+  earnsEffects: true,
+  activity: {
+    select: { code: true, activityGroup: true, attributePoints: true, defaultAmount: true, intensityScore: true },
+  },
 } as const;
 
 /** Works out what logs' loads come from, which needs the other versions of their activities. */
-async function loadInputs(
+export async function loadInputs(
   db: Db,
   activityGroups: readonly string[],
 ): Promise<(log: { amount: number; activity: LoggedVersion }) => LoadInput> {
@@ -76,7 +87,21 @@ async function loadsFromLogs(db: Db, characterId: string, gameDate?: GameDate): 
     select: LOAD_SELECT,
   });
   const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
-  return dayLoads(logs.map((l) => ({ ...loadInput(l), attribute: l.attribute, gameDate: gameDateFromDb(l.gameDate) })));
+  return dayLoads(
+    logs.map((l) => ({
+      ...loadInput(l),
+      attribute: l.attribute,
+      gameDate: gameDateFromDb(l.gameDate),
+      intensityScore: l.activity.intensityScore,
+      earnsEffects: l.earnsEffects,
+    })),
+  );
+}
+
+/** Every date the character's time zone changes skipped. */
+export async function allPassedOverDates(db: Db, characterId: string): Promise<GameDate[]> {
+  const rows = await db.passedOverDate.findMany({ where: { characterId }, select: { gameDate: true } });
+  return rows.map((r) => gameDateFromDb(r.gameDate));
 }
 
 async function trainingHistory(db: Db, characterId: string): Promise<DatedTraining[]> {
@@ -97,22 +122,17 @@ async function pointsTotal(db: Db, characterId: string, before?: GameDate): Prom
   return { ...NO_POINTS, ...Object.fromEntries(sums.map((s) => [s.attribute, s._sum.points ?? 0])) };
 }
 
-/**
- * A game date's logs (deleted ones left out) in the order they count, and each load pool's
- * optimal load that day, from the levels the attributes had at its start (docs/ATTRIBUTES.md,
- * Load Pools).
- */
-export async function loadDayPools(db: Db, characterId: string, gameDate: GameDate): Promise<DayPools> {
-  const [logs, answers, { attributesBackfilledAt }] = await Promise.all([
-    db.activityLog.findMany({
-      where: { characterId, deletedAt: null, gameDate: gameDateToDb(gameDate) },
-      orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
-      select: { id: true, ...LOAD_SELECT },
-    }),
-    trainingHistory(db, characterId),
-    db.character.findUniqueOrThrow({ where: { id: characterId }, select: { attributesBackfilledAt: true } }),
-  ]);
-  const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
+/** The level each attribute had at the start of a game date. */
+async function levelsAtStart(
+  db: Db,
+  characterId: string,
+  gameDate: GameDate,
+  answers: readonly DatedTraining[],
+): Promise<AttributeLevels> {
+  const { attributesBackfilledAt } = await db.character.findUniqueOrThrow({
+    where: { id: characterId },
+    select: { attributesBackfilledAt: true },
+  });
   // Before its backfill a character has no saved credit yet, so its levels come from its logs.
   const points =
     attributesBackfilledAt === null
@@ -120,16 +140,42 @@ export async function loadDayPools(db: Db, characterId: string, gameDate: GameDa
           pointsBefore: NO_POINTS,
           loads: (await loadsFromLogs(db, characterId)).filter((d) => d.gameDate < gameDate),
           answers,
+          passedOver: await allPassedOverDates(db, characterId),
         }).pointsAfter
       : await pointsTotal(db, characterId, gameDate);
   const levels = Object.fromEntries(BUILT_ATTRIBUTES.map((a) => [a, attributeProgress(points[a]).level]));
+  return levels as Record<BuiltAttribute, number>;
+}
+
+/** How much strain makes a game date Overtrained (docs/ATTRIBUTES.md, Overtraining). */
+export async function strainLimitsOn(db: Db, characterId: string, gameDate: GameDate): Promise<StrainLimits> {
+  const answers = await trainingHistory(db, characterId);
+  return strainLimits(await levelsAtStart(db, characterId, gameDate, answers), trainingOn(answers, gameDate), gameDate);
+}
+
+/**
+ * A game date's logs (deleted ones left out) in the order they count, and each load pool's
+ * optimal load that day, from the levels the attributes had at its start (docs/ATTRIBUTES.md,
+ * Load Pools).
+ */
+export async function loadDayPools(db: Db, characterId: string, gameDate: GameDate): Promise<DayPools> {
+  const [logs, answers] = await Promise.all([
+    db.activityLog.findMany({
+      where: { characterId, deletedAt: null, gameDate: gameDateToDb(gameDate) },
+      orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+      select: { id: true, ...LOAD_SELECT },
+    }),
+    trainingHistory(db, characterId),
+  ]);
+  const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
+  const levels = await levelsAtStart(db, characterId, gameDate, answers);
   return {
     logs: logs.map((l) => ({
       id: l.id,
       attribute: l.attribute,
       load: logLoad(loadInput(l)),
     })),
-    optimal: poolOptimalLoads(levels as Record<BuiltAttribute, number>, trainingOn(answers, gameDate), gameDate),
+    optimal: poolOptimalLoads(levels, trainingOn(answers, gameDate), gameDate),
   };
 }
 
@@ -140,9 +186,21 @@ export async function fullPoolsToday(db: Db, characterId: string, now: Date): Pr
   return fullPools(logs, optimal);
 }
 
+/** The attributes a game date strained past their limit, from its saved credit. */
+async function strainedOn(db: Db, characterId: string, gameDate: GameDate): Promise<StrainAttribute[]> {
+  const saved = await db.attributeCredit.findMany({
+    where: { characterId, gameDate: gameDateToDb(gameDate), strain: { gt: 0 } },
+    select: { attribute: true, strain: true },
+  });
+  if (saved.length === 0) return [];
+  const limits = await strainLimitsOn(db, characterId, gameDate);
+  return OVERTRAINING.attributes.filter((a) => saved.some((s) => s.attribute === a && isStrained(s.strain, limits[a])));
+}
+
 /**
  * Works out `gameDate`'s attribute credit again from its logs, then every later day's from
- * the loads already saved. Runs in the caller's transaction, with the character row locked
+ * the loads already saved. A day that strained an attribute cuts what the next one earns it
+ * (Overtrained), so changing one day also changes the day after. Runs in the caller's transaction, with the character row locked
  * and the day's logs saved. Returns an event for each attribute that went up a level.
  *
  * A character still waiting for its backfill is left alone: the backfill, which comes with
@@ -156,19 +214,28 @@ export async function creditAttributes(tx: Tx, characterId: string, gameDate: Ga
   if (attributesBackfilledAt === null) return [];
 
   const from = { characterId, gameDate: { gte: gameDateToDb(gameDate) } };
-  const [loads, saved, pointsBefore, answers] = await Promise.all([
+  const [loads, saved, pointsBefore, answers, passedOver] = await Promise.all([
     loadsFromLogs(tx, characterId, gameDate),
     tx.attributeCredit.findMany({ where: from }),
     pointsTotal(tx, characterId, gameDate),
     trainingHistory(tx, characterId),
+    allPassedOverDates(tx, characterId),
   ]);
   if (loads.length === 0 && saved.length === 0) return [];
 
   const savedDays = saved.map((c) => ({ ...c, attribute: c.attribute as BuiltAttribute, gameDate: gameDateFromDb(c.gameDate) }));
   const later = savedDays
     .filter((c) => c.gameDate > gameDate)
-    .map(({ attribute, gameDate, load }) => ({ attribute, gameDate, load }));
-  const { credits, pointsAfter } = creditDays({ pointsBefore, loads: [...loads, ...later], answers });
+    .map(({ attribute, gameDate, load, strain }) => ({ attribute, gameDate, load, strain }));
+  const dayBefore = previousGameDate(gameDate, passedOver);
+  const strainedBefore = await strainedOn(tx, characterId, dayBefore);
+  const { credits, pointsAfter } = creditDays({
+    pointsBefore,
+    loads: [...loads, ...later],
+    answers,
+    passedOver,
+    strainedBefore: { gameDate: dayBefore, attributes: strainedBefore },
+  });
 
   await tx.attributeCredit.deleteMany({ where: from });
   await tx.attributeCredit.createMany({
@@ -199,8 +266,12 @@ export async function backfillAttributes(characterId: string, now: Date): Promis
     });
     if (attributesBackfilledAt !== null) return [];
 
-    const [loads, answers] = await Promise.all([loadsFromLogs(tx, characterId), trainingHistory(tx, characterId)]);
-    const { credits, pointsAfter } = creditDays({ pointsBefore: NO_POINTS, loads, answers });
+    const [loads, answers, passedOver] = await Promise.all([
+      loadsFromLogs(tx, characterId),
+      trainingHistory(tx, characterId),
+      allPassedOverDates(tx, characterId),
+    ]);
+    const { credits, pointsAfter } = creditDays({ pointsBefore: NO_POINTS, loads, answers, passedOver });
     await tx.attributeCredit.createMany({
       data: credits.map((c) => ({ ...c, characterId, gameDate: gameDateToDb(c.gameDate) })),
     });

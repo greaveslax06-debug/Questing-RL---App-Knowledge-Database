@@ -19,7 +19,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
-**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built; nothing uses it yet), buffs and debuffs in the app (R6.3), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
+**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -108,7 +108,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - The day is recorded (`EndedDay`, one row per character per game date) when the player moves on to the close, not when they open the logout log. Ending it again changes nothing and shows the close with the latest numbers. It grants nothing and locks nothing: logging still works.
 - An ended day can't be filled in with Missed Day Entry.
 - **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
-- **Day recap ("Today so far"):** quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP and achievements earned. It updates after each log, and shows the day being ended after midnight. Buffs and debuffs join it in R6.
+- **Day recap ("Today so far"):** quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP, achievements, buffs and debuffs earned. It updates after each log, and shows the day being ended after midnight.
   - In the late-night window, the day that just ended shows each quest as that day left it, even if a log for the new day has moved or completed it since.
   - Achievements follow the day their XP is dated to. Level achievements pay no XP, so they follow the log or quest that earned them.
 - The recap's and the close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
@@ -142,7 +142,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests (Level 2), quest slots and skill slots (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots and skill slots (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
@@ -176,11 +176,11 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
-- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 29 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
+- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the Recovery activities are left (23, and 16 of them before any waiting one is chosen). When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
 ### Buffs and debuffs (`docs/BUFFS_DEBUFFS.md`; `docs/ATTRIBUTES.md`, Overtraining)
-Rules only so far (R6.2). The app starts using them in R6.3.
+Well Rested waits for the sleep check-in (R6.4); until then no sleep rating is passed in.
 - **The list** is `EFFECTS` in `config.ts`: 11 buffs and 2 debuffs, from Level 2. Most are earned by logs, through the catalog's `effect_rule`; Well Rested comes only from the sleep check-in, and Overtrained only from strain.
 - **Worked out from the logs each time**, never added up, so editing or deleting a log changes them. A log never gets the effects it earned, and neither does a quest it completes. The same buff starts again instead of stacking.
 - **How long:** "rest of the day" ends with the game date. A 4-hour buff runs by the clock, past midnight too. A debuff lasts the whole next game day. A late-night log for the day before uses that day's effects.
@@ -188,19 +188,24 @@ Rules only so far (R6.2). The app starts using them in R6.3.
 - **Order:** diminishing returns × effects, rounded once (`reducedXp`), then the daily limits.
 - **Overtrained:** a day's strain (load × intensity score ÷ 5) for Strength, Endurance or Dexterity reaches 3 times its age-adjusted optimal load. The next day, each strained attribute also earns 25% fewer credited points.
 - **Missed Day Entry** earns no effects and isn't changed by any.
-- **In code:** `activeEffects` and `effectMultiplier` (`game/effects.ts`).
+- **Which logs can earn them:** `ActivityLog.earnsEffects`, set when a log is made: the player was Level 2 before it, and it isn't Missed Day Entry. It's false for every log from before R6.3, so the past starts nothing.
+- **Paying:** a log keeps the multipliers it was paid with (`characterEffect`, `masteryEffect`). An edit or delete works them out again for that log and the day's later ones, never earlier ones. A completed quest keeps what it paid.
+  - A quest uses the effects of the log that was made or edited when it completed. The `XpLog` entry records the multiplier (`effectMultiplier`).
+- **Strain** is saved per day and attribute (`AttributeCredit.strain`). A day credited again uses the day before's strain, and passed-over dates are skipped.
+- **Shown:** the Character tab lists active effects with the time left, and a tap shows what earned them. A log says when it starts a buff. The day recap lists what the day earned, its debuffs for the next day included. Below Level 2 the server sends `effects: null`.
+- **In code:** `activeEffects`, `effectMultiplier`, `earnedEffects` and `startedBuffs` (`game/effects.ts`), strain rules in `game/attributes.ts`, loading in `services/effects.ts`, and paying in `settleDay` (`services/logs.ts`).
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
   - The server ignores the version the app sends for these. The form shows the picked version and its safety note as the amount changes, from the `startsAt` amounts the server sends.
-  - KIND activities, Healthy eating and Home cooking (two versions share a default) ask which version was done.
+  - KIND activities and Home cooking (two versions share a default) ask which version was done.
   - A corrected amount picks the version again. Logs already saved keep theirs until then. A quest card's target never changes its version.
   - In code: `versionForAmount` and `versionsByAmount` (`game/logging.ts`), `activitiesToLog` (`services/logs.ts`).
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
-- **Retired activities** (`active` FALSE: Sleep and Water on waking) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
+- **Retired activities** (`active` FALSE: Sleep, Water on waking, Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
 - **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
