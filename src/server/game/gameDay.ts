@@ -60,6 +60,13 @@ export function daysBetween(from: GameDate, to: GameDate): number {
   return Math.round((Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / DAY_MS);
 }
 
+/** The Monday of the week `date` is in. A week runs Monday to Sunday. */
+export function weekStartOf(date: GameDate): GameDate {
+  const { year, month, day } = parseGameDate(date);
+  const weekday = new Date(Date.UTC(year, month, day)).getUTCDay(); // 0 is Sunday
+  return shiftGameDate(date, -((weekday + 6) % 7));
+}
+
 /** The player's game date before `date`, skipping any date a time zone change passed over. */
 export function previousGameDate(date: GameDate, passedOver: readonly GameDate[]): GameDate {
   let previous = shiftGameDate(date, -1);

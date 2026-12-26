@@ -13,9 +13,16 @@
 // A day is judged only once it closes, at the end of its late-night window (`judgingRange`
 // with `DayState.closedThrough`), and a date skipped by a time zone change is passed over:
 // neither marked nor missed.
+//
+// A weekly streak is judged the same way, one week at a time. Its weeks are named by their
+// Monday, and a week closes with its Sunday (`lastClosedPeriodEnd`).
 
-import { ILYRAS_GRACE } from "./config";
-import { shiftGameDate, type GameDate } from "./gameDay";
+import { settle } from "./attributes";
+import { FORGED_WEEKLY_STREAK, GYM_SESSION, ILYRAS_GRACE } from "./config";
+import { shiftGameDate, weekStartOf, type GameDate } from "./gameDay";
+
+/** How long one period of a streak is, in days. */
+export type PeriodDays = 1 | 7;
 
 export type StreakState = {
   /** Marked days in the current streak. Grace days don't add to it. */
@@ -31,6 +38,7 @@ export const NEW_STREAK: StreakState = { count: 0, best: 0, graceHeld: 0, graceP
 
 export type DayResult = "MARKED" | "GRACE" | "MISSED";
 
+/** One judged period: a day, or a week named by its Monday. */
 export type JudgedDay = {
   gameDate: GameDate;
   result: DayResult;
@@ -93,7 +101,8 @@ export function judgePeriod(
  * streak: a date is marked when it's in `loggedDates`. Pass NEW_STREAK and the first
  * logged date as `from` to rebuild a streak from the start. Nothing is judged when
  * `from` is after `to`. Dates in `passedOver` are skipped: they leave the streak as it
- * was and aren't in `days`.
+ * was and aren't in `days`. For a weekly streak, pass Mondays and `periodDays` 7; a date passed
+ * over in the middle of a week doesn't change which week it is, so leave `passedOver` out.
  */
 export function judgeDays(params: {
   state: StreakState;
@@ -101,13 +110,15 @@ export function judgeDays(params: {
   from: GameDate;
   to: GameDate;
   passedOver?: Iterable<GameDate>;
+  periodDays?: PeriodDays;
 }): { days: JudgedDay[]; state: StreakState } {
+  const { periodDays = 1 } = params;
   const logged = new Set(params.loggedDates);
   const passedOver = new Set(params.passedOver ?? []);
   const days: JudgedDay[] = [];
   let state = params.state;
   // shiftGameDate validates both dates; "YYYY-MM-DD" strings compare in date order.
-  for (let date = shiftGameDate(params.from, 0); date <= shiftGameDate(params.to, 0); date = shiftGameDate(date, 1)) {
+  for (let date = shiftGameDate(params.from, 0); date <= shiftGameDate(params.to, 0); date = shiftGameDate(date, periodDays)) {
     if (passedOver.has(date)) continue;
     const judged = judgePeriod(state, logged.has(date));
     state = judged.state;
@@ -140,6 +151,7 @@ export function rejudgeFilledDay(params: {
   through: GameDate;
   best: number;
   passedOver?: Iterable<GameDate>;
+  periodDays?: PeriodDays;
 }): { days: JudgedDay[]; state: StreakState; effect: FilledDayEffect } {
   const { history, filled, through } = params;
   if (filled > through) throw new Error(`${filled} isn't judged yet`);
@@ -148,7 +160,7 @@ export function rejudgeFilledDay(params: {
   const first = history[0]?.gameDate ?? filled;
 
   const walk = (from: GameDate, loggedDates: GameDate[]) => {
-    const { days, state } = judgeDays({ state: NEW_STREAK, loggedDates, from, to: through, passedOver });
+    const { days, state } = judgeDays({ state: NEW_STREAK, loggedDates, from, to: through, passedOver, periodDays: params.periodDays });
     const fromFilled = days.filter((d) => d.gameDate >= filled);
     return { days: fromFilled, state, summary: summarizeJudging(fromFilled) };
   };
@@ -176,6 +188,44 @@ export function judgingRange(params: {
   const to = shiftGameDate(params.closedThrough, 0);
   if (from === null || shiftGameDate(from, 0) > to) return null;
   return { from, to };
+}
+
+/**
+ * The last date of the latest period that has fully closed: the latest closed date for a daily
+ * streak, the latest closed Sunday for a weekly one.
+ */
+export function lastClosedPeriodEnd(closedThrough: GameDate, periodDays: PeriodDays): GameDate {
+  if (periodDays === 1) return closedThrough;
+  const nextDay = shiftGameDate(closedThrough, 1);
+  return shiftGameDate(weekStartOf(nextDay), -1);
+}
+
+/**
+ * The dates that were a gym session: their gym logs add up to at least 30 minutes, however
+ * they're split. A date is one session at most.
+ */
+export function gymSessionDates(logs: readonly { gameDate: GameDate; amount: number }[]): GameDate[] {
+  const minutes = new Map<GameDate, number>();
+  for (const { gameDate, amount } of logs) minutes.set(gameDate, (minutes.get(gameDate) ?? 0) + amount);
+  return [...minutes].filter(([, total]) => settle(total) >= GYM_SESSION.minutes).map(([date]) => date);
+}
+
+/** Gym sessions in each week, by its Monday. */
+export function sessionsByWeek(sessionDates: readonly GameDate[]): Map<GameDate, number> {
+  const weeks = new Map<GameDate, number>();
+  for (const date of new Set(sessionDates)) {
+    const week = weekStartOf(date);
+    weeks.set(week, (weeks.get(week) ?? 0) + 1);
+  }
+  return weeks;
+}
+
+/** The weeks with enough gym sessions for a mark, by their Monday, oldest first. */
+export function forgedWeeks(sessionDates: readonly GameDate[]): GameDate[] {
+  return [...sessionsByWeek(sessionDates)]
+    .filter(([, sessions]) => sessions >= FORGED_WEEKLY_STREAK.target)
+    .map(([week]) => week)
+    .sort();
 }
 
 /** What a run of judged days adds up to, for one moment that sums them up (R2.4). */

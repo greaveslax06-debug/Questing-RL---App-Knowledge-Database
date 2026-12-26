@@ -42,7 +42,7 @@ import {
 import { interestNames } from "@/server/services/skills";
 import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
-import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
+import { judgeStreaks, mainStreakView, namedStreakViews } from "@/server/services/streaks";
 import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
@@ -319,7 +319,7 @@ export async function getCharacterSheet(
     events.push(...(await backfillAttributes(character.id, now)));
   }
 
-  const dayChangeEvents = await judgeMainStreak(character.id, now, rng);
+  const dayChangeEvents = await judgeStreaks(character.id, now, rng);
   events?.push(...dayChangeEvents);
   // Once per character from before Q7, and only where its moment can be shown. It changes the
   // skills loaded above, so load the sheet again.
@@ -435,6 +435,7 @@ export async function getCharacterSheet(
       : null,
     sleepCheckIn: await sleepCheckInView(character, { level: summary.progress.level, gameDate, now }),
     streak,
+    namedStreaks: await namedStreakViews(character, now),
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
     missedDays: await fillableDates(prisma, character.id, now),
   };

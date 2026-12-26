@@ -9,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 import { parseCsv } from "../src/server/catalog/csv";
 import { deriveSkills, parseActivities, parseMentorLines } from "../src/server/catalog/catalog";
 import { validateAchievements } from "../src/server/catalog/achievements";
-import { ACHIEVEMENTS, MAIN_STREAK } from "../src/server/game/config";
+import { ACHIEVEMENTS, STREAKS } from "../src/server/game/config";
 
 const prisma = new PrismaClient();
 const BATCH_SIZE = 50;
@@ -78,13 +78,11 @@ async function main() {
     ACHIEVEMENTS.map((a) => prisma.achievement.upsert({ where: { code: a.code }, create: a, update: a })),
   );
 
-  // Streak catalog (the app also creates the main streak on first use, so a database
+  // Streak catalog (the app also creates each streak on first use, so a database
   // that was only migrated still works).
-  await prisma.streak.upsert({
-    where: { code: MAIN_STREAK.code },
-    create: { ...MAIN_STREAK },
-    update: { ...MAIN_STREAK },
-  });
+  for (const streak of STREAKS) {
+    await prisma.streak.upsert({ where: { code: streak.code }, create: { ...streak }, update: { ...streak } });
+  }
 
   // Rows in the database that the exports no longer list are left alone (history may
   // point at them). Retire an activity by setting active to FALSE in the sheet instead.

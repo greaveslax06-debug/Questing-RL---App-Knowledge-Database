@@ -6,7 +6,7 @@ import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateToDb } from "@/server/services/day";
 import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
-import { countFilledDay, mainStreak } from "@/server/services/streaks";
+import { countFilledDay, countFilledWeek, streakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDayView } from "@/lib/types";
 
@@ -55,7 +55,7 @@ export async function fillMissedDay(
   rng: Rng,
 ): Promise<Result> {
   // Loaded before the transaction, which may be using the only database connection.
-  const streak = await mainStreak();
+  const streaks = await streakRows();
 
   let saved: { gameDate: GameDate; logIds: string[]; effect: FilledDayView["streak"]["effect"]; events: GameEvent[] };
   try {
@@ -94,7 +94,7 @@ export async function fillMissedDay(
       // The streak first: achievements read it when the day is settled.
       const counted = await countFilledDay(tx, {
         characterId: character.id,
-        streak,
+        streaks,
         gameDate,
         hadLogs: earlierLogs > 0,
         day: dayState(character, now),
@@ -107,7 +107,8 @@ export async function fillMissedDay(
         now,
         rng,
       });
-      return { gameDate, logIds, effect: counted.effect, events: [...counted.events, ...events] };
+      const weekEvents = await countFilledWeek(tx, { characterId: character.id, streaks, gameDate });
+      return { gameDate, logIds, effect: counted.effect, events: [...counted.events, ...weekEvents, ...events] };
     }, TRANSACTION_OPTIONS);
   } catch (error) {
     if (error instanceof Refusal) return error.error;

@@ -19,7 +19,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
-**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5).
+**Round 6 (built): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5, built).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -292,10 +292,16 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **What a card says:** why it can't be picked (`pickBlock`, texts in `lib/quests.ts`), and that the quest will pay less when its load pool is already full today.
 - **Choosing a waiting activity** (`random_pool` CHOSEN) also happens when a card is changed into it and picked.
 
-### Main streak (`docs/STREAK_SYSTEM.md`)
+### Streaks (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
 - **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
-- **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
+- **Named streaks (R6.5):** they follow the same rules as the main streak, each with its own count, personal best and Grace. Achievements follow only the main streak.
+  - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and Missed Day Entry can't change it.
+  - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
+  - Filling in a missed day that completes its week judges that week again (`countFilledWeek`).
+  - The streak card on the Character tab shows each streak the player has (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The morning dialog names the ones running.
+  - In code: the list is `STREAKS` in `config.ts`. `firstPeriod` and `markedPeriods` (`services/streaks.ts`) say where each starts and what marks it, and `judgeStreaks` judges them all.
+- **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up, for every streak judged. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
 - A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark.
 - **Ilyra's Grace:** marks needed for the next Grace depend on the Grace held: 3, 6, 12, 21, 33, 48, then 3 more per step (66, 87, 111). No cap.
 - A day with no log uses a Grace automatically if one is held. That day keeps the streak alive but adds nothing to the count or the progress, and resets nothing.
@@ -377,4 +383,5 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **Load pool:** the attributes that tire the same body or mind: Physical, Mental or Recovery. Its **fill** is how much of the day's optimal load is used.
 - **Interest:** one of the catalog's specializations, such as Music, that the player picked.
 - **Stale quest:** an active quest that hasn't moved for 3 game days. Its panel asks whether to keep or swap it.
+- **Named streak:** a streak beside the main one: Well Rested! (nights) and Forged Weekly! (weeks).
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.
