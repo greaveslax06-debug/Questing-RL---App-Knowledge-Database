@@ -3,6 +3,7 @@ import type { DayPools } from "@/server/game/attributes";
 import type { GameDate } from "@/server/game/gameDay";
 import {
   isQuestStale,
+  questXp,
   settleEditedQuests,
   settleQuests,
   type ActiveQuestInput,
@@ -23,7 +24,8 @@ import type { EffortPool, GameEvent } from "@/lib/types";
 // XP to the log XP and check for a level change before anything is written.
 //
 // A log edit can also leave a completed quest short of its target, which undoes it
-// (undoShortQuests).
+// (undoShortQuests). A change to the buffs a completed quest was paid with changes what it
+// paid (repayQuests).
 
 const QUEST_INCLUDE = {
   objectives: {
@@ -53,17 +55,18 @@ function toQuestInput(q: QuestRow): ActiveQuestInput {
   };
 }
 
-/** Every log that could count toward one of these quests: those made since the first pick. */
+/** Every log that could count toward one of these quests: those done since the first pick. */
 async function logsSincePicks(tx: Tx, characterId: string, quests: readonly { pickedAt: Date }[]): Promise<ProgressLog[]> {
   if (quests.length === 0) return [];
   const earliestPick = quests.map((q) => q.pickedAt).reduce((a, b) => (b < a ? b : a));
   const logs = await tx.activityLog.findMany({
-    where: { characterId, deletedAt: null, loggedAt: { gt: earliestPick } },
+    where: { characterId, deletedAt: null, doneAt: { gt: earliestPick } },
+    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
     include: { activity: { include: { skill: { select: { name: true } } } } },
   });
   return logs.map((l) => ({
     id: l.id,
-    loggedAt: l.loggedAt,
+    doneAt: l.doneAt,
     gameDate: gameDateFromDb(l.gameDate),
     missedDayEntry: l.missedDayEntry,
     amount: l.amount,
@@ -78,18 +81,20 @@ const storedProgress = (quests: readonly QuestRow[]): QuestPlan["stored"] =>
 
 export type QuestPlan = {
   settlement: QuestSettlement;
-  effect: number;
   /** What's stored now, by objective: logId -> amount counted. */
   stored: Map<string, Map<string, number>>;
   /** Each active quest's activity name, for the events. */
   names: Map<string, string>;
 };
 
-/**
- * `day` is the load of the game date whose logs changed, and `effect` what the buffs active for
- * the log that was made or edited multiply by. Both set what a completed quest pays.
- */
-export async function planQuestProgress(tx: Tx, characterId: string, day: DayPools, effect: number): Promise<QuestPlan> {
+/** What a completed quest is paid by, on the days an action can have changed. */
+export type QuestPay = {
+  poolsOn: (gameDate: GameDate) => DayPools;
+  /** What the buffs active when a log was done multiply quest XP by, or null for a log of another day. */
+  effectFor: (logId: string) => number | null;
+};
+
+export async function planQuestProgress(tx: Tx, characterId: string, pay: QuestPay): Promise<QuestPlan> {
   const quests = await tx.quest.findMany({
     where: { characterId, kind: "STANDARD", status: "ACTIVE" },
     include: QUEST_INCLUDE,
@@ -97,11 +102,11 @@ export async function planQuestProgress(tx: Tx, characterId: string, day: DayPoo
   const settlement = settleQuests({
     quests: quests.map(toQuestInput),
     logs: await logsSincePicks(tx, characterId, quests),
-    day,
-    effect,
+    poolsOn: pay.poolsOn,
+    effectFor: (logId) => pay.effectFor(logId) ?? 1,
   });
   const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
-  return { settlement, effect, stored: storedProgress(quests), names };
+  return { settlement, stored: storedProgress(quests), names };
 }
 
 export type UndoneQuest = { questId: string; activityName: string; xpTakenBack: number; outcome: UndoneQuestOutcome };
@@ -115,11 +120,16 @@ export type UndoneQuest = { questId: string; activityName: string; xpTakenBack: 
  */
 export async function undoShortQuests(
   tx: Tx,
-  params: { characterId: string; logId: string; correctionId: string; now: Date },
+  params: { characterId: string; logId: string; correctionId: string; timeChanged: boolean; now: Date },
 ): Promise<UndoneQuest[]> {
-  const { characterId, logId, correctionId, now } = params;
+  const { characterId, logId, correctionId, timeChanged, now } = params;
   const quests = await tx.quest.findMany({
-    where: { characterId, kind: "STANDARD", status: "COMPLETED", objectives: { some: { progress: { some: { logId } } } } },
+    where: {
+      characterId,
+      kind: "STANDARD",
+      status: "COMPLETED",
+      OR: [{ objectives: { some: { progress: { some: { logId } } } } }, { finishedById: logId }],
+    },
     include: QUEST_INCLUDE,
   });
   if (quests.length === 0) return [];
@@ -127,13 +137,18 @@ export async function undoShortQuests(
     where: { characterId, kind: "STANDARD", status: "ACTIVE" },
     select: { slotIndex: true },
   });
-  const { progress, undone } = settleEditedQuests({
-    quests: quests.map(toQuestInput),
+  const { progress, undone, stillComplete } = settleEditedQuests({
+    quests: quests.map((q) => ({ ...toQuestInput(q), finishedBy: q.finishedById })),
     logs: await logsSincePicks(tx, characterId, quests),
     activeSlots: active.map((q) => q.slotIndex),
+    timeChanged,
   });
   const stored = storedProgress(quests);
   for (const p of progress) await saveProgress(tx, stored, p);
+  for (const { questId, finishedBy } of stillComplete) {
+    if (quests.find((q) => q.id === questId)!.finishedById === finishedBy) continue;
+    await tx.quest.update({ where: { id: questId }, data: { finishedById: finishedBy } });
+  }
 
   const results: UndoneQuest[] = [];
   for (const { questId, outcome } of undone) {
@@ -145,19 +160,16 @@ export async function undoShortQuests(
         data: { status: "CLOSED", openSlotKey: null, closedAt: now },
       });
     }
+    const unpaid = { completedAt: null, finishedById: null, poolMultiplier: null };
     await tx.quest.update({
       where: { id: questId },
       data:
         outcome === "RETURNS"
-          ? { status: "ACTIVE", activeSlotKey: openSlotKey(characterId, slotIndex), completedAt: null }
-          : { status: "UNDONE", completedAt: null, droppedAt: now },
+          ? { ...unpaid, status: "ACTIVE", activeSlotKey: openSlotKey(characterId, slotIndex) }
+          : { ...unpaid, status: "UNDONE", droppedAt: now },
     });
-    // What it paid the last time it was completed. The unique (source, payout) lets each payout
-    // be taken back once.
-    const paid = await tx.xpLog.findFirstOrThrow({
-      where: { characterId, sourceType: "QUEST", sourceId: questId },
-      orderBy: { payout: "desc" },
-    });
+    // The unique (source, payout) lets each payout be taken back once.
+    const paid = await latestPayout(tx, characterId, questId);
     await tx.xpLog.create({
       data: {
         characterId,
@@ -172,6 +184,53 @@ export async function undoShortQuests(
     results.push({ questId, activityName: quest.objectives[0].activity.name, xpTakenBack: paid.amount, outcome });
   }
   return results;
+}
+
+/** What a quest paid the last time it was completed. */
+const latestPayout = (tx: Tx, characterId: string, questId: string) =>
+  tx.xpLog.findFirstOrThrow({
+    where: { characterId, sourceType: "QUEST", sourceId: questId },
+    orderBy: { payout: "desc" },
+  });
+
+export type RepaidQuest = { questId: string; activityName: string; from: number; to: number };
+
+/**
+ * Works out again what completed quests paid, when the buffs active as the log that finished
+ * them was done have changed (docs/BUFFS_DEBUFFS.md, Edited logs). Diminishing returns stay as
+ * they were at completion. The quest's own XP entry is corrected, so it still pays once. Run it
+ * after undoShortQuests and before new completions are saved. The caller adds the difference to
+ * the character. `neverLower`: a new log never lowers what a quest paid.
+ */
+export async function repayQuests(
+  tx: Tx,
+  params: { characterId: string; dates: readonly GameDate[]; pay: QuestPay; neverLower: boolean },
+): Promise<RepaidQuest[]> {
+  const { characterId, dates, pay, neverLower } = params;
+  const quests = await tx.quest.findMany({
+    where: {
+      characterId,
+      kind: "STANDARD",
+      status: "COMPLETED",
+      poolMultiplier: { not: null },
+      finishedBy: { gameDate: { in: dates.map(gameDateToDb) }, deletedAt: null },
+    },
+    orderBy: { slotIndex: "asc" },
+    include: { objectives: { select: { activity: { select: { name: true } } } } },
+  });
+  const repaid: RepaidQuest[] = [];
+  for (const quest of quests) {
+    const effect = quest.finishedById && pay.effectFor(quest.finishedById);
+    if (!effect || quest.poolMultiplier === null) continue;
+    const paid = await latestPayout(tx, characterId, quest.id);
+    if (effect === paid.effectMultiplier || (neverLower && effect < paid.effectMultiplier)) continue;
+    const to = questXp({ type: "STANDARD", baseXp: quest.xpReward, poolMultiplier: quest.poolMultiplier, effect });
+    await tx.xpLog.update({ where: { id: paid.id }, data: { amount: to, effectMultiplier: effect } });
+    if (to !== paid.amount) {
+      repaid.push({ questId: quest.id, activityName: quest.objectives[0].activity.name, from: paid.amount, to });
+    }
+  }
+  return repaid;
 }
 
 /**
@@ -247,9 +306,9 @@ async function saveProgress(tx: Tx, stored: QuestPlan["stored"], p: QuestSettlem
  */
 export async function applyQuestProgress(
   tx: Tx,
-  params: { characterId: string; plan: QuestPlan; gameDate: Date; now: Date },
+  params: { characterId: string; plan: QuestPlan; now: Date },
 ): Promise<GameEvent[]> {
-  const { characterId, plan, gameDate, now } = params;
+  const { characterId, plan, now } = params;
   const { settlement } = plan;
 
   for (const p of settlement.progress) await saveProgress(tx, plan.stored, p);
@@ -258,7 +317,13 @@ export async function applyQuestProgress(
   for (const done of settlement.completed) {
     await tx.quest.update({
       where: { id: done.questId },
-      data: { status: "COMPLETED", activeSlotKey: null, completedAt: now },
+      data: {
+        status: "COMPLETED",
+        activeSlotKey: null,
+        completedAt: now,
+        finishedById: done.finishedBy,
+        poolMultiplier: done.poolMultiplier,
+      },
     });
     // Each time an edit undid it, what it had paid was taken back, so it's paid again now.
     const payout = 1 + (await tx.correctionUndo.count({ where: { questId: done.questId } }));
@@ -269,8 +334,8 @@ export async function applyQuestProgress(
         sourceId: done.questId,
         payout,
         amount: done.xpPaid,
-        effectMultiplier: plan.effect,
-        gameDate,
+        effectMultiplier: done.effect,
+        gameDate: gameDateToDb(done.finishedOn),
       },
     });
     events.push({

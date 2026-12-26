@@ -438,7 +438,8 @@ model ActivityLog {
   activityId  String
   amount      Float    // In the activity's unit; never above maxAmountPerLog
   gameDate    DateTime @db.Date // Assigned by the server, never sent by the client
-  loggedAt    DateTime @default(now())
+  loggedAt    DateTime @default(now()) // The daily limits and diminishing returns go by it
+  doneAt      DateTime @default(now()) // When the player finished it. Buffs and quests go by it
 
   // Before Q7, whether the activity's skill was in a skill slot when logged, which decided its
   // skill XP. Only the mastery backfill reads it now, and new logs don't set it.
@@ -459,9 +460,11 @@ model ActivityLog {
   rewarded           Boolean @default(false) // False past 2 rewarded logs per activity per game day
   characterXpAwarded Int     @default(0)     // After the 15 XP daily cap
   skillXpAwarded     Int     @default(0)     // Hidden while the skill isn't in a slot
-  // What the buffs and debuffs active when it was logged multiplied its XP by
+  // What the buffs and debuffs active when it was done multiplied its XP by
   characterEffect    Float   @default(1)
   masteryEffect      Float   @default(1)
+  // What diminishing returns left of its XP when it was paid. Null for logs from before R7.1b.
+  paidMultiplier     Float?
 
   deletedAt DateTime? // Deleted logs are kept for history and ignored everywhere else
 
@@ -469,6 +472,7 @@ model ActivityLog {
   activity    Activity        @relation(fields: [activityId], references: [id])
   corrections LogCorrection[]
   progress    QuestProgress[]
+  finished    Quest[]
 
   @@index([characterId, gameDate])
   @@index([characterId, activityId, gameDate])
@@ -484,6 +488,9 @@ model LogCorrection {
   // before Q8 never recorded one.
   oldActivityId String?
   newActivityId String?
+  // When it was done, before and after. Both null when that didn't change.
+  oldDoneAt DateTime?
+  newDoneAt DateTime?
   changedAt DateTime @default(now())
 
   log         ActivityLog      @relation(fields: [logId], references: [id], onDelete: Cascade)
@@ -678,14 +685,20 @@ model Quest {
   lastProgressOn DateTime? @db.Date
   lastKeptOn     DateTime? @db.Date
   completedAt DateTime?
+  // While COMPLETED: the log that finished it, whose buffs its XP follows, and what diminishing
+  // returns left. Both null for one completed before R7.1b, which keeps the XP it paid.
+  finishedById   String?
+  poolMultiplier Float?
   droppedAt   DateTime? // When it was dropped, swapped or closed as undone
 
   character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   card       QuestCard        @relation(fields: [cardId], references: [id])
   objectives QuestObjective[]
   undoneBy   CorrectionUndo[]
+  finishedBy ActivityLog?     @relation(fields: [finishedById], references: [id])
 
   @@index([characterId, status])
+  @@index([finishedById])
 }
 
 // Standard quests have exactly one objective; Elite quests (later) can have several.

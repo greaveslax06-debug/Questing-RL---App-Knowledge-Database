@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { payOrder, progressEvents, quickPicks, recalculateDay, unpaidMastery, type StoredDayLog } from "./rewards";
+import {
+  payOrder,
+  progressEvents,
+  quickPicks,
+  raisedEffects,
+  recalculateDay,
+  unpaidMastery,
+  type DayChange,
+  type LogEffects,
+  type StoredDayLog,
+} from "./rewards";
 
 const ZERO = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 
@@ -200,6 +210,92 @@ describe("log XP sticks (Q1, B-055)", () => {
 
   it("refuses a corrected log that isn't one of the day's", () => {
     expect(() => recalculateDay([log("FIT_WALK")], { correctedLogId: "other" })).toThrow();
+  });
+});
+
+describe("buffs that change on logs already paid (B-083)", () => {
+  const NONE: LogEffects = { character: 1, mastery: 1 };
+  /** A 5 and 10 XP log, paid in full with the effects given. */
+  const paid = (group: string, characterXpAwarded: number, more: Partial<StoredDayLog> = {}): StoredDayLog => ({
+    ...log(group, { stored: { rewarded: true, characterXpAwarded, skillXpAwarded: 10 } }),
+    characterXp: 5,
+    skillXp: 10,
+    paidMultiplier: 1,
+    ...more,
+  });
+  const withEffects = (l: StoredDayLog, from: LogEffects, to: LogEffects): StoredDayLog => ({
+    ...l,
+    paidEffects: from,
+    characterEffect: to.character,
+    masteryEffect: to.mastery,
+  });
+  const awards = (logs: StoredDayLog[], change: DayChange) => {
+    const { updates, characterXpDelta } = recalculateDay(logs, change);
+    const total = logs.reduce((sum, l) => sum + l.stored.characterXpAwarded, 0) + characterXpDelta;
+    return { updates: updates.map((u) => [u.id, u.reward.characterXpAwarded, u.reward.skillXpAwarded]), total };
+  };
+  const BUFFED: LogEffects = { character: 1.25, mastery: 1.1 };
+
+  it("raises a log done after the one just added, and pays the new one first", () => {
+    const study = withEffects(paid("EDU_STUDY", 5), NONE, BUFFED);
+    const added = { ...log("HLT_BREATH"), characterXp: 2, skillXp: 5 };
+    expect(awards([study, added], { newLogIds: [added.id] })).toEqual({
+      updates: [
+        [study.id, 6, 11],
+        [added.id, 2, 5],
+      ],
+      total: 8,
+    });
+  });
+
+  it("fits the extra XP in what's left of the cap, so no other log loses any", () => {
+    const [a, b, c] = [paid("A", 5), paid("B", 5), paid("C", 4, { characterXp: 4 })];
+    const boosted = [a, b].map((l) => withEffects(l, NONE, BUFFED));
+    expect(awards([...boosted, c], "EFFECTS_ONLY")).toEqual({ updates: [[a.id, 6, 11], [b.id, 5, 11]], total: 15 });
+  });
+
+  it("takes the buff's XP back when it goes, and gives the freed room to a log the cap cut short", () => {
+    const a = withEffects({ ...paid("A", 6), stored: { rewarded: true, characterXpAwarded: 6, skillXpAwarded: 11 } }, BUFFED, NONE);
+    const [b, cut] = [paid("B", 5), paid("C", 4)];
+    expect(awards([a, b, cut], "EFFECTS_ONLY")).toEqual({ updates: [[a.id, 5, 10], [cut.id, 5, 10]], total: 15 });
+  });
+
+  it("keeps the diminishing returns the log was paid with", () => {
+    const study = withEffects(
+      { ...paid("A", 3, { paidMultiplier: 0.5, multiplier: 1 }), stored: { rewarded: true, characterXpAwarded: 3, skillXpAwarded: 5 } },
+      NONE,
+      BUFFED,
+    );
+    expect(awards([study], "EFFECTS_ONLY").updates).toEqual([[study.id, 3, 6]]);
+  });
+
+  it("gives nothing to a log past the 2 rewarded ones, or a deleted one", () => {
+    const third = withEffects({ ...paid("A", 0), stored: ZERO }, NONE, BUFFED);
+    const gone = withEffects({ ...paid("B", 0), stored: ZERO, deleted: true }, NONE, BUFFED);
+    expect(awards([third, gone], "EFFECTS_ONLY").updates).toEqual([]);
+  });
+
+  it("leaves the XP of logs whose buffs didn't change, whatever their multiplier is now", () => {
+    const old = paid("A", 5, { paidMultiplier: undefined, multiplier: 0.5 });
+    expect(awards([old], "EFFECTS_ONLY").updates).toEqual([]);
+  });
+
+  it("works a corrected log and the later ones out again beside an earlier one whose buff changed", () => {
+    const early = withEffects({ ...paid("A", 6), stored: { rewarded: true, characterXpAwarded: 6, skillXpAwarded: 11 } }, BUFFED, NONE);
+    const deleted = { ...paid("B", 5), deleted: true };
+    const last = paid("C", 4); // The cap cut it to 4.
+    expect(awards([early, deleted, last], { correctedLogId: deleted.id })).toEqual({
+      updates: [
+        [early.id, 5, 10],
+        [deleted.id, 0, 0],
+        [last.id, 5, 10],
+      ],
+      total: 10,
+    });
+  });
+
+  it("never lets a new log lower another's effects", () => {
+    expect(raisedEffects({ character: 1.05, mastery: 1 }, { character: 1, mastery: 1.1 })).toEqual({ character: 1.05, mastery: 1.1 });
   });
 });
 

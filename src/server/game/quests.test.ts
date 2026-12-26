@@ -72,7 +72,7 @@ let logCount = 0;
 function logOf(code: string, amount: number, minutesAfterPick = 10): ProgressLog {
   return {
     id: `log${++logCount}`,
-    loggedAt: new Date(PICKED_AT.getTime() + minutesAfterPick * 60 * 1000),
+    doneAt: new Date(PICKED_AT.getTime() + minutesAfterPick * 60 * 1000),
     gameDate: PICKED_ON,
     missedDayEntry: false,
     amount,
@@ -1022,7 +1022,7 @@ describe("settleQuests", () => {
 
   it("records progress without completing a quest that hasn't reached its target", () => {
     const log = logOf("FIT_WALK_L", 10);
-    const result = settleQuests({ quests: [walkQuest], logs: [log], day: FRESH_DAY });
+    const result = settleQuests({ quests: [walkQuest], logs: [log], poolsOn: () => FRESH_DAY });
     expect(result.progress).toEqual([
       { questId: "q-walk", objectiveId: "o-walk", contributions: [{ logId: log.id, amountCounted: 10 }], progress: 10, lastProgressOn: log.gameDate },
     ]);
@@ -1032,7 +1032,7 @@ describe("settleQuests", () => {
 
   it("dates a quest's last progress by the latest day its counted logs are for", () => {
     const lastProgressOn = (logs: ProgressLog[]) =>
-      settleQuests({ quests: [walkQuest], logs, day: FRESH_DAY }).progress[0].lastProgressOn;
+      settleQuests({ quests: [walkQuest], logs, poolsOn: () => FRESH_DAY }).progress[0].lastProgressOn;
     const today = { ...logOf("FIT_WALK_L", 3, 5), gameDate: shiftGameDate(PICKED_ON, 2) };
     // Made later, but for the day before (the late-night window).
     const dayBefore = { ...logOf("FIT_WALK_L", 3, 10), gameDate: shiftGameDate(PICKED_ON, 1) };
@@ -1047,9 +1047,18 @@ describe("settleQuests", () => {
     const first = logOf("FIT_WALK_L", 10, 5);
     const second = logOf("FIT_WALK_L", 10, 20);
     const after = logOf("FIT_WALK_L", 10, 30);
-    const result = settleQuests({ quests: [walkQuest], logs: [after, second, first], day: FRESH_DAY });
+    const result = settleQuests({ quests: [walkQuest], logs: [after, second, first], poolsOn: () => FRESH_DAY });
     expect(result.completed).toEqual([
-      { questId: "q-walk", slotIndex: 0, xpPaid: 12, reducedPool: null },
+      {
+        questId: "q-walk",
+        slotIndex: 0,
+        xpPaid: 12,
+        poolMultiplier: 1,
+        effect: 1,
+        finishedBy: second.id,
+        finishedOn: PICKED_ON,
+        reducedPool: null,
+      },
     ]);
     expect(result.progress[0].contributions.map((c) => c.logId)).toEqual([first.id, second.id]);
     expect(result.progress[0].progress).toBe(15); // The extra 5 minutes are dropped.
@@ -1057,15 +1066,15 @@ describe("settleQuests", () => {
 
   it("TC-QUEST-006: pays exactly the quest's XP (Challenge Accepted is in game/achievements.ts)", () => {
     const log = logOf("FIT_WALK_L", 15);
-    expect(settleQuests({ quests: [walkQuest], logs: [log], day: FRESH_DAY }).totalXp).toBe(12);
+    expect(settleQuests({ quests: [walkQuest], logs: [log], poolsOn: () => FRESH_DAY }).totalXp).toBe(12);
   });
 
   it("TC-QUEST-012: pays less for a quest whose pool other logs had already filled", () => {
     const gym = logOf("FIT_GYM_L", 30, 5); // Load 1: the Physical pool is now full.
     const walk = logOf("FIT_WALK_L", 15, 20);
-    const first = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym], day: dayOf([gym]) });
+    const first = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym], poolsOn: () => dayOf([gym]) });
     expect(first.completed).toMatchObject([{ questId: "q-gym", xpPaid: 20, reducedPool: null }]);
-    const second = settleQuests({ quests: [walkQuest], logs: [gym, walk], day: dayOf([gym, walk]) });
+    const second = settleQuests({ quests: [walkQuest], logs: [gym, walk], poolsOn: () => dayOf([gym, walk]) });
     expect(second.completed).toMatchObject([{ questId: "q-walk", xpPaid: 6, reducedPool: "PHYSICAL" }]);
     expect(second.totalXp).toBe(6);
   });
@@ -1073,10 +1082,10 @@ describe("settleQuests", () => {
   it("TC-BUFF-001: multiplies a quest's XP by the active buffs, after diminishing returns", () => {
     const gym = logOf("FIT_GYM_L", 30, 5);
     const walk = logOf("FIT_WALK_L", 15, 20);
-    const alone = settleQuests({ quests: [gymQuest], logs: [gym], day: dayOf([gym]), effect: 1.1 });
+    const alone = settleQuests({ quests: [gymQuest], logs: [gym], poolsOn: () => dayOf([gym]), effectFor: () => 1.1 });
     expect(alone.completed).toMatchObject([{ xpPaid: 22, reducedPool: null }]);
     // 12 × 0.5 × 1.25 = 7.5. The pool still gets the blame, even with a buff on top.
-    const tired = settleQuests({ quests: [walkQuest], logs: [gym, walk], day: dayOf([gym, walk]), effect: 1.25 });
+    const tired = settleQuests({ quests: [walkQuest], logs: [gym, walk], poolsOn: () => dayOf([gym, walk]), effectFor: () => 1.25 });
     expect(tired.completed).toMatchObject([{ xpPaid: 8, reducedPool: "PHYSICAL" }]);
   });
 
@@ -1085,24 +1094,49 @@ describe("settleQuests", () => {
     const whole = [logOf("FIT_GYM_L", 45)];
     const split = [logOf("FIT_GYM_L", 30, 5), logOf("FIT_GYM_L", 15, 40)];
     for (const logs of [whole, split]) {
-      expect(settleQuests({ quests: [quest], logs, day: dayOf(logs) }).completed).toMatchObject([
+      expect(settleQuests({ quests: [quest], logs, poolsOn: () => dayOf(logs) }).completed).toMatchObject([
         { xpPaid: 20, reducedPool: null },
       ]);
     }
+  });
+
+  it("pays by the log that finished it in the order things were done, not the one logged last", () => {
+    const evening = logOf("FIT_WALK_L", 10, 300);
+    const added = logOf("FIT_WALK_L", 5, 60); // Logged after the evening walk, but done before it.
+    const settle = (logs: ProgressLog[]) =>
+      settleQuests({
+        quests: [{ ...walkQuest, xpReward: 20 }],
+        logs,
+        poolsOn: () => FRESH_DAY,
+        effectFor: (id) => (id === evening.id ? 1.05 : 1),
+      }).completed;
+    expect(settle([evening])).toEqual([]);
+    expect(settle([evening, added])).toMatchObject([{ finishedBy: evening.id, effect: 1.05, xpPaid: 21 }]);
+  });
+
+  it("TC-QUEST-017, TC-LOG-004: counts what was done after the pick, whenever it was logged", () => {
+    const walk = logOf("FIT_WALK_L", 15, -240); // Four hours before the pick.
+    const settle = (log: ProgressLog) => settleQuests({ quests: [walkQuest], logs: [log], poolsOn: () => FRESH_DAY });
+    expect(settle(walk).progress[0].progress).toBe(0);
+    expect(settle({ ...walk, doneAt: PICKED_AT }).completed).toEqual([]);
+    const moved = { ...walk, doneAt: new Date(PICKED_AT.getTime() + 60 * 60_000) };
+    expect(settle(moved).completed).toHaveLength(1);
+    const back = settleEditedQuests({ quests: [{ ...walkQuest, finishedBy: walk.id }], logs: [walk], activeSlots: [], timeChanged: true });
+    expect(back.undone).toEqual([{ questId: "q-walk", outcome: "RETURNS" }]);
   });
 
   it("always pays a quest something, however full the pool", () => {
     const cheapest = { ...walkQuest, xpReward: 10 };
     const gym = logOf("FIT_GYM_H", 300, 5);
     const walk = logOf("FIT_WALK_L", 15, 20);
-    expect(settleQuests({ quests: [cheapest], logs: [gym, walk], day: dayOf([gym, walk]) }).totalXp).toBe(1);
+    expect(settleQuests({ quests: [cheapest], logs: [gym, walk], poolsOn: () => dayOf([gym, walk]) }).totalXp).toBe(1);
   });
 
   it("one log can complete two quests", () => {
     // A 30-minute Light gym session counts toward the gym quest; a walk quest needs a walk.
     const gym = logOf("FIT_GYM_L", 30);
     const walk = logOf("FIT_WALK_L", 15);
-    const result = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym, walk], day: FRESH_DAY });
+    const result = settleQuests({ quests: [gymQuest, walkQuest], logs: [gym, walk], poolsOn: () => FRESH_DAY });
     expect(result.completed.map((q) => q.questId)).toEqual(["q-walk", "q-gym"]);
     expect(result.totalXp).toBe(12 + 20);
   });
@@ -1113,7 +1147,7 @@ describe("settleQuests", () => {
     const afterMidnight = { ...gymQuest, pickedOn: "2026-12-02" };
     const yes = { walk: logOf("FIT_WALK_L", 10), gym: logOf("FIT_GYM_L", 10) }; // dated 2026-12-01
     const no = { gym: { ...logOf("FIT_GYM_L", 20), gameDate: "2026-12-02" } };
-    const result = settleQuests({ quests: [beforeMidnight, afterMidnight], logs: [yes.walk, yes.gym, no.gym], day: FRESH_DAY });
+    const result = settleQuests({ quests: [beforeMidnight, afterMidnight], logs: [yes.walk, yes.gym, no.gym], poolsOn: () => FRESH_DAY });
     expect(result.progress.map((q) => [q.questId, q.contributions])).toEqual([
       ["q-walk", [{ logId: yes.walk.id, amountCounted: 10 }]],
       ["q-gym", [{ logId: no.gym.id, amountCounted: 20 }]],
@@ -1124,16 +1158,16 @@ describe("settleQuests", () => {
     // The quest was picked on the filled-in day or earlier, and the entry was saved after the pick.
     const entry = { ...logOf("FIT_WALK_L", 15), missedDayEntry: true };
     const onTime = logOf("FIT_WALK_L", 5, 20);
-    const alone = settleQuests({ quests: [walkQuest], logs: [entry], day: FRESH_DAY });
+    const alone = settleQuests({ quests: [walkQuest], logs: [entry], poolsOn: () => FRESH_DAY });
     expect(alone).toMatchObject({ completed: [], totalXp: 0, progress: [{ progress: 0, contributions: [] }] });
     // A later recalculation still skips it.
-    const later = settleQuests({ quests: [walkQuest], logs: [entry, onTime], day: FRESH_DAY });
+    const later = settleQuests({ quests: [walkQuest], logs: [entry, onTime], poolsOn: () => FRESH_DAY });
     expect(later.progress[0].contributions).toEqual([{ logId: onTime.id, amountCounted: 5 }]);
   });
 
   it("keeps counting an unfinished quest's logs on later days", () => {
     const later = { ...logOf("FIT_WALK_L", 15, 3 * 24 * 60), gameDate: "2026-12-04" };
-    expect(settleQuests({ quests: [walkQuest], logs: [later], day: FRESH_DAY }).completed.map((q) => q.questId)).toEqual(["q-walk"]);
+    expect(settleQuests({ quests: [walkQuest], logs: [later], poolsOn: () => FRESH_DAY }).completed.map((q) => q.questId)).toEqual(["q-walk"]);
   });
 });
 
@@ -1244,9 +1278,10 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     pickedOn: PICKED_ON,
     xpReward: 18,
     objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: target },
+    finishedBy: null as string | null,
   });
   const edited = (logs: ProgressLog[], activeSlots: number[] = []) =>
-    settleEditedQuests({ quests: [walk()], logs, activeSlots });
+    settleEditedQuests({ quests: [walk()], logs, activeSlots, timeChanged: false });
 
   it("TC-LOG-002: stays complete at 35 of 30 minutes, and is undone at 20", () => {
     expect(edited([logOf("FIT_WALK_L", 35)]).undone).toEqual([]);
@@ -1272,6 +1307,16 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     ]);
   });
 
+  it("keeps the log that finished it, unless that log is gone or a time changed", () => {
+    const first = logOf("FIT_WALK_L", 40, 5); // Raised from 10: it now covers the target alone.
+    const last = logOf("FIT_WALK_L", 20, 60);
+    const finisher = (logs: ProgressLog[], timeChanged: boolean) =>
+      settleEditedQuests({ quests: [{ ...walk(), finishedBy: last.id }], logs, activeSlots: [], timeChanged }).stillComplete;
+    expect(finisher([first, last], false)).toEqual([{ questId: "q-walk", finishedBy: last.id }]);
+    expect(finisher([first], false)).toEqual([{ questId: "q-walk", finishedBy: first.id }]);
+    expect(finisher([first, last], true)).toEqual([{ questId: "q-walk", finishedBy: first.id }]);
+  });
+
   it("closes the quest only when a new one was picked in its slot", () => {
     expect(edited([], [0]).undone[0].outcome).toBe("SLOT_TAKEN");
     expect(edited([], [1]).undone[0].outcome).toBe("RETURNS");
@@ -1284,7 +1329,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     const settled = settleQuests({
       quests: [walk(), other],
       logs: [shortened, logOf("FIT_WALK_L", 5, 30)],
-      day: FRESH_DAY,
+      poolsOn: () => FRESH_DAY,
     });
     expect(settled.progress.map((p) => [p.questId, p.progress])).toEqual([["q-walk", 25], ["q-other", 5]]);
   });
@@ -1296,7 +1341,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
       pickedAt: new Date(PICKED_AT.getTime() + 60_000),
       objective: { id: "o-newer", activity: activity("FIT_GYM_L"), targetAmount: 30 },
     };
-    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeSlots: [] }).undone).toEqual([
+    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeSlots: [], timeChanged: false }).undone).toEqual([
       { questId: "q-newer", outcome: "RETURNS" },
       { questId: "q-walk", outcome: "SLOT_TAKEN" },
     ]);

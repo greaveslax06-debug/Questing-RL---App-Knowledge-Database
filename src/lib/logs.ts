@@ -13,14 +13,19 @@ const amount = z
   .positive("Enter an amount above zero.")
   .max(100_000, "That amount is too large.");
 
+/** When an activity was done. The server refuses one in the future or on a day that has closed. */
+const doneAt = z.iso.datetime({ error: "Pick a time from today.", offset: true }).transform((time) => new Date(time));
+
 /**
- * POST /api/logs: which activity and how much. The server decides the date and rewards.
+ * POST /api/logs: which activity, how much, and when it was done unless that's now. The server
+ * decides the date and rewards.
  * `lateNight` answers "It's late. Did this happen on …?"; the server asks it only in the
  * late-night window and ignores it at any other time.
  */
 export const createLogInput = z.strictObject({
   activityCode,
   amount,
+  doneAt: doneAt.optional(),
   lateNight: lateNight.optional(),
 });
 
@@ -43,10 +48,10 @@ export const fillMissedDayInput = z.strictObject({
 });
 
 /**
- * PATCH /api/logs/[id]: how much it really was, and the activity or version it really was. As
- * with a new log, the amount picks the version when the versions add up.
+ * PATCH /api/logs/[id]: how much it really was, the activity or version it really was, and when
+ * it was done. As with a new log, the amount picks the version when the versions add up.
  */
-export const correctLogInput = z.strictObject({ activityCode: activityCode.optional(), amount });
+export const correctLogInput = z.strictObject({ activityCode: activityCode.optional(), amount, doneAt: doneAt.optional() });
 
 /** ?confirm=true on PATCH and DELETE: the player saw what the edit takes back (EDIT_WARNING). */
 export const EDIT_CONFIRM_PARAM = "confirm";

@@ -7,6 +7,7 @@ import {
   activityBaseName,
   amountDone,
   formatAmount,
+  formatClock,
   formatGameDate,
   reducedXpLine,
   unitName,
@@ -23,9 +24,12 @@ import type {
   LateNightDetails,
   LogActionResponse,
   LogView,
+  OpenDay,
   TodayLogs,
 } from "@/lib/types";
+import { clockTime } from "@/lib/doneAt";
 import { DayRecap } from "./DayRecap";
+import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { MomentOverlay } from "./Moments";
 import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RowButton, SafetyNote } from "./ui";
 import { ChevronIcon } from "./ui/icons";
@@ -139,6 +143,8 @@ export function Logbook(props: {
         <EditLog
           key={editing.id}
           log={editing}
+          day={editing.gameDate === today.lateNight?.gameDate ? today.lateNight : today}
+          isToday={editing.gameDate === today.gameDate}
           catalog={catalog}
           onCancel={() => setEditing(null)}
           onSaved={(result, line) => {
@@ -151,8 +157,8 @@ export function Logbook(props: {
           activity={chosen}
           turnInAmount={turnInAmount}
           catalog={catalog.activities}
-          dayLogs={forLateNight && today.lateNight ? today.lateNight.logs : today.logs}
-          dayWord={forLateNight ? "that day" : "today"}
+          today={today}
+          forLateNight={forLateNight}
           answer={answer}
           onChange={setChosen}
           onCancel={() => {
@@ -205,8 +211,15 @@ export function Logbook(props: {
 // Feedback text
 // ---------------------------------------------------------------------------
 
-/** An instant on the device's own clock: "2:30 PM". */
-const formatClock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/** What a buff the log started does. One from earlier in the day may already have run out. */
+function buffLine(e: Extract<GameEvent, { type: "BUFF_STARTED" }>): string {
+  const lasts = e.endsAt === null ? "for the rest of the day" : `until ${formatClock(e.endsAt)}`;
+  if (e.since === null) return `${e.name} ${e.again ? "starts over" : "begins"}: ${e.does} ${lasts}. It starts with your next deed.`;
+  if (e.endsAt !== null && new Date(e.endsAt) <= new Date()) {
+    return `${e.name} ran from ${formatClock(e.since)} to ${formatClock(e.endsAt)}: ${e.does} for what you did in that time.`;
+  }
+  return `${e.name} ${e.again ? "started over" : "began"} at ${formatClock(e.since)}: ${e.does} ${lasts}.`;
+}
 
 function eventLines(events: GameEvent[]): string[] {
   return events.flatMap((e) => {
@@ -232,11 +245,9 @@ function eventLines(events: GameEvent[]): string[] {
       case "ACHIEVEMENT_UNLOCKED":
         return [`Achievement unlocked: ${e.title}!${e.xpReward > 0 ? ` +${e.xpReward} XP` : ""}`];
       case "BUFF_STARTED":
-        return [
-          `${e.name} ${e.again ? "starts over" : "begins"}: ${e.does} ${
-            e.endsAt === null ? "for the rest of the day" : `until ${formatClock(e.endsAt)}`
-          }. It starts with your next deed.`,
-        ];
+        return [buffLine(e)];
+      case "QUEST_XP_CHANGED":
+        return [`Your ${activityBaseName(e.activityName)} quest now pays ${e.to} XP instead of ${e.from}.`];
       case "NEW_OFFER":
         return ["New quest cards await in your quest log."];
       case "STREAK_DAY_MARKED":
@@ -403,9 +414,9 @@ function LogForm(props: {
   /** Filled in by a quest's Turn in button; the player can still change it. */
   turnInAmount: number | null;
   catalog: readonly ActivityOption[];
-  /** The logs already made on the day this one is for, to show the new total. */
-  dayLogs: readonly LogView[];
-  dayWord: "today" | "that day";
+  today: TodayLogs;
+  /** This visit is for the day that just ended (End the day, after a yes). */
+  forLateNight: boolean;
   /** The late-night question's answer when it was asked earlier, or null to ask if needed. */
   answer: LateNightAnswer | null;
   onChange: (a: ActivityOption) => void;
@@ -413,9 +424,15 @@ function LogForm(props: {
   /** `answer` is what the player said to the late-night question, or null if it wasn't asked. */
   onLogged: (result: LogActionResponse, answer: LateNightAnswer | null) => void;
 }) {
-  const { activity } = props;
+  const { activity, today } = props;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<PickedTime>(null);
+  const isLateDay = props.forLateNight && today.lateNight !== null;
+  const days = isLateDay ? { day: today.lateNight!, lateNight: null } : { day: today, lateNight: today.lateNight };
+  const doneAt = doneAtOf(picked, days);
+  // A time before midnight counts for the day that just ended.
+  const dayLogs = !isLateDay && today.lateNight && doneAt && doneAt < new Date(today.times.startsAt) ? today.lateNight.logs : days.day.logs;
   /** The day the server's late-night question names, once it has asked. */
   const [askAbout, setAskAbout] = useState<string | null>(null);
 
@@ -424,13 +441,20 @@ function LogForm(props: {
 
   /** The server works out the version again from the amount, when the amount picks it. */
   async function submit(value: number, answer: LateNightAnswer | null) {
-    setError(null);
+    const problem = timeProblem(picked, days);
+    setError(problem);
+    if (problem) return;
     setSaving(true);
     try {
       const res = await fetch("/api/logs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activityCode: activity.code, amount: value, ...(answer && { lateNight: answer }) }),
+        body: JSON.stringify({
+          activityCode: activity.code,
+          amount: value,
+          ...(doneAt && { doneAt: doneAt.toISOString() }),
+          ...(answer && { lateNight: answer }),
+        }),
       });
       const body = (await res.json().catch(() => null)) as LogActionResponse | ApiError | null;
       if (res.ok && body && "today" in body) {
@@ -455,14 +479,32 @@ function LogForm(props: {
       activity={activity}
       turnInAmount={props.turnInAmount}
       catalog={props.catalog}
-      timesThatDay={props.dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length}
-      dayWord={props.dayWord}
+      timesThatDay={dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length}
+      dayWord={dayLogs === today.logs ? "today" : "that day"}
       error={error}
       saving={saving}
       submitLabel={saving ? "Recording…" : "Log it"}
       onChange={props.onChange}
       onCancel={props.onCancel}
       onSubmit={(value) => submit(value, props.answer)}
+      when={
+        <DoneAtField
+          {...days}
+          unchanged="Now"
+          picked={picked}
+          isToday={!isLateDay}
+          disabled={saving || askAbout !== null}
+          questPickedAt={
+            props.turnInAmount === null
+              ? null
+              : today.questPicks.find((q) => q.activityGroup === activity.activityGroup)?.pickedAt
+          }
+          onPick={(next) => {
+            setPicked(next);
+            setError(null);
+          }}
+        />
+      }
       question={
         askAbout !== null &&
         askedAmount !== null && (
@@ -492,6 +534,8 @@ export function ActivityForm(props: {
   loggedAmount?: number;
   /** A small heading over the activity's name. */
   eyebrow?: string;
+  /** When it was done, shown under the amount. Missed Day Entry doesn't ask. */
+  when?: ReactNode;
   /** Extra choices, shown above the buttons. */
   extra?: ReactNode;
   /** How many times the activity is already on the day this is for. */
@@ -601,6 +645,8 @@ export function ActivityForm(props: {
         <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
       </div>
 
+      {props.when}
+
       {timesThatDay > 0 && (
         <p className="text-sm">
           You&apos;ve logged this activity {timesThatDay === 1 ? "once" : `${timesThatDay} times`} {props.dayWord}. Log
@@ -705,7 +751,9 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
         <span className="font-semibold">{done.name}</span>
         <span className="shrink-0 text-sm">{done.amount}</span>
       </span>
-      <span className="text-xs opacity-70">{xpText}</span>
+      <span className="text-xs opacity-70">
+        {formatClock(log.doneAt)} · {xpText}
+      </span>
     </span>
   );
   return (
@@ -727,14 +775,17 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
   );
 }
 
-type Edit = { kind: "change"; activityCode: string; amount: number } | { kind: "delete" };
+type Edit = { kind: "change"; activityCode: string; amount: number; doneAt?: string } | { kind: "delete" };
 
 /**
- * Editing one log: its activity, version and amount, or deleting it. The server works out what
+ * Editing one log: its activity, version, amount and time, or deleting it. The server works out what
  * the edit changes, and asks first when it would take back something already earned.
  */
 function EditLog(props: {
   log: LogView;
+  /** The open day the log counts for, which it keeps. */
+  day: OpenDay;
+  isToday: boolean;
   catalog: ActivitiesResponse;
   onCancel: () => void;
   onSaved: (result: LogActionResponse, line: string) => void;
@@ -743,6 +794,7 @@ function EditLog(props: {
   const logged = catalog.activities.find((a) => a.code === log.activityCode) ?? null;
   const [activity, setActivity] = useState(logged);
   const [choosing, setChoosing] = useState(logged === null);
+  const [picked, setPicked] = useState<PickedTime>(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<{ details: EditWarningDetails; edit: Edit } | null>(null);
@@ -805,6 +857,7 @@ function EditLog(props: {
     );
   }
 
+  const days = { day: props.day, lateNight: null };
   const sameActivity = activity.activityGroup === log.activityGroup;
   return (
     <div ref={top}>
@@ -822,9 +875,28 @@ function EditLog(props: {
         onChange={setActivity}
         onCancel={props.onCancel}
         onSubmit={(amount, version) => {
-          if (version.code === log.activityCode && amount === log.amount) return props.onCancel();
-          send({ kind: "change", activityCode: version.code, amount }, false);
+          const problem = timeProblem(picked, days);
+          if (problem) return setError(problem);
+          const time = doneAtOf(picked, days);
+          // The field has no seconds, so the log's own minute is no change.
+          const doneAt = time && clockTime(time) === clockTime(new Date(log.doneAt)) ? null : time;
+          if (version.code === log.activityCode && amount === log.amount && doneAt === null) return props.onCancel();
+          send({ kind: "change", activityCode: version.code, amount, ...(doneAt && { doneAt: doneAt.toISOString() }) }, false);
         }}
+        when={
+          <DoneAtField
+            {...days}
+            unchanged={formatClock(log.doneAt)}
+            loggedAs={log.doneAt}
+            picked={picked}
+            isToday={props.isToday}
+            disabled={saving || deleting || warning !== null}
+            onPick={(next) => {
+              setPicked(next);
+              setError(null);
+            }}
+          />
+        }
         extra={
           <div className="flex gap-4 text-sm">
             <Button variant="link" disabled={saving} onClick={() => setChoosing(true)}>
@@ -893,10 +965,11 @@ function logLine(log: LogView): string {
 const listOf = (parts: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(parts);
 
 /** Names everything an edit takes back, with its XP. The character level never drops. */
-function warningText({ quests, achievements, skills }: EditWarningDetails): string {
+function warningText({ quests, lowered, achievements, skills }: EditWarningDetails): string {
   const questName = (name: string) => `your ${activityBaseName(name)} quest`;
   const parts = [
     ...quests.map((q) => `undo ${questName(q.activityName)} and take back its ${q.xpTakenBack} XP`),
+    ...lowered.map((q) => `lower what ${questName(q.activityName)} paid by ${q.xpTakenBack} XP`),
     ...achievements.map(
       (a) => `take back the ${a.title} achievement${a.xpTakenBack > 0 ? ` and its ${a.xpTakenBack} XP` : ""}`,
     ),
@@ -907,5 +980,7 @@ function warningText({ quests, achievements, skills }: EditWarningDetails): stri
   const closing = quests
     .filter((q) => q.outcome === "SLOT_TAKEN")
     .map((q) => `The ${activityBaseName(q.activityName)} quest will close, because its slot holds a new quest.`);
-  return [`This will ${listOf(parts)}.`, ...closing, "Your level stays, and you can earn it all again. Save anyway?"].join(" ");
+  // A quest that only pays less stays completed, so there's nothing to earn again.
+  const again = parts.length > lowered.length ? "Your level stays, and you can earn it all again." : "Your level stays.";
+  return [`This will ${listOf(parts)}.`, ...closing, again, "Save anyway?"].join(" ");
 }

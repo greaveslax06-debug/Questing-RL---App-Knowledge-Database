@@ -23,6 +23,8 @@ export type GameEvent =
   | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
   /** A log edit left a completed quest short of its target. */
   | { type: "QUEST_UNDONE"; questId: string; activityName: string; outcome: UndoneQuestOutcome }
+  /** A change to the buffs a completed quest was paid with changed its XP. */
+  | { type: "QUEST_XP_CHANGED"; questId: string; activityName: string; from: number; to: number }
   | { type: "ACHIEVEMENT_UNLOCKED"; code: string; title: string; description: string; xpReward: number }
   /**
    * Everything a character already qualified for as R3 went live, given at once (R3.3).
@@ -52,9 +54,10 @@ export type GameEvent =
   | { type: "ATTRIBUTES_BACKFILLED"; attributes: { name: string; level: number }[] }
   /**
    * The new log started a buff, which helps from the next thing the player does. `again` is one
-   * that was running and starts its hours over. `endsAt` is null for the rest of the day.
+   * that was running and starts its hours over. `since` is when it started, or null for just
+   * now. `endsAt` is null for the rest of the day.
    */
-  | { type: "BUFF_STARTED"; name: string; does: string; again: boolean; endsAt: string | null }
+  | { type: "BUFF_STARTED"; name: string; does: string; again: boolean; since: string | null; endsAt: string | null }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
   /**
    * The first log of a game day: `gameDate` will count toward the streak once it's judged.
@@ -222,7 +225,8 @@ export type LogView = {
   amount: number;
   /** The activity's safety note, or null. A new log with one is followed by the take-care line. */
   safetyNote: string | null;
-  loggedAt: string;
+  /** When the player finished it. */
+  doneAt: string;
   rewarded: boolean;
   characterXp: number;
   /** 0 when the log was past the daily limit, or its skill isn't in a slot (its mastery is hidden). */
@@ -248,13 +252,21 @@ export type DayRecapView = {
 };
 
 /** A day that's still open: its logs, oldest first, and its recap. */
-export type OpenDay = { gameDate: string; logs: LogView[]; recap: DayRecapView };
+export type OpenDay = {
+  gameDate: string;
+  logs: LogView[];
+  recap: DayRecapView;
+  /** The instants the day starts and This morning and This afternoon mean on it, for the log form. */
+  times: { startsAt: string; morningAt: string; afternoonAt: string };
+};
 
 export type TodayLogs = OpenDay & {
   /** In the late-night window: the day that just ended, whose logs can still be changed. */
   lateNight: OpenDay | null;
   /** The days that can be filled in with Missed Day Entry, newest first. */
   missedDays: string[];
+  /** When each active quest was picked: only what was done after that counts toward it. */
+  questPicks: { activityGroup: string; pickedAt: string }[];
 };
 
 /** POST /api/logs, PATCH and DELETE /api/logs/[id]. */
@@ -279,6 +291,8 @@ export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
 export type EditWarningDetails = {
   skills: { skillName: string; from: number; to: number }[];
   quests: { activityName: string; xpTakenBack: number; outcome: UndoneQuestOutcome }[];
+  /** Quests that stay completed but would pay less, because a buff they were paid with goes. */
+  lowered: { activityName: string; xpTakenBack: number }[];
   achievements: { title: string; xpTakenBack: number }[];
 };
 
