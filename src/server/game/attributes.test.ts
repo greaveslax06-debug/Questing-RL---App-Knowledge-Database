@@ -279,14 +279,14 @@ describe("diminishing returns", () => {
 
 describe("crediting a run of days", () => {
   const gym = (gameDate: string, amount: number) =>
-    ({ gameDate, attribute: "STR", attributePoints: 1, amount, defaultAmount: 30 }) as const;
+    ({ gameDate, attribute: "STR", attributePoints: 1, amount, defaultAmount: 30, intensityScore: 5, earnsEffects: false }) as const;
   const days = (n: number, load: number) =>
-    Array.from({ length: n }, (_, i) => ({ gameDate: `2026-12-${String(i + 1).padStart(2, "0")}`, attribute: "STR" as const, load }));
+    Array.from({ length: n }, (_, i) => ({ gameDate: `2026-12-${String(i + 1).padStart(2, "0")}`, attribute: "STR" as const, load, strain: 0 }));
 
   it("credits a 30-minute Light gym session 1.2, in one log or split in two", () => {
     const credit = (amounts: number[]) =>
-      creditDays({ pointsBefore: NO_POINTS, loads: dayLoads(amounts.map((a) => gym(DAY, a))), answers: [] });
-    expect(credit([30]).credits).toEqual([{ gameDate: DAY, attribute: "STR", load: 1, points: 1.2 }]);
+      creditDays({ pointsBefore: NO_POINTS, loads: dayLoads(amounts.map((a) => gym(DAY, a))), answers: [], passedOver: [] });
+    expect(credit([30]).credits).toEqual([{ gameDate: DAY, attribute: "STR", load: 1, strain: 0, points: 1.2 }]);
     expect(credit([10, 20])).toEqual(credit([30]));
     expect(credit([3, 3, 3, 3, 3, 3, 3, 3, 3, 3])).toEqual(credit([30]));
   });
@@ -299,16 +299,16 @@ describe("crediting a run of days", () => {
       { ...gym("2026-12-02", 30), attribute: "VIT" },
     ]);
     expect(loads).toEqual([
-      { gameDate: "2026-12-01", attribute: "STR", load: 1 },
-      { gameDate: "2026-12-02", attribute: "STR", load: 2 },
-      { gameDate: "2026-12-02", attribute: "KNO", load: 1 },
+      { gameDate: "2026-12-01", attribute: "STR", load: 1, strain: 0 },
+      { gameDate: "2026-12-02", attribute: "STR", load: 2, strain: 0 },
+      { gameDate: "2026-12-02", attribute: "KNO", load: 1, strain: 0 },
     ]);
   });
 
   it("uses the level at the start of each day, in date order", () => {
     // Level 5 needs 24 points: the optimal load goes from 1 to 2 the day after it's reached.
     const pointsBefore = { ...NO_POINTS, STR: 23.5 };
-    const { credits, pointsAfter } = creditDays({ pointsBefore, loads: days(2, 2).reverse(), answers: [] });
+    const { credits, pointsAfter } = creditDays({ pointsBefore, loads: days(2, 2).reverse(), answers: [], passedOver: [] });
     expect(credits.map((c) => [c.gameDate, c.points])).toEqual([
       ["2026-12-01", 1.5],
       ["2026-12-02", 2.4],
@@ -320,8 +320,9 @@ describe("crediting a run of days", () => {
     const last = (first: number) =>
       creditDays({
         pointsBefore: { ...NO_POINTS, STR: 23 },
-        loads: [{ ...days(1, first)[0] }, { gameDate: "2026-12-02", attribute: "STR", load: 2 }],
+        loads: [{ ...days(1, first)[0] }, { gameDate: "2026-12-02", attribute: "STR", load: 2, strain: 0 }],
         answers: [],
+        passedOver: [],
       }).credits.at(-1)!.points;
     expect(last(0.5)).toBe(1.5);
     expect(last(1)).toBe(2.4);
@@ -335,12 +336,48 @@ describe("crediting a run of days", () => {
     expect(trainingOn(answers, "2026-12-01")).toBeNull();
     expect(trainingOn(answers, "2026-12-02")).toBe(answers[1].profile);
     expect(trainingOn(answers, "2026-12-09")).toBe(answers[0].profile);
-    const { credits } = creditDays({ pointsBefore: NO_POINTS, loads: days(3, 3), answers });
+    const { credits } = creditDays({ pointsBefore: NO_POINTS, loads: days(3, 3), answers, passedOver: [] });
     expect(credits.map((c) => c.points)).toEqual([1.75, 2.9, 3.6]);
   });
 
+  describe("Overtrained", () => {
+    const [ONE, TWO, THREE] = ["2026-12-01", "2026-12-02", "2026-12-03"];
+    const day = (gameDate: string, strain = 0, attribute: "STR" | "END" = "STR") => ({ gameDate, attribute, load: 1, strain });
+    const points = (loads: ReturnType<typeof day>[], more: { passedOver?: string[]; strainedBefore?: "STR" } = {}) =>
+      creditDays({
+        pointsBefore: NO_POINTS,
+        loads,
+        answers: [],
+        passedOver: more.passedOver ?? [],
+        strainedBefore: more.strainedBefore && { gameDate: "2026-11-30", attributes: [more.strainedBefore] },
+      }).credits.map((c) => c.points);
+
+    it("TC-BUFF-008: cuts a strained attribute's points by 25% the next day only", () => {
+      expect(points([day(ONE, 3), day(TWO), day(THREE)])).toEqual([1.2, 0.9, 1.2]);
+      expect(points([day(ONE, 2.99), day(TWO)])).toEqual([1.2, 1.2]);
+      expect(points([day(ONE, 3), day(TWO, 0, "END")])).toEqual([1.2, 1.2]);
+      expect(points([day(ONE, 3), day(THREE)])).toEqual([1.2, 1.2]);
+    });
+
+    it("carries on from the day before the first one credited", () => {
+      expect(points([day(ONE), day(TWO)], { strainedBefore: "STR" })).toEqual([0.9, 1.2]);
+      expect(points([day(TWO)], { strainedBefore: "STR" })).toEqual([1.2]);
+    });
+
+    it("lasts through a date a time zone change passed over", () => {
+      expect(points([day(ONE, 3), day(THREE)], { passedOver: [TWO] })).toEqual([1.2, 0.9]);
+    });
+
+    it("adds up strain only for the body, from logs that can earn effects", () => {
+      const hard = { ...gym(ONE, 60), intensityScore: 8, earnsEffects: true };
+      const strain = (logs: Parameters<typeof dayLoads>[0]) => dayLoads(logs).map((d) => d.strain);
+      expect(strain([hard, gym(ONE, 60)])).toEqual([3.2]);
+      expect(strain([{ ...hard, attribute: "FOC" }])).toEqual([0]);
+    });
+  });
+
   it("drops a day with no load left", () => {
-    expect(creditDays({ pointsBefore: NO_POINTS, loads: days(1, 0), answers: [] })).toEqual({ credits: [], pointsAfter: NO_POINTS });
+    expect(creditDays({ pointsBefore: NO_POINTS, loads: days(1, 0), answers: [], passedOver: [] })).toEqual({ credits: [], pointsAfter: NO_POINTS });
   });
 
   it("names only the attributes that went up", () => {

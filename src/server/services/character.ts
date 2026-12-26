@@ -17,7 +17,7 @@ import { poolOf } from "@/server/game/attributes";
 import { ATTRIBUTE_INFO, CHARACTER_LEVELS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
-import { canModifyQuests, nextLevelUnlock } from "@/server/game/slots";
+import { canModifyQuests, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
 import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import {
   activeQuestVersions,
@@ -44,6 +44,7 @@ import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
 import { loadAchievementsView } from "@/server/services/achievements";
+import { loadEffectsView } from "@/server/services/effects";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
@@ -428,6 +429,9 @@ export async function getCharacterSheet(
     completedQuests: await completedQuests(character.id),
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     attributes: await loadAttributesView(prisma, character.id, gameDate),
+    effects: hasStatusEffects(summary.progress.level)
+      ? await loadEffectsView(prisma, { characterId: character.id, gameDate, timeZone: character.timeZone, now })
+      : null,
     streak,
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
     missedDays: await fillableDates(prisma, character.id, now),

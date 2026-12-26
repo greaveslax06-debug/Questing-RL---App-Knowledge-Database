@@ -1062,6 +1062,16 @@ describe("settleQuests", () => {
     expect(second.totalXp).toBe(6);
   });
 
+  it("TC-BUFF-001: multiplies a quest's XP by the active buffs, after diminishing returns", () => {
+    const gym = logOf("FIT_GYM_L", 30, 5);
+    const walk = logOf("FIT_WALK_L", 15, 20);
+    const alone = settleQuests({ quests: [gymQuest], logs: [gym], day: dayOf([gym]), effect: 1.1 });
+    expect(alone.completed).toMatchObject([{ xpPaid: 22, reducedPool: null }]);
+    // 12 × 0.5 × 1.25 = 7.5. The pool still gets the blame, even with a buff on top.
+    const tired = settleQuests({ quests: [walkQuest], logs: [gym, walk], day: dayOf([gym, walk]), effect: 1.25 });
+    expect(tired.completed).toMatchObject([{ xpPaid: 8, reducedPool: "PHYSICAL" }]);
+  });
+
   it("TC-QUEST-019: a quest's own logs don't lower it, so two logs pay the same as one", () => {
     const quest = { ...gymQuest, objective: { ...gymQuest.objective, targetAmount: 45 } };
     const whole = [logOf("FIT_GYM_L", 45)];

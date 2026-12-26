@@ -9,8 +9,8 @@ export type ApiError = { error: { code: string; message: string; details?: unkno
 /** The load pools that can fill up and lower XP (docs/ATTRIBUTES.md, Load Pools). */
 export type EffortPool = "PHYSICAL" | "MENTAL";
 
-/** What a level opens. `modifyQuests` is changing cards and creating quests. */
-export type LevelUnlocksView = { questSlots: number; skillSlots: number; modifyQuests: boolean };
+/** What a level opens. `modifyQuests` is changing cards and creating quests; `statusEffects` is buffs and debuffs. */
+export type LevelUnlocksView = { questSlots: number; skillSlots: number; modifyQuests: boolean; statusEffects: boolean };
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
@@ -49,6 +49,11 @@ export type GameEvent =
    * moment. Lists the attributes those days built.
    */
   | { type: "ATTRIBUTES_BACKFILLED"; attributes: { name: string; level: number }[] }
+  /**
+   * The new log started a buff, which helps from the next thing the player does. `again` is one
+   * that was running and starts its hours over. `endsAt` is null for the rest of the day.
+   */
+  | { type: "BUFF_STARTED"; name: string; does: string; again: boolean; endsAt: string | null }
   | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
   /**
    * The first log of a game day: `gameDate` will count toward the streak once it's judged.
@@ -124,6 +129,18 @@ export type AttributeView = {
     /** The attribute's level before those days, or null when it hasn't gone up since. */
     upFrom: number | null;
   };
+};
+
+/** An active buff or debuff on the Character tab (docs/BUFFS_DEBUFFS.md, Display). */
+export type EffectView = {
+  name: string;
+  kind: "BUFF" | "DEBUFF";
+  /** "+10% Education and Career mastery XP". */
+  does: string;
+  /** For a debuff, what the day before held, said gently. */
+  note: string | null;
+  endsAt: string;
+  earnedBy: { id: string; activityName: string; amount: number; unit: string }[];
 };
 
 export type SkillOption = {
@@ -205,6 +222,8 @@ export type DayRecapView = {
   /** Quests that day's logs moved forward. `progress` is where that day left them. */
   questsMoved: { id: string; activityName: string; unit: string; movedBy: number; progress: number; targetAmount: number }[];
   achievements: { code: string; title: string; xpReward: number }[];
+  /** Buffs the day's logs earned, even ones that have run out, and debuffs for the day after. */
+  effects: { name: string; kind: "BUFF" | "DEBUFF"; does: string }[];
 };
 
 /** A day that's still open: its logs, oldest first, and its recap. */
@@ -450,6 +469,8 @@ export type CharacterSheet = {
   completedQuests: CompletedQuestView[];
   achievements: AchievementsView;
   attributes: AttributeView[];
+  /** The buffs and debuffs active now. Null below the level that unlocks them. */
+  effects: EffectView[] | null;
   streak: StreakView;
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;

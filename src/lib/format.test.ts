@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
+import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -70,5 +70,12 @@ describe("display formatting", () => {
 describe("formatDuration", () => {
   it("shows minutes under an hour, then hours", () => {
     expect([1, 45, 60, 61, 210].map(formatDuration)).toEqual(["1 minute", "45 minutes", "1 hour", "1 hour", "3.5 hours"]);
+  });
+});
+
+describe("formatTimeLeft", () => {
+  it("shows whole hours and minutes, and never 0", () => {
+    const left = (minutes: number) => formatTimeLeft(minutes * 60_000);
+    expect([200.5, 60, 45, 0.2].map(left)).toEqual(["3 h 20 min left", "1 h left", "45 min left", "1 min left"]);
   });
 });

@@ -179,6 +179,8 @@ export type EffectDefinition = {
   scope: EffectScope;
   /** How long it lasts: to the end of its game day, hours by the clock, or all of the next day. */
   lasts: "REST_OF_DAY" | "NEXT_DAY" | { hours: number };
+  /** For a debuff: what the day before held, said gently. It never shames the player. */
+  note?: string;
   /** What earns it: the catalog's effect_rule, the sleep check-in, or a day's strain. */
   earnedBy: "ACTIVITY" | "SLEEP" | "STRAIN";
 };
@@ -230,9 +232,18 @@ export const EFFECTS = {
     percent: 10,
     scope: { categories: ["CAREER"] },
     lasts: "NEXT_DAY",
+    note: "The day before held a great deal of deep work. A lighter day lets the flame burn steady again.",
     earnedBy: "ACTIVITY",
   },
-  OVERTRAINED: { name: "Overtrained", kind: "DEBUFF", percent: 10, scope: { categories: ["FITNESS"] }, lasts: "NEXT_DAY", earnedBy: "STRAIN" },
+  OVERTRAINED: {
+    name: "Overtrained",
+    kind: "DEBUFF",
+    percent: 10,
+    scope: { categories: ["FITNESS"] },
+    lasts: "NEXT_DAY",
+    note: "The day before asked a lot of your body. Rest is part of the training too.",
+    earnedBy: "STRAIN",
+  },
 } as const satisfies Record<string, EffectDefinition>;
 export type EffectCode = keyof typeof EFFECTS;
 

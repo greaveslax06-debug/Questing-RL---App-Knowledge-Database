@@ -4,12 +4,15 @@ import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits, versionForAmount } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
-import { payOrder, progressEvents, recalculateDay, type DayChange } from "@/server/game/rewards";
+import { logsToPay, payOrder, progressEvents, recalculateDay, type DayChange } from "@/server/game/rewards";
 import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
 import { applyQuestProgress, effortPool, planQuestProgress, undoShortQuests } from "@/server/services/questProgress";
+import { effectMultiplier, effectSummary, logEarnsEffects, startedBuffs } from "@/server/game/effects";
+import { EFFECTS } from "@/server/game/config";
+import { effectsAt, loadEffectDay } from "@/server/services/effects";
 import { creditAttributes, loadDayPools } from "@/server/services/attributes";
 import {
   loadAchievementFacts,
@@ -100,12 +103,39 @@ export async function settleDay(
   const dayLogs = await tx.activityLog.findMany({
     where: { characterId: character.id, gameDate: dbDate },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
-    include: { activity: { select: { activityGroup: true, characterXp: true, skillXp: true, skillId: true } } },
+    include: {
+      activity: {
+        select: {
+          activityGroup: true,
+          category: true,
+          characterXp: true,
+          skillXp: true,
+          skillId: true,
+          skill: { select: { name: true } },
+        },
+      },
+    },
   });
 
   // How full each load pool got as the day went on decides what its logs and quests pay.
   const pools = await loadDayPools(tx, character.id, gameDate);
   const multipliers = logMultipliers(payOrder(pools.logs, change), pools.optimal);
+
+  // The buffs and debuffs active when each log to pay was made. Logs already paid keep theirs,
+  // and Missed Day Entry isn't changed by any.
+  const loadedDay = await loadEffectDay(tx, character.id, gameDate);
+  const effectDay = { ...loadedDay, logs: payOrder(loadedDay.logs, change) };
+  const toPay = logsToPay(dayLogs, change).toPay.filter((l) => l.deletedAt === null && !l.missedDayEntry);
+  const effects = new Map(
+    toPay.map((l) => {
+      const active = effectsAt(effectDay, { at: l.loggedAt, logId: l.id });
+      const skill = { skillName: l.activity.skill.name, category: l.activity.category };
+      return [l.id, { active, character: effectMultiplier(active, "CHARACTER"), mastery: effectMultiplier(active, skill) }];
+    }),
+  );
+  // The log this action is about: a quest it completes gets the effects that log got.
+  const actionLogId = "correctedLogId" in change ? change.correctedLogId : change.newLogIds[change.newLogIds.length - 1];
+  const actionEffects = effects.get(actionLogId);
 
   const recalc = recalculateDay(
     dayLogs.map((l) => ({
@@ -116,6 +146,8 @@ export async function settleDay(
       skillId: l.activity.skillId,
       paidSkillId: l.id === correction?.correctedLogId ? correction.previousSkillId : undefined,
       multiplier: multipliers.get(l.id) ?? 1, // A deleted log has none, and earns nothing.
+      characterEffect: effects.get(l.id)?.character,
+      masteryEffect: effects.get(l.id)?.mastery,
       deleted: l.deletedAt !== null,
       stored: {
         rewarded: l.rewarded,
@@ -177,12 +209,18 @@ export async function settleDay(
 
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
-  const questPlan = await planQuestProgress(tx, character.id, pools);
+  const questPlan = await planQuestProgress(tx, character.id, pools, actionEffects?.character ?? 1);
   // Hidden mastery shows no moments, and losing some gives no warning.
   const skills = skillChanges.map((s) => s.change).filter((s) => slotted.has(s.skillId));
 
   for (const u of recalc.updates) {
     await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
+  }
+  for (const l of toPay) {
+    const { character: characterEffect, mastery: masteryEffect } = effects.get(l.id)!;
+    if (characterEffect !== l.characterEffect || masteryEffect !== l.masteryEffect) {
+      await tx.activityLog.update({ where: { id: l.id }, data: { characterEffect, masteryEffect } });
+    }
   }
   for (const s of skillChanges) {
     const firstChanged = (s.row.firstLoggedAt?.getTime() ?? null) !== (s.firstLoggedAt?.getTime() ?? null);
@@ -239,12 +277,13 @@ export async function settleDay(
   }
   const xpEntries =
     "correctionId" in params.change
-      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.change.correctionId, amount: recalc.characterXpDelta }]
+      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.change.correctionId, amount: recalc.characterXpDelta, effectMultiplier: actionEffects?.character ?? 1 }]
       : // Only the new logs were worked out, so each one's entry is its own XP.
         recalc.updates.map((u) => ({
           sourceType: "ACTIVITY_LOG" as const,
           sourceId: u.id,
           amount: u.reward.characterXpAwarded,
+          effectMultiplier: effects.get(u.id)?.character ?? 1,
         }));
   await tx.xpLog.createMany({
     data: xpEntries
@@ -265,6 +304,23 @@ export async function settleDay(
     now: params.now,
     rng: params.rng,
   });
+  // A buff this new log started. It helps with whatever the player does next.
+  const buffEvents =
+    correction || !actionEffects
+      ? []
+      : startedBuffs(
+          actionLogId,
+          actionEffects.active,
+          effectsAt(effectDay, { at: toPay[toPay.length - 1].loggedAt, logId: null }),
+        ).map(
+          (e): GameEvent => ({
+            type: "BUFF_STARTED",
+            name: EFFECTS[e.effect].name,
+            does: effectSummary(e),
+            again: e.again,
+            endsAt: e.endsAt && e.endsAt.toISOString(),
+          }),
+        );
   // Moments in order: quests, their achievements, the level-up and mastery, any
   // level achievement the level-up brought, then attributes.
   const undoneEvents = undoneQuests.map(
@@ -277,6 +333,7 @@ export async function settleDay(
     ...events,
     ...unlocks.afterLevelUp,
     ...attributeEvents,
+    ...buffEvents,
     ...offerEvents,
   ];
 }
@@ -357,6 +414,11 @@ export function createLog(
         attribute: activity.attribute,
         gameDate: gameDateToDb(gameDate),
         loggedAt: now,
+        // Before the log: the one that reaches Level 2 earns nothing yet.
+        earnsEffects: logEarnsEffects({
+          level: characterProgress(character.totalXp, character.levelReached).level,
+          missedDayEntry: false,
+        }),
       },
       select: { id: true },
     });

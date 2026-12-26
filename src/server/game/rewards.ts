@@ -38,6 +38,20 @@ export function payOrder<T extends { id: string }>(logsInOrder: readonly T[], ch
   return [...logsInOrder.filter((l) => !isNew(l)), ...logsInOrder.filter(isNew)];
 }
 
+/**
+ * A day's logs in the order their XP counts, split into those that keep theirs and those worked
+ * out now: the new logs, or the corrected log and every one after it.
+ */
+export function logsToPay<T extends { id: string }>(logsInOrder: readonly T[], change: DayChange): { kept: T[]; toPay: T[] } {
+  const ordered = payOrder(logsInOrder, change);
+  const firstToPay =
+    "correctedLogId" in change
+      ? ordered.findIndex((l) => l.id === change.correctedLogId)
+      : ordered.length - change.newLogIds.length;
+  if (firstToPay < 0) throw new Error("The changed log isn't one of the day's logs");
+  return { kept: ordered.slice(0, firstToPay), toPay: ordered.slice(firstToPay) };
+}
+
 export type DayRecalculation = {
   /** Logs whose reward changed, with their new reward. */
   updates: { id: string; reward: LogReward }[];
@@ -52,14 +66,7 @@ export type DayRecalculation = {
  * order they were made. Deleted logs earn nothing.
  */
 export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: DayChange): DayRecalculation {
-  const ordered = payOrder(logsInOrder, change);
-  const firstToPay =
-    "correctedLogId" in change
-      ? ordered.findIndex((l) => l.id === change.correctedLogId)
-      : ordered.length - change.newLogIds.length;
-  if (firstToPay < 0) throw new Error("The changed log isn't one of the day's logs");
-  const kept = ordered.slice(0, firstToPay);
-  const toPay = ordered.slice(firstToPay);
+  const { kept, toPay } = logsToPay(logsInOrder, change);
   const computed = dayLogRewards(
     toPay.filter((l) => !l.deleted),
     kept.map((l) => ({ activityGroup: l.activityGroup, ...l.stored })),

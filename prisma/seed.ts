@@ -59,9 +59,7 @@ async function main() {
   await inBatches(activities, (batch) =>
     prisma.$transaction(
       batch.map((a) => {
-        // effectRules is checked above but has no column until R6.3.
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { skillName, effectRules: _effectRules, ...fields } = a;
+        const { skillName, ...fields } = a;
         const data = { ...fields, skillId: skillIds.get(skillName)! };
         return prisma.activity.upsert({ where: { code: a.code }, create: data, update: data });
       }),

@@ -60,6 +60,13 @@ export function daysBetween(from: GameDate, to: GameDate): number {
   return Math.round((Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / DAY_MS);
 }
 
+/** The player's game date before `date`, skipping any date a time zone change passed over. */
+export function previousGameDate(date: GameDate, passedOver: readonly GameDate[]): GameDate {
+  let previous = shiftGameDate(date, -1);
+  while (passedOver.includes(previous)) previous = shiftGameDate(previous, -1);
+  return previous;
+}
+
 /** What the server needs to tell a player's game date. */
 export type DayClock = {
   /** IANA name, e.g. "America/New_York" */
@@ -128,8 +135,17 @@ export function isDateClosed(date: GameDate, now: Date, clock: DayClock): boolea
  * date (3:00 AM). With no time zone change in between, `isDateClosed` turns true here.
  */
 export function dateClosesAt(date: GameDate, timeZone: string): Date {
+  return nextDayAt(date, GAME_DAY.lateNightWindowMinutes, timeZone);
+}
+
+/** When `date` ends in `timeZone`: midnight. "Rest of the day" effects end here. */
+export function dateEndsAt(date: GameDate, timeZone: string): Date {
+  return nextDayAt(date, 0, timeZone);
+}
+
+/** The instant `end` minutes into the calendar date after `date`. */
+function nextDayAt(date: GameDate, end: number, timeZone: string): Date {
   const next = addDays(parseGameDate(date), 1);
-  const end = GAME_DAY.lateNightWindowMinutes;
   const local = new TZDate(next.year, next.month, next.day, Math.floor(end / 60), end % 60, timeZone);
   return new Date(local.getTime());
 }

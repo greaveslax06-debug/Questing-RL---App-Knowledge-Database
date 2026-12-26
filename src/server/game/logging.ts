@@ -63,6 +63,9 @@ export type DayLog = {
   skillXp: number;
   /** What diminishing returns leave of its XP: 1 is all of it (logMultipliers in attributes.ts). */
   multiplier: number;
+  /** What active buffs and debuffs multiply it by (effectMultiplier in effects.ts). 1 without any. */
+  characterEffect?: number;
+  masteryEffect?: number;
 };
 
 export type LogReward = {
@@ -75,8 +78,8 @@ export type LogReward = {
  * Rewards for logs of one game day, in the order they count (deleted logs left out).
  * `kept` are the day's logs that keep the XP they already have: they use up the daily
  * limits first, and nothing here changes them (docs/ACTIVITY_CATALOG.md, Diminishing returns).
- * - Each log's XP is multiplied for diminishing returns first, so the limits below work on
- *   what's left.
+ * - Each log's XP is multiplied for diminishing returns, buffs and debuffs first and rounded
+ *   once, so the limits below work on what's left and a buff can't lift a day past them.
  * - Only the first 2 logs of each activity (all its versions together) give XP.
  * - Character XP from logs stops at 15 for the day.
  * - Skill XP goes to the activity's skill, whether or not it's in a slot (hidden mastery,
@@ -104,20 +107,24 @@ export function dayLogRewards(
     rewardedPerGroup.set(log.activityGroup, used + 1);
     const characterXpAwarded = Math.max(
       0,
-      Math.min(reducedXp(log.characterXp, log.multiplier), LOGGING.dailyCharacterXpCap - characterXpToday),
+      Math.min(
+        reducedXp(log.characterXp, log.multiplier * (log.characterEffect ?? 1)),
+        LOGGING.dailyCharacterXpCap - characterXpToday,
+      ),
     );
     characterXpToday += characterXpAwarded;
     rewards.set(log.id, {
       rewarded: true,
       characterXpAwarded,
-      skillXpAwarded: reducedXp(log.skillXp, log.multiplier),
+      skillXpAwarded: reducedXp(log.skillXp, log.multiplier * (log.masteryEffect ?? 1)),
     });
   }
   return rewards;
 }
 
 /**
- * Why a rewarded log gave less than its activity's full XP, for the line that says so.
+ * Why a rewarded log gave less than its activity's full XP, for the line that says so. Full is
+ * with the buffs and debuffs it was paid with, so a debuff is never mistaken for a full pool.
  * Read from what it was actually paid. Its multiplier may have changed since (a training
  * answer, a filled-in day before it) while its XP stayed, so the multiplier only decides
  * when the daily cap could be the reason too. `dayCharacterXp` is what all the day's logs
@@ -130,12 +137,14 @@ export function rewardLimits(
 ): { reduced: boolean; capReached: boolean } {
   if (!log.rewarded) return { reduced: false, capReached: false };
   const capUsedUp = dayCharacterXp >= LOGGING.dailyCharacterXpCap;
-  const characterXp = reducedXp(log.characterXp, log.multiplier);
+  const { characterEffect = 1, masteryEffect = 1 } = log;
+  const characterXp = reducedXp(log.characterXp, log.multiplier * characterEffect);
+  const fullCharacterXp = reducedXp(log.characterXp, characterEffect);
   return {
     reduced:
       // Mastery XP has no daily cap, so only a full load pool lowers it.
-      (log.masteryShown && log.skillXpAwarded < log.skillXp) ||
-      (log.characterXpAwarded < log.characterXp && (!capUsedUp || characterXp < log.characterXp)),
+      (log.masteryShown && log.skillXpAwarded < reducedXp(log.skillXp, masteryEffect)) ||
+      (log.characterXpAwarded < fullCharacterXp && (!capUsedUp || characterXp < fullCharacterXp)),
     /** The day's character XP from logs had already run out. */
     capReached: log.characterXpAwarded === 0 && capUsedUp && characterXp > 0,
   };

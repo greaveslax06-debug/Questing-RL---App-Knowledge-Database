@@ -699,6 +699,8 @@ export function settleQuests(params: {
   quests: readonly ActiveQuestInput[];
   logs: readonly ProgressLog[];
   day: DayPools;
+  /** What the buffs active for the log that completes a quest multiply its XP by. */
+  effect?: number;
 }): QuestSettlement {
   const progress: QuestSettlement["progress"] = [];
   const completed: QuestSettlement["completed"] = [];
@@ -714,12 +716,12 @@ export function settleQuests(params: {
         questLogIds: new Set(result.contributions.map((c) => c.logId)),
         optimal: params.day.optimal,
       });
-      const xpPaid = reducedXp(quest.xpReward, multiplier);
+      const xpPaid = reducedXp(quest.xpReward, multiplier * (params.effect ?? 1));
       completed.push({
         questId: quest.id,
         slotIndex: quest.slotIndex,
         xpPaid,
-        reducedPool: xpPaid < quest.xpReward ? poolOf(attribute) : null,
+        reducedPool: reducedXp(quest.xpReward, multiplier) < quest.xpReward ? poolOf(attribute) : null,
       });
     }
   }

@@ -78,14 +78,18 @@ const storedProgress = (quests: readonly QuestRow[]): QuestPlan["stored"] =>
 
 export type QuestPlan = {
   settlement: QuestSettlement;
+  effect: number;
   /** What's stored now, by objective: logId -> amount counted. */
   stored: Map<string, Map<string, number>>;
   /** Each active quest's activity name, for the events. */
   names: Map<string, string>;
 };
 
-/** `day` is the load of the game date whose logs changed, which sets what a completed quest pays. */
-export async function planQuestProgress(tx: Tx, characterId: string, day: DayPools): Promise<QuestPlan> {
+/**
+ * `day` is the load of the game date whose logs changed, and `effect` what the buffs active for
+ * the log that was made or edited multiply by. Both set what a completed quest pays.
+ */
+export async function planQuestProgress(tx: Tx, characterId: string, day: DayPools, effect: number): Promise<QuestPlan> {
   const quests = await tx.quest.findMany({
     where: { characterId, kind: "STANDARD", status: "ACTIVE" },
     include: QUEST_INCLUDE,
@@ -94,9 +98,10 @@ export async function planQuestProgress(tx: Tx, characterId: string, day: DayPoo
     quests: quests.map(toQuestInput),
     logs: await logsSincePicks(tx, characterId, quests),
     day,
+    effect,
   });
   const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
-  return { settlement, stored: storedProgress(quests), names };
+  return { settlement, effect, stored: storedProgress(quests), names };
 }
 
 export type UndoneQuest = { questId: string; activityName: string; xpTakenBack: number; outcome: UndoneQuestOutcome };
@@ -258,7 +263,15 @@ export async function applyQuestProgress(
     // Each time an edit undid it, what it had paid was taken back, so it's paid again now.
     const payout = 1 + (await tx.correctionUndo.count({ where: { questId: done.questId } }));
     await tx.xpLog.create({
-      data: { characterId, sourceType: "QUEST", sourceId: done.questId, payout, amount: done.xpPaid, gameDate },
+      data: {
+        characterId,
+        sourceType: "QUEST",
+        sourceId: done.questId,
+        payout,
+        amount: done.xpPaid,
+        effectMultiplier: plan.effect,
+        gameDate,
+      },
     });
     events.push({
       type: "QUEST_COMPLETED",

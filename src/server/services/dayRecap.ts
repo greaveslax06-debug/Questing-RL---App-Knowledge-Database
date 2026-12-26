@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/server/db";
 import { achievementsEarnedOn, daySummary, questsMovedForward, standingRewards } from "@/server/game/endDay";
 import type { GameDate } from "@/server/game/gameDay";
+import { earnedOnDay } from "@/server/services/effects";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import type { DayRecapView } from "@/lib/types";
 
@@ -19,7 +20,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
   const questRewards = standingRewards(entries, "QUEST");
   const completedIds = questRewards.map((e) => e.sourceId);
 
-  const [quests, unlocks, logs] = await Promise.all([
+  const [quests, unlocks, logs, effects] = await Promise.all([
     prisma.quest.findMany({
       where: {
         characterId,
@@ -52,6 +53,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       where: { characterId, gameDate: { in: dbDates } },
       select: { gameDate: true, loggedAt: true },
     }),
+    Promise.all(dates.map((date) => earnedOnDay(prisma, characterId, date))),
   ]);
 
   // What each quest paid, which diminishing returns can make less than its card said.
@@ -68,11 +70,12 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
     .map((u) => ({ id: u.id, unlockedAt: u.unlockedAt, ...u.achievement }))
     .sort((a, b) => a.unlockedAt.getTime() - b.unlockedAt.getTime() || a.sortOrder - b.sortOrder);
 
-  return dates.map((gameDate) => {
+  return dates.map((gameDate, i) => {
     const { xpEarned, questIds, unlockIds } = daySummary(entries.filter((e) => gameDateFromDb(e.gameDate) === gameDate));
     const completed = questIds.flatMap((id) => questById.get(id) ?? []);
     return {
       xpEarned,
+      effects: effects[i],
       questsCompleted: completed.map((q) => ({
         id: q.id,
         activityName: q.objectives[0].activity.name,

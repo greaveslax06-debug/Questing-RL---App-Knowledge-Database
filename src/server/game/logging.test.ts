@@ -180,6 +180,30 @@ describe("diminishing returns on log XP", () => {
     expect(rewardLimits(third, 5)).toEqual({ reduced: false, capReached: false });
   });
 
+  it("doesn't blame a full pool for a debuff, or miss one behind a buff", () => {
+    const effects = (multiplier: number, effect: number) => ({
+      ...log("A", "M", true, multiplier),
+      characterEffect: effect,
+      masteryEffect: effect,
+    });
+    expect(rewardLimits(paid(effects(1, 0.9)), 5)).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(paid(effects(1, 1.25)), 5)).toEqual({ reduced: false, capReached: false });
+    expect(rewardLimits(paid(effects(0.9, 1.25)), 5)).toEqual({ reduced: true, capReached: false });
+  });
+
+  it("applies buffs after diminishing returns, rounds once, and keeps the daily limits", () => {
+    const buffed = { ...log("A", "M", true, 0.5), masteryEffect: 1.1 };
+    expect(paid(buffed)).toMatchObject({ skillXpAwarded: 6 }); // 5.5, not 5 plus 10%
+    const heavy = { ...log("B", "H"), characterEffect: 1.25 };
+    const before = { activityGroup: "C", rewarded: true, characterXpAwarded: 12, skillXpAwarded: 20 };
+    expect(dayLogRewards([heavy], [before]).get(heavy.id)?.characterXpAwarded).toBe(3);
+    expect(dayLogRewards([heavy], [{ ...before, activityGroup: "B" }, { ...before, activityGroup: "B" }]).get(heavy.id)).toEqual({
+      rewarded: false,
+      characterXpAwarded: 0,
+      skillXpAwarded: 0,
+    });
+  });
+
   it("doesn't hint at hidden mastery: only its character XP gives a reason", () => {
     // At 75%, a Light log's 2 XP rounds back to 2, but its 5 mastery XP drops to 4.
     expect(rewardLimits(paid(log("A", "L", true, 0.75)), 2)).toEqual({ reduced: true, capReached: false });

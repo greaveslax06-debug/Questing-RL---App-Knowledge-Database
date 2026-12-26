@@ -19,6 +19,9 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.modifyQuests) {
     lines.push("You can now modify quests. Change any quest card, or create a quest from an attribute or a skill.");
   }
+  if (u.statusEffects) {
+    lines.push("Status effects awaken. What you do can now earn buffs that boost what you do next.");
+  }
   if (u.questSlots > 0) {
     lines.push(u.questSlots === 1 ? "A new quest slot opens. Fresh quest cards await." : `${u.questSlots} new quest slots open.`);
   }
@@ -32,6 +35,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
   if (!next) return null;
   const what = [
     next.modifyQuests ? "the power to modify quests" : null,
+    next.statusEffects ? "buffs from what you do" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a quest slot" : `${next.questSlots} quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
   ]

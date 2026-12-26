@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import { formatAmount, formatProgress, nameBesideAmount } from "@/lib/format";
 import type { OpenDay } from "@/lib/types";
+import { effectIcon } from "./Effects";
 import { Card, ProgressBar } from "./ui";
 
 // The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what the day has added up to so
 // far, above "What else did you do today?". Everything in it comes from the server, so it
-// grows as the player logs more. Buffs and debuffs join it in Round 6.
+// grows as the player logs more.
 
 /** `children` is the list of the day's logs, left out when there are none. */
 export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: boolean; children: ReactNode }) {
-  const { xpEarned, questsCompleted, questsMoved, achievements } = day.recap;
+  const { xpEarned, questsCompleted, questsMoved, achievements, effects } = day.recap;
   const word = isToday ? "today" : "that day";
   const hasLogs = day.logs.length > 0;
   const isEmpty = !hasLogs && xpEarned === 0 && questsCompleted.length + questsMoved.length + achievements.length === 0;
@@ -58,6 +59,18 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
       )}
 
       {hasLogs && children}
+
+      {effects.length > 0 && (
+        <RecapGroup title="Buffs and debuffs">
+          {effects.map((e) => (
+            <RecapRow
+              key={e.name}
+              title={`${effectIcon(e.kind)} ${e.name}`}
+              note={e.kind === "BUFF" ? e.does : `${e.does}, all of the next day`}
+            />
+          ))}
+        </RecapGroup>
+      )}
 
       {achievements.length > 0 && (
         <RecapGroup title="Achievements">
