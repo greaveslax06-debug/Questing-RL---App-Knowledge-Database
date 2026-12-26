@@ -2,9 +2,9 @@
 
 # **Activity Catalog**
 
-**Version: 0.13**  
+**Version: 0.14**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/24/2026**  
+**Last Updated: 12/25/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -29,7 +29,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 
 ### **In the MVP (light version)**
 
-> * A catalog of activities in the five categories (25 per category to start, and 36 in Health since 12/24/2026), each in Light, Moderate and Heavy versions (408 rows, 6 of them retired), kept in a spreadsheet and seeded into the database in Phase 1\.  
+> * A catalog of activities in the five categories (25 per category to start, and 28 active in Health since 12/25/2026), each in Light, Moderate and Heavy versions (408 rows, 24 of them retired), kept in a spreadsheet and seeded into the database in Phase 1\.  
 > * Every Standard quest is built on exactly one activity. An Elite quest is built on one activity, and its upgrades can add related activities. Milestone quests are a later phase.  
 > * Logging during the day by progressing or completing a quest.  
 > * End-of-day logging at logout, with quick picks, a category dropdown and "Help me find it" search.  
@@ -110,7 +110,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
 > * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026).  
 > * The player confirms the amount, which defaults to the activity's default amount.  
-> * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which version was done only when the versions are different actions (KIND), and for Healthy eating and Home cooking, where two versions share the same amount. This applies everywhere activities are logged (decided 12/24/2026).  
+> * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which version was done only when the versions are different actions (KIND), and for Home cooking, where two versions share the same amount. This applies everywhere activities are logged (decided 12/24/2026).  
 > * Skipping is always allowed and costs nothing.
 
 ### **Repeat activities**
@@ -207,4 +207,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/15/2026: v0.10. Water is counted in cups: Water \- 2, 4 and 6 cups. Water on waking is retired, and a morning glass is logged as Water (B-057, decided 12/15/2026).  
 > * 12/24/2026: v0.11. Added Physical therapy. Search shows exact alias matches first, then name matches, then partial alias matches. About 1,000 aliases added across 133 activities. New random\_pool column: activities marked CHOSEN aren't dealt at random until the player has chosen them (decided 12/24/2026). Logs for unslotted skills earn mastery, shown once slotted (decided 12/22/2026).  
 > * 12/24/2026: v0.12. For activities whose versions add up, the amount picks the version, so the player no longer chooses both (B-076, decided 12/24/2026).  
-> * 12/24/2026: v0.13. Buffs and debuffs apply to log XP after diminishing returns and before the daily limits. An undone quest returns to its slot even when another quest for the same activity is active (decided 12/24/2026).
+> * 12/24/2026: v0.13. Buffs and debuffs apply to log XP after diminishing returns and before the daily limits. An undone quest returns to its slot even when another quest for the same activity is active (decided 12/24/2026).  
+> * 12/25/2026: v0.14. Food trim (B-082, decided 12/25/2026): Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating are retired, and past logs and XP stay. Healthy eating loses its Snack version and becomes 1, 2 or 3 meals, so the amount picks the version.

@@ -2,7 +2,7 @@
 
 # **Buffs & Debuffs System**
 
-Version: 0.3
+Version: 0.4
 
 Status: Draft. Built in Round 6\.
 
@@ -32,13 +32,13 @@ These are the rules the app follows (decided 12/24/2026). The Effects tab of the
 
 ## **The Effects**
 
-Burnout Warning counts the Deep work activity only. Overtrained uses strain (\[PROGRESSION\]ATTRIBUTES, Overtraining and Intensity Scores). For an effect that needs a daily total (dailyMin in the catalog), only the versions of the activity that have the rule add up, in any order. That's how Nourished counts meals and leaves out snacks (decided 12/25/2026).
+Burnout Warning counts the Deep work activity only. Overtrained uses strain (\[PROGRESSION\]ATTRIBUTES, Overtraining and Intensity Scores). For an effect that needs a daily total (dailyMin in the catalog), only the versions of the activity that have the rule add up, in any order. All three versions of Healthy eating have the rule for Nourished, so every meal counts (decided 12/25/2026).
 
 | Effect | What it does | Lasts | Earned by |
 | :---- | :---- | :---- | :---- |
 | Well Rested | \+5%, \+10% or \+15% XP from everything | Rest of the day | A sleep check-in of Decent, Good or Great |
 | Hydrated | \+10% Health skill XP | Rest of the day | 6 or more cups of water in a day |
-| Nourished | \+10% Fitness skill XP | Rest of the day | 3 or more healthy meals in a day (snacks don't count) |
+| Nourished | \+10% Fitness skill XP | Rest of the day | 3 or more healthy meals in a day |
 | Energized | \+10% Fitness skill XP | 4 hours | A Moderate or Heavy cardio, strength or sports session |
 | Fresh Air | \+5% XP from everything | 4 hours | Time outdoors (most outdoor activities have a minimum, usually 30 or 60 minutes) |
 | Focused Mind | \+10% Education and Career skill XP | 4 hours | 10 or more minutes of meditation |
@@ -53,7 +53,8 @@ Burnout Warning counts the Deep work activity only. Overtrained uses strain (\[P
 ## **Change Log**
 
 * 12/24/2026: v0.2. The rules for Round 6: when effects start, how long they last, what they change, the order, the cap, and edits. The effects match the approved Effects tab. Overtrained also takes 25% off the strained attribute's points. The older sections are kept as early ideas (decided 12/24/2026).  
-* 12/25/2026: v0.3. Nourished counts only meals, not snacks. A daily total adds up only the versions of an activity that have the effect's rule (decided 12/25/2026).
+* 12/25/2026: v0.3. Nourished counts only meals, not snacks. A daily total adds up only the versions of an activity that have the effect's rule (decided 12/25/2026).  
+* 12/25/2026: v0.4. Healthy eating no longer has a Snack version (B-082), so all of its versions count toward Nourished.
 
 ## **Early Ideas**
 
