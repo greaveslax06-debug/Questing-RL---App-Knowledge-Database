@@ -75,6 +75,9 @@ export const LOGGING = {
    * recent and most used"); 8 is a placeholder until decided.
    */
   quickPickCount: 8,
+  /** What This morning and This afternoon fill in on the log form, in minutes after midnight. */
+  morningMinutes: 9 * 60,
+  afternoonMinutes: 15 * 60,
 } as const;
 
 /**

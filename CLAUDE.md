@@ -21,7 +21,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 6 (built): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5, built).
 
-**Round 7 (current): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b), Elite quests in the app (R7.2), choosing Elite quests and the 4th card (R7.3), and upgrades and rarity (R7.4). Build them in that order, each only when the user says so.
+**Round 7 (current): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2), choosing Elite quests and the 4th card (R7.3), and upgrades and rarity (R7.4). Build them in that order, each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -83,7 +83,7 @@ PROGRESS.md               where the build stands and what's next
 1. **All game rules run on the server.** Pages and components never calculate XP, levels, quest progress or dates. They call API routes and render what comes back. A mobile app will reuse the same API later, so use route handlers rather than Server Actions for game actions.
 2. **API routes stay thin:** check the session, validate the input with Zod, call a service and return JSON.
 3. **Game rules are pure functions with unit tests.** Pass in `now` and a random number function rather than reading the clock or calling `Math.random()` inside a rule, so tests are deterministic.
-4. **Never trust the client.** The client only sends choices and amounts ("reroll card 1", "log 30 MINUTES of FIT_WALK_L"). The server decides dates, XP, rewards and card contents, and ignores any date, XP, rarity or reward the client sends.
+4. **Never trust the client.** The client only sends choices and amounts ("reroll card 1", "log 30 MINUTES of FIT_WALK_L"). The one time it sends is when an activity was done, which the server checks. The server decides dates, XP, rewards and card contents, and ignores any date, XP, rarity or reward the client sends.
 5. **Rewards are granted once.** Every action that grants a reward runs in one Prisma transaction, backed by unique constraints and an `XpLog` entry, so it can't pay twice.
 6. **Ownership:** every query is scoped to the signed-in user. A record that belongs to someone else returns "not found".
 7. **Time:** store every timestamp in UTC. Work out the game date from the player's named time zone (for example `America/New_York`). Never use the server's local time.
@@ -95,7 +95,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 
 ### Game day (`docs/DAYS_AND_TIME_ZONES.md`)
 - A day runs from midnight to midnight in the player's time zone. Its game date is its calendar date. Game dates never repeat or go backwards. The sleep schedule doesn't move the day.
-- **Late-night window (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`):** logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. The app sends only `lateNight` YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED` and names the day. Yes: the log counts for that day, with its limits and streak, and only toward quests picked on that day or earlier (`Quest.pickedOn`). No: it counts for today. Outside the window any answer is ignored.
+- **Late-night window (12:00 to 3:00 AM, `GAME_DAY.lateNightWindowMinutes`):** logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. The app sends only `lateNight` YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED` and names the day. Yes: the log counts for that day, with its limits and streak, and only toward quests picked on that day or earlier (`Quest.pickedOn`). No: it counts for today. Outside the window any answer is ignored. It's asked only for a log left at Now: a time the player picked answers it (When it was done, below).
 - A day **closes** when its window ends. Until then its logs can still be changed or deleted. Streak judging waits for it.
 - **Time zone:** it follows the device and isn't a setting. The character sheet request carries it in the `X-Time-Zone` header; when it's valid and different, the server saves it straight away and returns `TIME_ZONE_CHANGED` (the one-line notice).
   - After a move west, the player stays on their date until it comes round in the new zone.
@@ -174,7 +174,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
   - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
   - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and Missed Day Entry follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
-  - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change it, unless one undoes the quest and it's completed again.
+  - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change that band (only the buffs, below), unless one undoes the quest and it's completed again.
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
@@ -184,15 +184,15 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Buffs and debuffs (`docs/BUFFS_DEBUFFS.md`; `docs/ATTRIBUTES.md`, Overtraining)
 Well Rested follows the sleep check-in (below).
 - **The list** is `EFFECTS` in `config.ts`: 11 buffs and 2 debuffs, from Level 2. Most are earned by logs, through the catalog's `effect_rule`; Well Rested comes only from the sleep check-in, and Overtrained only from strain.
-- **Worked out from the logs each time**, never added up, so editing or deleting a log changes them. A log never gets the effects it earned, and neither does a quest it completes. The same buff starts again instead of stacking.
+- **Worked out from the logs each time**, by when each was done, never added up, so adding, editing or deleting a log changes them. A log never gets the effects it earned, and neither does a quest it completes. The same buff starts again instead of stacking.
 - **How long:** "rest of the day" ends with the game date. A 4-hour buff runs by the clock, past midnight too. A debuff lasts the whole next game day. A late-night log for the day before uses that day's effects.
 - **Strength:** buffs add up to at most 25%, then debuffs come off. "Everything" is character and mastery XP from quests and logs; the rest change only mastery XP. Achievements and the check-in never change.
 - **Order:** diminishing returns × effects, rounded once (`reducedXp`), then the daily limits.
 - **Overtrained:** a day's strain (load × intensity score ÷ 5) for Strength, Endurance or Dexterity reaches 3 times its age-adjusted optimal load. The next day, each strained attribute also earns 25% fewer credited points.
 - **Missed Day Entry** earns no effects and isn't changed by any.
 - **Which logs can earn them:** `ActivityLog.earnsEffects`, set when a log is made: the player was Level 2 before it, and it isn't Missed Day Entry. It's false for every log from before R6.3, so the past starts nothing.
-- **Paying:** a log keeps the multipliers it was paid with (`characterEffect`, `masteryEffect`). An edit or delete works them out again for that log and the day's later ones, never earlier ones. A completed quest keeps what it paid.
-  - A quest uses the effects of the log that was made or edited when it completed. The `XpLog` entry records the multiplier (`effectMultiplier`).
+- **Paying (R7.1b):** a log keeps the multipliers it was paid with (`characterEffect`, `masteryEffect`, and `paidMultiplier` for diminishing returns). When a change alters the buffs or debuffs on logs done after it, those logs are paid again with the same diminishing returns, in the same transaction, the new day's included while a 4-hour buff ran past midnight. Their own `XpLog` entries follow.
+  - A quest uses the effects that were active when the log that finished it was done (`Quest.finishedById`), and its XP is dated to that log's day. When they change, a completed quest is paid again, up or down, with the same pool share (`Quest.poolMultiplier`), and its `XpLog` entry follows (`repayQuests`, QUEST_XP_CHANGED). The app warns before lowering it. Quests completed before R7.1b keep what they paid.
 - **Strain** is saved per day and attribute (`AttributeCredit.strain`). A day credited again uses the day before's strain, and passed-over dates are skipped.
 - **Shown:** the Character tab lists active effects with the time left, and a tap shows what earned them. A log says when it starts a buff. The day recap lists what the day earned, its debuffs for the next day included. Below Level 2 the server sends `effects: null`.
 - **In code:** `activeEffects`, `effectMultiplier`, `earnedEffects` and `startedBuffs` (`game/effects.ts`), strain rules in `game/attributes.ts`, loading in `services/effects.ts`, and paying in `settleDay` (`services/logs.ts`).
@@ -219,19 +219,25 @@ Well Rested follows the sleep check-in (below).
 - Character XP from logs is capped at 15 per game day.
 - **Retired activities** (`active` FALSE: Sleep, Water on waking, Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep comes from the morning check-in.
 - **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
+- **When it was done (R7.1b):** every log has `doneAt`, the time the player finished, beside `loggedAt`, when it was logged. The form starts at Now, with This morning (9:00 AM), This afternoon (3:00 PM) and Another time; the first two show only once they've passed (`LOGGING` in `config.ts`). It's on the log screen, Turn in and the logout log.
+  - The server takes a time in the current game day up to now, and until 3:00 AM one in the day that just ended, which decides the log's day without the late-night question. It refuses the rest (`TIME_IN_FUTURE`, `TIME_NOT_OPEN`).
+  - **Two orders:** the 2-log limit, the 15 XP cap and diminishing returns go by `loggedAt`. Buffs, debuffs and quest progress go by `doneAt`, and logs are listed by it.
+  - Adding a log never lowers what another log or a quest was paid. Extra XP from a buff fits in what's left of the cap.
+  - Missed Day Entry doesn't ask, and logs from before R7.1b use the time they were made.
+  - In code: `doneAtGameDate` and `dayTimes` (`game/gameDay.ts`), `DoneAtField.tsx`, `lib/doneAt.ts`.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
 - **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`. A log beside what was done uses `amountDone` ("Vegetables", "3 servings").
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections (Q8):** tapping a log opens it for editing (`EditLog` in `Logbook.tsx`; `correctLog`, `services/logs.ts`).
-  - The player can change a log's activity, version or amount, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its time and game date. The version works as it does for a new log.
-  - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress.
+  - The player can change a log's activity, version, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
+  - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress. When only the time changed, no log is paid again: only what buffs did changes (`EFFECTS_ONLY`).
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started".
-  - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log made since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, it's closed (status UNDONE). A quest for the same activity in another slot doesn't stop it from returning, and a log then counts toward both (R6.1).
+  - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log done since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, it's closed (status UNDONE). A quest for the same activity in another slot doesn't stop it from returning, and a log then counts toward both (R6.1).
   - **Achievements** the edit makes untrue are taken back with their XP: the quest, Two Roads and category kinds, never level or streak ones. They can be earned again.
   - **XP taken back** is an `XpLog` entry (`QUEST_UNDONE`, `ACHIEVEMENT_TAKEN_BACK`) with the original's source, `payout` number and game date. A quest completed again gets the next `payout`, so it pays once overall.
-  - **The warning:** an edit that would lower shown mastery, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
-  - **History:** `LogCorrection` keeps the old and new activity version and amount, and `CorrectionUndo` what the edit undid. The player never sees it.
+  - **The warning:** an edit that would lower shown mastery or what a completed quest paid, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
+  - **History:** `LogCorrection` keeps the old and new activity version, amount and time, and `CorrectionUndo` what the edit undid. The player never sees it.
   - In code: `settleEditedQuests` (`game/quests.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
 
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
@@ -253,7 +259,7 @@ Well Rested follows the sleep check-in (below).
 - **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
 - **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time (apart from a quest that returns after a log edit), so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
 - **The quest log screen:** one panel per slot, in slot order: an active quest with its progress bar, or an open slot's cards and rerolls left. The total of completed quests shows there and on the character sheet (`questsCompleted`).
-- **Which logs count:** only logs made after the pick.
+- **Which logs count:** only logs done after the pick (`doneAt`). The Turn in form says when a picked time is too early.
   - Same activity:
     - If `versions_differ_by` is AMOUNT, any version counts and adds its full amount.
     - If it's KIND, only the same version or a heavier one counts.
@@ -386,7 +392,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 
 - **Activity:** a catalog entry the player can log, such as `FIT_WALK_L`, the Short walk.
 - **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version. When the versions add up, a log's amount picks its version.
-- **Log:** one record of doing an activity, with an amount in the activity's unit.
+- **Log:** one record of doing an activity, with an amount in the activity's unit and the time it was done.
 - **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
 - **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.
 - **Standard quest:** one activity with one target. It has no timer and stays until it's completed, dropped or swapped.

@@ -1,5 +1,6 @@
 import "server-only";
-import { activeEffects, earnedEffects, effectSummary, type ActiveEffect, type EffectLog, type EffectMoment, type EffectRule } from "@/server/game/effects";
+import type { Prisma } from "@prisma/client";
+import { activeEffects, earnedEffects, effectSummary, inDoneOrder, type ActiveEffect, type EffectLog, type EffectMoment, type EffectRule } from "@/server/game/effects";
 import type { StrainLimits } from "@/server/game/attributes";
 import { EFFECTS, type EffectCode, type EffectDefinition } from "@/server/game/config";
 import { dateEndsAt, previousGameDate, type GameDate } from "@/server/game/gameDay";
@@ -21,7 +22,7 @@ type Db = AttributesDb & Pick<Tx, "sleepCheckIn">;
 export type EffectDay = {
   gameDate: GameDate;
   dayBefore: GameDate;
-  /** Both days' logs in the order they were made, deleted ones left out. */
+  /** Both days' logs in the order they were done, deleted ones left out. */
   logs: EffectLog[];
   /** The strain limits of the day before. */
   limits: StrainLimits;
@@ -38,21 +39,31 @@ async function loadRatings(db: Db, characterId: string, gameDate: GameDate): Pro
   return checkIn?.changes ?? [];
 }
 
-async function loadEffectLogs(db: AttributesDb, characterId: string, dates: readonly GameDate[]): Promise<EffectLog[]> {
+const loadEffectLogs = (db: AttributesDb, characterId: string, dates: readonly GameDate[]) =>
+  findEffectLogs(db, { characterId, gameDate: { in: dates.map(gameDateToDb) } });
+
+/** One log as the effects see it now, before a correction changes it. */
+export async function loadEffectLog(db: AttributesDb, logId: string): Promise<EffectLog> {
+  const [log] = await findEffectLogs(db, { id: logId });
+  return log;
+}
+
+async function findEffectLogs(db: AttributesDb, where: Prisma.ActivityLogWhereInput): Promise<EffectLog[]> {
   const logs = await db.activityLog.findMany({
-    where: { characterId, deletedAt: null, gameDate: { in: dates.map(gameDateToDb) } },
-    orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+    where: { ...where, deletedAt: null },
     select: {
       ...LOAD_SELECT,
       id: true,
+      doneAt: true,
       loggedAt: true,
       activity: { select: { ...LOAD_SELECT.activity.select, effectRules: true } },
     },
   });
   const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
-  return logs.map((l) => ({
+  const effectLogs = logs.map((l) => ({
     id: l.id,
     gameDate: gameDateFromDb(l.gameDate),
+    doneAt: l.doneAt,
     loggedAt: l.loggedAt,
     amount: l.amount,
     // Written only by the seed, which checks every rule (catalog/catalog.ts).
@@ -62,6 +73,7 @@ async function loadEffectLogs(db: AttributesDb, characterId: string, dates: read
     intensityScore: l.activity.intensityScore,
     earnsEffects: l.earnsEffects,
   }));
+  return inDoneOrder(effectLogs);
 }
 
 export async function loadEffectDay(db: Db, characterId: string, gameDate: GameDate): Promise<EffectDay> {
@@ -72,6 +84,17 @@ export async function loadEffectDay(db: Db, characterId: string, gameDate: GameD
     loadRatings(db, characterId, gameDate),
   ]);
   return { gameDate, dayBefore, logs, limits, ratings };
+}
+
+/** The effects one of the day's logs gets: those active when it was done. */
+export function effectsForLog(day: EffectDay, log: Pick<EffectLog, "id" | "doneAt">): ActiveEffect[] {
+  return effectsAt(day, { at: log.doneAt, logId: log.id });
+}
+
+/** The effects active just after one of the day's logs was done, what it earned included. */
+export function effectsAfterLog(day: EffectDay, log: Pick<EffectLog, "id" | "doneAt">): ActiveEffect[] {
+  const upToLog = day.logs.slice(0, day.logs.findIndex((l) => l.id === log.id) + 1);
+  return effectsAt({ ...day, logs: upToLog }, { at: log.doneAt, logId: null });
 }
 
 /** The effects active at a moment of the day. Well Rested follows the rating of that moment. */
@@ -91,7 +114,7 @@ export async function loadEffectsView(
   const active = effectsAt(day, { at: params.now, logId: null });
   const logs = await db.activityLog.findMany({
     where: { id: { in: active.flatMap((e) => e.earnedBy) } },
-    orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
     select: { id: true, amount: true, activity: { select: { name: true, unit: true } } },
   });
   return active.map((e) => ({

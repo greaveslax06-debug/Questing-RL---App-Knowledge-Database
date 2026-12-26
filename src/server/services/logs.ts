@@ -4,15 +4,37 @@ import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits, versionForAmount } from "@/server/game/logging";
 import { characterProgress } from "@/server/game/levels";
-import { logsToPay, payOrder, progressEvents, recalculateDay, type DayChange } from "@/server/game/rewards";
-import { logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
+import {
+  logsToPay,
+  payOrder,
+  progressEvents,
+  raisedEffects,
+  recalculateDay,
+  type DayChange,
+  type LogEffects,
+} from "@/server/game/rewards";
+import { dayTimes, doneAtGameDate, logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
-import { applyQuestProgress, effortPool, planQuestProgress, undoShortQuests } from "@/server/services/questProgress";
-import { effectMultiplier, effectSummary, logEarnsEffects, startedBuffs } from "@/server/game/effects";
+import {
+  applyQuestProgress,
+  effortPool,
+  planQuestProgress,
+  repayQuests,
+  undoShortQuests,
+  type QuestPay,
+} from "@/server/services/questProgress";
+import {
+  effectMultiplier,
+  effectSummary,
+  logEarnsEffects,
+  logsBeforeChange,
+  startedBuffs,
+  type EffectLog,
+} from "@/server/game/effects";
 import { EFFECTS } from "@/server/game/config";
-import { effectsAt, loadEffectDay } from "@/server/services/effects";
+import { effectsAfterLog, effectsForLog, loadEffectDay, loadEffectLog, type EffectDay } from "@/server/services/effects";
 import { creditAttributes, loadDayPools } from "@/server/services/attributes";
 import {
   loadAchievementFacts,
@@ -44,14 +66,18 @@ import type {
 // difference, so two requests at once can't both slip under the daily limits. A new log
 // only decides its own XP; a correction also works the day's later logs out again.
 //
+// Buffs, debuffs and quest progress go by when an activity was done, which the player can set
+// to earlier in an open day (docs/ACTIVITY_CATALOG.md, Logging Flows). The daily limits and
+// diminishing returns go by when it was logged.
+//
 // Each action also recalculates quest progress (services/questProgress.ts): reaching a
 // target completes the quest, pays its XP and deals a new offer for the slot, all in the same
 // transaction. A correction can also undo a completed quest and take back achievements, each
 // with its XP. The player confirms that first.
 //
 // In the late-night window (docs/DAYS_AND_TIME_ZONES.md, The Game Day) a log needs the
-// player's yes or no: yes counts it for the day that just ended. That day's logs stay open
-// to corrections until the window ends.
+// player's yes or no: yes counts it for the day that just ended. A time before midnight
+// answers it. That day's logs stay open to corrections until the window ends.
 
 type Result =
   | { ok: true; response: LogActionResponse }
@@ -71,38 +97,37 @@ class EditWarning extends Error {
   }
 }
 
+/** A correction being saved, with what it changed. */
+type Correction = {
+  correctedLogId: string;
+  correctionId: string;
+  /** The skill the log trained before it. */
+  previousSkillId: string;
+  /** The log as its buffs and debuffs saw it before. */
+  before: EffectLog;
+  timeChanged: boolean;
+  /** Only the time changed, so no log is paid again. Only what buffs did can change. */
+  timeOnly: boolean;
+};
+
 /**
- * Settles one game day after a change to its logs and saves the difference: the rewards of
- * the new logs (or of the corrected log and those after it), character XP, skill XP (hidden
- * until the skill is in a slot), which skills have reached Level 1, quest progress and the
- * achievements all of that earns, and the day's attribute credit. Writes an XpLog entry for the XP of each new log (or one for
- * a correction's change), plus one per quest or achievement reward given or taken back.
- * The character level never drops (XP taken back becomes XP owed). A correction that lowers
- * mastery the player can see, undoes a completed quest or takes back an achievement is refused
- * (rolled back) until the player has confirmed it.
+ * One game day's logs after a change: which are paid now, the buffs each gets, and the XP that
+ * changes. A log already paid gets new buffs only when the change alters them.
  */
-export async function settleDay(
+async function settleLogs(
   tx: Tx,
   params: {
-    character: { id: string; totalXp: number; levelReached: number };
+    characterId: string;
     gameDate: GameDate;
-    /** The logs just made, or the correction, with the skill the log trained before it. */
-    change: { newLogIds: readonly string[] } | { correctedLogId: string; correctionId: string; previousSkillId: string };
-    /** The player has seen what the correction takes away. */
-    confirmed: boolean;
-    now: Date;
-    rng: Rng;
+    change: DayChange;
+    correction: Correction | null;
+    /** The logs just made, on whichever day. */
+    newLogIds: readonly string[];
   },
-): Promise<GameEvent[]> {
-  const { character, gameDate } = params;
-  const change: DayChange = params.change;
-  const correction = "correctionId" in params.change ? params.change : null;
-  const dbDate = gameDateToDb(gameDate);
-  // What achievements could already see, so only the ones this edit makes untrue are taken back.
-  const factsBefore = correction && (await loadAchievementFacts(tx, character.id));
-
+) {
+  const { characterId, gameDate, change, correction, newLogIds } = params;
   const dayLogs = await tx.activityLog.findMany({
-    where: { characterId: character.id, gameDate: dbDate },
+    where: { characterId, gameDate: gameDateToDb(gameDate) },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
     include: {
       activity: {
@@ -119,24 +144,37 @@ export async function settleDay(
   });
 
   // How full each load pool got as the day went on decides what its logs and quests pay.
-  const pools = await loadDayPools(tx, character.id, gameDate);
+  const pools = await loadDayPools(tx, characterId, gameDate);
   const multipliers = logMultipliers(payOrder(pools.logs, change), pools.optimal);
 
-  // The buffs and debuffs active when each log to pay was made. Logs already paid keep theirs,
-  // and Missed Day Entry isn't changed by any.
-  const loadedDay = await loadEffectDay(tx, character.id, gameDate);
-  const effectDay = { ...loadedDay, logs: payOrder(loadedDay.logs, change) };
-  const toPay = logsToPay(dayLogs, change).toPay.filter((l) => l.deletedAt === null && !l.missedDayEntry);
-  const effects = new Map(
-    toPay.map((l) => {
-      const active = effectsAt(effectDay, { at: l.loggedAt, logId: l.id });
-      const skill = { skillName: l.activity.skill.name, category: l.activity.category };
-      return [l.id, { active, character: effectMultiplier(active, "CHARACTER"), mastery: effectMultiplier(active, skill) }];
-    }),
-  );
-  // The log this action is about: a quest it completes gets the effects that log got.
-  const actionLogId = "correctedLogId" in change ? change.correctedLogId : change.newLogIds[change.newLogIds.length - 1];
-  const actionEffects = effects.get(actionLogId);
+  // Buffs and debuffs go by when each log was done. Missed Day Entry isn't changed by any.
+  const effectDay = await loadEffectDay(tx, characterId, gameDate);
+  const dayBeforeChange = {
+    ...effectDay,
+    logs: logsBeforeChange(effectDay.logs, correction ? [correction.correctedLogId] : newLogIds, correction && correction.before),
+  };
+  const effectsIn = (day: EffectDay, l: (typeof dayLogs)[number]): LogEffects | null => {
+    const log = day.logs.find((e) => e.id === l.id);
+    if (!log || l.missedDayEntry) return null;
+    const active = effectsForLog(day, log);
+    const skill = { skillName: l.activity.skill.name, category: l.activity.category };
+    return { character: effectMultiplier(active, "CHARACTER"), mastery: effectMultiplier(active, skill) };
+  };
+  const paidNow = new Set(logsToPay(dayLogs, change).toPay.map((l) => l.id));
+  /** The effects each log is paid with, for those that are paid now or whose effects changed. */
+  const effects = new Map<string, LogEffects>();
+  for (const l of dayLogs) {
+    const now = effectsIn(effectDay, l);
+    if (now === null) continue;
+    if (paidNow.has(l.id)) {
+      effects.set(l.id, now);
+      continue;
+    }
+    const before = effectsIn(dayBeforeChange, l);
+    if (before && before.character === now.character && before.mastery === now.mastery) continue;
+    const paid = { character: l.characterEffect, mastery: l.masteryEffect };
+    effects.set(l.id, correction ? now : raisedEffects(paid, now));
+  }
 
   const recalc = recalculateDay(
     dayLogs.map((l) => ({
@@ -147,8 +185,11 @@ export async function settleDay(
       skillId: l.activity.skillId,
       paidSkillId: l.id === correction?.correctedLogId ? correction.previousSkillId : undefined,
       multiplier: multipliers.get(l.id) ?? 1, // A deleted log has none, and earns nothing.
-      characterEffect: effects.get(l.id)?.character,
-      masteryEffect: effects.get(l.id)?.mastery,
+      paidMultiplier: l.paidMultiplier,
+      characterEffect: effects.get(l.id)?.character ?? (paidNow.has(l.id) ? 1 : l.characterEffect),
+      masteryEffect: effects.get(l.id)?.mastery ?? (paidNow.has(l.id) ? 1 : l.masteryEffect),
+      paidEffects:
+        effects.has(l.id) && !paidNow.has(l.id) ? { character: l.characterEffect, mastery: l.masteryEffect } : undefined,
       deleted: l.deletedAt !== null,
       stored: {
         rewarded: l.rewarded,
@@ -159,10 +200,104 @@ export async function settleDay(
     change,
   );
 
-  // Skills whose XP or Level 1 status could have changed: any skill logged that day, slotted
-  // or not. A skill's first log gives it its row.
+  /** Saves what the logs are paid, and what they were paid with. */
+  async function save() {
+    for (const u of recalc.updates) {
+      await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
+    }
+    for (const l of dayLogs) {
+      const paidWith = effects.get(l.id);
+      const characterEffect = paidWith?.character ?? l.characterEffect;
+      const masteryEffect = paidWith?.mastery ?? l.masteryEffect;
+      const paidMultiplier = paidNow.has(l.id) && l.deletedAt === null ? (multipliers.get(l.id) ?? 1) : l.paidMultiplier;
+      if (
+        characterEffect !== l.characterEffect ||
+        masteryEffect !== l.masteryEffect ||
+        paidMultiplier !== l.paidMultiplier
+      ) {
+        await tx.activityLog.update({ where: { id: l.id }, data: { characterEffect, masteryEffect, paidMultiplier } });
+      }
+    }
+  }
+
+  return {
+    gameDate,
+    pools,
+    effectDay,
+    recalc,
+    skillIds: dayLogs.map((l) => l.activity.skillId),
+    /** How much each log's character XP changed, with the effects it now has. */
+    xpChanges: recalc.updates.map(({ id, reward }) => ({
+      logId: id,
+      paidNow: paidNow.has(id),
+      amount: reward.characterXpAwarded - dayLogs.find((l) => l.id === id)!.characterXpAwarded,
+      effectMultiplier: effects.get(id)?.character ?? 1,
+    })),
+    save,
+  };
+}
+
+/**
+ * Settles one game day after a change to its logs and saves the difference: the rewards of
+ * the new logs (or of the corrected log and those after it), character XP, skill XP (hidden
+ * until the skill is in a slot), which skills have reached Level 1, quest progress and the
+ * achievements all of that earns, and the day's attribute credit. Logs and completed quests
+ * whose buffs the change altered have their XP follow, those of the next day included. Writes
+ * an XpLog entry for the XP of each new log (or one for a correction's change), plus one per
+ * quest or achievement reward given or taken back.
+ * The character level never drops (XP taken back becomes XP owed). A correction that lowers
+ * mastery the player can see or what a quest paid, undoes a completed quest or takes back an
+ * achievement is refused (rolled back) until the player has confirmed it.
+ */
+export async function settleDay(
+  tx: Tx,
+  params: {
+    character: { id: string; totalXp: number; levelReached: number };
+    gameDate: GameDate;
+    /** In the late-night window, when `gameDate` is the day that just ended: the new day. */
+    nextDate: GameDate | null;
+    /** The logs just made, or the correction. */
+    change: { newLogIds: readonly string[] } | Correction;
+    /** The player has seen what the correction takes away. */
+    confirmed: boolean;
+    now: Date;
+    rng: Rng;
+  },
+): Promise<GameEvent[]> {
+  const { character, gameDate, nextDate } = params;
+  const correction = "correctionId" in params.change ? params.change : null;
+  const newLogIds = "newLogIds" in params.change ? params.change.newLogIds : [];
+  const dbDate = gameDateToDb(gameDate);
+  // What achievements could already see, so only the ones this edit makes untrue are taken back.
+  const factsBefore = correction && (await loadAchievementFacts(tx, character.id));
+
+  const change: DayChange = correction
+    ? correction.timeOnly
+      ? "EFFECTS_ONLY"
+      : { correctedLogId: correction.correctedLogId }
+    : { newLogIds };
+  const inDay = { characterId: character.id, correction, newLogIds };
+  const day = await settleLogs(tx, { ...inDay, gameDate, change });
+  const days = nextDate === null ? [day] : [day, await settleLogs(tx, { ...inDay, gameDate: nextDate, change: "EFFECTS_ONLY" })];
+  const characterXpDelta = days.reduce((sum, d) => sum + d.recalc.characterXpDelta, 0);
+  const skillXpDelta = (skillId: string) => days.reduce((sum, d) => sum + (d.recalc.skillXpDelta.get(skillId) ?? 0), 0);
+
+  /** What completed quests are paid by: the pools and buffs of these days, as they are now. */
+  const questPay: QuestPay = {
+    poolsOn: (date) => (days.find((d) => d.gameDate === date) ?? day).pools,
+    effectFor: (logId) => {
+      for (const { gameDate: date, effectDay } of days) {
+        const log = effectDay.logs.find((l) => l.id === logId && l.gameDate === date);
+        if (log) return effectMultiplier(effectsForLog(effectDay, log), "CHARACTER");
+      }
+      return null;
+    },
+  };
+
+  // Skills whose XP or Level 1 status could have changed: any skill logged on these days,
+  // slotted or not. A skill's first log gives it its row.
   const skillIds = [
-    ...new Set([...dayLogs.map((l) => l.activity.skillId), ...(correction ? [correction.previousSkillId] : [])]),
+    ...new Set([...days.flatMap((d) => d.skillIds), ...(correction ? [correction.previousSkillId] : [])]),
   ];
   await tx.characterSkill.createMany({
     data: skillIds.map((skillId) => ({ characterId: character.id, skillId })),
@@ -184,7 +319,7 @@ export async function settleDay(
           skillId: s.skillId,
           skillName: s.skill.name,
           xpBefore: s.totalXp,
-          xpAfter: s.totalXp + (recalc.skillXpDelta.get(s.skillId) ?? 0),
+          xpAfter: s.totalXp + skillXpDelta(s.skillId),
           unlockedBefore: s.firstLoggedAt !== null,
           unlockedAfter: firstLoggedAt !== null,
         },
@@ -199,25 +334,25 @@ export async function settleDay(
         characterId: character.id,
         logId: correction.correctedLogId,
         correctionId: correction.correctionId,
+        timeChanged: correction.timeChanged,
         now: params.now,
       })
     : [];
+  const repaidQuests = await repayQuests(tx, {
+    characterId: character.id,
+    dates: days.map((d) => d.gameDate),
+    pay: questPay,
+    neverLower: correction === null,
+  });
+  const loweredQuests = repaidQuests.filter((q) => q.to < q.from);
 
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
-  const questPlan = await planQuestProgress(tx, character.id, pools, actionEffects?.character ?? 1);
+  const questPlan = await planQuestProgress(tx, character.id, questPay);
   // Hidden mastery shows no moments, and losing some gives no warning.
   const skills = skillChanges.map((s) => s.change).filter((s) => slotted.has(s.skillId));
 
-  for (const u of recalc.updates) {
-    await tx.activityLog.update({ where: { id: u.id }, data: u.reward });
-  }
-  for (const l of toPay) {
-    const { character: characterEffect, mastery: masteryEffect } = effects.get(l.id)!;
-    if (characterEffect !== l.characterEffect || masteryEffect !== l.masteryEffect) {
-      await tx.activityLog.update({ where: { id: l.id }, data: { characterEffect, masteryEffect } });
-    }
-  }
+  for (const d of days) await d.save();
   for (const s of skillChanges) {
     const firstChanged = (s.row.firstLoggedAt?.getTime() ?? null) !== (s.firstLoggedAt?.getTime() ?? null);
     if (s.change.xpAfter !== s.change.xpBefore || firstChanged) {
@@ -231,7 +366,6 @@ export async function settleDay(
   const questEvents = await applyQuestProgress(tx, {
     characterId: character.id,
     plan: questPlan,
-    gameDate: dbDate,
     now: params.now,
   });
 
@@ -246,8 +380,9 @@ export async function settleDay(
         })
       : [];
   const xpTakenBack = [...undoneQuests, ...takenBack].reduce((sum, r) => sum + r.xpTakenBack, 0);
+  const repaidXp = repaidQuests.reduce((sum, q) => sum + q.to - q.from, 0);
   const xpBeforeAchievements =
-    character.totalXp + recalc.characterXpDelta + questPlan.settlement.totalXp - xpTakenBack;
+    character.totalXp + characterXpDelta + questPlan.settlement.totalXp + repaidXp - xpTakenBack;
   const achievements = await planAchievements(tx, {
     characterId: character.id,
     characterXp: xpBeforeAchievements,
@@ -261,31 +396,44 @@ export async function settleDay(
     skills,
   });
   // Everything above rolls back unless the player has confirmed what the edit takes away.
-  if (!params.confirmed && (masteryLoss || undoneQuests.length > 0 || takenBack.length > 0)) {
+  if (!params.confirmed && (masteryLoss || undoneQuests.length + loweredQuests.length + takenBack.length > 0)) {
     throw new EditWarning({
       skills: (masteryLoss?.skills ?? []).map(({ skillName, from, to }) => ({ skillName, from, to })),
       quests: undoneQuests.map(({ activityName, xpTakenBack, outcome }) => ({ activityName, xpTakenBack, outcome })),
+      lowered: loweredQuests.map(({ activityName, from, to }) => ({ activityName, xpTakenBack: from - to })),
       achievements: takenBack.map(({ title, xpTakenBack }) => ({ title, xpTakenBack })),
     });
   }
   if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
     await tx.character.update({ where: { id: character.id }, data: { totalXp: characterXpAfter, levelReached } });
   }
-  const xpEntries =
-    "correctionId" in params.change
-      ? [{ sourceType: "LOG_CORRECTION" as const, sourceId: params.change.correctionId, amount: recalc.characterXpDelta, effectMultiplier: actionEffects?.character ?? 1 }]
-      : // Only the new logs were worked out, so each one's entry is its own XP.
-        recalc.updates.map((u) => ({
-          sourceType: "ACTIVITY_LOG" as const,
-          sourceId: u.id,
-          amount: u.reward.characterXpAwarded,
-          effectMultiplier: effects.get(u.id)?.character ?? 1,
-        }));
-  await tx.xpLog.createMany({
-    data: xpEntries
-      .filter((e) => e.amount !== 0)
-      .map((e) => ({ ...e, characterId: character.id, gameDate: dbDate })),
-  });
+  // A correction's entry covers the logs it paid again. A new log's is its own XP.
+  const corrected = day.xpChanges.filter((c) => c.paidNow || c.logId === correction?.correctedLogId);
+  const correctedXp = corrected.reduce((sum, c) => sum + c.amount, 0);
+  if (correction && correctedXp !== 0) {
+    await tx.xpLog.create({
+      data: {
+        characterId: character.id,
+        sourceType: "LOG_CORRECTION",
+        sourceId: correction.correctionId,
+        amount: correctedXp,
+        effectMultiplier: corrected.find((c) => c.logId === correction.correctedLogId)?.effectMultiplier ?? 1,
+        gameDate: dbDate,
+      },
+    });
+  }
+  // A log whose buffs changed has its own entry follow, so it still pays once.
+  for (const d of days) {
+    for (const { logId, amount, effectMultiplier: effect } of d.xpChanges) {
+      if (amount === 0 || (correction && corrected.some((c) => c.logId === logId))) continue;
+      const source = { sourceType: "ACTIVITY_LOG" as const, sourceId: logId, payout: 1 };
+      await tx.xpLog.upsert({
+        where: { sourceType_sourceId_payout: source },
+        create: { ...source, characterId: character.id, amount, effectMultiplier: effect, gameDate: gameDateToDb(d.gameDate) },
+        update: { amount: { increment: amount }, effectMultiplier: effect },
+      });
+    }
+  }
   const unlocks = splitLevelEvents(
     await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
   );
@@ -300,30 +448,29 @@ export async function settleDay(
     now: params.now,
     rng: params.rng,
   });
-  // A buff this new log started. It helps with whatever the player does next.
-  const buffEvents =
-    correction || !actionEffects
-      ? []
-      : startedBuffs(
-          actionLogId,
-          actionEffects.active,
-          effectsAt(effectDay, { at: toPay[toPay.length - 1].loggedAt, logId: null }),
-        ).map(
-          (e): GameEvent => ({
-            type: "BUFF_STARTED",
-            name: EFFECTS[e.effect].name,
-            does: effectSummary(e),
-            again: e.again,
-            endsAt: e.endsAt && e.endsAt.toISOString(),
-          }),
-        );
+  // A buff this new log started. It helps with whatever was done after it.
+  const newLog = day.effectDay.logs.find((l) => l.id === newLogIds[newLogIds.length - 1] && l.earnsEffects);
+  const buffEvents = newLog
+    ? startedBuffs(newLog.id, effectsForLog(day.effectDay, newLog), effectsAfterLog(day.effectDay, newLog)).map(
+        (e): GameEvent => ({
+          type: "BUFF_STARTED",
+          name: EFFECTS[e.effect].name,
+          does: effectSummary(e),
+          again: e.again,
+          since: newLog.doneAt < newLog.loggedAt ? newLog.doneAt.toISOString() : null,
+          endsAt: e.endsAt && e.endsAt.toISOString(),
+        }),
+      )
+    : [];
   // Moments in order: quests, their achievements, the level-up and mastery, any
   // level achievement the level-up brought, then attributes.
   const undoneEvents = undoneQuests.map(
     ({ questId, activityName, outcome }): GameEvent => ({ type: "QUEST_UNDONE", questId, activityName, outcome }),
   );
+  const repaidEvents = repaidQuests.map((q): GameEvent => ({ type: "QUEST_XP_CHANGED", ...q }));
   return [
     ...undoneEvents,
+    ...repaidEvents,
     ...questEvents,
     ...unlocks.first,
     ...events,
@@ -382,14 +529,23 @@ async function runLogAction(
   };
 }
 
+/** Refuses a time an activity can't have been done at. */
+function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", gameDate?: GameDate): never {
+  if (reason === "IN_FUTURE") refuse(400, "TIME_IN_FUTURE", "That time hasn't come yet. Pick one that has passed.");
+  if (reason === "DAY_NOT_OPEN") {
+    refuse(400, "TIME_NOT_OPEN", "That day is already written in your chronicle. Pick a time from today.");
+  }
+  refuse(400, "TIME_NOT_OPEN", `This log counts for ${formatGameDate(gameDate!)}. Pick a time on that day.`);
+}
+
 /**
  * Logs an activity. The client sends only the activity, the amount (which picks the version
- * when the versions add up) and, in the late-night window, yes or no; the server decides
- * the rest, the date included (EX-STREAK-003).
+ * when the versions add up), the time it was done if that isn't now and, in the late-night
+ * window, yes or no; the server decides the rest, the date included (EX-STREAK-003, EX-ACT-004).
  */
 export function createLog(
   userId: string,
-  input: { activityCode: string; amount: number; lateNight?: LateNightAnswer },
+  input: { activityCode: string; amount: number; doneAt?: Date; lateNight?: LateNightAnswer },
   now: Date,
   rng: Rng,
 ) {
@@ -398,8 +554,13 @@ export function createLog(
 
     const [activity] = await activitiesToLog(tx, [input]);
 
-    const date = logGameDate(now, dayClock(character), input.lateNight ?? null);
-    if (!date.ok) throw new LateNightQuestion(date.askAbout);
+    const date = input.doneAt
+      ? doneAtGameDate(input.doneAt, now, dayClock(character))
+      : logGameDate(now, dayClock(character), input.lateNight ?? null);
+    if (!date.ok) {
+      if (date.reason === "LATE_NIGHT_ANSWER_NEEDED") throw new LateNightQuestion(date.askAbout);
+      refuseTime(date.reason);
+    }
     const { gameDate, lateNight } = date;
 
     const log = await tx.activityLog.create({
@@ -410,6 +571,7 @@ export function createLog(
         attribute: activity.attribute,
         gameDate: gameDateToDb(gameDate),
         loggedAt: now,
+        doneAt: input.doneAt ?? now,
         // Before the log: the one that reaches Level 2 earns nothing yet.
         earnsEffects: logEarnsEffects({
           level: characterProgress(character.totalXp, character.levelReached).level,
@@ -422,6 +584,7 @@ export function createLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
+      nextDate: lateNight ? dayState(character, now).gameDate : null,
       change: { newLogIds: [log.id] },
       confirmed: true, // A new log never takes anything away.
       now,
@@ -436,16 +599,17 @@ export function createLog(
 }
 
 /**
- * Changes the activity, version or amount of one of today's logs, or deletes it. The day that
- * just ended is open too, while its late-night window lasts. The log keeps its time and game
- * date. When the amount picks the version, it picks it again. Works out that log and the day's
- * later ones again, keeps what changed in the log's history, and asks for confirmation (409
- * EDIT_WARNING) before taking back mastery, a completed quest or an achievement.
+ * Changes the activity, version, amount or time of one of today's logs, or deletes it. The day
+ * that just ended is open too, while its late-night window lasts. The log keeps its game date,
+ * and its time unless a new one is sent. When the amount picks the version, it picks it again.
+ * Works out that log and the day's later ones again (only what buffs did, when only the time
+ * changed), keeps what changed in the log's history, and asks for confirmation (409
+ * EDIT_WARNING) before taking back mastery, quest XP, a completed quest or an achievement.
  */
 export function correctLog(
   userId: string,
   logId: string,
-  change: { amount: number; activityCode?: string } | { delete: true },
+  change: { amount: number; activityCode?: string; doneAt?: Date } | { delete: true },
   confirmed: boolean,
   now: Date,
   rng: Rng,
@@ -461,10 +625,8 @@ export function correctLog(
     if (!log) refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
 
     const gameDate = gameDateFromDb(log.gameDate);
-    const block = correctionBlock(
-      { gameDate, deletedAt: log.deletedAt },
-      dayState(character, now),
-    );
+    const day = dayState(character, now);
+    const block = correctionBlock({ gameDate, deletedAt: log.deletedAt }, day);
     if (block === "DELETED") refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
     if (block === "NOT_TODAY") {
       refuse(409, "NOT_TODAY", "Only today's logs can be changed. Earlier days are already written in your chronicle.");
@@ -484,7 +646,15 @@ export function correctLog(
       }
     }
     const newVersion = version.id !== log.activityId;
-    if (edit && !newVersion && edit.amount === log.amount) return { events: [], logId: log.id };
+    const doneAt = edit?.doneAt && edit.doneAt.getTime() !== log.doneAt.getTime() ? edit.doneAt : null;
+    if (doneAt) {
+      const time = doneAtGameDate(doneAt, now, dayClock(character));
+      if (!time.ok) refuseTime(time.reason);
+      if (time.gameDate !== gameDate) refuseTime("OTHER_DAY", gameDate);
+    }
+    const timeOnly = edit !== null && !newVersion && edit.amount === log.amount;
+    if (timeOnly && !doneAt) return { events: [], logId: log.id };
+    const before = await loadEffectLog(tx, log.id);
 
     const correction = await tx.logCorrection.create({
       data: {
@@ -493,6 +663,8 @@ export function correctLog(
         newAmount: edit && edit.amount,
         oldActivityId: newVersion ? log.activityId : null,
         newActivityId: newVersion ? version.id : null,
+        oldDoneAt: doneAt && log.doneAt,
+        newDoneAt: doneAt,
         changedAt: now,
       },
       select: { id: true },
@@ -503,6 +675,7 @@ export function correctLog(
         ? {
             amount: edit.amount,
             activityId: version.id,
+            doneAt: doneAt ?? log.doneAt,
             // The same activity keeps what it built when it was logged (docs/ATTRIBUTES.md).
             attribute: version.activityGroup === log.activity.activityGroup ? log.attribute : version.attribute,
           }
@@ -512,7 +685,15 @@ export function correctLog(
     const events = await settleDay(tx, {
       character,
       gameDate,
-      change: { correctedLogId: log.id, correctionId: correction.id, previousSkillId: log.activity.skillId },
+      nextDate: gameDate === day.lateNightDate ? day.gameDate : null,
+      change: {
+        correctedLogId: log.id,
+        correctionId: correction.id,
+        previousSkillId: log.activity.skillId,
+        before,
+        timeChanged: doneAt !== null,
+        timeOnly,
+      },
       confirmed,
       now,
       rng,
@@ -562,7 +743,7 @@ function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): strin
 }
 
 /**
- * Today's logs (deleted ones left out), oldest first, with the day's recap, plus those of
+ * Today's logs (deleted ones left out), in the order they were done, with the day's recap, plus those of
  * the day that just ended while its late-night window is open. Null if there's no character.
  */
 export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs | null> {
@@ -571,19 +752,25 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     select: { id: true, ...DAY_CLOCK_SELECT },
   });
   if (!character) return null;
+  const clock = dayClock(character);
   const day = dayState(character, now);
   const openDates = day.lateNightDate === null ? [day.gameDate] : [day.gameDate, day.lateNightDate];
 
   const logs = await prisma.activityLog.findMany({
     where: { characterId: character.id, gameDate: { in: openDates.map(gameDateToDb) }, deletedAt: null },
-    orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
     include: LOG_VIEW_INCLUDE,
   });
 
   const recaps = await loadDayRecaps(character.id, openDates);
   const views = await logViews(logs, day);
+  const activeQuests = await prisma.quest.findMany({
+    where: { characterId: character.id, status: "ACTIVE" },
+    select: { pickedAt: true, objectives: { select: { activity: { select: { activityGroup: true } } } } },
+  });
   const openDay = (gameDate: GameDate): OpenDay => ({
     gameDate,
+    times: isoTimes(dayTimes(gameDate, now, clock)),
     logs: views.filter((l) => l.gameDate === gameDate),
     recap: recaps[openDates.indexOf(gameDate)],
   });
@@ -592,8 +779,17 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     ...openDay(day.gameDate),
     lateNight: day.lateNightDate === null ? null : openDay(day.lateNightDate),
     missedDays: await fillableDates(prisma, character.id, now),
+    questPicks: activeQuests.flatMap((q) =>
+      q.objectives.map((o) => ({ activityGroup: o.activity.activityGroup, pickedAt: q.pickedAt.toISOString() })),
+    ),
   };
 }
+
+const isoTimes = ({ startsAt, morningAt, afternoonAt }: ReturnType<typeof dayTimes>): OpenDay["times"] => ({
+  startsAt: startsAt.toISOString(),
+  morningAt: morningAt.toISOString(),
+  afternoonAt: afternoonAt.toISOString(),
+});
 
 export const LOG_VIEW_INCLUDE = {
   activity: { include: { skill: { select: { name: true } } } },
@@ -650,7 +846,7 @@ function logView(
     unit: l.activity.unit,
     amount: l.amount,
     safetyNote: l.activity.safetyNote,
-    loggedAt: l.loggedAt.toISOString(),
+    doneAt: l.doneAt.toISOString(),
     rewarded: l.rewarded,
     characterXp: l.characterXpAwarded,
     skillXp: masteryShown ? l.skillXpAwarded : 0,

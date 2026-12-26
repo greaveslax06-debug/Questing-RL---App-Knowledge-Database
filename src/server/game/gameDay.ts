@@ -8,7 +8,7 @@
 // the change skips is passed over. The sleep schedule doesn't move the day.
 
 import { TZDate } from "@date-fns/tz";
-import { GAME_DAY } from "./config";
+import { GAME_DAY, LOGGING } from "./config";
 
 /** "YYYY-MM-DD" */
 export type GameDate = string;
@@ -152,8 +152,13 @@ export function dateEndsAt(date: GameDate, timeZone: string): Date {
 
 /** The instant `end` minutes into the calendar date after `date`. */
 function nextDayAt(date: GameDate, end: number, timeZone: string): Date {
-  const next = addDays(parseGameDate(date), 1);
-  const local = new TZDate(next.year, next.month, next.day, Math.floor(end / 60), end % 60, timeZone);
+  return instantAt(shiftGameDate(date, 1), end, timeZone);
+}
+
+/** The instant a clock in `timeZone` shows `minutes` after midnight on a calendar date. */
+function instantAt(date: GameDate, minutes: number, timeZone: string): Date {
+  const { year, month, day } = parseGameDate(date);
+  const local = new TZDate(year, month, day, Math.floor(minutes / 60), minutes % 60, timeZone);
   return new Date(local.getTime());
 }
 
@@ -177,6 +182,37 @@ export function logGameDate(now: Date, clock: DayClock, answer: LateNightAnswer 
   return answer === "YES"
     ? { ok: true, gameDate: day.lateNightDate, lateNight: true }
     : { ok: true, gameDate: day.gameDate, lateNight: false };
+}
+
+export type DoneAtResult =
+  | { ok: true; gameDate: GameDate; lateNight: boolean }
+  | { ok: false; reason: "IN_FUTURE" | "DAY_NOT_OPEN" };
+
+/**
+ * The game date an activity done at `doneAt` counts for, when the player picks a time
+ * (docs/DAYS_AND_TIME_ZONES.md, decided 12/25/2026). It can be any time today up to now, and
+ * in the late-night window also any time in the day that just ended, which answers the
+ * late-night question. Anything else is refused (EX-ACT-004). A player whose move west left
+ * them on their date gets that date for the clock time it is there.
+ */
+export function doneAtGameDate(doneAt: Date, now: Date, clock: DayClock): DoneAtResult {
+  if (doneAt > now) return { ok: false, reason: "IN_FUTURE" };
+  const day = dayStateAt(now, clock);
+  const date = calendarDateIn(doneAt, clock.timeZone);
+  if (date === calendarDateIn(now, clock.timeZone)) return { ok: true, gameDate: day.gameDate, lateNight: false };
+  if (date === day.lateNightDate) return { ok: true, gameDate: date, lateNight: true };
+  return { ok: false, reason: "DAY_NOT_OPEN" };
+}
+
+/** When an open day starts, and what This morning and This afternoon mean on it. */
+export type DayTimes = { startsAt: Date; morningAt: Date; afternoonAt: Date };
+
+/** `gameDate` is today, or the day that just ended while its window is open. */
+export function dayTimes(gameDate: GameDate, now: Date, clock: DayClock): DayTimes {
+  const isToday = gameDate === dayStateAt(now, clock).gameDate;
+  const at = (minutes: number) =>
+    instantAt(isToday ? calendarDateIn(now, clock.timeZone) : gameDate, minutes, clock.timeZone);
+  return { startsAt: at(0), morningAt: at(LOGGING.morningMinutes), afternoonAt: at(LOGGING.afternoonMinutes) };
 }
 
 export type TimeZoneChange = {

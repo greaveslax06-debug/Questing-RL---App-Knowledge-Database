@@ -19,7 +19,9 @@ import {
   earnedEffects,
   effectMultiplier,
   effectSummary,
+  inDoneOrder,
   logEarnsEffects,
+  logsBeforeChange,
   startedBuffs,
   type ActiveEffect,
   type EffectLog,
@@ -48,6 +50,7 @@ function log(code: string, amount: number, time: string, more: Partial<EffectLog
   return {
     id: `${code} ${date} ${time}`,
     gameDate: date,
+    doneAt: at(time, date),
     loggedAt: at(time, date),
     amount,
     effectRules: version.effectRules,
@@ -78,7 +81,7 @@ const names = (effects: ActiveEffect[]) => effects.map((e) => EFFECTS[e.effect].
 const forLog = (logs: EffectLog[], logId: string, rating?: SleepRating) => {
   const target = logs.find((l) => l.id === logId)!;
   return activeEffects({
-    moment: { at: target.loggedAt, gameDate: target.gameDate, logId },
+    moment: { at: target.doneAt, gameDate: target.gameDate, logId },
     logs,
     dayBefore: YESTERDAY,
     sleepRating: rating ?? null,
@@ -258,7 +261,7 @@ describe("how long effects last", () => {
       lateNight,
     ];
     const effects = activeEffects({
-      moment: { at: lateNight.loggedAt, gameDate: YESTERDAY, logId: lateNight.id },
+      moment: { at: lateNight.doneAt, gameDate: YESTERDAY, logId: lateNight.id },
       logs,
       dayBefore: "2026-12-27",
       sleepRating: "GOOD", // yesterday's check-in
@@ -276,6 +279,41 @@ describe("how long effects last", () => {
   it("counts a refresh from either side of midnight", () => {
     const logs = [log("HLT_MEDITATE_L", 10, "23:00", { date: YESTERDAY }), log("HLT_MEDITATE_L", 10, "00:30")];
     expect(active(logs, "03:30")).toMatchObject([{ effect: "FOCUSED_MIND", endsAt: at("04:30") }]);
+  });
+});
+
+describe("when things were done (B-083)", () => {
+  const study = log("EDU_STUDY_L", 45, "10:00");
+  const code = log("CAR_CODE_L", 60, "13:00");
+  const breath = log("HLT_BREATH_L", 5, "08:00", { loggedAt: at("21:00") });
+
+  it("TC-BUFF-009: a buff logged in the evening covers the hours after it was done", () => {
+    const logs = inDoneOrder([study, code, breath]);
+    expect(names(forLog(logs, study.id))).toEqual(["Centered"]);
+    expect(masteryXp("EDU_STUDY_M", forLog(logs, study.id))).toBe(11);
+    expect(forLog(logs, code.id)).toEqual([]);
+    expect(masteryXp("CAR_CODE_M", forLog(logs, code.id))).toBe(10);
+    expect(active(logs, "21:00")).toEqual([]);
+  });
+
+  it("orders logs by when they were done, then by when they were logged", () => {
+    const sameTime = log("EDU_STUDY_L", 45, "08:00", { id: "a", loggedAt: at("22:00") });
+    expect(inDoneOrder([study, sameTime, breath]).map((l) => l.id)).toEqual([breath.id, sameTime.id, study.id]);
+  });
+
+  it("starts Hydrated with whichever cup was the sixth, in the order they were drunk", () => {
+    const water = [log("HLT_WATER_L", 4, "12:00"), log("HLT_WATER_L", 2, "09:00", { loggedAt: at("20:00") })];
+    const logs = inDoneOrder([...water, study]);
+    expect(forLog(logs, study.id)).toEqual([]); // Only 2 cups by 10:00 AM.
+    expect(names(active(logs, "12:30"))).toEqual(["Hydrated"]);
+  });
+
+  it("gives back the logs as they were before one was added, moved or deleted", () => {
+    const moved = { ...breath, doneAt: at("11:00") };
+    const ids = (logs: EffectLog[]) => logs.map((l) => l.id);
+    expect(ids(logsBeforeChange([breath, study], [breath.id], null))).toEqual([study.id]);
+    expect(logsBeforeChange([study, moved], [breath.id], breath)).toEqual([breath, study]);
+    expect(ids(logsBeforeChange([study], [breath.id], breath))).toEqual([breath.id, study.id]);
   });
 });
 

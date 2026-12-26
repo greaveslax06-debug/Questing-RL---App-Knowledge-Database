@@ -37,6 +37,8 @@ export type EffectRule = {
 export type EffectLog = {
   id: string;
   gameDate: GameDate;
+  /** When the player finished the activity. Effects go by it (decided 12/25/2026). */
+  doneAt: Date;
   loggedAt: Date;
   amount: number;
   effectRules: readonly EffectRule[];
@@ -47,6 +49,27 @@ export type EffectLog = {
   /** See logEarnsEffects. A log that doesn't counts toward no buff, daily total or strain. */
   earnsEffects: boolean;
 };
+
+/** The order things were done in. Of two done at the same time, the one logged first comes first. */
+export function inDoneOrder<T extends Pick<EffectLog, "id" | "doneAt" | "loggedAt">>(logs: readonly T[]): T[] {
+  return [...logs].sort(
+    (a, b) =>
+      a.doneAt.getTime() - b.doneAt.getTime() || a.loggedAt.getTime() - b.loggedAt.getTime() || (a.id < b.id ? -1 : 1),
+  );
+}
+
+/**
+ * The logs as they were before one of them was added, changed or deleted, to tell whose effects
+ * the change touched. `before` is the changed log as it was, or null for a new one.
+ */
+export function logsBeforeChange(
+  logs: readonly EffectLog[],
+  changedIds: readonly string[],
+  before: EffectLog | null,
+): EffectLog[] {
+  const others = logs.filter((l) => !changedIds.includes(l.id));
+  return inDoneOrder(before ? [...others, before] : others);
+}
 
 /** Whether a log can earn effects. `level` is the character's level before the log. */
 export function logEarnsEffects(log: { level: number; missedDayEntry: boolean }): boolean {
@@ -74,8 +97,8 @@ export type EffectMoment = {
   /** The game date it counts for: a late-night log's can be the day before. */
   gameDate: GameDate;
   /**
-   * The log being rewarded, or the one completing the quest being rewarded. Only logs made
-   * before it count, so a log never boosts itself. Null for what's active now.
+   * The log being rewarded, or the one completing the quest being rewarded. Only what was done
+   * before it counts, so a log never boosts itself. Null for everything in `logs`.
    */
   logId: string | null;
 };
@@ -102,8 +125,8 @@ function earnedOn(gameDate: GameDate, logs: readonly EffectLog[]): Map<EffectCod
 
 /**
  * The buffs and debuffs active at a moment, in the order the doc lists them.
- * - `logs`: the game date's logs and the day before's, in the order they were made, without
- *   deleted ones. Logs of other dates are ignored.
+ * - `logs`: the game date's logs and the day before's, in the order they were done
+ *   (inDoneOrder), without deleted ones. Logs of other dates are ignored.
  * - `dayBefore`: the game date before the moment's, which its debuffs come from.
  * - `sleepRating`: the game date's check-in as it was at that moment, or null for none yet.
  * - `limits`: the strain limits of the day before.
@@ -146,9 +169,9 @@ export function activeEffects(params: {
       // Whichever of the two days' logs earned it last sets when it ends.
       const from = [today.get(effect), yesterday.get(effect)]
         .filter((l) => l !== undefined)
-        .sort((a, b) => b[b.length - 1].loggedAt.getTime() - a[a.length - 1].loggedAt.getTime())[0];
+        .sort((a, b) => b[b.length - 1].doneAt.getTime() - a[a.length - 1].doneAt.getTime())[0];
       if (!from) continue;
-      const endsAt = new Date(from[from.length - 1].loggedAt.getTime() + lasts.hours * HOUR_MS);
+      const endsAt = new Date(from[from.length - 1].doneAt.getTime() + lasts.hours * HOUR_MS);
       if (moment.at < endsAt) add(percent, from, { endsAt });
     }
   }
@@ -188,7 +211,7 @@ export function earnedEffects(params: {
 }
 
 /**
- * The buffs a log started, from what was active for it and what is right after it. `again` is
+ * The buffs a log started, from what was active for it and what is right after it was done. `again` is
  * one that was running and starts its hours over. A buff that already lasts the rest of the day
  * has nothing new to tell.
  */

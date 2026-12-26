@@ -2,10 +2,11 @@ import { createLogInput } from "@/lib/logs";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { createLog } from "@/server/services/logs";
 
-// POST: log an activity. Body: { activityCode, amount, lateNight? }. Returns the updated
+// POST: log an activity. Body: { activityCode, amount, doneAt?, lateNight? }. Returns the updated
 // character, today's logs and the events to show (XP gained, level up, new skill...).
 // Between 12:00 and 3:00 AM it answers 409 LATE_NIGHT_ANSWER_NEEDED (with the day to ask
-// about) until it's sent again with lateNight YES or NO.
+// about) until it's sent again with lateNight YES or NO. A doneAt time answers that itself; one
+// in the future or on a closed day is refused.
 
 export async function POST(request: Request) {
   const userId = await sessionUserId();

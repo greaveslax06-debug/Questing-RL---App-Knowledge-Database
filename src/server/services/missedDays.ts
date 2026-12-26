@@ -83,6 +83,7 @@ export async function fillMissedDay(
           gameDate: dbDate,
           // A millisecond apart, so the daily limits take them in the order they were added.
           loggedAt: new Date(now.getTime() + i),
+          doneAt: new Date(now.getTime() + i),
           missedDayEntry: true,
         };
       });
@@ -102,6 +103,7 @@ export async function fillMissedDay(
       const events = await settleDay(tx, {
         character,
         gameDate,
+        nextDate: null, // Its logs earn no effects, so nothing after them changes.
         change: { newLogIds: logIds },
         confirmed: true, // New logs never take anything away.
         now,

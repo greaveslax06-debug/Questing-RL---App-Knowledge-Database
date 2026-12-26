@@ -118,6 +118,11 @@ export function formatTimeOfDay(value: string): string {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+/** An instant on the device's own clock: "2:30 PM". */
+export function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
 /** "America/New_York" -> "America/New York". */
 export function formatTimeZone(timeZone: string): string {
   return timeZone.replaceAll("_", " ");

@@ -289,7 +289,7 @@ function log(code: string, amount: number, day: number, overrides: Partial<Progr
   const id = ++logCount;
   return {
     id: `log${id}`,
-    loggedAt: new Date(PICKED_AT.getTime() + day * 24 * 60 * 60 * 1000 + id * 1000),
+    doneAt: new Date(PICKED_AT.getTime() + day * 24 * 60 * 60 * 1000 + id * 1000),
     gameDate: shiftGameDate(PICKED_ON, day),
     missedDayEntry: false,
     amount,
@@ -340,7 +340,7 @@ describe("sessions", () => {
   });
 
   it("leaves out logs from before the pick and missed-day entries", () => {
-    const early = log("FIT_GYM_L", 30, 0, { loggedAt: new Date(PICKED_AT.getTime() - 60_000) });
+    const early = log("FIT_GYM_L", 30, 0, { doneAt: new Date(PICKED_AT.getTime() - 60_000) });
     expect(progress("FIT_GYM_L", [early, log("FIT_GYM_L", 30, 2, { missedDayEntry: true })]).progress).toBe(0);
   });
 });

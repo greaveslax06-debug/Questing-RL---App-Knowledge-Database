@@ -4,6 +4,8 @@ import {
   changeTimeZone,
   dateClosesAt,
   dateEndsAt,
+  dayTimes,
+  doneAtGameDate,
   previousGameDate,
   dayStateAt,
   daysBetween,
@@ -114,6 +116,59 @@ describe("the late-night window", () => {
     });
     // The next night's window names December 8 as usual.
     expect(dayStateAt(at("2026-12-09T05:30:00Z"), created).lateNightDate).toBe("2026-12-08");
+  });
+});
+
+describe("when it was done", () => {
+  const TODAY = { ok: true, gameDate: "2026-12-07", lateNight: false };
+  const THAT_DAY = { ok: true, gameDate: "2026-12-07", lateNight: true };
+  const NOT_OPEN = { ok: false, reason: "DAY_NOT_OPEN" };
+  const IN_FUTURE = { ok: false, reason: "IN_FUTURE" };
+
+  it("TC-LOG-005: at 3:00 PM, takes any time today up to now and nothing else", () => {
+    const now = at("2026-12-07T20:00:00Z");
+    expect(doneAtGameDate(at("2026-12-07T13:00:00Z"), now, NY)).toEqual(TODAY);
+    expect(doneAtGameDate(at("2026-12-07T05:00:00Z"), now, NY)).toEqual(TODAY); // Midnight.
+    expect(doneAtGameDate(now, now, NY)).toEqual(TODAY);
+    expect(doneAtGameDate(at("2026-12-07T22:00:00Z"), now, NY)).toEqual(IN_FUTURE); // 5:00 PM.
+    expect(doneAtGameDate(at("2026-12-06T20:00:00Z"), now, NY)).toEqual(NOT_OPEN); // 3:00 PM yesterday.
+    expect(doneAtGameDate(at("2026-12-07T04:59:00Z"), now, NY)).toEqual(NOT_OPEN);
+  });
+
+  it("TC-LOG-005: at 1:00 AM, a time before midnight answers the late-night question", () => {
+    const now = at("2026-12-08T06:00:00Z");
+    expect(doneAtGameDate(at("2026-12-08T04:00:00Z"), now, NY)).toEqual(THAT_DAY); // 11:00 PM.
+    expect(doneAtGameDate(at("2026-12-08T05:20:00Z"), now, NY)).toEqual({ ...TODAY, gameDate: "2026-12-08" });
+    expect(doneAtGameDate(at("2026-12-07T04:00:00Z"), now, NY)).toEqual(NOT_OPEN); // The day before that.
+  });
+
+  it("closes the day that just ended at 3:00 AM", () => {
+    const elevenPm = at("2026-12-08T04:00:00Z");
+    expect(doneAtGameDate(elevenPm, at("2026-12-08T07:59:00Z"), NY)).toEqual(THAT_DAY);
+    expect(doneAtGameDate(elevenPm, at("2026-12-08T08:00:00Z"), NY)).toEqual(NOT_OPEN);
+  });
+
+  it("never reaches a day before the character's first, or one a time zone change closed", () => {
+    const firstNight: DayClock = { ...NY, floorDate: "2026-12-08" };
+    expect(doneAtGameDate(at("2026-12-08T04:00:00Z"), at("2026-12-08T06:00:00Z"), firstNight)).toEqual(NOT_OPEN);
+  });
+
+  it("gives a player who moved west the date they're staying on", () => {
+    // 12:30 AM on December 8 in New York, then a move to Los Angeles: 9:30 PM on December 7 there.
+    const now = at("2026-12-08T05:30:00Z");
+    const { clock } = changeTimeZone(now, NY, "America/Los_Angeles");
+    expect(doneAtGameDate(at("2026-12-08T05:10:00Z"), now, clock)).toEqual({ ...TODAY, gameDate: "2026-12-08" });
+    expect(dayTimes("2026-12-08", now, clock).startsAt).toEqual(at("2026-12-07T08:00:00Z"));
+  });
+
+  it("puts This morning at 9:00 AM and This afternoon at 3:00 PM on each open day", () => {
+    const now = at("2026-12-08T06:00:00Z");
+    expect(dayTimes("2026-12-08", now, NY)).toEqual({
+      startsAt: at("2026-12-08T05:00:00Z"),
+      morningAt: at("2026-12-08T14:00:00Z"),
+      afternoonAt: at("2026-12-08T20:00:00Z"),
+    });
+    expect(dayTimes("2026-12-07", now, NY).morningAt).toEqual(at("2026-12-07T14:00:00Z"));
   });
 });
 

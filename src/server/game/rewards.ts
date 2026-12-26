@@ -5,6 +5,10 @@
 // logs the day already has. A correction (amount change, delete) works out the corrected
 // log and the day's later ones again, and applies the difference: deleting the first walk
 // of the day lets the third walk into the rewarded two. Earlier logs always keep theirs.
+//
+// Buffs go by when things were done instead (docs/BUFFS_DEBUFFS.md, Edited logs). A log added
+// with an earlier time, or a changed time, can change the buffs of logs already paid. Their XP
+// then follows the buffs, and nothing else about them changes.
 
 import type { GameEvent } from "@/lib/types";
 import { LOGGING } from "./config";
@@ -20,12 +24,31 @@ export type StoredDayLog = DayLog & {
   deleted: boolean;
   /** What the log has been given so far. */
   stored: LogReward;
+  /** What diminishing returns left when it was paid. Null or left out for one paid before that was kept. */
+  paidMultiplier?: number | null;
+  /**
+   * What buffs and debuffs multiplied it by when it was paid, given only when the change alters
+   * them. A log that isn't paid again then has its XP follow `characterEffect` and
+   * `masteryEffect`.
+   */
+  paidEffects?: LogEffects;
 };
+
+/** What buffs and debuffs multiply a log's character and mastery XP by. */
+export type LogEffects = { character: number; mastery: number };
+
+/** The effects a new log leaves another one with: adding a log never lowers another's XP. */
+export function raisedEffects(paid: LogEffects, now: LogEffects): LogEffects {
+  return { character: Math.max(paid.character, now.character), mastery: Math.max(paid.mastery, now.mastery) };
+}
 
 const NO_REWARD: LogReward = { rewarded: false, characterXpAwarded: 0, skillXpAwarded: 0 };
 
-/** What happened to a game day's logs: some were just made, or one was corrected. */
-export type DayChange = { newLogIds: readonly string[] } | { correctedLogId: string };
+/**
+ * What happened to a game day's logs: some were just made, or one was corrected. EFFECTS_ONLY
+ * pays no log again: a changed time, or a change to the day before, only alters buffs.
+ */
+export type DayChange = { newLogIds: readonly string[] } | { correctedLogId: string } | "EFFECTS_ONLY";
 
 /**
  * A day's logs, given in the order they were made, in the order their XP counts: new logs
@@ -33,7 +56,7 @@ export type DayChange = { newLogIds: readonly string[] } | { correctedLogId: str
  * once save the later-made log first; the log saved second then takes what's left.
  */
 export function payOrder<T extends { id: string }>(logsInOrder: readonly T[], change: DayChange): T[] {
-  if ("correctedLogId" in change) return [...logsInOrder];
+  if (change === "EFFECTS_ONLY" || "correctedLogId" in change) return [...logsInOrder];
   const isNew = (log: T) => change.newLogIds.includes(log.id);
   return [...logsInOrder.filter((l) => !isNew(l)), ...logsInOrder.filter(isNew)];
 }
@@ -44,6 +67,7 @@ export function payOrder<T extends { id: string }>(logsInOrder: readonly T[], ch
  */
 export function logsToPay<T extends { id: string }>(logsInOrder: readonly T[], change: DayChange): { kept: T[]; toPay: T[] } {
   const ordered = payOrder(logsInOrder, change);
+  if (change === "EFFECTS_ONLY") return { kept: ordered, toPay: [] };
   const firstToPay =
     "correctedLogId" in change
       ? ordered.findIndex((l) => l.id === change.correctedLogId)
@@ -62,15 +86,31 @@ export type DayRecalculation = {
 
 /**
  * Works out the XP a change to a game day's logs calls for: the new logs, or the corrected
- * log and the ones made after it. The rest keep theirs. Takes all of the day's logs, in the
- * order they were made. Deleted logs earn nothing.
+ * log and the ones made after it. The rest keep theirs, unless the change alters their buffs.
+ * Takes all of the day's logs, in the order they were made. Deleted logs earn nothing.
+ *
+ * XP that buffs add to a kept log fits in what the day's cap has left once everything else is
+ * paid, so it never takes any from another log. XP they take away frees room, which goes to a
+ * kept log the cap had cut short.
  */
 export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: DayChange): DayRecalculation {
   const { kept, toPay } = logsToPay(logsInOrder, change);
+  const keptRewards = new Map(kept.map((l) => [l.id, followEffects(l)]));
   const computed = dayLogRewards(
     toPay.filter((l) => !l.deleted),
-    kept.map((l) => ({ activityGroup: l.activityGroup, ...l.stored })),
+    kept.map((l) => ({ activityGroup: l.activityGroup, ...keptRewards.get(l.id)! })),
   );
+  const paidToday = [...keptRewards.values(), ...computed.values()].reduce((sum, r) => sum + r.characterXpAwarded, 0);
+  let capLeft = Math.max(0, LOGGING.dailyCharacterXpCap - paidToday);
+  for (const log of kept) {
+    const reward = keptRewards.get(log.id)!;
+    // Nothing says what the cap cut from a log paid before its multiplier was kept.
+    if (log.deleted || !reward.rewarded || (!log.paidEffects && log.paidMultiplier == null)) continue;
+    const more = Math.min(capLeft, keptXp(log, log.characterXp, log.characterEffect) - reward.characterXpAwarded);
+    if (more <= 0) continue;
+    reward.characterXpAwarded += more;
+    capLeft -= more;
+  }
 
   const updates: DayRecalculation["updates"] = [];
   let characterXpDelta = 0;
@@ -80,8 +120,8 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: Day
     if (xp !== 0) skillXpDelta.set(skillId, (skillXpDelta.get(skillId) ?? 0) + xp);
   };
 
-  for (const log of toPay) {
-    const next = log.deleted ? NO_REWARD : (computed.get(log.id) ?? NO_REWARD);
+  for (const log of [...kept, ...toPay]) {
+    const next = keptRewards.get(log.id) ?? (log.deleted ? NO_REWARD : (computed.get(log.id) ?? NO_REWARD));
     const prev = log.stored;
     const paidSkillId = log.paidSkillId ?? log.skillId;
     addSkillXp(paidSkillId, -prev.skillXpAwarded);
@@ -100,6 +140,32 @@ export function recalculateDay(logsInOrder: readonly StoredDayLog[], change: Day
     if (delta === 0) skillXpDelta.delete(skillId);
   }
   return { updates, characterXpDelta, skillXpDelta };
+}
+
+/** What a kept log's XP comes to with an effect: diminishing returns stay as they were when it was paid. */
+const keptXp = (log: StoredDayLog, xp: number, effect = 1) => reducedXp(xp, (log.paidMultiplier ?? log.multiplier) * effect);
+
+/**
+ * A kept log's reward once its buffs have changed, apart from the character XP they add, which
+ * has to fit in the day's cap first. It only ever moves the way its buffs did.
+ */
+function followEffects(log: StoredDayLog): LogReward {
+  const { stored, paidEffects, characterEffect = 1, masteryEffect = 1 } = log;
+  if (!paidEffects || log.deleted || !stored.rewarded) return { ...stored };
+  const mastery = keptXp(log, log.skillXp, masteryEffect);
+  return {
+    rewarded: true,
+    characterXpAwarded:
+      characterEffect < paidEffects.character
+        ? Math.min(stored.characterXpAwarded, keptXp(log, log.characterXp, characterEffect))
+        : stored.characterXpAwarded,
+    skillXpAwarded:
+      masteryEffect === paidEffects.mastery
+        ? stored.skillXpAwarded
+        : masteryEffect < paidEffects.mastery
+          ? Math.min(stored.skillXpAwarded, mastery)
+          : Math.max(stored.skillXpAwarded, mastery),
+  };
 }
 
 /**
