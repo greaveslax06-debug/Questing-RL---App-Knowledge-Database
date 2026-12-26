@@ -1,10 +1,20 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { EFFECT_RULES, SLOTS, STANDARD_QUESTS } from "./config";
+import { CARDS_PER_OFFER, EFFECT_RULES, SLOTS, STANDARD_QUESTS } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
   return SLOTS.standardQuestBase + Math.floor(level / SLOTS.standardQuestEveryLevels);
+}
+
+/** None at first, 1 from Level 5 and 2 from Level 20. */
+export function eliteQuestSlots(level: number): number {
+  return SLOTS.eliteQuestFromLevels.filter((from) => level >= from).length;
+}
+
+/** Cards a new offer deals, Standard or Elite: 3, and 4 from Level 11. */
+export function cardsPerOffer(level: number): number {
+  return Math.max(...CARDS_PER_OFFER.filter((step) => level >= step.fromLevel).map((step) => step.cards));
 }
 
 /** 5 at Level 1, one more every 4 levels, at most 12. */

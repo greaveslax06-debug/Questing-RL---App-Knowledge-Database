@@ -26,6 +26,8 @@ export const SKILL_LEVELS = {
 export const SLOTS = {
   standardQuestBase: 1,
   standardQuestEveryLevels: 3,
+  /** Each of these levels opens one Elite quest slot. */
+  eliteQuestFromLevels: [5, 20],
   skillBase: 5,
   skillEveryLevels: 4,
   skillMax: 12,
@@ -270,7 +272,6 @@ export type StrainAttribute = (typeof OVERTRAINING.attributes)[number];
 
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
 export const STANDARD_QUESTS = {
-  cardsPerOffer: 3,
   /** Rerolls each open slot has per game day, to use on any of its cards. */
   rerollsPerSlotPerDay: 3,
   xpMin: 10,
@@ -279,8 +280,6 @@ export const STANDARD_QUESTS = {
   flatXp: 10,
   /** From this level, cards can be modified and quests created from an attribute or a skill. */
   modifyFromLevel: 2,
-  /** A quest that hasn't moved for this many game days asks "Still on your path?". */
-  staleAfterDays: 3,
   /**
    * Sleep and naps are never dealt as quests. Activities that support sleep, such as the
    * wind-down routine, can be (docs/ACTIVITY_CATALOG.md, Sleep; decided 12/15/2026).
@@ -294,6 +293,77 @@ export const STANDARD_QUESTS = {
    */
   dealtMentorLineStatus: "FINAL",
 } as const;
+
+/** docs/LEVEL_UNLOCKS.md: how many cards an offer deals, Standard and Elite, by character level. */
+export const CARDS_PER_OFFER = [
+  { fromLevel: 1, cards: 3 },
+  { fromLevel: 11, cards: 4 },
+] as const;
+
+/** docs/QUEST_SYSTEM.md, Elite quests, Running a Quest and Rewards (decided 12/25/2026). */
+export const ELITE_QUESTS = {
+  xpMin: 50,
+  xpMax: 150,
+  /** What a modified Elite quest or an Elite card from a skill pays instead of a rolled reward. */
+  flatXp: 50,
+  /** The day of the pick doesn't count: picked on a Friday, it runs until the next Friday closes. */
+  timerDays: 7,
+  /** Game days from a completed Elite quest to its slot's next cards: Monday to Thursday. */
+  waitDays: 3,
+  /** Every Elite activity lists at least this many related activities, enough for any upgrade. */
+  minRelatedActivities: 2,
+} as const;
+
+/** Common to Epic. */
+export const QUEST_RARITIES = ["COMMON", "UNCOMMON", "RARE", "EPIC"] as const;
+export type QuestRarity = (typeof QUEST_RARITIES)[number];
+
+type RarityRules = {
+  /** What it multiplies the quest's character XP by. */
+  xpMultiplier: number;
+  /** A Standard quest's version (a heavier card stays as heavy), and what its target is multiplied by. */
+  standard: { version: "LIGHT" | "MODERATE" | "HEAVY"; targetMultiplier: number };
+  /** Related activities an Elite quest adds, and whether every objective is one version heavier. */
+  elite: { relatedActivities: number; heavier: boolean };
+  /** A Standard quest that hasn't moved for this many game days asks "Still on your path?". */
+  staleAfterDays: number;
+};
+
+/** docs/QUEST_SYSTEM.md, Upgrades and Stale quests. */
+export const RARITY_RULES: Readonly<Record<QuestRarity, RarityRules>> = {
+  COMMON: {
+    xpMultiplier: 1,
+    standard: { version: "LIGHT", targetMultiplier: 1 },
+    elite: { relatedActivities: 0, heavier: false },
+    staleAfterDays: 3,
+  },
+  UNCOMMON: {
+    xpMultiplier: 1.5,
+    standard: { version: "MODERATE", targetMultiplier: 1 },
+    elite: { relatedActivities: 1, heavier: false },
+    staleAfterDays: 3,
+  },
+  RARE: {
+    xpMultiplier: 2,
+    standard: { version: "HEAVY", targetMultiplier: 1 },
+    elite: { relatedActivities: 2, heavier: false },
+    staleAfterDays: 7,
+  },
+  EPIC: {
+    xpMultiplier: 3,
+    standard: { version: "HEAVY", targetMultiplier: 2 },
+    elite: { relatedActivities: 2, heavier: true },
+    staleAfterDays: 7,
+  },
+};
+
+/** docs/LEVEL_UNLOCKS.md, Upgrade odds, in percent. The rest of the time there's no offer. */
+export const UPGRADE_ODDS = [
+  { fromLevel: 1, UNCOMMON: 0, RARE: 0, EPIC: 0 },
+  { fromLevel: 10, UNCOMMON: 30, RARE: 0, EPIC: 0 },
+  { fromLevel: 20, UNCOMMON: 60, RARE: 20, EPIC: 2 },
+  { fromLevel: 30, UNCOMMON: 40, RARE: 40, EPIC: 6 },
+] as const;
 
 /**
  * docs/QUEST_SYSTEM.md, Sealed cards: the versions a player with an exercise limitation can't

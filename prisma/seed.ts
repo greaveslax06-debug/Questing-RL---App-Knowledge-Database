@@ -59,7 +59,9 @@ async function main() {
   await inBatches(activities, (batch) =>
     prisma.$transaction(
       batch.map((a) => {
-        const { skillName, ...fields } = a;
+        // eliteTarget and relatedActivities are checked above but have no columns until R7.2.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { skillName, eliteTarget: _eliteTarget, relatedActivities: _relatedActivities, ...fields } = a;
         const data = { ...fields, skillId: skillIds.get(skillName)! };
         return prisma.activity.upsert({ where: { code: a.code }, create: data, update: data });
       }),
