@@ -19,7 +19,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
-**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2), buffs and debuffs in the app (R6.3), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
+**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built; nothing uses it yet), buffs and debuffs in the app (R6.3), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -179,6 +179,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 29 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
+### Buffs and debuffs (`docs/BUFFS_DEBUFFS.md`; `docs/ATTRIBUTES.md`, Overtraining)
+Rules only so far (R6.2). The app starts using them in R6.3.
+- **The list** is `EFFECTS` in `config.ts`: 11 buffs and 2 debuffs, from Level 2. Most are earned by logs, through the catalog's `effect_rule`; Well Rested comes only from the sleep check-in, and Overtrained only from strain.
+- **Worked out from the logs each time**, never added up, so editing or deleting a log changes them. A log never gets the effects it earned, and neither does a quest it completes. The same buff starts again instead of stacking.
+- **How long:** "rest of the day" ends with the game date. A 4-hour buff runs by the clock, past midnight too. A debuff lasts the whole next game day. A late-night log for the day before uses that day's effects.
+- **Strength:** buffs add up to at most 25%, then debuffs come off. "Everything" is character and mastery XP from quests and logs; the rest change only mastery XP. Achievements and the check-in never change.
+- **Order:** diminishing returns × effects, rounded once (`reducedXp`), then the daily limits.
+- **Overtrained:** a day's strain (load × intensity score ÷ 5) for Strength, Endurance or Dexterity reaches 3 times its age-adjusted optimal load. The next day, each strained attribute also earns 25% fewer credited points.
+- **Missed Day Entry** earns no effects and isn't changed by any.
+- **In code:** `activeEffects` and `effectMultiplier` (`game/effects.ts`).
+
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
@@ -290,9 +301,10 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 ## Catalog data
 
 - **Source:** the `[DATA_SCHEMAS]ACTIVITY_CATALOG` Google Sheet, Activities tab, exported to `prisma/data/activities.csv` and loaded by the seed.
-- **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `random_pool`, `safety_note`, `default_quick_pick`, `active`.
+- **Columns used so far:** `code`, `activity_group`, `name`, `intensity`, `category`, `specialization`, `primary_skill`, `unit`, `default_amount`, `max_amount_per_log`, `aliases`, `character_xp`, `skill_xp`, `intensity_score`, `attribute`, `attribute_points`, `quest_types`, `versions_differ_by`, `random_pool`, `safety_note`, `default_quick_pick`, `active`, `effect_rule`.
 - **`random_pool`:** EVERYONE or CHOSEN (waits to be chosen).
 - **`safety_note`:** empty for an activity without real physical risk.
+- **`effect_rule`:** the buffs and debuffs a log can earn, as JSON: `[{"buff": "Hydrated", "dailyMin": 6}]`. `min` is for one log, `dailyMin` for the game day's logs together. An unknown name stops the seed; retired rows are skipped.
 - **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).
 - **Mentor lines:** the MentorLines tab of the same sheet is exported to `prisma/data/mentor_lines.csv`. Columns: `line_id`, `category`, `speaker`, `line`, `status` (FINAL or PLACEHOLDER).

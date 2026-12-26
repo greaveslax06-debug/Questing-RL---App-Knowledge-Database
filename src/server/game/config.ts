@@ -149,6 +149,106 @@ export const DIMINISHING_RETURNS = {
   fullAt: 1,
 } as const;
 
+/** The morning check-in's answers (docs/SLEEP_SYSTEM.md, Morning Sleep Check-In). */
+export const SLEEP_RATINGS = ["ROUGH", "DECENT", "GOOD", "GREAT"] as const;
+export type SleepRating = (typeof SLEEP_RATINGS)[number];
+
+/** docs/BUFFS_DEBUFFS.md, How Buffs and Debuffs Work. */
+export const EFFECT_RULES = {
+  /** Nothing is earned below this level. */
+  fromLevel: 2,
+  /** All active buffs together add at most this many percent. Debuffs come off after it. */
+  maxBuffPercent: 25,
+} as const;
+
+/**
+ * What an effect changes: character and mastery XP from quests and logs (EVERYTHING), or
+ * only the mastery XP of some categories' skills or of the skills named.
+ */
+export type EffectScope =
+  | { everything: true }
+  | { categories: readonly AchievementCategory[] }
+  | { skills: readonly string[] };
+
+export type EffectDefinition = {
+  /** The name the catalog's effect_rule column uses, and the player sees. */
+  name: string;
+  kind: "BUFF" | "DEBUFF";
+  /** What it adds (a buff) or takes off (a debuff), in percent. Well Rested's follows the rating. */
+  percent: number | Readonly<Record<SleepRating, number>>;
+  scope: EffectScope;
+  /** How long it lasts: to the end of its game day, hours by the clock, or all of the next day. */
+  lasts: "REST_OF_DAY" | "NEXT_DAY" | { hours: number };
+  /** What earns it: the catalog's effect_rule, the sleep check-in, or a day's strain. */
+  earnedBy: "ACTIVITY" | "SLEEP" | "STRAIN";
+};
+
+/** docs/BUFFS_DEBUFFS.md, The Effects. */
+export const EFFECTS = {
+  WELL_RESTED: {
+    name: "Well Rested",
+    kind: "BUFF",
+    percent: { ROUGH: 0, DECENT: 5, GOOD: 10, GREAT: 15 },
+    scope: { everything: true },
+    lasts: "REST_OF_DAY",
+    earnedBy: "SLEEP",
+  },
+  HYDRATED: { name: "Hydrated", kind: "BUFF", percent: 10, scope: { categories: ["HEALTH"] }, lasts: "REST_OF_DAY", earnedBy: "ACTIVITY" },
+  NOURISHED: { name: "Nourished", kind: "BUFF", percent: 10, scope: { categories: ["FITNESS"] }, lasts: "REST_OF_DAY", earnedBy: "ACTIVITY" },
+  ENERGIZED: { name: "Energized", kind: "BUFF", percent: 10, scope: { categories: ["FITNESS"] }, lasts: { hours: 4 }, earnedBy: "ACTIVITY" },
+  FRESH_AIR: { name: "Fresh Air", kind: "BUFF", percent: 5, scope: { everything: true }, lasts: { hours: 4 }, earnedBy: "ACTIVITY" },
+  FOCUSED_MIND: {
+    name: "Focused Mind",
+    kind: "BUFF",
+    percent: 10,
+    scope: { categories: ["EDUCATION", "CAREER"] },
+    lasts: { hours: 4 },
+    earnedBy: "ACTIVITY",
+  },
+  CENTERED: { name: "Centered", kind: "BUFF", percent: 5, scope: { everything: true }, lasts: { hours: 4 }, earnedBy: "ACTIVITY" },
+  IN_THE_ZONE: { name: "In the Zone", kind: "BUFF", percent: 10, scope: { categories: ["CAREER"] }, lasts: "REST_OF_DAY", earnedBy: "ACTIVITY" },
+  SCHOLARS_MOMENTUM: {
+    name: "Scholar's Momentum",
+    kind: "BUFF",
+    percent: 10,
+    scope: { categories: ["EDUCATION"] },
+    lasts: "REST_OF_DAY",
+    earnedBy: "ACTIVITY",
+  },
+  INSPIRED: { name: "Inspired", kind: "BUFF", percent: 10, scope: { categories: ["HOBBIES"] }, lasts: "REST_OF_DAY", earnedBy: "ACTIVITY" },
+  CONNECTED: {
+    name: "Connected",
+    kind: "BUFF",
+    percent: 10,
+    scope: { skills: ["Leadership", "Communication", "Career Development"] },
+    lasts: "REST_OF_DAY",
+    earnedBy: "ACTIVITY",
+  },
+  BURNOUT_WARNING: {
+    name: "Burnout Warning",
+    kind: "DEBUFF",
+    percent: 10,
+    scope: { categories: ["CAREER"] },
+    lasts: "NEXT_DAY",
+    earnedBy: "ACTIVITY",
+  },
+  OVERTRAINED: { name: "Overtrained", kind: "DEBUFF", percent: 10, scope: { categories: ["FITNESS"] }, lasts: "NEXT_DAY", earnedBy: "STRAIN" },
+} as const satisfies Record<string, EffectDefinition>;
+export type EffectCode = keyof typeof EFFECTS;
+
+/** docs/ATTRIBUTES.md, Overtraining and Intensity Scores. */
+export const OVERTRAINING = {
+  /** The attributes a day's strain is measured for. */
+  attributes: ["STR", "END", "DEX"],
+  /** Strain is a log's load × its intensity_score ÷ this: a score of 5 counts at face value. */
+  faceValueScore: 5,
+  /** Overtrained starts at this many times the day's optimal load. */
+  strainLimit: 3,
+  /** How much less a strained attribute's credited points are worth the next day, in percent. */
+  creditCutPercent: 25,
+} as const satisfies { attributes: readonly BuiltAttribute[]; [rule: string]: unknown };
+export type StrainAttribute = (typeof OVERTRAINING.attributes)[number];
+
 /** docs/QUEST_SYSTEM.md, Choosing a Quest and Rewards; docs/XP_TABLES.md, Quest XP. */
 export const STANDARD_QUESTS = {
   cardsPerOffer: 3,

@@ -29,7 +29,7 @@ export type AttributeLevels = Readonly<Record<BuiltAttribute, number>>;
  * 30-minute one. Rounding that away keeps a day that reached a limit from falling just short. Only for results and for
  * comparing with a limit, never partway through a calculation.
  */
-function settle(value: number): number {
+export function settle(value: number): number {
   return Math.round(value * 1e9) / 1e9;
 }
 
