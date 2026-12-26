@@ -233,26 +233,48 @@ export function chosenGroups(params: {
 }
 
 /**
- * Each card gets one of its category's FINAL mentor lines (R2.5). Retired PLACEHOLDER
- * lines are never dealt again; cards already dealt keep pointing at theirs.
+ * One of a category's FINAL mentor lines (R2.5). Retired PLACEHOLDER lines are never dealt
+ * again; cards already dealt keep pointing at theirs.
  */
+function drawMentorLine(category: string, mentorLines: readonly MentorLineRef[], rng: Rng): string {
+  const lines = mentorLines.filter((l) => l.category === category && l.status === STANDARD_QUESTS.dealtMentorLineStatus);
+  if (lines.length === 0) {
+    throw new Error(`No ${STANDARD_QUESTS.dealtMentorLineStatus} mentor lines for category ${category}`);
+  }
+  return pickOne(lines, rng).id;
+}
+
 function dealCard(
   activity: QuestActivity,
   { mentorLines, rng, flatXp }: { mentorLines: readonly MentorLineRef[]; rng: Rng; flatXp?: number },
 ): DealtCard {
-  const lines = mentorLines.filter(
-    (l) => l.category === activity.category && l.status === STANDARD_QUESTS.dealtMentorLineStatus,
-  );
-  if (lines.length === 0) {
-    throw new Error(`No ${STANDARD_QUESTS.dealtMentorLineStatus} mentor lines for category ${activity.category}`);
-  }
   return {
     activityCode: activity.code,
     activityGroup: activity.activityGroup,
     targetAmount: activity.defaultAmount,
     xpReward: flatXp ?? rollQuestXp(rng),
-    mentorLineId: pickOne(lines, rng).id,
+    mentorLineId: drawMentorLine(activity.category, mentorLines, rng),
   };
+}
+
+/**
+ * The mentor line a changed card shows, or null when it shows the line it was dealt with
+ * (docs/QUEST_SYSTEM.md, Modifying a card). A card moved to another category gets one of that
+ * category's lines, and keeps it while it stays there, so changing the target doesn't draw again.
+ */
+export function changedMentorLine(params: {
+  dealtCategory: string;
+  /** The category of the activity the card asks for now. */
+  category: string;
+  /** The line an earlier change gave the card. */
+  current: Pick<MentorLineRef, "id" | "category"> | null;
+  mentorLines: readonly MentorLineRef[];
+  rng: Rng;
+}): string | null {
+  const { dealtCategory, category, current } = params;
+  if (category === dealtCategory) return null;
+  if (current?.category === category) return current.id;
+  return drawMentorLine(category, params.mentorLines, params.rng);
 }
 
 /**
@@ -301,14 +323,16 @@ export function dealOffer(
 /**
  * The new cards an open slot gets when the player answers Yes to "Want fresh quests for
  * today?", with the position each one takes. Cards from an earlier day are replaced, and an
- * offer that was dealt short is filled up. Cards dealt today stay. Without enough new
- * activities, the last of the older cards stay too: `excludedGroups` holds the cards on show,
- * so none of them comes back as a "fresh" one.
+ * offer that was dealt short is filled up. Cards dealt today stay. Nothing in `shown` comes back
+ * as a "fresh" card, so without enough new activities the last of the older cards stay too. Only
+ * an offer from an attribute or a skill can get another version of an activity that was on show.
  */
 export function dealFreshCards(
   params: CardCandidates & {
     today: GameDate;
     cards: readonly { position: number; dealtOn: GameDate }[];
+    /** Every card on show in any slot before the answer, with a changed card's original quest too. */
+    shown: readonly VersionRef[];
     mentorLines: readonly MentorLineRef[];
     rng: Rng;
   },
@@ -319,7 +343,14 @@ export function dealFreshCards(
   const taken = new Set(cards.map((c) => c.position));
   const empty = Array.from({ length: STANDARD_QUESTS.cardsPerOffer }, (_, i) => i).filter((i) => !taken.has(i));
   const positions = [...older.sort((a, b) => a - b), ...empty];
-  return dealOffer({ ...params, count: positions.length }).map((card, i) => ({ position: positions[i], card }));
+  const shownCodes = new Set(params.shown.map((v) => v.code));
+  const fresh = dealOffer({
+    ...params,
+    excludedGroups: new Set([...params.excludedGroups, ...params.shown.map((v) => v.activityGroup)]),
+    otherVersions: params.otherVersions?.map((tier) => tier.filter((a) => !shownCodes.has(a.code))),
+    count: positions.length,
+  });
+  return fresh.map((card, i) => ({ position: positions[i], card }));
 }
 
 /** What dealing one new card in place of another needs. */
@@ -720,10 +751,10 @@ function progressEntry(
 
 /**
  * What becomes of a completed quest that an edit undid. It returns to its slot, active, unless a
- * new quest has been picked there (SLOT_TAKEN) or its activity is now in another active quest
- * (SAME_ACTIVITY): then it's closed.
+ * new quest has been picked there (SLOT_TAKEN): then it's closed. A quest for the same activity
+ * in another slot doesn't stop it, and a log then counts toward both (decided 12/24/2026).
  */
-export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "SAME_ACTIVITY";
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
 
 /**
  * Checks completed quests again after one of the logs that counted toward them was edited or
@@ -735,9 +766,10 @@ export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "SAME_ACTIVITY";
 export function settleEditedQuests(params: {
   quests: readonly ActiveQuestInput[];
   logs: readonly ProgressLog[];
-  activeQuests: readonly { slotIndex: number; activityGroup: string }[];
+  /** The slots that hold an active quest. */
+  activeSlots: readonly number[];
 }): { progress: QuestSettlement["progress"]; undone: { questId: string; outcome: UndoneQuestOutcome }[] } {
-  const active = [...params.activeQuests];
+  const taken = new Set(params.activeSlots);
   const progress: QuestSettlement["progress"] = [];
   const undone: { questId: string; outcome: UndoneQuestOutcome }[] = [];
   for (const quest of [...params.quests].sort((a, b) => b.pickedAt.getTime() - a.pickedAt.getTime())) {
@@ -745,12 +777,8 @@ export function settleEditedQuests(params: {
     progress.push(progressEntry(quest, result, params.logs));
     if (result.complete) continue;
     const { slotIndex } = quest;
-    const { activityGroup } = quest.objective.activity;
-    let outcome: UndoneQuestOutcome = "RETURNS";
-    if (active.some((q) => q.slotIndex === slotIndex)) outcome = "SLOT_TAKEN";
-    else if (active.some((q) => q.activityGroup === activityGroup)) outcome = "SAME_ACTIVITY";
-    else active.push({ slotIndex, activityGroup });
-    undone.push({ questId: quest.id, outcome });
+    undone.push({ questId: quest.id, outcome: taken.has(slotIndex) ? "SLOT_TAKEN" : "RETURNS" });
+    taken.add(slotIndex);
   }
   return { progress, undone };
 }

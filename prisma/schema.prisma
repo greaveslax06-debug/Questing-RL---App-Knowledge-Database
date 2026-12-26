@@ -337,7 +337,8 @@ model MentorLine {
   line     String
   status   String   // PLACEHOLDER or FINAL
 
-  cards QuestCard[]
+  cards        QuestCard[]
+  changedCards QuestCard[] @relation("ChangedLines")
 
   @@index([category])
 }
@@ -516,7 +517,8 @@ model QuestOffer {
   status      OfferStatus @default(OPEN)
   // "characterId:kind:slotIndex" while OPEN, null after. Guarantees one open Random offer per
   // slot. An offer from an attribute or a skill has its own key, with that attribute or skill
-  // in the slot's place: it's for the first open slot, and lasts for its game date.
+  // in the slot's place: it's for the first open slot. Every offer stays until a card is picked
+  // in its slot or a quest returns there.
   openSlotKey String?     @unique
   source          OfferSource @default(RANDOM)
   sourceAttribute Attribute?
@@ -548,7 +550,10 @@ model QuestCard {
   changedActivityId   String?
   changedTargetAmount Float?
   changedXpReward     Int?
+  // The line it was dealt with, which Reset card brings back. A card changed to another
+  // category shows changedMentorLine instead.
   mentorLineId String
+  changedMentorLineId String?
   active       Boolean  @default(true)
   dealtAt      DateTime @default(now())
   // The game date it was dealt on. "Want fresh quests for today?" replaces only cards from an
@@ -559,6 +564,7 @@ model QuestCard {
   activity   Activity   @relation(fields: [activityId], references: [id])
   changedActivity Activity? @relation("ChangedCards", fields: [changedActivityId], references: [id])
   mentorLine MentorLine @relation(fields: [mentorLineId], references: [id])
+  changedMentorLine MentorLine? @relation("ChangedLines", fields: [changedMentorLineId], references: [id])
   quest      Quest?
 
   @@index([offerId, active])

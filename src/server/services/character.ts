@@ -22,6 +22,7 @@ import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateFromDb, gameDateToDb
 import {
   activeQuestVersions,
   cardNow,
+  mentorLineNow,
   dealMissingOffers,
   dealStandardOffer,
   loadDealContext,
@@ -285,6 +286,7 @@ export async function getCharacterSheet(
               activity: { include: { skill: true } },
               changedActivity: { include: { skill: true } },
               mentorLine: true,
+              changedMentorLine: true,
             },
           },
           sourceSkill: { select: { name: true } },
@@ -308,10 +310,7 @@ export async function getCharacterSheet(
   const summary = characterSummary(character.totalXp, character.levelReached);
 
   const { gameDate } = dayState(character, now);
-
-  // Cards from an attribute or a skill last for one game day (openOffers in services/offers.ts).
-  const openToday = character.offers.filter((o) => o.source === "RANDOM" || gameDateFromDb(o.gameDate) === gameDate);
-  const randomOffers = openToday.filter((o) => o.source === "RANDOM");
+  const randomOffers = character.offers.filter((o) => o.source === "RANDOM");
 
   // Once per character from before R5.3. Only where its moment can be shown.
   if (character.attributesBackfilledAt === null && events) {
@@ -331,7 +330,7 @@ export async function getCharacterSheet(
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
     return getCharacterSheet(userId, now, undefined, rng);
   }
-  if (openToday.some((o) => o.cards.some((c) => !cardNow(c).activity.active))) {
+  if (character.offers.some((o) => o.cards.some((c) => !cardNow(c).activity.active))) {
     const replaced = await underCharacterLock(character.id, (tx) =>
       replaceRetiredCards(tx, { characterId: character.id, now, rng }),
     );
@@ -374,7 +373,7 @@ export async function getCharacterSheet(
     ...character.quests.map((q) => q.slotIndex),
     ...randomOffers.map((o) => o.slotIndex),
   ]);
-  const cardView = openToday.length > 0 ? await cardViews(character, gameDate, now) : null;
+  const cardView = character.offers.length > 0 ? await cardViews(character, gameDate, now) : null;
   const viewOffer = (offer: OfferRow): QuestOfferView => ({
     id: offer.id,
     rerolls: {
@@ -393,7 +392,7 @@ export async function getCharacterSheet(
       offer: offer ? viewOffer(offer) : null,
     });
   }
-  const createdOffers = openToday.flatMap((offer): CreatedOfferView[] => {
+  const createdOffers = character.offers.flatMap((offer): CreatedOfferView[] => {
     const source = sourceView(offer);
     return source ? [{ ...viewOffer(offer), slotIndex: offer.slotIndex, source }] : [];
   });
@@ -423,7 +422,7 @@ export async function getCharacterSheet(
     freshQuestsDue: freshQuestsDue({
       today: gameDate,
       answeredOn: character.freshQuestsAnsweredOn && gameDateFromDb(character.freshQuestsAnsweredOn),
-      cardsDealtOn: randomOffers.flatMap((o) => o.cards.map((c) => gameDateFromDb(c.dealtOn))),
+      cardsDealtOn: character.offers.flatMap((o) => o.cards.map((c) => gameDateFromDb(c.dealtOn))),
     }),
     questsCompleted: await prisma.quest.count({ where: { characterId: character.id, status: "COMPLETED" } }),
     completedQuests: await completedQuests(character.id),
@@ -465,6 +464,7 @@ type OfferRow = Prisma.QuestOfferGetPayload<{
         activity: { include: { skill: true } };
         changedActivity: { include: { skill: true } };
         mentorLine: true;
+        changedMentorLine: true;
       };
     };
     sourceSkill: { select: { name: true } };
@@ -507,6 +507,7 @@ async function cardViews(
   ]);
   return (card) => {
     const { activity, targetAmount, xpReward, modified } = cardNow(card);
+    const mentor = mentorLineNow(card);
     return {
       position: card.position,
       activityCode: activity.code,
@@ -517,7 +518,7 @@ async function cardViews(
       targetAmount,
       xpReward,
       safetyNote: activity.safetyNote,
-      mentor: { speaker: card.mentorLine.speaker, line: card.mentorLine.line },
+      mentor: { speaker: mentor.speaker, line: mentor.line },
       dealt: modified
         ? {
             activityName: card.activity.name,

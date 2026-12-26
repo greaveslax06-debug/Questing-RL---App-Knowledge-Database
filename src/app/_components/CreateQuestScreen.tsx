@@ -10,7 +10,7 @@ import { SheetScreen } from "./SheetScreen";
 import { Button, Notice, Panel, Tag, buttonClass } from "./ui";
 
 // Create a quest for an attribute or a skill (docs/QUEST_SYSTEM.md, Getting cards). Opening the
-// screen asks the server for its cards: new ones the first time that day, the same ones after.
+// screen asks the server for its cards: the ones already there, or new ones when there are none.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
 export function CreateQuestScreen() {
@@ -111,8 +111,8 @@ function CreateQuest(props: {
     return (
       <Panel as="section" padding="lg" className="flex flex-col gap-3">
         <h1 className="text-2xl font-bold">{title}</h1>
-        <Notice role="status">A new day has begun, so those cards have moved on.</Notice>
-        <Button onClick={askAgain}>Deal today&apos;s cards</Button>
+        <Notice role="status">Those cards are no longer on the table. New ones are ready when you are.</Notice>
+        <Button onClick={askAgain}>Deal new cards</Button>
       </Panel>
     );
   }
@@ -123,7 +123,7 @@ function CreateQuest(props: {
         <Tag>Open</Tag> {title}
       </h1>
       <p className="text-sm opacity-80">
-        The one you accept fills your first open quest slot. These cards wait here until the day ends.
+        The one you accept fills your first open quest slot. These cards wait here until you&apos;re ready.
       </p>
       <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />
       <SheetLink />

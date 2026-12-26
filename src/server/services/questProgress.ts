@@ -120,12 +120,12 @@ export async function undoShortQuests(
   if (quests.length === 0) return [];
   const active = await tx.quest.findMany({
     where: { characterId, kind: "STANDARD", status: "ACTIVE" },
-    select: { slotIndex: true, objectives: { select: { activity: { select: { activityGroup: true } } } } },
+    select: { slotIndex: true },
   });
   const { progress, undone } = settleEditedQuests({
     quests: quests.map(toQuestInput),
     logs: await logsSincePicks(tx, characterId, quests),
-    activeQuests: active.map((q) => ({ slotIndex: q.slotIndex, activityGroup: q.objectives[0].activity.activityGroup })),
+    activeSlots: active.map((q) => q.slotIndex),
   });
   const stored = storedProgress(quests);
   for (const p of progress) await saveProgress(tx, stored, p);

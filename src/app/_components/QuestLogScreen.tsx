@@ -206,7 +206,7 @@ function QuestSlot(props: {
   );
 }
 
-/** An open slot: its Random cards, and links to any made today with Create a quest. */
+/** An open slot: its Random cards, and links to any made with Create a quest. */
 function QuestOffer(props: {
   offer: QuestOfferView;
   created: CreatedOfferView[];
@@ -226,12 +226,12 @@ function QuestOffer(props: {
   );
 }
 
-/** The way back to cards from an attribute or a skill, which last until the day ends. */
+/** The way back to cards from an attribute or a skill, which stay until they're used or replaced. */
 function CreatedOffers({ offers }: { offers: CreatedOfferView[] }) {
   if (offers.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <p className="opacity-80">Also dealt for you today:</p>
+      <p className="opacity-80">Also dealt for you:</p>
       {offers.map((o) => (
         <Link key={o.id} href={createQuestHref(o.source)} className={buttonClass("secondary", "sm")}>
           {o.source.name} cards

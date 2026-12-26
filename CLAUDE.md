@@ -19,7 +19,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** buffs and debuffs and the sleep system (R6); Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2), buffs and debuffs in the app (R6.3), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
 ## Stack
 
@@ -197,7 +199,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - The player can change a log's activity, version or amount, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its time and game date. The version works as it does for a new log.
   - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress.
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started".
-  - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log made since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, or its activity is in another active quest, it's closed (status UNDONE).
+  - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log made since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, it's closed (status UNDONE). A quest for the same activity in another slot doesn't stop it from returning, and a log then counts toward both (R6.1).
   - **Achievements** the edit makes untrue are taken back with their XP: the quest, Two Roads and category kinds, never level or streak ones. They can be earned again.
   - **XP taken back** is an `XpLog` entry (`QUEST_UNDONE`, `ACHIEVEMENT_TAKEN_BACK`) with the original's source, `payout` number and game date. A quest completed again gets the next `payout`, so it pays once overall.
   - **The warning:** an edit that would lower shown mastery, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
@@ -211,17 +213,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Each card shows flavor text, its skill's name, and a character XP reward rolled at random from 10 to 25 when the card is dealt.
   - Cards come from the player's slotted skills first. If those can't fill the offer, the rest come from other skills in the same categories, then from the whole catalog.
   - **Waiting activities (Q4):** ones marked CHOSEN in `random_pool`, such as Physical therapy, are left out until the player has logged one or slotted its skill. What's chosen is saved in `ChosenActivity` when cards are dealt (`loadChosen`, `services/offers.ts`).
-  - Each offer saves where it came from (`source`), and each card the game date it was dealt on (`QuestCard.dealtOn`). An open slot always has a Random offer when there's something to deal; offers from an attribute or a skill sit beside it.
+  - Each offer saves where it came from (`source`), and each card the game date it was dealt on (`QuestCard.dealtOn`). An open slot always has a Random offer when there's something to deal; offers from an attribute or a skill sit beside it. Every open offer stays, on later days too, until a card is picked in its slot or an undone quest returns there.
   - A card is never dealt for an activity that's already in an active quest (in any version) or in another open offer, and an offer never repeats an activity.
   - After a quest is completed, its activity is skipped in that slot's next offer.
   - An open card whose activity is retired is replaced at the next sheet load, without using a reroll (`replaceRetiredCards`), and can't be picked before that.
   - The room check can leave out a full load pool's activities, and make an offer smaller (Attributes and load pools, above).
 - **Fresh quests (Q4):** the quest log asks "Want fresh quests for today?" once per game day, when an open slot has a card from an earlier day. It blocks nothing while it waits.
-  - Yes replaces every card from an earlier day, in every slot, with activities that weren't on show, and fills up an offer that was dealt short. Cards dealt today (a rerolled one included) and active quests stay. With too little new to deal, the last older cards stay.
-  - No keeps the cards, with any changes made to them. Only Random cards are asked about. Either answer settles the day (`Character.freshQuestsAnsweredOn`); a second one is refused (409 `NO_QUESTION_WAITING`).
+  - Yes replaces every card from an earlier day, in every slot, with activities that weren't on show, and fills up an offer that was dealt short. Cards from an attribute or a skill are asked about too, and their new cards come from the same attribute or skill, where another version of an activity can be new (R6.1). Cards dealt today (a rerolled one included) and active quests stay. With too little new to deal, the last older cards stay, so the three Tennis cards always do.
+  - No keeps the cards, with any changes made to them. Either answer settles the day (`Character.freshQuestsAnsweredOn`); a second one is refused (409 `NO_QUESTION_WAITING`).
   - In code: `freshQuestsDue` and `dealFreshCards` (`game/quests.ts`), `answerFreshQuests` (`services/quests.ts`, `POST /api/quests/fresh`).
 - **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
-- **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time, so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
+- **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time (apart from a quest that returns after a log edit), so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
 - **The quest log screen:** one panel per slot, in slot order: an active quest with its progress bar, or an open slot's cards and rerolls left. The total of completed quests shows there and on the character sheet (`questsCompleted`).
 - **Which logs count:** only logs made after the pick.
   - Same activity:
@@ -244,20 +246,22 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Each card gets one line, picked at random from the mentor lines for the card's category (`prisma/data/mentor_lines.csv`).
   - Lines are plain text with no fill-ins, because the card shows the objective separately.
   - New cards and rerolls use only FINAL lines (10 per mentor; the Hobbies mentor is Bard Wren). PLACEHOLDER lines stay in the database for cards already dealt.
+  - A card changed to another category shows a line from that category's mentor (Modifying, below).
 
 ### Modifying and creating quests (`docs/QUEST_SYSTEM.md`, Choosing a Quest)
 From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the player opens the quest log or creates a quest (`QuestGuide.tsx`, `Character.questGuideSeenAt`).
 - **Modifying** (`changeCard`, `POST /api/offers/[id]/change`): until a card is picked, the player can change its activity, version and target as often as they like. No reroll is used.
   - Any active activity except sleep and naps, and none in an active quest or on another open card. A changed card's original quest stays reserved too, so Reset card always works.
   - A new activity or version fills in its default target. The target goes from that default up to the activity's maximum per log, and never changes the version.
-  - Any difference from the dealt card pays a flat 10 XP, worked out on the server. Reset card (`/reset`), or setting it back by hand, brings back the original quest and XP.
+  - Any difference from the dealt card pays a flat 10 XP, worked out on the server. Reset card (`/reset`), or setting it back by hand, brings back the original quest, XP and mentor line.
+  - **Mentor line (R6.1):** a card changed to another category gets a line from that category's mentor, and keeps it while it stays in that category. Within its original category it shows its original line. In code: `changedMentorLine` (`game/quests.ts`), `QuestCard.changedMentorLineId`, read through `mentorLineNow` (`services/offers.ts`).
   - `QuestCard` keeps the dealt quest and XP (`activity`, `targetAmount`, `xpReward`) and the change beside them (`changed...`, all null when it's as dealt). Read a card through `cardNow` (`services/offers.ts`).
   - One modified quest per activity per game day, counted at the pick, even if the quest is gone since (`modifiedGroupsOn`).
 - **Creating a quest** (`createQuestCards`, `POST /api/quests/create`, `/create-quest`): tapping an attribute or a skill on the character sheet deals up to 3 cards for the first open slot.
   - An attribute deals activities that raise it, for rolled XP. A skill deals activities that train it, for a flat 10 XP. Neither uses the room check. When they run short, other versions of their activities fill the offer, lightest first.
-  - One offer per attribute or skill at a time, for one game day. Asking again that day brings back the same cards. At the new day they lapse (`openOffers`), and tapping again deals new ones.
+  - One offer per attribute or skill at a time. Its cards stay from day to day, changes included, until they're picked, discarded or replaced (R6.1). Asking again brings back the cards already there, even if every one is blocked by an active quest.
   - Rerolls draw from the same attribute or skill and use the slot's rerolls.
-  - Refused with `QUEST_LOG_FULL` (no open slot), `ALREADY_ON_QUEST` (all its activities are in active quests) or `NO_QUESTS_FOR_SKILL` (such as Camping, which doesn't offer it).
+  - Refused with `QUEST_LOG_FULL` (no open slot), `ALREADY_ON_QUEST` (no cards there yet, and all its activities are in active quests) or `NO_QUESTS_FOR_SKILL` (such as Camping, which doesn't offer it).
 - **Sealed cards** (`isSealed`): for a Yes to the exercise limitation, Heavy versions in Fitness or Sports, or that train Strength or Endurance. The card shows greyed out with a seal and its note, and can be rerolled or changed. It follows the card's current version and the current answer.
 - **What a card says:** why it can't be picked (`pickBlock`, texts in `lib/quests.ts`), and that the quest will pay less when its load pool is already full today.
 - **Choosing a waiting activity** (`random_pool` CHOSEN) also happens when a card is changed into it and picked.

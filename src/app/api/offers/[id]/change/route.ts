@@ -15,7 +15,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/offers/[id]
   if (!parsed.ok) return parsed.response;
 
   const { position, ...change } = parsed.data;
-  const result = await changeOfferCard(userId, id.data, position, change, new Date());
+  const result = await changeOfferCard(userId, id.data, position, change, new Date(), Math.random);
   if (!result.ok) return jsonError(result.status, result.code, result.message);
   return Response.json(result.response);
 }
