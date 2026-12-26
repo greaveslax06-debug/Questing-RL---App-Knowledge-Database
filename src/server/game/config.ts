@@ -331,6 +331,38 @@ export const MAIN_STREAK = {
   brokenMessage: "Your streak ended at {count} days. Today is a fresh start.",
 } as const;
 
+/** docs/STREAK_SYSTEM.md, Streaks in the MVP; docs/SLEEP_SYSTEM.md. Counted from the first check-in. */
+export const WELL_RESTED_STREAK = {
+  code: "WELL_RESTED",
+  name: "Well Rested!",
+  condition: "A morning check-in of Decent or better.",
+  period: "DAY",
+  target: 1,
+  activeMessage: "Well Rested! You have been getting good sleep every night.",
+  brokenMessage: "Your Well Rested streak ended at {count} nights. Tonight is a fresh start.",
+} as const;
+
+/** docs/STREAK_SYSTEM.md, Weekly Streaks. Hidden until the first week that earns a mark. */
+export const FORGED_WEEKLY_STREAK = {
+  code: "FORGED_WEEKLY",
+  name: "Forged Weekly!",
+  condition: "A week, Monday to Sunday, with 3 or more gym sessions.",
+  period: "WEEK",
+  target: 3,
+  activeMessage: "Forged Weekly! {count} weeks of 3 gym sessions.",
+  brokenMessage: "Your Forged Weekly streak ended at {count} weeks. This week is a fresh start.",
+} as const;
+
+/** A day is a gym session once its logs of this activity add up to this many minutes. */
+export const GYM_SESSION = { activityGroup: "FIT_GYM", minutes: 30 } as const;
+
+/** Every streak, in the order they're shown. */
+export const STREAKS = [MAIN_STREAK, WELL_RESTED_STREAK, FORGED_WEEKLY_STREAK] as const;
+export type StreakCode = (typeof STREAKS)[number]["code"];
+
+/** What each streak counts, for the player. */
+export const STREAK_UNITS = { MAIN: "day", WELL_RESTED: "night", FORGED_WEEKLY: "week" } as const satisfies Record<StreakCode, string>;
+
 /**
  * What an achievement counts (docs/ACHIEVEMENT_SYSTEM.md, Data Needed):
  * - CHARACTER_LEVEL: the character level reaches `target`.

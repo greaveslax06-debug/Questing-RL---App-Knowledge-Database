@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SLEEP_RATINGS, SLEEP_RATING_LABELS, type SleepRating } from "@/lib/sleep";
+import { streakLength } from "@/lib/streaks";
 import type { ApiError, CharacterResponse, CharacterSheet, GameEvent, SleepCheckInView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
 import { ErrorNotice, MomentDialog, Panel, ToggleButton, type MomentContent } from "./ui";
@@ -81,13 +82,14 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
 }
 
 function streakMoment(sheet: CharacterSheet): MomentContent {
-  const { count, message, todayMarked } = sheet.streak;
+  const { count, unit, message, todayMarked } = sheet.streak;
   return {
     icon: count > 0 ? "🔥" : "🌅",
     eyebrow: "A new day",
-    title: count > 0 ? `Streak: ${count === 1 ? "1 day" : `${count} days`}` : "The dawn is yours",
+    title: count > 0 ? `Streak: ${streakLength(count, unit)}` : "The dawn is yours",
     lines: [
       ...(message ? [message] : []),
+      ...sheet.namedStreaks.filter((s) => s.count > 0).map((s) => `${s.name} ${streakLength(s.count, s.unit)}`),
       todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your story going.",
     ],
   };

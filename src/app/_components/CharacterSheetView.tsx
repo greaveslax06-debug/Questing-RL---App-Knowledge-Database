@@ -5,6 +5,8 @@ import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatDate, formatDuration, formatGameDate, formatQuestsCompleted } from "@/lib/format";
 import { createQuestHref } from "@/lib/quests";
+import type { SleepRating } from "@/lib/sleep";
+import { streakLength } from "@/lib/streaks";
 import type {
   AchievementProgressKind,
   AchievementsView,
@@ -108,7 +110,7 @@ function CharacterTab(props: {
         {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
       </header>
 
-      <StreakCard streak={sheet.streak} />
+      <Streaks sheet={sheet} />
       {sheet.sleepCheckIn && <SleepCard checkIn={sheet.sleepCheckIn} onUpdate={onUpdate} />}
       {sheet.effects && <Effects effects={sheet.effects} />}
 
@@ -141,43 +143,66 @@ function CharacterTab(props: {
   );
 }
 
-/**
- * The main streak: the count, a small Grace icon with the number held, and whether today
- * counts yet. Opening it shows the rest. The count goes up when a day is judged.
- */
-function StreakCard({ streak }: { streak: StreakView }) {
-  const days = streak.count === 1 ? "1 day" : `${streak.count} days`;
+/** Every streak the player has: the main one, then Well Rested! and Forged Weekly! once each has begun. */
+function Streaks({ sheet }: { sheet: CharacterSheet }) {
   return (
-    <Card as="details" className="flex flex-col gap-2">
+    <Card className="flex flex-col gap-3">
+      {[sheet.streak, ...sheet.namedStreaks].map((streak) => (
+        <Streak key={streak.name ?? "main"} streak={streak} status={streakStatus(streak, sheet.sleepCheckIn?.rating ?? null)} />
+      ))}
+    </Card>
+  );
+}
+
+const STREAK_ICONS: Record<StreakView["unit"], string> = { day: "🔥", night: "🌙", week: "⚒️" };
+
+/** Whether the period under way counts yet, and what would make it. */
+function streakStatus({ unit, todayMarked, week }: StreakView, slept: SleepRating | null): string {
+  if (week) {
+    const soFar = `${week.sessions} of ${week.target} this week`;
+    return todayMarked ? `${soFar}. This week counts toward your streak.` : `${soFar}. Each day with 30 minutes at the gym counts.`;
+  }
+  if (unit === "day") return todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your streak going.";
+  if (todayMarked) return "Last night counts toward your streak.";
+  return slept === "ROUGH" ? "Rough nights happen. Tonight is another chance." : "A check-in of Decent or better keeps your streak going.";
+}
+
+/**
+ * One streak: the count, a small Grace icon with the number held, and how the day or week is
+ * going. Opening it shows the rest. The count goes up when a day or week is judged.
+ */
+function Streak({ streak, status }: { streak: StreakView; status: string }) {
+  const length = streakLength(streak.count, streak.unit);
+  return (
+    <details className="flex flex-col gap-2">
       <summary className="cursor-pointer">
         <span className="font-semibold">
-          <span aria-hidden="true">🔥 </span>Streak: {days}
+          <span aria-hidden="true">{STREAK_ICONS[streak.unit]} </span>
+          {streak.name ?? "Streak:"} {length}
         </span>
         <span className="ml-3 text-sm opacity-80" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
           <span aria-hidden="true">🌅 {streak.graceHeld}</span>
         </span>
-        <span className="block text-sm opacity-70">
-          {streak.todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your streak going."}
-        </span>
+        <span className="block text-sm opacity-70">{status}</span>
       </summary>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <dt className="opacity-70">Current streak</dt>
-        <dd>{days}</dd>
+        <dd>{length}</dd>
         <dt className="opacity-70">Personal best</dt>
-        <dd>{streak.best === 1 ? "1 day" : `${streak.best} days`}</dd>
+        <dd>{streakLength(streak.best, streak.unit)}</dd>
         <dt className="opacity-70">Ilyra&apos;s Grace held</dt>
         <dd>{streak.graceHeld}</dd>
         <dt className="opacity-70">Next Grace</dt>
         <dd>
-          {streak.graceProgress} of {streak.graceNeeded} days
+          {streak.graceProgress} of {streakLength(streak.graceNeeded, streak.unit)}
         </dd>
       </dl>
       {streak.message && <p className="mt-2 text-sm">{streak.message}</p>}
       <p className="mt-2 text-sm italic opacity-80">
-        Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed day, so your
-        streak lives on.
+        Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed {streak.unit},
+        so your streak lives on.
       </p>
-    </Card>
+    </details>
   );
 }
 

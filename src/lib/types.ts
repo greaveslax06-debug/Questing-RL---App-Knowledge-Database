@@ -63,14 +63,14 @@ export type GameEvent =
   | { type: "STREAK_DAY_MARKED"; gameDate: string; today: boolean }
   /** The device's time zone differed from the saved one, so it's now the character's (R4.2). */
   | { type: "TIME_ZONE_CHANGED"; timeZone: string }
-  /** Days judged at a day change. `graceHeld` and `count` are after the judging. */
-  | { type: "STREAK_GRACE_EARNED"; earned: number; graceHeld: number; count: number; message: string }
-  | { type: "STREAK_GRACE_USED"; used: number; graceHeld: number; count: number; message: string }
-  | { type: "STREAK_BROKEN"; endedAt: number; message: string }
+  /** Days (or weeks) judged at a day change. `graceHeld` and `count` are after the judging. */
+  | { type: "STREAK_GRACE_EARNED"; streak: StreakName; earned: number; graceHeld: number; count: number; message: string }
+  | { type: "STREAK_GRACE_USED"; streak: StreakName; used: number; graceHeld: number; count: number; message: string }
+  | { type: "STREAK_BROKEN"; streak: StreakName; endedAt: number; message: string }
   /** Filling in a missed day undid a break: the streak runs on (R4.4). */
-  | { type: "STREAK_RESTORED"; graceHeld: number; count: number; message: string }
+  | { type: "STREAK_RESTORED"; streak: StreakName; graceHeld: number; count: number; message: string }
   /** Filling in a missed day gave back the Grace spent on it. */
-  | { type: "STREAK_GRACE_RETURNED"; graceHeld: number; count: number; message: string };
+  | { type: "STREAK_GRACE_RETURNED"; streak: StreakName; graceHeld: number; count: number; message: string };
 
 /** Which bar color an achievement uses: one per kind of progress (R3.4). */
 export type AchievementProgressKind = "level" | "streak" | "quests" | "mastery";
@@ -93,16 +93,24 @@ export type AchievementsView = {
   earned: { code: string; title: string; description: string; xpReward: number; unlockedAt: string }[];
 };
 
-/** The main streak on the character sheet (R2.4). The count goes up when a day is judged. */
-export type StreakView = {
+/** Which streak something is about, and what it counts. `name` is null for the main streak. */
+export type StreakName = { name: string | null; unit: "day" | "night" | "week" };
+
+/** A streak on the character sheet (R2.4, R6.5). The count goes up when a day or week is judged. */
+export type StreakView = StreakName & {
   count: number;
   best: number;
   graceHeld: number;
   graceProgress: number;
   /** Marks needed for the next Grace ("7 of 12"). */
   graceNeeded: number;
-  /** Whether today has a log yet, so it will count once judged. */
+  /**
+   * Whether today will count once it's judged: it has a log, or for Well Rested! a check-in of
+   * Decent or better. For a weekly streak, whether the week so far has enough.
+   */
   todayMarked: boolean;
+  /** A weekly streak's week so far ("2 of 3 this week"). Null for a daily one. */
+  week: { sessions: number; target: number } | null;
   /** The streak's active message with the count filled in, or null with no streak running. */
   message: string | null;
 };
@@ -487,6 +495,8 @@ export type CharacterSheet = {
   /** Today's sleep check-in. Null below Level 2 and from midnight to 3:00 AM. */
   sleepCheckIn: SleepCheckInView | null;
   streak: StreakView;
+  /** The named streaks the player has: Well Rested! and Forged Weekly!, once each has begun. */
+  namedStreaks: StreakView[];
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;
   /** The days that can be filled in with Missed Day Entry, newest first. */

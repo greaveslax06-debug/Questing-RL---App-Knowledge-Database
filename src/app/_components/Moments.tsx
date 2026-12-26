@@ -55,15 +55,36 @@ function heldLine(held: number): string {
   return held === 1 ? "You hold 1 Grace." : `You hold ${held} Grace.`;
 }
 
-/** One moment that sums up the streak's judged days (R2.4). Always gentle. */
+/** One moment that sums up everything judged together, for every streak (R2.4, R6.5). Always gentle. */
 function streakMoment(events: readonly StreakEvent[], key: string): Moment {
+  const names = [...new Set(events.map((e) => e.streak.name))];
+  const moments = names.map((name) => oneStreakMoment(events.filter((e) => e.streak.name === name), key));
+  if (moments.length === 1) return moments[0];
+  return {
+    key,
+    icon: "🌅",
+    eyebrow: "Your streaks",
+    title: "A new dawn",
+    // A broken streak's message says which one it is. The others are named here.
+    lines: names.map((name, i) => {
+      const own = events.filter((e) => e.streak.name === name);
+      const said = [moments[i].detail, ...(moments[i].lines ?? []).slice(0, own.length - 1)].filter(Boolean).join(" ");
+      return own.some((e) => e.type === "STREAK_BROKEN") ? said : `${name ?? "Streak:"} ${said}`;
+    }),
+  };
+}
+
+const FRESH_START = { day: "Today begins anew", night: "Tonight begins anew", week: "A new week begins" } as const;
+
+function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
+  const { name, unit } = events[0].streak;
   const used = events.find((e) => e.type === "STREAK_GRACE_USED");
   const earned = events.find((e) => e.type === "STREAK_GRACE_EARNED");
   const broken = events.find((e) => e.type === "STREAK_BROKEN");
   const usedLine = used
     ? used.used === 1
-      ? "Ilyra's Grace covered a missed day."
-      : `Ilyra's Grace covered ${used.used} missed days.`
+      ? `Ilyra's Grace covered a missed ${unit}.`
+      : `Ilyra's Grace covered ${used.used} missed ${unit}s.`
     : null;
 
   if (broken) {
@@ -71,7 +92,7 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
       key,
       icon: "🌄",
       eyebrow: "A fresh start",
-      title: "Today begins anew",
+      title: FRESH_START[unit],
       detail: broken.message,
       lines: usedLine ? [usedLine] : [],
     };
@@ -85,9 +106,9 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
     : null;
   if (usedLine) {
     // A used Grace can be re-earned at once; say so after the cover.
-    return { key, icon: "🌅", eyebrow: "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };
+    return { key, icon: "🌅", eyebrow: name ?? "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };
   }
-  return { key, icon: "🌅", eyebrow: "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
+  return { key, icon: "🌅", eyebrow: name ? `${name} Grace earned` : "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
 }
 
 const BACKFILL_LINES = 8;
@@ -183,9 +204,9 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           {
             key,
             icon: "🔥",
-            eyebrow: "Streak restored",
+            eyebrow: e.streak.name ? `${e.streak.name} Streak restored` : "Streak restored",
             title: "Your streak lives on",
-            detail: "That day counts after all.",
+            detail: `That ${e.streak.unit} counts after all.`,
             lines: [e.message],
           },
         ];
@@ -194,9 +215,9 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           {
             key,
             icon: "🌅",
-            eyebrow: "Grace returned",
+            eyebrow: e.streak.name ? `${e.streak.name} Grace returned` : "Grace returned",
             title: "Ilyra's Grace",
-            detail: "You didn't need it that day after all.",
+            detail: `You didn't need it that ${e.streak.unit} after all.`,
             lines: [heldLine(e.graceHeld), e.message],
           },
         ];

@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { dayStateAt, logGameDate, shiftGameDate, type DayClock } from "./gameDay";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseActivities } from "@/server/catalog/catalog";
+import { parseCsv } from "@/server/catalog/csv";
+import { GYM_SESSION, WELL_RESTED_STREAK } from "./config";
+import { dayStateAt, logGameDate, shiftGameDate, weekStartOf, type DayClock } from "./gameDay";
 import {
   NEW_STREAK,
+  forgedWeeks,
   graceRequirement,
+  gymSessionDates,
   judgeDays,
   judgePeriod,
   judgingRange,
+  lastClosedPeriodEnd,
   rejudgeFilledDay,
+  sessionsByWeek,
   streakMessage,
   summarizeJudging,
   type StreakState,
@@ -367,5 +376,80 @@ describe("midnight days (R4.1)", () => {
     });
     expect(judgingRange({ lastJudged: null, firstLogged: null, closedThrough: "2026-12-07" })).toBeNull();
     expect(judgingRange({ lastJudged: "2026-12-07", firstLogged: "2026-12-03", closedThrough: "2026-12-07" })).toBeNull();
+  });
+});
+
+describe("Well Rested! (R6.5)", () => {
+  it("TC-STREAK-011: Decent, Good, Rough, then no check-in", () => {
+    const { days } = judgeDays({ state: NEW_STREAK, loggedDates: [day(1), day(2)], from: day(1), to: day(4) });
+    expect(days.map((d) => d.state.count)).toEqual([1, 2, 0, 0]);
+    expect(days.map((d) => d.result)).toEqual(["MARKED", "MARKED", "MISSED", "MISSED"]);
+    expect(streakMessage(WELL_RESTED_STREAK.brokenMessage, days[2].endedAt!)).toBe(
+      "Your Well Rested streak ended at 2 nights. Tonight is a fresh start.",
+    );
+  });
+});
+
+describe("Forged Weekly! (R6.5)", () => {
+  // 2026-12-07 is a Monday.
+  const [W1, W2, W3, W4] = ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"];
+  const gym = (gameDate: string, amount = 30) => ({ gameDate, amount });
+
+  it("starts a week on Monday, across a year end too", () => {
+    expect(["2026-12-07", "2026-12-10", "2026-12-13"].map(weekStartOf)).toEqual([W1, W1, W1]);
+    expect(weekStartOf("2026-12-14")).toBe(W2);
+    expect(weekStartOf("2027-01-03")).toBe(W4);
+  });
+
+  it("counts a day once its gym logs add up to 30 minutes, once at most", () => {
+    const dates = gymSessionDates([gym(W1, 15), gym(W1, 15), gym("2026-12-08", 29), gym("2026-12-09", 60), gym("2026-12-09", 60)]);
+    expect(dates).toEqual([W1, "2026-12-09"]);
+    expect(sessionsByWeek(dates).get(W1)).toBe(2);
+  });
+
+  it("asks for the Gym's default amount in minutes", () => {
+    const catalog = parseActivities(parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")));
+    const light = catalog.find((a) => a.activityGroup === GYM_SESSION.activityGroup && a.intensity === "LIGHT");
+    expect(light).toMatchObject({ unit: "MINUTES", defaultAmount: GYM_SESSION.minutes });
+  });
+
+  it("closes a week when its Sunday closes", () => {
+    expect(lastClosedPeriodEnd("2026-12-12", 7)).toBe("2026-12-06");
+    expect(lastClosedPeriodEnd("2026-12-13", 7)).toBe("2026-12-13");
+    expect(lastClosedPeriodEnd("2026-12-14", 7)).toBe("2026-12-13");
+    expect(lastClosedPeriodEnd("2026-12-12", 1)).toBe("2026-12-12");
+    // Monday at 2:59 and 3:00 AM.
+    const clock: DayClock = { timeZone: "America/New_York", floorDate: "2026-12-01" };
+    const end = (iso: string) => lastClosedPeriodEnd(dayStateAt(new Date(iso), clock).closedThrough, 7);
+    expect(end("2026-12-14T07:59:00Z")).toBe("2026-12-06");
+    expect(end("2026-12-14T08:00:00Z")).toBe("2026-12-13");
+  });
+
+  it("TC-STREAK-012: 3 sessions mark a week; the next has 2, so the streak ends", () => {
+    const sessions = gymSessionDates([W1, "2026-12-09", "2026-12-13", W2, "2026-12-16", "2026-12-16"].map((d) => gym(d)));
+    expect(forgedWeeks(sessions)).toEqual([W1]);
+    const { days } = judgeDays({ state: NEW_STREAK, loggedDates: forgedWeeks(sessions), from: W1, to: "2026-12-20", periodDays: 7 });
+    expect(days.map((d) => [d.gameDate, d.result, d.state.count])).toEqual([
+      [W1, "MARKED", 1],
+      [W2, "MISSED", 0],
+    ]);
+  });
+
+  it("earns the first Grace after 3 weeks, which covers the next missed one", () => {
+    const { days, state } = judgeDays({ state: NEW_STREAK, loggedDates: [W1, W2, W3], from: W1, to: "2027-01-03", periodDays: 7 });
+    expect(days.map((d) => d.result)).toEqual(["MARKED", "MARKED", "MARKED", "GRACE"]);
+    expect(state).toMatchObject({ count: 3, graceHeld: 0 });
+  });
+
+  it("restores a streak when a filled-in day completes its week", () => {
+    const history = [
+      { gameDate: W1, result: "MARKED" },
+      { gameDate: W2, result: "MISSED" },
+    ] as const;
+    const again = rejudgeFilledDay({ history, filled: W2, through: "2026-12-20", best: 1, periodDays: 7 });
+    expect(again).toMatchObject({ effect: "RESTORED", state: { count: 2, best: 2 } });
+    // A week before the first one that counted starts the streak earlier.
+    const earlier = rejudgeFilledDay({ history: [history[0]], filled: "2026-11-30", through: "2026-12-13", best: 1, periodDays: 7 });
+    expect(earlier.state.count).toBe(2);
   });
 });
