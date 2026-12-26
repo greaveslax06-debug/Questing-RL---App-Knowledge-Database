@@ -50,6 +50,14 @@ export const PICK_BLOCK_LINES: Record<PickBlock, string> = {
   ALREADY_MODIFIED_TODAY: "You've already shaped a quest from this activity today. Choose another, or come back tomorrow.",
 };
 
+/** The line for one kind of card. Modifying Elite cards arrives with R7.3, so a sealed one doesn't suggest it. */
+export function pickBlockLine(block: PickBlock, kind: "STANDARD" | "ELITE"): string {
+  if (block === "SEALED" && kind === "ELITE") {
+    return "Your body comes first, adventurer. This heavy trial stays sealed for now. Reroll it, or update your answer in Settings.";
+  }
+  return PICK_BLOCK_LINES[block];
+}
+
 /** Body of POST /api/quests/fresh: the answer to "Want fresh quests for today?". */
 export const freshQuestsInput = z.strictObject({ answer: z.enum(["YES", "NO"]) });
 

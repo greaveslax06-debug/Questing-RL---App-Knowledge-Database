@@ -169,7 +169,7 @@ export type CorrectionBlock = "NOT_TODAY" | "DELETED";
  * Why a log can't be edited or deleted, or null if it can. Only logs from the current
  * game day can be corrected, and those of the day that just ended while its late-night
  * window is open. A log behind a completed quest can be edited too: an edit that leaves the
- * quest short undoes it (settleEditedQuests in quests.ts).
+ * quest short undoes it (settleEditedQuests in settle.ts).
  */
 export function correctionBlock(
   log: { gameDate: GameDate; deletedAt: Date | null },

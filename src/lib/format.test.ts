@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
+import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatQuestTarget, formatTimeLeft, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -8,6 +8,17 @@ describe("display formatting", () => {
     expect(formatAmount(1.5, "CUPS")).toBe("1.5 cups");
     expect(formatAmount(1, "CUPS")).toBe("1 cup");
     expect(formatAmount(0.1 + 0.2, "CUPS")).toBe("0.3 cups");
+  });
+
+  it("says what each kind of quest asks for", () => {
+    const target = (kind: "STANDARD" | "ELITE", targetAmount: number, unit: string, sessions: number | null) =>
+      formatQuestTarget({ kind, targetAmount, unit, sessions });
+    expect(target("STANDARD", 30, "MINUTES", null)).toBe("30 minutes");
+    expect(target("ELITE", 30, "MINUTES", 3)).toBe("3 sessions of 30 minutes");
+    expect(target("ELITE", 240, "MINUTES", 1)).toBe("240 minutes in one day");
+    expect(target("ELITE", 120, "MINUTES", null)).toBe("120 minutes in all");
+    expect(target("ELITE", 1, "COUNT", 5)).toBe("5 sessions, one a day");
+    expect(target("ELITE", 1, "COUNT", 1)).toBe("1 session");
   });
 
   it("shows an activity without its version", () => {

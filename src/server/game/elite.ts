@@ -3,7 +3,7 @@
 // for Standard quests, in quests.ts. Upgrades are in upgrades.ts.
 
 import { ELITE_QUESTS } from "./config";
-import { isDateClosed, shiftGameDate, type DayClock, type GameDate } from "./gameDay";
+import { daysBetween, isDateClosed, shiftGameDate, type DayClock, type GameDate } from "./gameDay";
 import {
   addUpTo,
   canBeDealt,
@@ -143,6 +143,23 @@ export function nextEliteCardsOn(ended: { outcome: "COMPLETED" | "DROPPED" | "EX
   return ended.outcome === "COMPLETED" ? shiftGameDate(ended.endedOn, ELITE_QUESTS.waitDays) : ended.endedOn;
 }
 
+/** The slots still waiting for new cards on `today`, with the date they come, from the completed quests. */
+export function waitingEliteSlots(
+  completed: readonly { slotIndex: number; nextCardsOn: GameDate | null }[],
+  today: GameDate,
+): Map<number, GameDate> {
+  const waits = new Map<number, GameDate>();
+  for (const { slotIndex, nextCardsOn } of completed) {
+    if (nextCardsOn !== null && nextCardsOn > today && nextCardsOn > (waits.get(slotIndex) ?? "")) waits.set(slotIndex, nextCardsOn);
+  }
+  return waits;
+}
+
+/** The days left after today. 0 on the last one, and until it closes at 3:00 AM. */
+export function eliteDaysLeft(endsOn: GameDate, today: GameDate): number {
+  return Math.max(0, daysBetween(today, endsOn));
+}
+
 // ---------------------------------------------------------------------------
 // Progress
 // ---------------------------------------------------------------------------
@@ -166,6 +183,8 @@ export type EliteObjectiveProgress = ObjectiveProgress & {
   needed: number;
   /** What each day added, oldest first. A day short of a session shows here only. */
   days: { gameDate: GameDate; amount: number }[];
+  /** Every log that counts: any for a project, and those of days that made a session. */
+  countingLogIds: string[];
 };
 
 /**
@@ -199,20 +218,28 @@ export function eliteObjectiveProgress(params: {
       const logs = qualifying.filter((l) => l.gameDate === gameDate);
       return { gameDate, amount: logs.reduce((sum, l) => sum + (counted.get(l.id) ?? 0), 0) };
     });
-    return { ...total, needed: amount, days: days.filter((d) => d.amount > 0) };
+    return {
+      ...total,
+      needed: amount,
+      days: days.filter((d) => d.amount > 0),
+      countingLogIds: qualifying.map((l) => l.id),
+    };
   }
 
   const byDay = dates.map((gameDate) => ({
     gameDate,
     ...addUpTo(amount, qualifying.filter((l) => l.gameDate === gameDate)),
   }));
-  const sessions = byDay.filter((d) => d.complete).slice(0, target.sessions);
+  const complete = byDay.filter((d) => d.complete);
+  const sessions = complete.slice(0, target.sessions);
+  const sessionDates = new Set(complete.map((d) => d.gameDate));
   return {
     contributions: sessions.flatMap((d) => d.contributions),
     progress: sessions.length,
     needed: target.sessions,
     complete: sessions.length >= target.sessions,
     days: byDay.map((d) => ({ gameDate: d.gameDate, amount: d.progress })),
+    countingLogIds: qualifying.filter((l) => sessionDates.has(l.gameDate)).map((l) => l.id),
   };
 }
 

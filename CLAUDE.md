@@ -21,7 +21,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 6 (built): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5, built).
 
-**Round 7 (current): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2), choosing Elite quests and the 4th card (R7.3), and upgrades and rarity (R7.4). Build them in that order, each only when the user says so.
+**Round 7 (current): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3), and upgrades and rarity (R7.4). Build them in that order, each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -144,7 +144,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots and skill slots (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20) and skill slots (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
@@ -238,7 +238,7 @@ Well Rested follows the sleep check-in (below).
   - **XP taken back** is an `XpLog` entry (`QUEST_UNDONE`, `ACHIEVEMENT_TAKEN_BACK`) with the original's source, `payout` number and game date. A quest completed again gets the next `payout`, so it pays once overall.
   - **The warning:** an edit that would lower shown mastery or what a completed quest paid, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
   - **History:** `LogCorrection` keeps the old and new activity version, amount and time, and `CorrectionUndo` what the edit undid. The player never sees it.
-  - In code: `settleEditedQuests` (`game/quests.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
+  - In code: `settleEditedQuests` (`game/settle.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
 
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
 - **Offers:**
@@ -301,17 +301,19 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **Choosing a waiting activity** (`random_pool` CHOSEN) also happens when a card is changed into it and picked.
 
 ### Elite quests and upgrades (`docs/QUEST_SYSTEM.md`; `docs/LEVEL_UNLOCKS.md`, Quest Upgrades)
-**Rules only so far (R7.1):** pure functions in `game/elite.ts` and `game/upgrades.ts`. The app doesn't use them until R7.2 to R7.4.
-- **Slots:** 1 Elite slot from Level 5 and 2 from Level 20 (`eliteQuestSlots`). From Level 11, every offer deals 4 cards, Standard and Elite (`cardsPerOffer`).
+**In the app (R7.2):** Elite slots with Random cards, progress, the timer and the wait. **Rules only so far (R7.1):** attribute and skill cards, modifying and the 4th card (R7.3), and rarity and upgrades (R7.4, `game/upgrades.ts`).
+- **Slots:** 1 Elite slot from Level 5 and 2 from Level 20 (`eliteQuestSlots`), after the Standard ones on the quest log. They're numbered apart, so a slot is always a kind and a number. From Level 11, every offer deals 4 cards, Standard and Elite (`cardsPerOffer`).
+- **Like Standard slots:** 3 rerolls a day, the fresh quests question, sealed cards and dropping. An activity can be in only one active quest across both kinds. Elite quests never go stale.
 - **What an Elite quest asks for** comes from the catalog's `elite_target`: a number of sessions, or one project. Each activity has one Elite version, and the amount is that version's default.
   - **Sessions:** a session is a day whose qualifying logs reach the amount, and a day counts once. Which logs qualify is the same as for a Standard quest.
   - **Project:** adds up across days, in any version of its own activity, KIND ones included. Other activities for the same skill don't count (decided 12/25/2026).
 - **Cards:** Random, attribute and skill offers in the usual order, with no room check. Random and attribute cards roll 50 to 150 XP; skill cards and modified cards pay a flat 50.
   - An offer is never filled with other versions. An attribute or a skill that runs short deals activities that show only on a Standard card (decided 12/25/2026).
   - Modify changes only the activity. One modified quest per activity per game day, Standard and Elite together.
-- **Timer:** 7 days, not counting the day of the pick. Picked on a Friday, it ends when the next Friday closes at 3:00 AM.
-- **Wait:** a completed quest's slot gets new cards 3 game days later (Monday to Thursday). Dropped and expired quests don't start the wait. Neither date moves when a time zone change skips a date (decided 12/25/2026).
+- **Timer:** 7 days, not counting the day of the pick. Picked on a Friday, it ends when the next Friday closes at 3:00 AM (`Quest.endsOn`). The next sheet load ends it (EXPIRED, `expireEliteQuests`) with no penalty and deals new cards.
+- **Wait:** a completed quest's slot gets new cards 3 game days later (Monday to Thursday). It counts from the game date of the log that finished it (`Quest.nextCardsOn`), and until then the slot shows the date. Dropped and expired quests don't start the wait. Undoing a quest cancels it, and the quest returns with its time left. Neither date moves when a time zone change skips a date (decided 12/25/2026).
 - **Pay** (`questXp`): base XP × rarity × diminishing returns × effects, rounded once. Elite quests skip diminishing returns.
+- **In code:** `game/settle.ts` settles both kinds after a log or an edit. `QuestObjective.sessions` is null for a Standard quest or a project. Progress rows hold only full sessions, so a day that's short comes from the logs (`eliteQuestStates`). Slots are dealt by `dealMissingOffers`, and the sheet sends `eliteSlots`.
 - **Upgrade roll:** once, right after a pick, from Level 10 (`UPGRADE_ODDS`). Modified quests get none.
 - **What a rarity does** (`RARITY_RULES`): Uncommon ×1.5, Rare ×2 and Epic ×3 XP.
   - Standard: the Moderate version, the Heavy one, then the Heavy one with twice the target. A card that's already as heavy keeps its version and target.
@@ -356,7 +358,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 - **`effect_rule`:** the buffs and debuffs a log can earn, as JSON: `[{"buff": "Hydrated", "dailyMin": 6}]`. `min` is for one log, `dailyMin` for the game day's logs together. An unknown name stops the seed; retired rows are skipped.
 - **`quest_types`:** a comma-separated list such as `STANDARD, ELITE`. Trim the spaces. An empty value means the activity is never a quest.
 - **`elite_target`:** "1 session", "1 project" or 2 to 7 sessions, such as "3 sessions". Every active Elite activity needs one, or the seed stops.
-- **`related_activities`:** the activity groups an Elite upgrade can add, separated by semicolons. The seed stops on fewer than 2, or on one that isn't an active activity. The seed checks both columns but doesn't save them until R7.2.
+- **`related_activities`:** the activity groups an Elite upgrade can add, separated by semicolons. The seed stops on fewer than 2, or on one that isn't an active activity. Upgrades use it from R7.4.
 - **Versions:** an activity's three versions share an `activity_group` and differ by `intensity` (LIGHT, MODERATE, HEAVY).
 - **Mentor lines:** the MentorLines tab of the same sheet is exported to `prisma/data/mentor_lines.csv`. Columns: `line_id`, `category`, `speaker`, `line`, `status` (FINAL or PLACEHOLDER).
 

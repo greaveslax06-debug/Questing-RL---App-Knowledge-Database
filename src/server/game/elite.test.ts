@@ -6,6 +6,7 @@ import { parseCsv } from "../catalog/csv";
 import {
   changeEliteCard,
   eliteCardCandidates,
+  eliteDaysLeft,
   eliteEndsOn,
   eliteObjective,
   eliteObjectiveProgress,
@@ -13,6 +14,7 @@ import {
   isEliteTimeUp,
   nextEliteCardsOn,
   skillHasEliteQuests,
+  waitingEliteSlots,
   type EliteActivity,
 } from "./elite";
 import { shiftGameDate } from "./gameDay";
@@ -301,6 +303,22 @@ function log(code: string, amount: number, day: number, overrides: Partial<Progr
 const quest = { pickedAt: PICKED_AT, pickedOn: PICKED_ON, endsOn: eliteEndsOn(PICKED_ON) };
 const progress = (code: string, logs: ProgressLog[]) =>
   eliteObjectiveProgress({ ...quest, objective: eliteObjective(activity(code)), logs });
+
+describe("days left and waiting slots", () => {
+  it("TC-QUEST-009: counts down to 0 on the last day, and stays there until it closes", () => {
+    expect(["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-02"].map((today) => eliteDaysLeft("2027-01-01", today))).toEqual([7, 1, 0, 0]);
+  });
+
+  it("TC-QUEST-029: a slot waits until its cards' date, whichever of its quests set it", () => {
+    const completed = [
+      { slotIndex: 0, nextCardsOn: "2026-12-20" },
+      { slotIndex: 0, nextCardsOn: "2026-12-31" },
+      { slotIndex: 1, nextCardsOn: null },
+    ];
+    expect([...waitingEliteSlots(completed, "2026-12-30")]).toEqual([[0, "2026-12-31"]]);
+    expect(waitingEliteSlots(completed, "2026-12-31").size).toBe(0);
+  });
+});
 
 describe("sessions", () => {
   it("TC-QUEST-018: two 30-minute gym sessions on one day are 1 of 3", () => {

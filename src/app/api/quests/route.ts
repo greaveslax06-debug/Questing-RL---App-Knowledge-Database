@@ -11,6 +11,6 @@ export async function GET() {
 
   const sheet = await getCharacterSheet(userId, new Date());
   if (!sheet) return jsonError(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
-  const { questSlots, freshQuestsDue, questsCompleted, completedQuests } = sheet;
-  return Response.json({ questSlots, freshQuestsDue, questsCompleted, completedQuests } satisfies QuestsResponse);
+  const { questSlots, eliteSlots, freshQuestsDue, questsCompleted, completedQuests } = sheet;
+  return Response.json({ questSlots, eliteSlots, freshQuestsDue, questsCompleted, completedQuests } satisfies QuestsResponse);
 }

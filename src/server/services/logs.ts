@@ -440,11 +440,12 @@ export async function settleDay(
 
   const attributeEvents = await creditAttributes(tx, character.id, gameDate);
 
-  // A completed quest's slot gets a new offer, and so does any slot a level-up unlocked.
+  // A completed Standard quest's slot gets a new offer, and so does any slot a level-up unlocked.
+  // A completed Elite quest's slot waits (nextCardsOn).
   const offerEvents = await dealMissingOffers(tx, {
     characterId: character.id,
     level: levelReached,
-    alsoSlots: questPlan.settlement.completed.map((q) => q.slotIndex),
+    alsoSlots: questPlan.settlement.completed.filter((q) => q.kind === "STANDARD").map((q) => q.slotIndex),
     now: params.now,
     rng: params.rng,
   });

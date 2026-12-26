@@ -34,6 +34,7 @@ export function hasStatusEffects(level: number): boolean {
 
 export type LevelUnlocks = {
   questSlots: number;
+  eliteSlots: number;
   skillSlots: number;
   /** Modifying cards, and creating quests from an attribute or a skill. */
   modifyQuests: boolean;
@@ -47,6 +48,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     modifyQuests: !canModifyQuests(fromLevel) && canModifyQuests(toLevel),
     statusEffects: !hasStatusEffects(fromLevel) && hasStatusEffects(toLevel),
     questSlots: Math.max(0, standardQuestSlots(toLevel) - standardQuestSlots(fromLevel)),
+    eliteSlots: Math.max(0, eliteQuestSlots(toLevel) - eliteQuestSlots(fromLevel)),
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),
   };
 }
@@ -59,7 +61,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
 export function nextLevelUnlock(level: number, maxLevel: number): ({ level: number } & LevelUnlocks) | null {
   for (let next = level + 1; next <= maxLevel; next++) {
     const unlocks = levelUnlocks(next - 1, next);
-    if (unlocks.modifyQuests || unlocks.statusEffects || unlocks.questSlots > 0 || unlocks.skillSlots > 0) return { level: next, ...unlocks };
+    if (Object.values(unlocks).some(Boolean)) return { level: next, ...unlocks };
   }
   return null;
 }

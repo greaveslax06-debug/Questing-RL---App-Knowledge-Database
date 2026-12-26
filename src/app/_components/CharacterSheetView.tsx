@@ -94,7 +94,7 @@ function CharacterTab(props: {
 }) {
   const { sheet, goTo, onUpdate } = props;
   const openSkillSlots = sheet.skillSlots.empty.length;
-  const offersWaiting = sheet.questSlots.filter((s) => s.offer && !s.quest).length;
+  const offersWaiting = [...sheet.questSlots, ...sheet.eliteSlots].filter((s) => s.offer && !s.quest).length;
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
@@ -294,6 +294,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.modifyQuests ? "the power to modify quests" : null,
     next.statusEffects ? "buffs from what you do" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a new quest slot" : `${next.questSlots} new quest slots`) : null,
+    next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
   ].filter(Boolean);
   return (

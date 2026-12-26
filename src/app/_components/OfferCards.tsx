@@ -3,14 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction, fullPoolLine, nameBesideAmount } from "@/lib/format";
-import { PICK_BLOCK_LINES } from "@/lib/quests";
+import { formatAmount, formatFraction, formatQuestTarget, fullPoolLine, nameBesideAmount } from "@/lib/format";
+import { pickBlockLine } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
 import { ModifyCard } from "./ModifyCard";
 import { Button, ErrorNotice, IconButton, ParchmentCard, RerollIcon, SafetyNote, SealIcon, cx } from "./ui";
 
 // An offer's cards, with everything a player can do to one: accept, reroll, modify and reset.
-// Used by the quest log for a slot's Random cards, and by Create a quest. It sends only the
+// Used by the quest log for a slot's Random cards, Standard and Elite, and by Create a quest. It sends only the
 // choice; the server checks it and sets the XP.
 
 export const COULD_NOT_REACH = "Couldn't reach the guild hall. Check your connection and try again.";
@@ -79,9 +79,9 @@ export function OfferCards(props: {
           <div key={card.position} className="flex flex-col">
             <QuestCard
               card={card}
+              offer={offer}
               busy={busy}
               canReroll={rerolls.left > 0}
-              canModify={sheet.modifyQuests.unlocked}
               onAct={(action) => act(action, card.position)}
               onModify={() => {
                 setError(null);
@@ -98,13 +98,14 @@ export function OfferCards(props: {
 
 function QuestCard(props: {
   card: QuestCardView;
+  offer: QuestOfferView;
   busy: string | null;
   canReroll: boolean;
-  canModify: boolean;
   onAct: (action: "pick" | "reroll" | "reset") => void;
   onModify: () => void;
 }) {
-  const { card, busy, canReroll } = props;
+  const { card, offer, busy, canReroll } = props;
+  const pillMax = card.sessions ?? card.targetAmount;
   const sealed = card.blocked === "SEALED";
   const faded = card.blocked !== null && "opacity-55";
   return (
@@ -122,8 +123,8 @@ function QuestCard(props: {
       pill={{
         label: `${card.activityName} quest progress`,
         value: 0,
-        max: card.targetAmount,
-        text: formatFraction(0, card.targetAmount),
+        max: pillMax,
+        text: formatFraction(0, pillMax),
       }}
     >
       <div className={cx("flex flex-col items-center gap-3", faded)}>
@@ -134,8 +135,11 @@ function QuestCard(props: {
           <span className="font-display text-2xl font-bold tracking-heading">
             {nameBesideAmount(card.activityName, card.unit)}
           </span>{" "}
-          <span className="text-xl font-semibold">{formatAmount(card.targetAmount, card.unit)}</span>
+          <span className="text-xl font-semibold">{formatQuestTarget({ ...card, kind: offer.kind })}</span>
         </h3>
+        {offer.days !== null && (
+          <p className="text-sm font-semibold text-accent">{formatAmount(offer.days, "DAYS")} to see it through</p>
+        )}
         <MentorLine mentor={card.mentor} />
         <SafetyNote note={card.safetyNote} />
       </div>
@@ -143,7 +147,7 @@ function QuestCard(props: {
         <p className="flex items-start gap-2 text-left text-sm font-semibold">
           {sealed && <SealIcon className="size-8 text-accent" />}
           <span>
-            {PICK_BLOCK_LINES[card.blocked]}{" "}
+            {pickBlockLine(card.blocked, offer.kind)}{" "}
             {sealed && (
               <Link href="/settings" className="underline">
                 Open Settings
@@ -161,7 +165,7 @@ function QuestCard(props: {
         >
           {sealed ? "Sealed" : busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
         </Button>
-        {props.canModify && (
+        {offer.canModify && (
           <div className="flex gap-2">
             <Button
               variant="secondary"

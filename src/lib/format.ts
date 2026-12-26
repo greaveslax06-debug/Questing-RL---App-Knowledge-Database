@@ -1,6 +1,6 @@
 // Display helpers. Browser-safe; formatting only, no game rules.
 
-import type { EffortPool } from "./types";
+import type { EffortPool, QuestKind } from "./types";
 
 const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   MINUTES: ["minute", "minutes"],
@@ -10,6 +10,7 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   REPS: ["rep", "reps"],
   PAGES: ["page", "pages"],
   CUPS: ["cup", "cups"],
+  DAYS: ["day", "days"],
 };
 
 /** Up to two decimals, so a cup and a quarter reads 1.25. */
@@ -67,6 +68,25 @@ export function formatTimeLeft(ms: number): string {
 /** 20, 30, "MINUTES" -> "20 of 30 minutes". */
 export function formatProgress(progress: number, target: number, unit: string): string {
   return `${formatNumber(progress)} of ${formatAmount(target, unit)}`;
+}
+
+/**
+ * What a quest asks for: "30 minutes", or for an Elite one "3 sessions of 30 minutes", "240 minutes
+ * in one day" or "120 minutes in all". Something done once a day reads "5 sessions, one a day".
+ */
+export function formatQuestTarget(quest: {
+  kind: QuestKind;
+  targetAmount: number;
+  unit: string;
+  sessions: number | null;
+}): string {
+  const { targetAmount, unit, sessions } = quest;
+  const amount = formatAmount(targetAmount, unit);
+  if (quest.kind === "STANDARD") return amount;
+  if (sessions === null) return `${amount} in all`;
+  const once = unit === "COUNT" && targetAmount === 1;
+  if (sessions === 1) return once ? "1 session" : `${amount} in one day`;
+  return once ? `${sessions} sessions, one a day` : `${sessions} sessions of ${amount}`;
 }
 
 /** The gentle line for XP that diminishing returns lowered. `what` is "log" or "quest". */

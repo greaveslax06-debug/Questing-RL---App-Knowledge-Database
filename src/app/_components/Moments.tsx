@@ -25,6 +25,13 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.questSlots > 0) {
     lines.push(u.questSlots === 1 ? "A new quest slot opens. Fresh quest cards await." : `${u.questSlots} new quest slots open.`);
   }
+  if (u.eliteSlots > 0) {
+    lines.push(
+      u.eliteSlots === 1
+        ? "An Elite quest slot opens. Bigger trials, richer rewards, and 7 days to see each one through."
+        : `${u.eliteSlots} Elite quest slots open.`,
+    );
+  }
   if (u.skillSlots > 0) {
     lines.push(u.skillSlots === 1 ? "A new skill slot opens. Choose a skill to train." : `${u.skillSlots} new skill slots open.`);
   }
@@ -37,6 +44,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.modifyQuests ? "the power to modify quests" : null,
     next.statusEffects ? "buffs from what you do" : null,
     next.questSlots > 0 ? (next.questSlots === 1 ? "a quest slot" : `${next.questSlots} quest slots`) : null,
+    next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
   ]
     .filter(Boolean)
@@ -181,7 +189,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           {
             key,
             icon: "⚔️",
-            eyebrow: "Quest complete",
+            eyebrow: e.kind === "ELITE" ? "Elite quest complete" : "Quest complete",
             title: e.activityName,
             detail: `+${e.xpPaid} XP`,
             lines: e.reducedPool ? [reducedXpLine(e.reducedPool, "quest")] : [],
