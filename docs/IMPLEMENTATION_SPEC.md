@@ -2,9 +2,9 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.25  
+Version: 0.26  
 Status: Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -36,7 +36,7 @@ For the slice, this document replaces the phases in the Roadmap.
 > * The database tables already exist from the first migration in M0.  
 > * prisma/seed.ts loads: skills (one per distinct primary\_skill, with its category and specialization), the 375 activities from prisma/data/activities.csv, the mentor lines from prisma/data/mentor\_lines.csv, and the Challenge Accepted achievement (50 XP).  
 > * Seeding can be run again safely (it updates rows by code instead of duplicating them).  
-> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement. Since 12/15/2026 the catalog has 405 activities (6 of them retired: Sleep and Water on waking) and 41 skills (B-061), new names with the old ones as aliases (B-056), a hand-set versions\_differ\_by (B-063) and a safety\_note column (B-062), and water is counted in cups (B-057: a CUPS unit replaces LITERS, and past water logs convert at 4.2 cups per liter); the quest round seeds them. Since 12/24/2026 it has 408 activities, with Physical therapy and a random\_pool column.
+> * **Done when:** npx prisma db seed runs cleanly, and the database has 375 activities, 25 mentor lines and 1 achievement. Since 12/15/2026 the catalog has 405 activities (6 of them retired: Sleep and Water on waking) and 41 skills (B-061), new names with the old ones as aliases (B-056), a hand-set versions\_differ\_by (B-063) and a safety\_note column (B-062), and water is counted in cups (B-057: a CUPS unit replaces LITERS, and past water logs convert at 4.2 cups per liter); the quest round seeds them. Since 12/24/2026 it has 408 activities, with Physical therapy and a random\_pool column. Since the food trim (12/25/2026, B-082), 384 of them are active.
 
 ### **M2: Game rules library**
 
@@ -377,7 +377,7 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ## **Round 6: Buffs, Debuffs and Sleep**
 
-Round 6 covers backlog items B-014 (buffs and debuffs), B-015 (the sleep check-in and the Well Rested\! streak), B-066 (morning water) and B-077 (the Forged Weekly\! streak), decided 12/24/2026. The rules are in \[PROGRESSION\]BUFFS\_DEBUFFS v0.2, \[PROGRESSION\]SLEEP\_SYSTEM v0.6, \[PROGRESSION\]STREAK\_SYSTEM v0.6 and \[PROGRESSION\]ATTRIBUTES v0.10.  
+Round 6 covers backlog items B-014 (buffs and debuffs), B-015 (the sleep check-in and the Well Rested\! streak), B-066 (morning water) and B-077 (the Forged Weekly\! streak), decided 12/24/2026, and B-082 (the food trim), decided 12/25/2026. The rules are in \[PROGRESSION\]BUFFS\_DEBUFFS v0.4, \[PROGRESSION\]SLEEP\_SYSTEM v0.6, \[PROGRESSION\]STREAK\_SYSTEM v0.6 and \[PROGRESSION\]ATTRIBUTES v0.10.  
 Not in this round: the Buff Opportunity Board and Wisdom Guides, imported sleep data, notifications (Round 9), the hydration and sleep achievements (a later round), and the look and sound of streaks at login (Round 11).  
 Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R6.1." R6.1, R6.3, R6.4 and R6.5 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R6.3 also needs npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built. Docs that join docs/ in this round lose their old copy in docs/later/.
 
@@ -399,12 +399,15 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **R6.3: Buffs and debuffs in the app**
 
+> * Before starting: bring in the food trim (decided 12/25/2026, B-082). Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating are retired the way Sleep was: past logs and XP stay. Healthy eating is now 1 meal, 2 meals or 3 meals, so the amount picks its version, and all three count toward Nourished. Home cooking still asks for the version.  
+> * The tests on main fail until they match the new catalog, so update them first: the counts and the retired activities in catalog.test.ts (408 activities, 384 active), the activities that ask for a version in logging.test.ts (88 activities now go by the amount), and the Nourished cases in effects.test.ts, which used Snack. Update the line about Healthy eating in CLAUDE.md too.  
+> * Open cards for a retired food replace themselves. A quest already picked for one can't be finished with that food after the seed, so finish any before seeding the live database.  
 > * Log and quest XP use the effects active at that moment, after diminishing returns and before the daily limits. Each XpLog entry records the multiplier, and the XpLog total still matches the character's XP.  
 > * An edited or deleted log works its buff and the day's later logs out again, in the same locked transaction. Completed quests keep their XP.  
 > * Attributes: on a day the player is Overtrained, each strained attribute's credited points are cut by 25%. When an earlier day's logs change, the next day is credited again.  
 > * Nothing is worked out for days before this milestone, so past logs don't start a debuff or change XP already paid. Players below Level 2 earn nothing.  
 > * App: the Character tab lists active effects with what they do and the time left. A log's result says when a buff starts, and the day recap lists the day's buffs and debuffs. The Level 2 moment names status effects beside Modify quests.  
-> * **Done when:** TC-BUFF-001 to 008 pass, apart from Well Rested, which comes in R6.4; EX-BUFF-001 to 004 and 006 hold; Missed Day Entry pays its normal XP; and the live database is migrated and seeded.
+> * **Done when:** TC-BUFF-001 to 008 pass, apart from Well Rested, which comes in R6.4; EX-BUFF-001 to 004 and 006 hold; Missed Day Entry pays its normal XP; the seed loads 408 activities (384 active); and the live database is migrated and seeded.
 
 ### **R6.4: The sleep check-in**
 
@@ -477,4 +480,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.22. Q4 and Q5 follow three decisions: the fresh quests question is only for cards from an earlier day, an activity can be in only one active quest at a time, and a raised target stops at the activity's maximum per log. Q4 starts by updating the Q3 rules library to match (decided 12/24/2026).  
 > * 12/24/2026: v0.23. Q7 starts with two changes to what Q5 built: a new mentor line when a card changes category, and cards from an attribute or a skill that stay from day to day (decided 12/24/2026).  
 > * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.  
-> * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).
+> * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).  
+> * 12/25/2026: v0.26. The food trim (B-082) joins Round 6: R6.3 starts by updating the tests to the trimmed catalog, and its seed brings the trim to the live database.

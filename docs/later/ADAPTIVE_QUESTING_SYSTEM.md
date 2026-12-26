@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-25 -->
 
 # **Adaptive Questing System**
 
-**Version: 0.12**
+**Version: 0.13**
 
 **Status:** Draft
 
-**Last Updated: 12/24/2026**
+**Last Updated: 12/25/2026**
 
 **Owner:** Travis
 
@@ -51,7 +51,7 @@ Every node of the catalog tree keeps its own score, on four tiers:
 * Category, for example Hobbies (5 categories).  
 * Specialization, for example Sports (23 specializations).  
 * Skill, for example Tennis (41 skills).  
-* Activity, for example Tennis practice (136 activity groups, 134 of them active). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
+* Activity, for example Tennis practice (136 activity groups, 128 of them active). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
 
 Quests are not a separate tier. Quest events count toward the quest's activity. For an Elite quest with several objectives, that's its first objective's activity.
 
@@ -284,4 +284,5 @@ The player should feel discovered.
 * 12/15/2026: v0.9. 133 of the 135 activity groups are active, now that Sleep and Water on waking are retired.  
 * 12/24/2026: v0.10. Offers can come from a skill as well as an attribute, and a modified card counts toward the activity it was changed to (decided 12/23/2026). Activities marked CHOSEN join the draw once the player has chosen them, and Physical therapy brings the catalog to 136 activity groups (decided 12/24/2026).  
 * 12/24/2026: v0.11. Mastery earned while a skill isn't in a slot counts toward interest as it's earned (decided 12/24/2026). Skill count corrected to 41\.  
-* 12/24/2026: v0.12. When an attribute or skill has too few activities, heavier versions never come from an activity already in an active quest (decided 12/24/2026).
+* 12/24/2026: v0.12. When an attribute or skill has too few activities, heavier versions never come from an activity already in an active quest (decided 12/24/2026).  
+* 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.
