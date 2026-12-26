@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseActivities, parseMentorLines } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import { fullPools, logLoad, poolOf, type DayPools } from "./attributes";
+import type { QuestRarity } from "./config";
 import { shiftGameDate } from "./gameDay";
 import {
   amountStillNeeded,
@@ -824,6 +825,13 @@ describe("stale quests", () => {
   it("doesn't count a date skipped by a time zone change", () => {
     const passedOver = ["2026-12-01", "2026-12-09"];
     expect([stale("2026-12-10", { passedOver }), stale("2026-12-11", { passedOver })]).toEqual([false, true]);
+  });
+
+  it("gives Rare and Epic quests 7 days", () => {
+    const quest = { pickedOn: "2026-12-07", lastProgressOn: null, lastKeptOn: null };
+    const staleOn = (rarity: QuestRarity) =>
+      [1, 2, 3, 4, 5, 6, 7].find((days) => isQuestStale({ ...quest, rarity, today: shiftGameDate("2026-12-07", days) }));
+    expect((["COMMON", "UNCOMMON", "RARE", "EPIC"] as const).map(staleOn)).toEqual([3, 3, 7, 7]);
   });
 });
 

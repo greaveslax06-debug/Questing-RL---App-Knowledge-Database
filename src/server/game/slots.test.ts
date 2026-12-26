@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canModifyQuests, levelUnlocks, nextLevelUnlock, skillSlots, standardQuestSlots } from "./slots";
+import { canModifyQuests, cardsPerOffer, eliteQuestSlots, levelUnlocks, nextLevelUnlock, skillSlots, standardQuestSlots } from "./slots";
 
 describe("slots", () => {
   it("matches the LEVEL_UNLOCKS slot table", () => {
@@ -13,6 +13,14 @@ describe("slots", () => {
       expect(skillSlots(level), `skill slots at ${level}`).toBe(skill);
       expect(standardQuestSlots(level), `quest slots at ${level}`).toBe(standard);
     }
+  });
+
+  it("opens Elite slots at Levels 5 and 20", () => {
+    expect([1, 4, 5, 19, 20, 30].map(eliteQuestSlots)).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
+  it("TC-QUEST-011: deals 4 cards for each offer from Level 11", () => {
+    expect([1, 10, 11, 30].map(cardsPerOffer)).toEqual([3, 3, 4, 4]);
   });
 
   it("caps skill slots at 12", () => {

@@ -1,9 +1,18 @@
-// Standard quest cards, quest progress and completion rewards (docs/QUEST_SYSTEM.md).
+// Standard quest cards, quest progress and completion rewards (docs/QUEST_SYSTEM.md). What's
+// different about Elite quests is in elite.ts, and upgrades are in upgrades.ts.
 
 import { poolOf, questMultiplier, reducedXp, type DayPools } from "./attributes";
-import { SEALED_CARDS, STANDARD_QUESTS, type Attribute, type BuiltAttribute, type LoadPool } from "./config";
+import {
+  RARITY_RULES,
+  SEALED_CARDS,
+  STANDARD_QUESTS,
+  type Attribute,
+  type BuiltAttribute,
+  type LoadPool,
+  type QuestRarity,
+} from "./config";
 import { daysBetween, type GameDate } from "./gameDay";
-import { canModifyQuests } from "./slots";
+import { canModifyQuests, cardsPerOffer } from "./slots";
 import type { ExerciseLimitation } from "@/lib/intake";
 import type { PickBlock } from "@/lib/quests";
 
@@ -54,9 +63,11 @@ const TIME_UNITS: ReadonlySet<ActivityUnit> = new Set(["MINUTES", "HOURS"]);
 // Offers
 // ---------------------------------------------------------------------------
 
-/** Base XP for a Standard quest, rolled when the card is dealt: 10 to 25. */
-export function rollQuestXp(rng: Rng): number {
-  const { xpMin, xpMax } = STANDARD_QUESTS;
+/** The lowest and highest base XP a card can roll. */
+export type XpRange = { xpMin: number; xpMax: number };
+
+/** Base XP for a quest, rolled when the card is dealt: 10 to 25 for a Standard quest. */
+export function rollQuestXp(rng: Rng, { xpMin, xpMax }: XpRange = STANDARD_QUESTS): number {
   return xpMin + Math.floor(rng() * (xpMax - xpMin + 1));
 }
 
@@ -103,11 +114,20 @@ export function standardQuestCandidates(
   ),
   fullPools: ReadonlySet<LoadPool> = new Set(),
 ): { eligible: QuestActivity[]; fallbacks: QuestActivity[][] } {
+  const withRoom = catalog.filter((a) => isStandardQuestActivity(a) && !fullPools.has(poolOf(a.attribute)));
+  return inDealOrder(withRoom, slottedSkillIds, slottedCategories);
+}
+
+/** Sorts what can be dealt into the usual order: slotted skills, the same categories, the rest. */
+export function inDealOrder(
+  activities: readonly QuestActivity[],
+  slottedSkillIds: ReadonlySet<string>,
+  slottedCategories: ReadonlySet<string>,
+): { eligible: QuestActivity[]; fallbacks: QuestActivity[][] } {
   const eligible: QuestActivity[] = [];
   const sameCategory: QuestActivity[] = [];
   const rest: QuestActivity[] = [];
-  for (const a of catalog) {
-    if (!isStandardQuestActivity(a) || fullPools.has(poolOf(a.attribute))) continue;
+  for (const a of activities) {
     if (slottedSkillIds.has(a.skillId)) eligible.push(a);
     else if (slottedCategories.has(a.category)) sameCategory.push(a);
     else rest.push(a);
@@ -129,13 +149,16 @@ export type CardCandidates = {
   eligible: readonly QuestActivity[];
   fallbacks?: readonly (readonly QuestActivity[])[];
   /**
-   * More versions of the same activities, for when an attribute or a skill has fewer
-   * activities than cards. Lightest first, and without the versions already in use.
+   * What's dealt when an attribute or a skill has fewer activities than cards. For Standard
+   * quests, more versions of the same activities, lightest first and without the versions
+   * already in use. For Elite quests, activities that show only on a Standard card.
    */
   otherVersions?: readonly (readonly QuestActivity[])[];
   excludedGroups: ReadonlySet<string>;
   /** Every card pays this instead of a rolled reward. */
   flatXp?: number;
+  /** What rolled rewards range between. A Standard quest's range when it's left out. */
+  xpRange?: XpRange;
 };
 
 /**
@@ -170,7 +193,7 @@ export function cardCandidates(
 ): CardCandidates {
   const { catalog, slottedSkillIds, chosen, activeQuests, openCards } = params;
   const groupsInUse = [...activeQuests, ...openCards].map((v) => v.activityGroup);
-  const canDeal = (a: QuestActivity) => a.randomPool === "EVERYONE" || chosen.has(a.activityGroup);
+  const canDeal = (a: QuestActivity) => canBeDealt(a, chosen);
 
   if (source.kind === "RANDOM") {
     const slottedCategories = new Set(catalog.filter((a) => slottedSkillIds.has(a.skillId)).map((a) => a.category));
@@ -196,6 +219,11 @@ export function cardCandidates(
     excludedGroups: new Set(groupsInUse),
     flatXp: source.kind === "SKILL" ? STANDARD_QUESTS.flatXp : undefined,
   };
+}
+
+/** Whether an activity can be dealt to this player at random, or still waits to be chosen. */
+export function canBeDealt(a: Pick<QuestActivity, "randomPool" | "activityGroup">, chosen: ReadonlySet<string>): boolean {
+  return a.randomPool === "EVERYONE" || chosen.has(a.activityGroup);
 }
 
 /** Whether a skill can offer "Create a quest for ...". One with no Standard quests, such as Camping, can't. */
@@ -246,13 +274,13 @@ function drawMentorLine(category: string, mentorLines: readonly MentorLineRef[],
 
 function dealCard(
   activity: QuestActivity,
-  { mentorLines, rng, flatXp }: { mentorLines: readonly MentorLineRef[]; rng: Rng; flatXp?: number },
+  { mentorLines, rng, flatXp, xpRange }: { mentorLines: readonly MentorLineRef[]; rng: Rng; flatXp?: number; xpRange?: XpRange },
 ): DealtCard {
   return {
     activityCode: activity.code,
     activityGroup: activity.activityGroup,
     targetAmount: activity.defaultAmount,
-    xpReward: flatXp ?? rollQuestXp(rng),
+    xpReward: flatXp ?? rollQuestXp(rng, xpRange),
     mentorLineId: drawMentorLine(activity.category, mentorLines, rng),
   };
 }
@@ -296,7 +324,7 @@ function drawActivity(
 }
 
 /**
- * Deals an offer for an empty slot: up to 3 cards, each a different activity, none for
+ * Deals an offer for an empty slot: up to `count` cards, each a different activity, none for
  * an activity in `excludedGroups` (active quests and other open offers). Each card comes
  * from `eligible` while it has anything left, then from each of `fallbacks` in turn, then
  * from `otherVersions`, the only way one activity fills several cards.
@@ -304,9 +332,14 @@ function drawActivity(
  * Mental pools both full, the Recovery activities can run out (decided 12/13/2026).
  */
 export function dealOffer(
-  params: CardCandidates & { mentorLines: readonly MentorLineRef[]; rng: Rng; count?: number },
+  params: CardCandidates & {
+    mentorLines: readonly MentorLineRef[];
+    rng: Rng;
+    /** From cardsPerOffer. Without it, what a new character gets. */
+    count?: number;
+  },
 ): DealtCard[] {
-  const count = params.count ?? STANDARD_QUESTS.cardsPerOffer;
+  const count = params.count ?? cardsPerOffer(1);
   const blockedGroups = new Set(params.excludedGroups);
   const blockedCodes = new Set<string>();
   const cards: DealtCard[] = [];
@@ -335,13 +368,15 @@ export function dealFreshCards(
     shown: readonly VersionRef[];
     mentorLines: readonly MentorLineRef[];
     rng: Rng;
+    /** How many cards an offer has now, from cardsPerOffer. */
+    offerSize?: number;
   },
 ): { position: number; card: DealtCard }[] {
   const { today, cards } = params;
   const older = cards.filter((c) => c.dealtOn < today).map((c) => c.position);
   if (older.length === 0) return [];
   const taken = new Set(cards.map((c) => c.position));
-  const empty = Array.from({ length: STANDARD_QUESTS.cardsPerOffer }, (_, i) => i).filter((i) => !taken.has(i));
+  const empty = Array.from({ length: params.offerSize ?? cardsPerOffer(1) }, (_, i) => i).filter((i) => !taken.has(i));
   const positions = [...older.sort((a, b) => a - b), ...empty];
   const shownCodes = new Set(params.shown.map((v) => v.code));
   const fresh = dealOffer({
@@ -516,7 +551,8 @@ export function freshQuestsDue(params: {
 /**
  * Whether a Standard quest asks "Still on your path?": 3 game days after its last progress,
  * its pick or its last keep, whichever is latest. Last moved on Monday, it asks on Thursday.
- * A date skipped by a time zone change was never a game day, so it doesn't count.
+ * Rare and Epic quests get 7 days, because their targets are bigger. A date skipped by a time
+ * zone change was never a game day, so it doesn't count.
  */
 export function isQuestStale(params: {
   today: GameDate;
@@ -524,11 +560,12 @@ export function isQuestStale(params: {
   lastProgressOn: GameDate | null;
   lastKeptOn: GameDate | null;
   passedOver?: readonly GameDate[];
+  rarity?: QuestRarity;
 }): boolean {
-  const { today, pickedOn, lastProgressOn, lastKeptOn, passedOver = [] } = params;
+  const { today, pickedOn, lastProgressOn, lastKeptOn, passedOver = [], rarity = "COMMON" } = params;
   const from = [pickedOn, lastProgressOn, lastKeptOn].reduce<GameDate>((a, b) => (b !== null && b > a ? b : a), pickedOn);
   const skipped = passedOver.filter((date) => date > from && date <= today).length;
-  return daysBetween(from, today) - skipped >= STANDARD_QUESTS.staleAfterDays;
+  return daysBetween(from, today) - skipped >= RARITY_RULES[rarity].staleAfterDays;
 }
 
 // ---------------------------------------------------------------------------
@@ -574,6 +611,19 @@ export type ObjectiveProgress = {
 };
 
 /**
+ * The logs that can count toward a quest at all, oldest first: made after the pick, for the
+ * day of the pick or later, and not a missed-day entry.
+ */
+export function logsSincePick(
+  logs: readonly ProgressLog[],
+  { pickedAt, pickedOn }: { pickedAt: Date; pickedOn: GameDate },
+): ProgressLog[] {
+  return logs
+    .filter((l) => !l.missedDayEntry && l.loggedAt > pickedAt && l.gameDate >= pickedOn)
+    .sort((a, b) => a.loggedAt.getTime() - b.loggedAt.getTime());
+}
+
+/**
  * Adds up the qualifying logs made after the pick, oldest first, and drops anything
  * beyond the target. A late-night log for the day that just ended doesn't count toward a
  * quest picked after midnight (DAYS_AND_TIME_ZONES, The Game Day), and a missed-day entry
@@ -588,26 +638,22 @@ export function objectiveProgress(params: {
   pickedOn: GameDate;
   logs: readonly ProgressLog[];
 }): ObjectiveProgress {
-  const qualifying = params.logs
-    .filter(
-      (l) =>
-        !l.missedDayEntry &&
-        l.loggedAt > params.pickedAt &&
-        l.gameDate >= params.pickedOn &&
-        logCountsToward(params.objective, l.activity),
-    )
-    .sort((a, b) => a.loggedAt.getTime() - b.loggedAt.getTime());
+  const qualifying = logsSincePick(params.logs, params).filter((l) => logCountsToward(params.objective, l.activity));
+  return addUpTo(params.targetAmount, qualifying);
+}
 
+/** Adds up logs in the order given, dropping anything beyond the target. */
+export function addUpTo(targetAmount: number, logs: readonly ProgressLog[]): ObjectiveProgress {
   const contributions: ObjectiveProgress["contributions"] = [];
   let progress = 0;
-  for (const log of qualifying) {
-    const room = params.targetAmount - progress;
+  for (const log of logs) {
+    const room = targetAmount - progress;
     if (room <= 0) break;
     const amountCounted = Math.min(log.amount, room);
     contributions.push({ logId: log.id, amountCounted });
     progress += amountCounted;
   }
-  return { contributions, progress, complete: progress >= params.targetAmount };
+  return { contributions, progress, complete: progress >= targetAmount };
 }
 
 // ---------------------------------------------------------------------------
@@ -652,6 +698,26 @@ export function justCompletedGroups(endedInSlot: readonly EndedQuest[]): string[
 // ---------------------------------------------------------------------------
 // Settling active quests after a log action
 // ---------------------------------------------------------------------------
+
+/**
+ * What a completed quest pays (docs/QUEST_SYSTEM.md, Rewards): base XP × rarity × diminishing
+ * returns × buffs and debuffs, rounded once. An Elite quest always pays in full, however full
+ * its load pool is.
+ */
+export function questXp(params: {
+  type: "STANDARD" | "ELITE";
+  /** What the card showed. */
+  baseXp: number;
+  rarity?: QuestRarity;
+  /** From questMultiplier. Ignored for an Elite quest. */
+  poolMultiplier: number;
+  /** What the buffs and debuffs active when it completes multiply it by. */
+  effect?: number;
+}): number {
+  const { xpMultiplier } = RARITY_RULES[params.rarity ?? "COMMON"];
+  const pool = params.type === "ELITE" ? 1 : params.poolMultiplier;
+  return reducedXp(params.baseXp, xpMultiplier * pool * (params.effect ?? 1));
+}
 
 export type ActiveQuestInput = {
   id: string;
@@ -710,18 +776,18 @@ export function settleQuests(params: {
     progress.push(progressEntry(quest, result, params.logs));
     if (result.complete) {
       const { attribute } = quest.objective.activity;
-      const multiplier = questMultiplier({
+      const poolMultiplier = questMultiplier({
         attribute,
         dayLogs: params.day.logs,
         questLogIds: new Set(result.contributions.map((c) => c.logId)),
         optimal: params.day.optimal,
       });
-      const xpPaid = reducedXp(quest.xpReward, multiplier * (params.effect ?? 1));
+      const pay = { type: "STANDARD", baseXp: quest.xpReward, poolMultiplier } as const;
       completed.push({
         questId: quest.id,
         slotIndex: quest.slotIndex,
-        xpPaid,
-        reducedPool: reducedXp(quest.xpReward, multiplier) < quest.xpReward ? poolOf(attribute) : null,
+        xpPaid: questXp({ ...pay, effect: params.effect }),
+        reducedPool: questXp(pay) < quest.xpReward ? poolOf(attribute) : null,
       });
     }
   }

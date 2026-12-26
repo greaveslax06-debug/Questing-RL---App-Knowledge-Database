@@ -3,8 +3,9 @@
 // Columns: docs/ACTIVITY_CATALOG.md (Catalog Spreadsheet) and CLAUDE.md (Catalog data).
 
 import { z } from "zod";
-import { EFFECTS, type EffectCode, type EffectDefinition } from "../game/config";
+import { EFFECTS, ELITE_QUESTS, type EffectCode, type EffectDefinition } from "../game/config";
 import type { EffectRule } from "../game/effects";
+import type { EliteTarget } from "../game/elite";
 import type { CsvRow } from "./csv";
 
 const CATEGORIES = ["FITNESS", "HEALTH", "CAREER", "EDUCATION", "HOBBIES"] as const;
@@ -40,12 +41,31 @@ const questKinds = z
   .pipe(z.array(z.enum(QUEST_KINDS)));
 
 /** "gym; lifting; weights" -> ["gym", "lifting", "weights"] */
-const aliases = z.string().transform((v) =>
+const semicolonList = z.string().transform((v) =>
   v
     .split(";")
     .map((s) => s.trim())
     .filter((s) => s.length > 0),
 );
+
+/**
+ * "1 session" and "1 project", or a number of sessions such as "3 sessions". A session is a
+ * day, so there can't be more of them than days on the timer. "" -> null.
+ */
+const eliteTarget = z
+  .string()
+  .trim()
+  .transform((v, ctx): EliteTarget | null => {
+    if (v === "") return null;
+    if (v === "1 project") return { kind: "PROJECT" };
+    const sessions = v === "1 session" ? 1 : Number(/^(\d+) sessions$/.exec(v)?.[1]);
+    if ((v === "1 session" || sessions >= 2) && sessions <= ELITE_QUESTS.timerDays) return { kind: "SESSIONS", sessions };
+    ctx.addIssue({
+      code: "custom",
+      message: `"${v}" isn't "1 session", "1 project" or 2 to ${ELITE_QUESTS.timerDays} sessions, such as "3 sessions"`,
+    });
+    return z.NEVER;
+  });
 
 /** An empty note means the activity has no real physical risk to mention. */
 const optionalText = z.string().trim().transform((v) => (v === "" ? null : v));
@@ -105,13 +125,15 @@ const activityRowSchema = z
     unit: z.enum(UNITS),
     default_amount: positiveNumber,
     max_amount_per_log: positiveNumber,
-    aliases,
+    aliases: semicolonList,
     character_xp: wholeNumber,
     skill_xp: wholeNumber,
     intensity_score: wholeNumber.pipe(z.number().min(1).max(10)),
     attribute: z.enum(ATTRIBUTES),
     attribute_points: wholeNumber.pipe(z.number().min(1)),
     quest_types: questKinds,
+    elite_target: eliteTarget,
+    related_activities: semicolonList,
     versions_differ_by: z.enum(VERSIONS_DIFFER_BY),
     random_pool: z.enum(RANDOM_POOLS),
     safety_note: optionalText,
@@ -121,6 +143,20 @@ const activityRowSchema = z
   })
   .refine((r) => r.default_amount <= r.max_amount_per_log, {
     message: "default_amount is above max_amount_per_log",
+  })
+  .superRefine((r, ctx) => {
+    if (!r.active || !r.quest_types.includes("ELITE")) return;
+    if (r.elite_target === null) {
+      ctx.addIssue({ code: "custom", path: ["elite_target"], message: "an Elite activity needs one" });
+    }
+    const related = new Set(r.related_activities.filter((group) => group !== r.activity_group));
+    if (related.size < ELITE_QUESTS.minRelatedActivities) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["related_activities"],
+        message: `an Elite activity needs at least ${ELITE_QUESTS.minRelatedActivities} different ones, besides itself`,
+      });
+    }
   });
 
 export type ActivitySeed = {
@@ -141,6 +177,10 @@ export type ActivitySeed = {
   attribute: (typeof ATTRIBUTES)[number];
   attributePoints: number;
   questKinds: (typeof QUEST_KINDS)[number][];
+  /** What it asks for as an Elite quest. Null when it can't be one, or is retired. */
+  eliteTarget: EliteTarget | null;
+  /** The activity groups an Elite upgrade can add. */
+  relatedActivities: string[];
   versionsDifferBy: (typeof VERSIONS_DIFFER_BY)[number];
   randomPool: (typeof RANDOM_POOLS)[number];
   safetyNote: string | null;
@@ -180,9 +220,12 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
 
   rows.forEach((row, index) => {
     // A retired activity can't be logged, so its effects aren't read (Sleep's old rows name
-    // Sleep Deprived, which no longer exists).
+    // Sleep Deprived, which no longer exists). It can't be a quest either, so neither is its
+    // Elite target.
     const retired = row.active?.trim().toUpperCase() === "FALSE";
-    const result = activityRowSchema.safeParse(retired ? { ...row, effect_rule: "" } : row);
+    const result = activityRowSchema.safeParse(
+      retired ? { ...row, effect_rule: "", elite_target: "", related_activities: "" } : row,
+    );
     const label = `activities.csv row ${index + 2} (${row.code ?? "no code"})`;
     if (!result.success) {
       errors.push(`${label}: ${describeIssues(result.error)}`);
@@ -212,6 +255,8 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
       attribute: r.attribute,
       attributePoints: r.attribute_points,
       questKinds: r.quest_types,
+      eliteTarget: r.elite_target,
+      relatedActivities: r.related_activities,
       versionsDifferBy: r.versions_differ_by,
       randomPool: r.random_pool,
       safetyNote: r.safety_note,
@@ -220,6 +265,15 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
       effectRules: r.effect_rule,
     });
   });
+
+  // A retired activity can't be logged, so an upgrade can't ask for it.
+  const activeGroups = new Set(activities.filter((a) => a.active).map((a) => a.activityGroup));
+  for (const a of activities) {
+    const missing = a.relatedActivities.filter((group) => !activeGroups.has(group));
+    if (missing.length > 0) {
+      errors.push(`activities.csv (${a.code}): related_activities: no active activity called ${missing.join(", ")}`);
+    }
+  }
 
   if (errors.length > 0) {
     throw new Error(`Activity catalog has ${errors.length} bad row(s):\n${errors.join("\n")}`);

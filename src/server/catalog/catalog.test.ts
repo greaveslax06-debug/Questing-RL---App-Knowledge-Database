@@ -23,7 +23,9 @@ function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
     intensity_score: "6",
     attribute: "STR",
     attribute_points: "1",
-    quest_types: "STANDARD, ELITE",
+    quest_types: "STANDARD",
+    elite_target: "",
+    related_activities: "",
     versions_differ_by: "AMOUNT",
     random_pool: "EVERYONE",
     safety_note: "",
@@ -86,6 +88,52 @@ describe("effect_rule", () => {
   });
 });
 
+describe("elite_target and related_activities", () => {
+  const core = activityRow({ code: "FIT_CORE_L", activity_group: "FIT_CORE" });
+  const stretch = activityRow({ code: "FIT_STRETCH_L", activity_group: "FIT_STRETCH" });
+  const gym = (overrides: Partial<CsvRow> = {}) =>
+    activityRow({
+      quest_types: "STANDARD, ELITE",
+      elite_target: "3 sessions",
+      related_activities: "FIT_CORE; FIT_STRETCH",
+      ...overrides,
+    });
+  const parse = (row: CsvRow) => parseActivities([row, core, stretch])[0];
+
+  it("reads one session, one project and a number of sessions", () => {
+    expect(parse(gym())).toMatchObject({
+      questKinds: ["STANDARD", "ELITE"],
+      eliteTarget: { kind: "SESSIONS", sessions: 3 },
+      relatedActivities: ["FIT_CORE", "FIT_STRETCH"],
+    });
+    expect(parse(gym({ elite_target: "1 session" })).eliteTarget).toEqual({ kind: "SESSIONS", sessions: 1 });
+    expect(parse(gym({ elite_target: " 1 project " })).eliteTarget).toEqual({ kind: "PROJECT" });
+  });
+
+  it("stops the seed on an Elite activity without a valid target", () => {
+    for (const elite_target of ["", "3", "0 sessions", "8 sessions", "2.5 sessions", "2 projects", "three sessions"]) {
+      expect(() => parse(gym({ elite_target })), elite_target).toThrow(/elite_target/);
+    }
+  });
+
+  it("stops the seed on fewer than 2 related activities, counting neither repeats nor itself", () => {
+    for (const related_activities of ["", "FIT_CORE", "FIT_CORE;FIT_CORE", "FIT_CORE;FIT_GYM"]) {
+      expect(() => parse(gym({ related_activities })), related_activities).toThrow(/related_activities.*at least 2/);
+    }
+  });
+
+  it("stops the seed on a related activity that doesn't exist or is retired", () => {
+    expect(() => parse(gym({ related_activities: "FIT_CORE;FIT_STRETCH;HOB_CAMPFIRE" }))).toThrow(
+      /FIT_GYM_L.*no active activity called HOB_CAMPFIRE/,
+    );
+    expect(() => parseActivities([gym(), core, { ...stretch, active: "FALSE" }])).toThrow(/no active activity called FIT_STRETCH/);
+  });
+
+  it("asks nothing of a retired activity", () => {
+    expect(parse(gym({ active: "FALSE", elite_target: "", related_activities: "" })).eliteTarget).toBeNull();
+  });
+});
+
 describe("parseActivities", () => {
   it("maps a row to a seed record", () => {
     expect(parseActivities([activityRow()])[0]).toEqual({
@@ -105,7 +153,9 @@ describe("parseActivities", () => {
       intensityScore: 6,
       attribute: "STR",
       attributePoints: 1,
-      questKinds: ["STANDARD", "ELITE"],
+      questKinds: ["STANDARD"],
+      eliteTarget: null,
+      relatedActivities: [],
       versionsDifferBy: "AMOUNT",
       randomPool: "EVERYONE",
       safetyNote: null,
@@ -116,8 +166,8 @@ describe("parseActivities", () => {
   });
 
   it("trims quest_types and treats an empty one as never a quest", () => {
-    expect(parseActivities([activityRow({ quest_types: " ELITE " })])[0].questKinds).toEqual([
-      "ELITE",
+    expect(parseActivities([activityRow({ quest_types: " STANDARD " })])[0].questKinds).toEqual([
+      "STANDARD",
     ]);
     expect(parseActivities([activityRow({ quest_types: "" })])[0].questKinds).toEqual([]);
   });
@@ -288,6 +338,18 @@ describe("catalog exports in prisma/data", () => {
     const moved = activities.filter((a) => ["FIT_STRETCH", "FIT_YOGA", "FIT_FOAMROLL"].includes(a.activityGroup));
     expect(moved).toHaveLength(9);
     expect(new Set(moved.map((a) => a.attribute))).toEqual(new Set(["VIT"]));
+  });
+
+  it("has 113 Elite activities in one version each: 19 single sessions, 11 projects and 83 with 2 to 5 sessions", () => {
+    // docs/IMPLEMENTATION_SPEC.md, R7.1.
+    const elite = activities.filter((a) => a.active && a.questKinds.includes("ELITE"));
+    expect(elite).toHaveLength(113);
+    expect(new Set(elite.map((a) => a.activityGroup)).size).toBe(113);
+    const sessions = elite.flatMap((a) => (a.eliteTarget?.kind === "SESSIONS" ? [a.eliteTarget.sessions] : []));
+    expect(sessions.filter((n) => n === 1)).toHaveLength(19);
+    expect(sessions.filter((n) => n >= 2 && n <= 5)).toHaveLength(83);
+    expect(elite.filter((a) => a.eliteTarget?.kind === "PROJECT")).toHaveLength(11);
+    expect(elite.some((a) => a.skillName === "Sleep" || a.skillName === "Recovery")).toBe(false);
   });
 
   it("has safety notes, and holds 65 active activities back until they're chosen", () => {
