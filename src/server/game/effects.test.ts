@@ -92,7 +92,7 @@ describe("what earns each effect", () => {
     ["Fresh Air", [["FIT_HIKE_L", 60], ["HLT_NATURE_L", 30], ["HOB_CAMP_L", 1]], [["FIT_HIKE_L", 59]]],
     ["Focused Mind", [["HLT_MEDITATE_L", 10]], [["HLT_MEDITATE_L", 9]]],
     ["Centered", [["HLT_BREATH_L", 3], ["HLT_JOURNAL_L", 5], ["FIT_YOGA_M", 30]], [["FIT_YOGA_L", 10]]],
-    ["In the Zone", [["CAR_CODE_L", 90], ["CAR_FOCUS_L", 120]], [["CAR_CODE_L", 89]]],
+    ["In the Zone", [["CAR_CODE_L", 90], ["CAR_FOCUS_L", 90], ["CAR_FOCUS_L", 120]], [["CAR_CODE_L", 89], ["CAR_FOCUS_L", 89]]],
     ["Scholar's Momentum", [["EDU_STUDY_L", 60], ["EDU_CERT_L", 60]], [["EDU_STUDY_L", 59]]],
     ["Inspired", [["HOB_GUITAR_L", 30], ["HOB_PAINT_M", 45]], [["HOB_GUITAR_L", 10]]],
     ["Connected", [["CAR_MENTOR_L", 10], ["CAR_NETWORK_L", 1], ["CAR_COLLAB_M", 1]], [["CAR_COLLAB_L", 1]]],
@@ -123,6 +123,12 @@ describe("what earns each effect", () => {
     ]);
     // Yesterday's cups don't count toward today.
     expect(active([log("HLT_WATER_L", 4, "20:00", { date: YESTERDAY }), water[0]], "09:00")).toEqual([]);
+  });
+
+  it("counts meals toward Nourished in any order, and leaves out snacks", () => {
+    const [meal, snack, meals] = [log("HLT_MEAL_M", 1, "08:00"), log("HLT_MEAL_L", 2, "10:00"), log("HLT_MEAL_M", 2, "18:00")];
+    expect(active([meal, snack], "19:00")).toEqual([]);
+    expect(active([meal, snack, meals], "19:00")).toMatchObject([{ effect: "NOURISHED", earnedBy: [meal.id, meals.id] }]);
   });
 
   it("needs one session for a min: two 45-minute study sessions don't add up to 60", () => {
