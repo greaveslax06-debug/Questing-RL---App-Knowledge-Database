@@ -2,9 +2,9 @@
 
 # **Sleep System**
 
-Version: 0.6  
+Version: 0.7  
 Status: Draft. Direction decided 11/30/2026. Built in Round 6\.  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]STREAK\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]ATTRIBUTES, \[PRODUCT\]ACTIVITY\_CATALOG, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -34,7 +34,7 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 ## **What Sleep Gives**
 
 > * **The day's buff,** from the check-in: Decent, Good and Great each give a buff, with better sleep giving more, and a rough night gives nothing, with no debuff (decided 12/15/2026). The buff is Well Rested, for the rest of the day: \+5% XP from everything for Decent, \+10% for Good and \+15% for Great (decided 12/24/2026). "XP from everything" means character and mastery XP from quests and activity logs (\[PROGRESSION\]BUFFS\_DEBUFFS).  
-> * **Sleep mastery XP** from the check-in, and no Vitality (decided 12/15/2026, replacing the 11/30/2026 rule). Decent gives 5, Good gives 10 and Great gives 20\. Rough gives none (decided 12/24/2026). It always pays these amounts: no buff or debuff changes it (decided 12/24/2026). Like all mastery, it stays hidden until Sleep is in a skill slot (\[PROGRESSION\]CHARACTER\_AND\_MASTERY).  
+> * **Sleep mastery XP** from the check-in, and no Vitality (decided 12/15/2026, replacing the 11/30/2026 rule). Decent gives 5, Good gives 10 and Great gives 20\. Rough gives none (decided 12/24/2026). It always pays these amounts: no buff or debuff changes it (decided 12/24/2026). Like all mastery, it stays hidden until Sleep is in a skill slot (\[PROGRESSION\]CHARACTER\_AND\_MASTERY). A check-in of Decent or better can start the Sleep skill at Mastery 1, the way a first log does. An achievement earned through a rating stays if the rating is lowered later (decided 12/25/2026).  
 > * **The Well Rested\! streak:** a mark for every night with a check-in of Decent or better (\[PROGRESSION\]STREAK\_SYSTEM). A day with no check-in is a miss, but the player has until the day changes to do it (decided 12/24/2026). The streak counts from the player's first check-in, so nobody starts with missed nights (decided 12/24/2026).
 
 ## **Sleep and Quests**
@@ -58,4 +58,5 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 > * 12/15/2026: v0.3. Sleep and naps are still never quests, but activities that support sleep (morning light, the wind-down routine and being in bed on time) can be dealt as quests (B-061, decided 12/15/2026).  
 > * 12/15/2026: v0.4. The Sleep activity is retired; sleep comes only from the morning check-in. The check-in is Rough, Decent, Good or Great, gives a buff for Decent or better plus Sleep mastery XP, and no longer gives Vitality. A rough night gives nothing (decided 12/15/2026).  
 > * 12/24/2026: v0.5. Well Rested gives \+5%, \+10% or \+15% XP and the check-in gives 5, 10 or 20 Sleep mastery XP, for Decent, Good and Great. A day with no check-in is a miss for the Well Rested\! streak. Streaks show before the check-in at login (decided 12/24/2026). The sleep schedule no longer moves the game day, as decided 12/07/2026.  
-> * 12/24/2026: v0.6. Details for Round 6: the check-in starts at Level 2, opens at 3:00 AM and stays open until midnight. A changed rating changes the buff from then on and corrects the Sleep mastery XP. The Well Rested\! streak counts from the first check-in (decided 12/24/2026).
+> * 12/24/2026: v0.6. Details for Round 6: the check-in starts at Level 2, opens at 3:00 AM and stays open until midnight. A changed rating changes the buff from then on and corrects the Sleep mastery XP. The Well Rested\! streak counts from the first check-in (decided 12/24/2026).  
+> * 12/25/2026: v0.7. Two rules built in R6.4 are confirmed: a check-in of Decent or better can start the Sleep skill, and an achievement earned through a rating stays if the rating is lowered (decided 12/25/2026).

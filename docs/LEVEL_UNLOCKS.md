@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-25 -->
 
 # **Level Unlocks**
 
-**Version: 0.5**  
+**Version: 0.6**  
 **Status:** Draft  
-**Last Updated: 12/24/2026**  
+**Last Updated: 12/25/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -39,7 +39,7 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 
 > * There are two kinds of quest slot, and each holds only its own kind of quest. How quests are offered, picked and refilled is in \[PROGRESSION\]QUEST\_SYSTEM.  
 > * **Standard quest slots:** 1 at Level 1, then one more every 3 levels, up to 11 at Level 30\.  
-> * **Elite quest slots:** 1 at Level 5 and 2 at Level 20\. Elite quests are bigger goals with a 7-day timer.
+> * **Elite quest slots:** 1 at Level 5 and 2 at Level 20\. Elite quests are bigger goals with a 7-day timer. After a completed Elite quest, its slot deals new cards 3 game days later (decided 12/25/2026).
 
 ### **Activities for skills that aren't in a slot**
 
@@ -65,15 +65,15 @@ From Level 10, right after the player picks a quest card, the game may offer to 
 ### **Upgrade rules**
 
 * One roll per quest. The server rolls once, right after the player picks a quest card. Upgrades are never shown on the cards, so rerolling cards can't be used to fish for an upgrade.  
-* At most one upgrade is offered per quest, at the tier that was rolled.  
+* At most one upgrade is offered per quest, at the tier that was rolled. It steps down to a lower tier when the slot is capped after a drop, or when the rolled tier needs a version that's sealed for the player (decided 12/25/2026). An offer waits on the quest until the player answers it or completes the quest.  
 * For Standard quests, harder means a heavier version of the same activity from the Activity Catalog. Uncommon uses the Moderate version, Rare uses the Heavy version and Epic uses the Heavy version with double the target. For example, a short walk (15 minutes) becomes a brisk walk (30 minutes) at Uncommon, a long walk (60 minutes) at Rare and a 120-minute long walk at Epic. For Elite quests, an upgrade adds related activities instead: Uncommon adds 1, Rare adds 2, and Epic adds 2 with every objective one version heavier (see \[PROGRESSION\]QUEST\_SYSTEM).  
 * A bigger reward means character XP is multiplied by 1.5 for Uncommon, 2 for Rare and 3 for Epic, and the heavier activity version gives more skill XP, more attribute points and stronger buffs. Upgrades never multiply currency (currency multipliers were dropped on 11/24/2026). The XP multipliers are also listed in [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit).  
 * Declining an upgrade costs nothing. The quest stays at its normal difficulty, and declining the upgrade doesn't count as declining the quest for interest scores.  
-* Upgrades apply to Standard and Elite quests, but not to modified ones (decided 12/24/2026). An upgraded quest still uses one quest slot. After the MVP, upgrade offers will also check readiness: a Rare or Epic upgrade is offered only when the player's attribute level and recent training load can handle it (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).
+* Upgrades apply to Standard and Elite quests, but not to modified ones (decided 12/24/2026). Skill cards that weren't modified get the roll too (decided 12/25/2026). An upgraded quest still uses one quest slot. After the MVP, upgrade offers will also check readiness: a Rare or Epic upgrade is offered only when the player's attribute level and recent training load can handle it (see [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit)).
 
 ## **Unlock Schedule**
 
-Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "Post-MVP" items are shown so the full schedule can be planned now. See "MVP Coverage" below. These times assumed 3 shared quest slots at Level 1\. With 1 Standard slot at Level 1 and new quests offered on every completion, they need remodeling (see \[PROGRESSION\]QUEST\_SYSTEM, Open Decisions).
+Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "Post-MVP" items are shown so the full schedule can be planned now. See "MVP Coverage" below. The times were checked on 12/25/2026 with Elite quests and upgrades included, and stay as they are until there's real play data (see \[PROGRESSION\]XP\_TABLES, Character Levels).
 
 | Level | Approx. Time | Unlock | Type | MVP |
 | :---- | :---- | :---- | :---- | :---- |
@@ -87,7 +87,7 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 | 8 | \~2 weeks | **Skill slot** (7 total). | Skill slot | MVP |
 | 9 | \~3 weeks | **Standard quest slot** (4 total). | Quest slot | MVP |
 | **10** | \~1 month | **MAJOR: Adventurer.** Quest upgrades begin: right after the player picks a quest, there's a 30% chance it can be upgraded to Uncommon (harder, with a bigger reward). The player earns their first identity title, based on the specialization they've invested in most (for example, "Musician"). A "First Month" recap shows what they've done. The Level 10 achievement (250 XP) is awarded. | Major | MVP (title and recap can start simple) |
-| 11 | \~5 weeks | **Fourth quest card.** Every quest offer deals 4 cards instead of 3\. The shop, where gold buys extras such as cosmetics, opens at this level in a later phase. | System | MVP |
+| 11 | \~5 weeks | **Fourth quest card.** Every quest offer deals 4 cards instead of 3, Standard and Elite. Offers already open keep 3 until new cards are dealt. The shop, where gold buys extras such as cosmetics, opens at this level in a later phase. | System | MVP |
 | 12 | \~6 weeks | **Skill slot** (8 total) and **Standard quest slot** (5 total). The first double unlock. | Both slots | MVP |
 | 13 | \~7 weeks | **Skill upkeep:** skill decay begins, with warnings before any loss and faster recovery of lost progress. Introduced once the player has habits worth keeping. | Rule | MVP |
 | 14 | \~8 weeks | **Loremancer Kren's Codex:** short explanations of the behavioral science behind the systems the player has been using. | Feature | MVP (static text) |
@@ -159,4 +159,5 @@ Slot counts can be calculated from character level, so they don't need their own
 > * 12/03/2026: v0.3. Level 1 skill slots are filled with 1 to 5 skills from any categories. Quest cards fall back to other skills when the slotted skills can't fill an offer.  
 > * 12/03/2026: Character level never goes down, so unlocks are permanent. Activities for unslotted skills show their real names. In the slice, the next unlock names only slot unlocks.  
 > * 12/24/2026: v0.4. Level 2 also unlocks modifying quests and creating them from an attribute or a skill, and Level 22 becomes writing your own quests. Rerolls are 3 a day for each slot, and Level 20 no longer adds a second reroll (decided 12/24/2026). Logs for unslotted skills earn mastery that shows once the skill is slotted (decided 12/22/2026).  
-> * 12/24/2026: v0.5. Modified quests don't get upgrades (decided 12/24/2026).
+> * 12/24/2026: v0.5. Modified quests don't get upgrades (decided 12/24/2026).  
+> * 12/25/2026: v0.6. Round 7 decided: upgrades step down for the rarity cap and the exercise limitation, unmodified skill cards get the roll, and a completed Elite quest's slot waits 3 game days. The level times were checked and stay as they are (B-019, decided 12/25/2026).

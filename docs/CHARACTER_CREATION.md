@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-25 -->
 
 # **Character Creation**
 
-Version: 0.9  
+Version: 0.10  
 **Status:** Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -38,7 +38,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 
 > * Strength training (gym, bodyweight, climbing): rarely or never, 1 to 2 times a week, or 3 or more times a week.  
 > * Cardio (walking, running, cycling, swimming, sports): same three choices.  
-> * "Do you have an injury or health condition that limits exercise?" Yes, No or Prefer not to say. A Yes shows a short note to check with a professional, and Heavy versions of physical activities can't be accepted as quests until the player changes the answer in settings. Asked from Round 5\. From the quest round, a Heavy physical card can still be dealt, but it's sealed with a gentle note (see Sealed cards in \[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026). Quest upgrades follow the same rule in Round 7\.
+> * "Do you have an injury or health condition that limits exercise?" Yes, No or Prefer not to say. A Yes shows a short note to check with a professional, and Heavy versions of physical activities can't be accepted as quests until the player changes the answer in settings. Asked from Round 5\. From the quest round, a Heavy physical card can still be dealt, but it's sealed with a gentle note (see Sealed cards in \[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026). Quest upgrades never need a sealed version: from Round 7, an upgrade that would is offered at the highest rarity the player can do, so a Rare gym quest is offered as Uncommon (decided 12/25/2026).
 
 The two frequency answers set the starting optimal load for Strength and Endurance (see Personal Adjustments in \[PROGRESSION\]ATTRIBUTES), so a player who already trains isn't told their usual workout is overtraining. Every attribute still starts at level 1\.
 
@@ -111,4 +111,5 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/12/2026: v0.6. Round 5 decisions: characters made before Round 5 get a one-time Complete your character card, a changed answer applies from that day on, the weight unit follows the device's region, and the exercise limitation question stays, with its effect on Heavy versions from Round 7\. Interest picks are saved until interest scores arrive in Round 8\. Screen 6 matches Round 4: the time zone follows the device, and the sleep schedule doesn't move the day.  
 > * 12/14/2026: v0.7. Screen 2 asks only the birth year, so a player who turns 18 this year is let in. On Screens 4 and 5, an interest with one skill pre-fills it, and an interest with several skills only suggests them (decided 12/12/2026).  
 > * 12/24/2026: v0.8. The time zone entries name the daily fresh quests question, which replaces the new-day quest choice (decided 12/23/2026).  
-> * 12/24/2026: v0.9. With an exercise limitation, Heavy physical quest cards are dealt but sealed, starting in the quest round (decided 12/24/2026).
+> * 12/24/2026: v0.9. With an exercise limitation, Heavy physical quest cards are dealt but sealed, starting in the quest round (decided 12/24/2026).  
+> * 12/25/2026: v0.10. With an exercise limitation, a quest upgrade that needs a sealed version is offered at the highest rarity the player can do (decided 12/25/2026).

@@ -1,9 +1,9 @@
 <!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-25 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.8  
+**Version:** 0.9  
 **Status:** Draft  
-**Last Updated:** 12/24/2026  
+**Last Updated:** 12/25/2026  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]CHARACTER\_AND\_MASTERY, \[PROGRESSION\]LIFE\_CATEGORIES
 
@@ -45,7 +45,7 @@ Achievements should avoid:
 
 * The server checks achievements after every log action, quest completion and level-up, and when streak days are judged at the day change. A character holds each achievement at most once.  
 * An achievement's XP is added in the same step as whatever unlocked it, before the level-up check (\[PROGRESSION\]XP\_TABLES).  
-* Achievements stay earned unless a log correction makes them untrue (decided 12/15/2026, replacing the permanent rule of 12/04/2026). An edit or delete that drops the completed-quest count below a quest achievement's target, leaves a category with no completed quest, or lowers the category's best mastery below a mastery achievement's target takes that achievement back, with its XP (as XP owed if the level needed it). The app warns before saving (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections). Earning it again later unlocks it again, with its XP, its moment and a new date. Level achievements never revert, because the character level never drops, and a correction can't reach a streak achievement, because a day is judged only after its corrections close at 3:00 AM. Only log corrections take achievements back; whether mastery decay (after the MVP) can is still open.  
+* Achievements stay earned unless a log correction makes them untrue (decided 12/15/2026, replacing the permanent rule of 12/04/2026). An edit or delete that drops the completed-quest count below a quest achievement's target, leaves a category with no completed quest, or lowers the category's best mastery below a mastery achievement's target takes that achievement back, with its XP (as XP owed if the level needed it). The app warns before saving (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections). Earning it again later unlocks it again, with its XP, its moment and a new date. Level achievements never revert, because the character level never drops, and a correction can't reach a streak achievement, because a day is judged only after its corrections close at 3:00 AM. Only log corrections take achievements back. One earned through a sleep rating stays if the rating is lowered later (decided 12/25/2026). Whether mastery decay (after the MVP) can take one back is still open.  
 * When the R3 achievements go live, each character gets every achievement it already qualifies for, with its XP (decided 12/04/2026). These show together in one moment instead of one after another.  
 * Hidden achievements stay out of sight until they're earned.  
 * Streak achievements are earned by the personal best, not only the current count, in the backfill and every later check (decided 12/07/2026).  
@@ -251,4 +251,5 @@ The player should feel like they are building a legendary character through real
 * 12/07/2026: v0.5. How Achievements Work: streak achievements are earned by the personal best, Comeback Story needs a streak of at least 1 day to have ended, and mastery achievements count skills that have left their slot. Display made minimal: the last 3 earned and the 3 closest to finished, greyed out, with a See all link. What counts as started is written down.  
 * 12/15/2026: v0.6. Achievements are no longer permanent: a log correction that makes one untrue takes it back with its XP, after a warning, and earning it again unlocks it again (decided 12/15/2026). Level achievements never revert, and corrections can't reach streak achievements.  
 * 12/24/2026: v0.7. Added Two Roads (decided 12/24/2026). Mastery achievements leave out skills that have never been slotted (decided 12/22/2026).  
-* 12/24/2026: v0.8. The Hydrated and Well Rested achievements move from Round 6 to a later round (decided 12/24/2026).
+* 12/24/2026: v0.8. The Hydrated and Well Rested achievements move from Round 6 to a later round (decided 12/24/2026).  
+* 12/25/2026: v0.9. An achievement earned through a sleep rating stays if the rating is lowered (decided 12/25/2026).

@@ -2,9 +2,9 @@
 
 # **Days and Time Zones**
 
-Version: 0.8  
+Version: 0.9  
 Status: Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 Owner: Travis  
 Related: \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -31,7 +31,7 @@ Many rules depend on "today": daily limits, the fresh quests question, streaks a
 
 ## **Weeks**
 
-A week runs Monday to Sunday by game date. Weekly streaks use it. Elite quests keep their own 7-day timer, which starts when the quest is picked.
+A week runs Monday to Sunday by game date. Weekly streaks use it. Elite quests keep their own 7-day timer, counted in game dates. The day of the pick doesn't count, and the timer ends when the 7th day after it closes at 3:00 AM: a quest picked on a Friday runs through the next Friday (decided 12/25/2026).
 
 ## **Server Rules**
 
@@ -45,7 +45,7 @@ Most day-change effects don't need timed jobs. The server works them out the nex
 > * Daily limits, such as the rewarded logs per activity and the daily cap on character XP from activities, are counted per game date.  
 > * Fresh quests: the first time the player opens the quest log on a new game day with cards from an earlier day in an open slot, it asks "Want fresh quests for today?" (\[PROGRESSION\]QUEST\_SYSTEM). The daily keep-or-swap choice was retired 12/14/2026, and stale quests take its place. Both changes are built in the quest round.  
 > * Streak periods are judged for every day since the last visit, once each day's late-night window has closed.  
-> * Elite quest expiry is checked against the expiry time whenever quests are loaded.  
+> * Elite quests end by game date, once their last day has closed. After a completed Elite quest, its slot gets new cards 3 game days later: finished on Monday, new cards from midnight on Thursday. Both are checked whenever quests are loaded (decided 12/25/2026).  
 > * The sleep check-in is offered at the first login of the day from 3:00 AM on, after the player's current streaks (Round 6, decided 12/24/2026).  
 > * Automatic logout can also be worked out on the next visit: a session still open a little after bedtime is treated as logged out at that time.
 
@@ -74,4 +74,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/12/2026: v0.5. A time zone change during the late-night window closes the day that just ended, and the late-night question is no longer asked for it. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).  
 > * 12/24/2026: v0.6. What Happens at the Day Change now has the daily fresh quests question in place of the retired keep-or-swap choice, and the sleep check-in follows the streaks at login (decided 12/24/2026).  
 > * 12/24/2026: v0.7. The fresh quests question is asked only when an open slot has cards from an earlier day (decided 12/24/2026).  
-> * 12/24/2026: v0.8. The sleep check-in opens at 3:00 AM and stays open until midnight (decided 12/24/2026).
+> * 12/24/2026: v0.8. The sleep check-in opens at 3:00 AM and stays open until midnight (decided 12/24/2026).  
+> * 12/25/2026: v0.9. An Elite quest's timer ends when the 7th day after the pick closes, and a completed Elite quest's slot waits 3 game days for new cards (decided 12/25/2026).

@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.26  
+Version: 0.27  
 Status: Draft  
 Last Updated: 12/25/2026  
 Owner: Travis  
@@ -425,6 +425,55 @@ Run the milestones in order, each on its own branch, starting the session with: 
 > * App: the streak card on the Character tab shows each streak the player has, and Forged Weekly\! also shows the week so far. Days judged together still give one moment. Achievements follow only the main streak.  
 > * **Done when:** TC-STREAK-011 and 012 pass; the main streak is unchanged after the migration; a week with a passed-over date is judged correctly; and the live database is migrated.
 
+## **Round 7: Elite Quests and Upgrades**
+
+Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card) and B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
+Not in this round: interest points, including the cost of a drop (Round 8); the identity title and recap at Level 10 (Round 10); and currency, milestone quests and readiness checks on upgrades (after the MVP).  
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 also needs npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
+
+### **R7.1: Elite and upgrade rules library**
+
+> * Before starting: the catalog changed on 12/25/2026. 12 activities are no longer Elite quests, Water can also add Herbal tea, and 11 activities have "1 project" as their Elite target. All 563 tests on main pass with the new catalog, so none need updating.  
+> * Pure functions with unit tests in src/server/game, following \[PROGRESSION\]QUEST\_SYSTEM. Every number goes in config.ts. Nothing changes in the app yet.  
+> * Reading the catalog: elite\_target ("1 session", "1 project" or a number of sessions) and related\_activities. The seed stops if an Elite activity has no valid target or fewer than 2 related activities, or names a related activity that doesn't exist. There are 113 Elite activities: 19 with 1 session, 11 projects and 83 with 2 to 5 sessions.  
+> * Elite slots: 1 from Level 5 and 2 from Level 20\.  
+> * Elite cards: Random, attribute and skill offers, with no room check. Random and attribute cards roll 50 to 150 XP, and skill cards and modified cards pay a flat 50\. Modify changes only the activity. The limit of one modified quest per activity per game day counts Standard and Elite together.  
+> * Progress: a session is one day, including a "1 session" quest and each related activity. A project adds up across days, in any version of its activity.  
+> * Timer and wait: an Elite quest picked on a Friday ends when the next Friday closes at 3:00 AM. After a completed Elite quest, its slot gets new cards 3 game days later. Dropped and expired quests don't start the wait.  
+> * Elite quest XP skips diminishing returns. Buffs and debuffs still apply.  
+> * Upgrades: the roll for each level, what each rarity changes, the related activities it picks, and stepping down for the slot's cap and for sealed versions. An upgrade never makes a quest lighter.  
+> * Also: the slot's cap after a drop, 7 days before a Rare or Epic quest goes stale, and 4 cards for each offer from Level 11\.  
+> * **Done when:** unit tests cover every rule above, including TC-QUEST-018; a painting project finished by three Painting \- Session logs on different days; an Elite quest picked late on a Friday still running at 2:59 AM eight days later and over at 3:00 AM; a Rare gym upgrade offered as Uncommon to a player with an exercise limitation; an Epic Elite gym quest asking for 3 sessions of 45 minutes; and upgrade odds over many rolls matching \[PROGRESSION\]LEVEL\_UNLOCKS.
+
+### **R7.2: Elite quests in the app**
+
+> * Elite slots open at Levels 5 and 20, for existing characters too, with Random Elite cards. Rerolls, the daily question, sealed cards and dropping work as they do for Standard slots. Modifying and creating Elite quests come in R7.3.  
+> * An active Elite quest's panel shows its sessions or its amount, and the days left. Each part that isn't done yet has its own Turn in button.  
+> * Logs, late-night logs and log edits move Elite quests forward and back. A completed one that an edit undoes returns to its slot with its time left, and the slot's wait is cancelled. If a quest runs out of time, it ends at the next visit with no penalty, and the slot gets new cards.  
+> * After a completed Elite quest, the slot shows when its new cards arrive.  
+> * Elite quests pay in full. Missed Day Entry never counts toward them.  
+> * The next unlock line and the level-up moment name Elite quests at Level 5 and the second Elite slot at Level 20\.  
+> * Database: the Elite target and related activities on an activity, the sessions on an objective, the game date an Elite quest ends on and a status for one that ran out of time, and the game date an Elite slot gets its next cards.  
+> * **Done when:** TC-QUEST-002, 009, 018, 028 to 030 and 033 pass; EX-XP-014, 019 and 020 hold; Standard quests work as before; the XpLog total still matches the character's XP; and the live database is migrated and seeded.
+
+### **R7.3: Choosing Elite quests, and the 4th card**
+
+> * Elite cards have the Modify button. The player can change only the activity, and the card shows its old XP crossed out, then 50 XP, with a Reset card button.  
+> * Tapping an attribute or a skill offers a Standard or an Elite quest when both kinds of slot are open. A skill with one Elite activity deals one card. Camping offers it only while an Elite slot is open.  
+> * From Level 11, every offer deals 4 cards: Random, attribute and skill, Standard and Elite. Offers already open keep 3 until new cards are dealt. The next unlock line and the level-up moment name the 4th card.  
+> * Database: no change expected.  
+> * **Done when:** TC-QUEST-011, 031 and 032 pass, and EX-XP-007, 012 and 017 hold for Elite cards.
+
+### **R7.4: Upgrades and rarity**
+
+> * From Level 10, the server rolls once right after a pick and saves the result. Modified quests get no roll. If there's an offer, it shows what the quest would ask and pay, and the player accepts it or keeps the quest.  
+> * An unanswered offer stays on the quest's panel until it's answered or the quest is completed. Accepting checks it again for sealed versions. Accepting an Elite upgrade doesn't restart the timer.  
+> * An accepted upgrade changes the quest's objectives and its rarity, and its XP is multiplied by 1.5, 2 or 3 when it's completed. Rarity shows in its color: grey, green, blue or purple.  
+> * Dropping or swapping a quest caps its slot at that quest's rarity until a quest there is completed. Quests dropped before this milestone leave no cap.  
+> * Rare and Epic Standard quests go stale after 7 game days instead of 3\.  
+> * Database: the rarity and the upgrade offer on a quest, and the rarity cap on a slot.  
+> * **Done when:** TC-UPG-001 to 009 pass, apart from the interest score in TC-UPG-004, which comes in Round 8; EX-XP-009, 010, 016 and 021 hold, apart from the interest cost; an undone quest returns with its rarity; the XpLog total still matches the character's XP; and the live database is migrated.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -481,4 +530,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.23. Q7 starts with two changes to what Q5 built: a new mentor line when a card changes category, and cards from an attribute or a skill that stay from day to day (decided 12/24/2026).  
 > * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.  
 > * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).  
-> * 12/25/2026: v0.26. The food trim (B-082) joins Round 6: R6.3 starts by updating the tests to the trimmed catalog, and its seed brings the trim to the live database.
+> * 12/25/2026: v0.26. The food trim (B-082) joins Round 6: R6.3 starts by updating the tests to the trimmed catalog, and its seed brings the trim to the live database.  
+> * 12/25/2026: v0.27. Added Round 7 (R7.1 to R7.4): the Elite and upgrade rules library, Elite quests in the app, choosing Elite quests with the 4th card, and upgrades with rarity (decided 12/25/2026).

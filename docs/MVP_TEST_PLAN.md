@@ -2,9 +2,9 @@
 
 # **MVP Test Plan**
 
-**Version: 0.11**  
+**Version: 0.12**  
 **Status:** Draft  
-**Last Updated: 12/24/2026**  
+**Last Updated: 12/25/2026**  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -47,9 +47,9 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-006 | REQ-QUEST-006, REQ-QUEST-007 | Complete a quest that lists its rewards. | Exactly the listed rewards are granted, no more and no less. | Not Run |
 | TC-QUEST-007 | REQ-QUEST-008, REQ-QUEST-009 | View the Quest Log with a mix of active and completed quests. | Active quests, completed quests and reward info are all visible. | Not Run |
 | TC-QUEST-008 | REQ-QUEST-010, REQ-QUEST-011 | Pick a Standard quest and log nothing toward it for 3 game days, then log in. | The quest is still in its slot, and its panel asks "Still on your path?" with Keep and Swap, without blocking play. Keep starts the 3 days again. Swap clears the quest and the slot gets fresh Random cards, at a cost of 3 interest. | Not Run |
-| TC-QUEST-009 | REQ-QUEST-010 | As a Level 5 player, pick an Elite quest and leave it unfinished for 7 days. | The quest expires with no penalty and the Elite slot deals a new offer. | Not Run |
+| TC-QUEST-009 | REQ-QUEST-010 | As a Level 5 player, pick an Elite quest on a Friday evening and leave it unfinished. | The quest runs through the next Friday. When that day closes at 3:00 AM, it ends with no interest cost and no rarity cap, and the Elite slot deals new cards. | Not Run |
 | TC-QUEST-010 | REQ-QUEST-013 | Open a quest offer, reroll one card, then close the app and open it again. | The same cards show, and the slot has 2 rerolls left. | Not Run |
-| TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. | Level 11 deals 4 cards. | Not Run |
+| TC-QUEST-011 | REQ-QUEST-004 | As a Level 11 player, open a quest offer. | Level 11 deals 4 cards, in Standard and Elite offers. An offer that was already open keeps its 3 cards until new ones are dealt. | Not Run |
 | TC-QUEST-012 | REQ-QUEST-014 | As a Level 3 player, complete a 30-minute Light gym quest, then complete a physical quest in the second slot with an hour of tennis. | The gym quest pays 100% of its XP. The tennis quest pays 50%, because the Physical pool was already full before its log. | Not Run |
 | TC-QUEST-013 | REQ-QUEST-015 | As a Level 3 player, complete a 30-minute Light gym quest, then look at the next offer. | No Physical quest cards are dealt for the rest of that day. | Not Run |
 | TC-QUEST-014 | REQ-QUEST-016 | Pick a 30-minute gym quest. Log a 15-minute gym session, then a 15-minute Light kettlebell workout. | Both logs count (same skill, same time unit, kettlebell is at least as intense) and the quest completes. | Not Run |
@@ -66,6 +66,12 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-QUEST-025 | REQ-QUEST-003 | At Level 2, change a card to Push-ups and set the target to 300, then to 301\. | 300 is allowed. 301 is refused, because the maximum per log is 300\. | Not Run |
 | TC-QUEST-026 | REQ-QUEST-001, REQ-QUEST-017 | At Level 2, create cards from Strength, change one of them and pick none. On the next game day, answer No to fresh quests and tap Strength again. On the day after, answer Yes. | After No, the same Strength cards show, with the change kept. After Yes, new Strength cards replace them. | Not Run |
 | TC-QUEST-027 | REQ-LOG-002, REQ-QUEST-003 | Complete a walk quest, pick another walk quest in a different slot, then shorten the first walk so its quest falls short. The first slot only shows cards. | The first quest returns to its slot, active, beside the second one. A new walk counts toward both. | Not Run |
+| TC-QUEST-028 | REQ-QUEST-010, REQ-LOG-002 | Pick an Elite quest on a Friday evening. Eight days later, at 1:00 AM on Saturday, finish it with a log and answer yes to the late-night question. Before 3:00 AM, shorten that log so the quest falls short. | The late-night log counts and completes the quest. The edit undoes it: the quest returns to its slot, active, and the slot's wait is cancelled. At 3:00 AM the quest ends, and that log can no longer be edited. | Not Run |
+| TC-QUEST-029 | REQ-QUEST-012 | Complete an Elite quest on a Monday and open the quest log each day until Thursday. Then pick another Elite quest and drop it. | The slot shows when its new cards arrive, and deals them on Thursday. After the drop, it deals new cards straight away. | Not Run |
+| TC-QUEST-030 | REQ-QUEST-016 | Pick the Elite quest Painting \- Finish a painting (120 minutes) and log 40 minutes of Painting \- Session on three days. Then pick Hike \- Long or steep hike (240 minutes) and log 120 minutes on two days. | The painting quest completes on the third day, because a project adds up in any version. The hike quest doesn't complete, because its session has to be done in one day. | Not Run |
+| TC-QUEST-031 | REQ-QUEST-003 | Modify an Elite card worth 120 XP into the gym. Then try to change its version and its number of sessions. | The card shows 3 gym sessions of 30 minutes, with 120 XP crossed out and then 50 XP. The version and target can't be changed, and the server refuses a request that tries. | Not Run |
+| TC-QUEST-032 | REQ-QUEST-017 | With a Standard and an Elite slot open, tap Guitar and choose Elite. Pick the card, then tap Camping. | The Guitar offer is one Elite card, 5 sessions of 10 minutes for 50 XP. Camping doesn't offer to create a quest, because it has only Elite quests and no Elite slot is open. | Not Run |
+| TC-QUEST-033 | REQ-QUEST-014 | With the Physical pool already full for the day and no buffs active, log the last session of a "3 gym sessions" Elite quest worth 100 XP. | The quest pays 100 XP, because Elite quests always pay in full. The gym log itself is still reduced. | Not Run |
 | TC-LOG-001 | REQ-LOG-001 | Log 30 minutes toward a quest with a 45-minute target, then change the log to 20 minutes. | Quest progress shows 20 of 45, and character and skill XP match a 20-minute log. | Not Run |
 | TC-LOG-002 | REQ-LOG-002 | Complete a 30-minute quest with one 40-minute log. Change the log to 35 minutes, then to 20 minutes. | At 35 minutes the quest stays complete. At 20 the app warns first; after saving, the quest's XP and any achievement it made untrue are taken back, and the quest returns to its slot at 20 of 30 if no new quest was picked there. | Not Run |
 | TC-LOG-003 | REQ-LOG-001 | After 3:00 AM, try to edit a log from the previous game day. Then, between 12:00 and 3:00 AM, edit a log from the day that just ended. | The first edit is refused: only logs from the current game day can be corrected. The second is allowed, because the day that just ended stays open until 3:00 AM. | Not Run |
@@ -85,6 +91,11 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-UPG-002 | REQ-QUEST-002 | As a Level 10 player, pick 50 quests. | Each pick rolls once, right after the pick, and upgrades are never shown on the cards. About 30% of picks offer an Uncommon upgrade and none offer Rare or Epic. | Not Run |
 | TC-UPG-003 | REQ-QUEST-002, REQ-XP-001 | Accept an Uncommon upgrade of a 15-minute walk quest and complete it. | The quest uses the Moderate version (30 minutes), and character XP is the base reward times 1.5. | Not Run |
 | TC-UPG-004 | REQ-QUEST-002, REQ-INT-003 | Decline an upgrade offer and keep the normal quest. | The normal quest stays available with its normal reward. Declining the upgrade doesn't lower interest scores. | Not Run |
+| TC-UPG-005 | REQ-QUEST-002 | As a Level 20 player whose exercise is limited by an injury or health condition, have a gym quest roll Rare, then an Elite Tennis quest roll Epic. | The gym quest is offered as Uncommon, in its Moderate version. The Tennis quest is offered as Rare: 2 related activities are added, and nothing in it is Heavy. | Not Run |
+| TC-UPG-006 | REQ-QUEST-002 | At Level 20, accept an Uncommon upgrade, then drop the quest. Have the slot's next pick roll Rare. Complete that quest, and have the pick after it roll Rare too. | The first Rare roll is offered as Uncommon. After a quest in that slot is completed, the next Rare roll is offered as Rare. | Not Run |
+| TC-UPG-007 | REQ-QUEST-002 | Pick a walk quest that gets an upgrade offer and close the app without answering. Log part of the walk, then open the quest log and accept. Repeat, but complete the quest without answering. | The offer is still on the quest's panel. The log counts toward the quest as it was picked, and still counts after accepting. A quest completed with its offer unanswered pays its normal reward. | Not Run |
+| TC-UPG-008 | REQ-QUEST-002 | At Level 20, accept an Epic upgrade of a "3 gym sessions" Elite quest worth 100 XP, and complete it. | The quest asks for 3 gym sessions of 45 minutes and one session each of 2 related activities in their Moderate version. With no buffs active, it pays 300 XP. | Not Run |
+| TC-UPG-009 | REQ-QUEST-002 | At Level 10, with room in the Physical pool, take the Tennis \- Match card from a skill offer unchanged. Have the roll give Uncommon, accept it and complete the quest. | The upgrade is offered. The quest stays Tennis \- Match with the same target, never a lighter version, and pays 15 XP instead of 10\. | Not Run |
 
 ## **Phase 4: Skills and Achievements**
 
@@ -188,4 +199,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/24/2026: v0.8. Buff durations, stacking and the Burnout Warning trigger resolved, and TC-BUFF-001 names the check-in rating (decided 12/24/2026).  
 > * 12/24/2026: v0.9. TC-QUEST-021 covers cards from an earlier day. TC-QUEST-024 tests one active quest per activity, and TC-QUEST-025 tests the maximum target (decided 12/24/2026).  
 > * 12/24/2026: v0.10. TC-QUEST-020 checks the mentor line of a modified card, and TC-QUEST-026 tests cards from an attribute on later days (decided 12/24/2026).  
-> * 12/24/2026: v0.11. Round 6 tests: TC-BUFF-002 is specific, TC-BUFF-005 to 008 test buff timing, the cap, edits and Overtrained, TC-SLEEP-001 to 003 test the check-in, and TC-STREAK-011 and 012 test the named streaks. TC-QUEST-027 tests an undone quest that returns (decided 12/24/2026).
+> * 12/24/2026: v0.11. Round 6 tests: TC-BUFF-002 is specific, TC-BUFF-005 to 008 test buff timing, the cap, edits and Overtrained, TC-SLEEP-001 to 003 test the check-in, and TC-STREAK-011 and 012 test the named streaks. TC-QUEST-027 tests an undone quest that returns (decided 12/24/2026).  
+> * 12/25/2026: v0.12. Round 7 tests: TC-QUEST-028 to 033 test the Elite timer, the 3-day wait, projects, Elite cards and full pay, and TC-UPG-005 to 009 test the exercise limitation, the rarity cap, unanswered offers, Epic Elite quests and cards that are already heavier. TC-QUEST-009 and 011 are specific (decided 12/25/2026).

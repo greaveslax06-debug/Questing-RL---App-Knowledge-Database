@@ -2,9 +2,9 @@
 
 # **Attributes**
 
-**Version: 0.10**  
+**Version: 0.11**  
 **Status:** Draft  
-**Last Updated: 12/24/2026**  
+**Last Updated: 12/25/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit), [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit)
 
@@ -89,7 +89,7 @@ How a pool is measured:
 * **Pool optimal load:** the highest optimal load among the pool's attributes, after Personal Adjustments.  
 * **Pool fill:** pool load ÷ pool optimal load. A fill of 1 means the pool has reached its optimal load for the day.
 
-Pools don't change attribute points, which still follow Daily Credit for each attribute. Pools drive two rules in \[PROGRESSION\]QUEST\_SYSTEM: diminishing returns on quest and activity XP, and the room check on quest offers. Which attributes belong to which pool is a setting.
+Pools don't change attribute points, which still follow Daily Credit for each attribute. Pools drive two rules in \[PROGRESSION\]QUEST\_SYSTEM: diminishing returns on Standard quest and activity XP, and the room check on Standard quest offers. Elite quests follow neither (decided 12/25/2026). Which attributes belong to which pool is a setting.
 
 ## **Overtraining and Intensity Scores**
 
@@ -206,4 +206,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/15/2026: v0.7. Safety notes move into the MVP: activities with real physical risk show a "listen to your body" note on the quest card, on the log screen and after logging (B-062, decided 12/15/2026).  
 > * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).  
 > * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.  
-> * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).
+> * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).  
+> * 12/25/2026: v0.11. Load pools don't lower an Elite quest's XP (decided 12/25/2026).

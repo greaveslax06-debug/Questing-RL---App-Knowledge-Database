@@ -2,9 +2,9 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.11  
+Version: 0.12  
 Status: Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -139,11 +139,11 @@ The system shall support:
 * Standard quests  
 * Elite quests
 
-Milestone quests are a later phase and are not part of the MVP. From Level 10, the system shall offer quest upgrades (Uncommon, Rare, Epic) on top of these types, using the odds, rules and rewards in the unlock schedule. See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Milestone quests are a later phase and are not part of the MVP. From Level 10, the system shall offer quest upgrades (Uncommon, Rare, Epic) on top of these types, using the odds, rules and rewards in the unlock schedule. An upgrade offer shall stay on its quest until it's answered or the quest is completed, and shall step down to the highest rarity allowed by the slot's cap after a drop and by the user's exercise limitation. Modified quests get no upgrade (decided 12/25/2026). See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ### **REQ-QUEST-003**
 
-The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds and a quest that returns after a log edit undoes it.
+The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. On an Elite card, only the activity can be changed, and the version and target come from the catalog (decided 12/25/2026). An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds and a quest that returns after a log edit undoes it.
 
 ### **REQ-QUEST-004**
 
@@ -180,7 +180,7 @@ The quest log shall display:
 
 ### **REQ-QUEST-010**
 
-Each quest shall stay in its slot until it is completed, dropped or swapped. Elite quests shall expire 7 days after they are picked.
+Each quest shall stay in its slot until it is completed, dropped or swapped. Elite quests shall expire, with no penalty, when the 7th game day after the pick closes (decided 12/25/2026).
 
 ### **REQ-QUEST-011**
 
@@ -188,7 +188,7 @@ When a Standard quest has made no progress for 3 game days (7 for Rare and Epic 
 
 ### **REQ-QUEST-012**
 
-When a quest is completed, the system shall deal a new quest offer for that slot.
+When a quest is completed, the system shall deal a new quest offer for that slot. For an Elite slot, it shall do so 3 game days after the completion (decided 12/25/2026).
 
 ### **REQ-QUEST-013**
 
@@ -196,7 +196,7 @@ The system shall save each quest offer on the server, so closing and reopening t
 
 ### **REQ-QUEST-014**
 
-The system shall reduce quest XP and activity XP by load pool fill, as defined in \[PROGRESSION\]QUEST\_SYSTEM.
+The system shall reduce Standard quest XP and activity XP by load pool fill, as defined in \[PROGRESSION\]QUEST\_SYSTEM. Elite quests shall always pay in full (decided 12/25/2026).
 
 ### **REQ-QUEST-015**
 
@@ -204,11 +204,11 @@ The system shall not deal Standard quest cards for a load pool that has reached 
 
 ### **REQ-QUEST-016**
 
-The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day.
+The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day. An Elite project adds up across days, in any version of its activity (decided 12/25/2026).
 
 ### **REQ-QUEST-017**
 
-From Level 2, the system shall let users create a quest from an attribute or a skill, with cards drawn from its activities. Those cards shall stay from day to day until they're used or replaced.
+From Level 2, the system shall let users create a quest from an attribute or a skill, with cards drawn from its activities. Those cards shall stay from day to day until they're used or replaced. When a Standard and an Elite slot are both open, the user shall choose which kind of quest to create (decided 12/25/2026).
 
 ### **REQ-QUEST-018**
 
@@ -484,5 +484,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/24/2026: v0.8. Quest cards can be modified and created from an attribute or a skill, fresh cards are asked for once a day, and rerolls are 3 a day in each slot (REQ-QUEST-001, 003, 004, 015, 017). Some activities wait to be chosen before they're dealt (REQ-QUEST-018). The quest log and character sheet show the total of completed quests (REQ-QUEST-009). Logs for unslotted skills earn skill XP, shown once slotted (REQ-SKILL-008, REQ-UNLOCK-006).  
 * 12/24/2026: v0.9. The daily question is only about quest cards from an earlier day (REQ-QUEST-001). A target stops at the activity's maximum amount per log, and an activity can be in only one active quest at a time (REQ-QUEST-003) (decided 12/24/2026).  
 * 12/24/2026: v0.10. A card changed to another category gets a line from that category's mentor (REQ-QUEST-003), and cards from an attribute or a skill stay until they're used or replaced (REQ-QUEST-017) (decided 12/24/2026).  
-* 12/24/2026: v0.11. Buffs and debuffs start at Level 2, and Well Rested comes from a daily sleep check-in (REQ-BUFF-001, REQ-BUFF-002). A quest undone by a log edit can return beside another quest for the same activity (REQ-QUEST-003) (decided 12/24/2026).
+* 12/24/2026: v0.11. Buffs and debuffs start at Level 2, and Well Rested comes from a daily sleep check-in (REQ-BUFF-001, REQ-BUFF-002). A quest undone by a log edit can return beside another quest for the same activity (REQ-QUEST-003) (decided 12/24/2026).  
+* 12/25/2026: v0.12. Round 7: Elite quests and upgrades have their rules (REQ-QUEST-002, 003, 010, 012, 014, 016 and 017\) (decided 12/25/2026).
 

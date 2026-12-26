@@ -2,7 +2,7 @@
 
 # **Adaptive Questing System**
 
-**Version: 0.13**
+**Version: 0.14**
 
 **Status:** Draft
 
@@ -84,6 +84,7 @@ The weights add up to 1, so the result is a weighted average on the same \-100 t
 * Skill milestone (Levels 5, 10, 25 and 50): \+20, at the skill tier and above. Mastery a skill earns while it isn't in a slot counts for this and for levelling up, as it's earned (decided 12/24/2026).  
 * Cards that aren't picked: 0\. Passing on a card isn't a signal either way.  
 * Decline a quest upgrade: 0\. The player still took the quest.  
+* An Elite quest runs out of time: 0 (decided 12/25/2026).  
 * Reroll a quest card: \-3.  
 * Drop a quest at any time, or swap away a stale quest (decided 12/14/2026): \-3.  
 * Repeated rerolls: 3 rerolls, swaps or drops for the same skill within 30 days add another \-10, at the skill tier and above.  
@@ -185,7 +186,7 @@ Quest cards are not simply the highest-scoring activities. Each card is drawn li
 * Tickets: within the established and adjacent groups, each candidate activity gets tickets \= 2^(ranking score ÷ 20). Every 20 points doubles the tickets: a score of 0 gets 1 ticket, 20 gets 2, 40 gets 4, 60 gets 8 and 100 gets 32, while \-40 gets a quarter of a ticket. Low scores are rarely drawn but never shut out.  
 * Discovery group: every candidate gets 1 ticket, so new experiences come up at random.  
 * Variety: a drawn activity leaves the draw for that offer, and other activities for the same skill have their tickets halved for the rest of it, so one offer doesn't fill up with the same kind of thing.  
-* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots (if those can't fill the offer, other skills in the same categories are used, then the whole catalog; decided 12/02/2026), the activity isn't sleep or a nap (activities that support sleep can be dealt; decided 12/15/2026), the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards in a Random offer, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check. An attribute offer (\[PROGRESSION\]QUEST\_SYSTEM, Choosing a Quest) draws only from activities that raise the chosen attribute, by the same lottery, and skips the room check too (decided 12/14/2026). A skill offer does the same with activities that train the chosen skill (decided 12/23/2026). When an attribute or skill has too few, heavier versions of the same activities fill the offer, but never for an activity already in an active quest (decided 12/24/2026). An activity marked CHOSEN (the random\_pool column of the catalog) takes part in Random and attribute draws, discovery included, only once the player has chosen it (decided 12/24/2026). What the player can choose with Modify isn't limited by the draw: only sleep, naps and activities already in an active quest or on another card are left out.  
+* Eligibility first: only activities the player can be offered take part. The activity's skill is in one of the player's skill slots (if those can't fill the offer, other skills in the same categories are used, then the whole catalog; decided 12/02/2026), the activity isn't sleep or a nap (activities that support sleep can be dealt; decided 12/15/2026), the activity can be used for the quest type being dealt (the quest\_types column of the catalog), the player hasn't hidden it, and it isn't already in an active quest or showing on another card. For Standard quest cards in a Random offer, the activity's load pool must also have room today (pool fill under 1, see \[PROGRESSION\]QUEST\_SYSTEM). Elite quest cards skip the room check, and each activity has only one Elite version, so heavier versions never fill an Elite offer (decided 12/25/2026). An attribute offer (\[PROGRESSION\]QUEST\_SYSTEM, Choosing a Quest) draws only from activities that raise the chosen attribute, by the same lottery, and skips the room check too (decided 12/14/2026). A skill offer does the same with activities that train the chosen skill (decided 12/23/2026). When an attribute or skill has too few, heavier versions of the same activities fill the offer, but never for an activity already in an active quest (decided 12/24/2026). An activity marked CHOSEN (the random\_pool column of the catalog) takes part in Random and attribute draws, discovery included, only once the player has chosen it (decided 12/24/2026). What the player can choose with Modify isn't limited by the draw: only sleep, naps and activities already in an active quest or on another card are left out.  
 * Not enough candidates: if a group has no eligible activities, the card is drawn from the next group (established, then adjacent, then discovery). If none of them has any, the card is drawn from Recovery activities, which always have room.  
 * Rerolls: a rerolled card is drawn again from the same group, leaving out the activity it replaced and every card already showing. How many rerolls a player gets is in \[PROGRESSION\]QUEST\_SYSTEM.  
 * Settings: the base (2) and the doubling step (20 points) are settings, so the draw can be made more or less focused later.
@@ -285,4 +286,5 @@ The player should feel discovered.
 * 12/24/2026: v0.10. Offers can come from a skill as well as an attribute, and a modified card counts toward the activity it was changed to (decided 12/23/2026). Activities marked CHOSEN join the draw once the player has chosen them, and Physical therapy brings the catalog to 136 activity groups (decided 12/24/2026).  
 * 12/24/2026: v0.11. Mastery earned while a skill isn't in a slot counts toward interest as it's earned (decided 12/24/2026). Skill count corrected to 41\.  
 * 12/24/2026: v0.12. When an attribute or skill has too few activities, heavier versions never come from an activity already in an active quest (decided 12/24/2026).  
-* 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.
+* 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.  
+* 12/25/2026: v0.14. An Elite quest that runs out of time costs no interest, and Elite offers are never filled with heavier versions (decided 12/25/2026).

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit | Exported 2026-12-25 -->
 
 # **XP TABLES.xlsx (Initial Draft)**
 
 ## **Character Levels**
 
-Level cap: 30\. The character level never goes down (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY). Level 2 needs only 50 XP, so a player's first completed quest always levels them up: the smallest Standard quest (10 XP) plus the Challenge Accepted achievement (50 XP) gives 60 XP. From Level 3 on, each level costs a little more XP than the last: XP Required \= 100 \+ 17.81 × (Level − 2)^1.5, rounded to the nearest 5\. A consistent player earning about 650 XP per week reaches Level 5 in about a week, Level 10 in about a month, Level 20 in about 4.5 months, and Level 30 in about a year. These times assumed 3 shared quest slots at Level 1\. With 1 Standard quest slot at Level 1 and new quests offered on every completion (11/29/2026), they need remodeling.  
+Level cap: 30\. The character level never goes down (decided 12/03/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY). Level 2 needs only 50 XP, so a player's first completed quest always levels them up: the smallest Standard quest (10 XP) plus the Challenge Accepted achievement (50 XP) gives 60 XP. From Level 3 on, each level costs a little more XP than the last: XP Required \= 100 \+ 17.81 × (Level − 2)^1.5, rounded to the nearest 5\. A consistent player earning about 650 XP per week reaches Level 5 in about a week, Level 10 in about a month, Level 20 in about 4.5 months, and Level 30 in about a year. The times were checked on 12/25/2026 with Elite quests and upgrades included (B-019). The model's steady player finishes 3 Standard quests a day (about 60% taken as dealt) and about 1 Elite quest a week in each Elite slot, and plays nearly every day. That gives about 600 XP a week: Level 10 in about a month, Level 20 in about 6 months and Level 30 in about 13 months. Finishing an Elite quest every 3 days, the fastest its slot allows, reaches Level 30 in 9 to 10 months. These habits are guesses, so the curve and the times below stay as they are until there's real play data (decided 12/25/2026).  
 Rule: when a quest is completed, all XP from that event (the quest reward plus any achievement it unlocks) is added before the level-up check, so the achievement and the level-up happen together.  
 What each level unlocks (skill slots, quest slots and new systems) is listed in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
@@ -68,7 +68,7 @@ Half the total XP for Level 50 is earned by Level 43, so the Master tier (41 to 
 | Elite Quest | 50-150 |
 | Milestone Quest (later phase) | 250-1000 |
 
-Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon ×1.5, Rare ×2 and Epic ×3. Upgrades never multiply currency. Base XP is rolled at random within the range when the quest card is dealt. A modified Standard quest or a skill card pays a flat 10 XP instead, and a modified Elite quest pays a flat 50 XP. Modified quests don't get upgrades (decided 12/24/2026). Diminishing returns from load pools apply at completion (see \[PROGRESSION\]QUEST\_SYSTEM). Upgrade odds by level are in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Quest upgrades (in the MVP, from Level 10\) multiply the base XP above: Uncommon ×1.5, Rare ×2 and Epic ×3. Upgrades never multiply currency. Base XP is rolled at random within the range when the quest card is dealt. A modified Standard quest or a skill card pays a flat 10 XP instead, and a modified Elite quest or an Elite skill card pays a flat 50 XP. Modified quests don't get upgrades (decided 12/24/2026), but skill cards that weren't modified do (decided 12/25/2026). Diminishing returns from load pools apply when a Standard quest is completed, and Elite quests always pay in full (see \[PROGRESSION\]QUEST\_SYSTEM). Upgrade odds by level are in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ---
 
@@ -90,4 +90,5 @@ Achievement names and conditions are in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM (deci
 
 * 12/04/2026: Achievement XP updated for the R3 achievement list.  
 * 12/24/2026: Two Roads added (50 XP). Modified quests and skill cards pay a flat 10 XP. Every log earns skill XP, shown once the skill is in a slot (decided 12/24/2026).  
-* 12/24/2026: Modified Elite quests pay a flat 50 XP, and modified quests don't get upgrades (decided 12/24/2026).
+* 12/24/2026: Modified Elite quests pay a flat 50 XP, and modified quests don't get upgrades (decided 12/24/2026).  
+* 12/25/2026: XP pacing check done with Elite quests and upgrades included (B-019): the curve and its times stay as they are. Elite skill cards pay a flat 50 XP, and Elite quests aren't lowered by diminishing returns (decided 12/25/2026).
