@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deriveSkills, parseActivities, parseMentorLines, type ActivitySeed } from "./catalog";
+import { EFFECTS } from "../game/config";
 import { parseCsv, type CsvRow } from "./csv";
 
 function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
@@ -28,6 +29,7 @@ function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
     safety_note: "",
     default_quick_pick: "TRUE",
     active: "TRUE",
+    effect_rule: "",
     ...overrides,
   };
 }
@@ -35,6 +37,54 @@ function activityRow(overrides: Partial<CsvRow> = {}): CsvRow {
 function activity(overrides: Partial<ActivitySeed>): ActivitySeed {
   return { ...parseActivities([activityRow()])[0], ...overrides };
 }
+
+describe("effect_rule", () => {
+  const rules = (effect_rule: string, active = "TRUE") =>
+    parseActivities([activityRow({ effect_rule, active })])[0].effectRules;
+
+  it("reads min, dailyMin and no condition", () => {
+    expect(
+      rules('[{"buff": "Energized"}, {"buff": "Fresh Air", "min": 60}, {"debuff": "Burnout Warning", "dailyMin": 600}]'),
+    ).toEqual([
+      { effect: "ENERGIZED", min: null, dailyMin: null },
+      { effect: "FRESH_AIR", min: 60, dailyMin: null },
+      { effect: "BURNOUT_WARNING", min: null, dailyMin: 600 },
+    ]);
+    expect(rules(" ")).toEqual([]);
+  });
+
+  it("stops the seed on an effect that doesn't exist, or that an activity can't earn", () => {
+    for (const rule of [
+      '[{"buff": "Invincible"}]',
+      '[{"debuff": "Sleep Deprived"}]',
+      '[{"debuff": "Energized"}]', // a buff, not a debuff
+      '[{"buff": "Well Rested"}]', // only from the check-in
+      '[{"debuff": "Overtrained"}]', // only from strain
+    ]) {
+      expect(() => rules(rule), rule).toThrow(/effect_rule.*that an activity can earn/);
+    }
+  });
+
+  it("stops the seed on a rule it can't read", () => {
+    for (const rule of [
+      "Energized",
+      '{"buff": "Energized"}',
+      "[{}]",
+      '[{"buff": "Energized", "below": 5}]',
+      '[{"buff": "Energized", "min": "10"}]',
+      '[{"buff": "Energized", "min": 0}]',
+      '[{"buff": "Energized", "min": 10, "dailyMin": 20}]',
+      '[{"buff": "Energized", "debuff": "Burnout Warning"}]',
+    ]) {
+      expect(() => rules(rule), rule).toThrow(/effect_rule/);
+    }
+  });
+
+  it("skips a retired activity's rules, whatever they say", () => {
+    expect(rules('[{"debuff": "Sleep Deprived", "below": 5}]', "FALSE")).toEqual([]);
+    expect(rules("not even JSON", " false ")).toEqual([]);
+  });
+});
 
 describe("parseActivities", () => {
   it("maps a row to a seed record", () => {
@@ -61,6 +111,7 @@ describe("parseActivities", () => {
       safetyNote: null,
       defaultQuickPick: true,
       active: true,
+      effectRules: [],
     });
   });
 
@@ -205,6 +256,23 @@ describe("catalog exports in prisma/data", () => {
   it("retires Sleep and Water on waking", () => {
     const retired = new Set(activities.filter((a) => !a.active).map((a) => a.activityGroup));
     expect(retired).toEqual(new Set(["HLT_SLEEP", "HLT_MORNINGWATER"]));
+  });
+
+  it("reads every active activity's effects, and none from the retired Sleep rows", () => {
+    const rules = (code: string) => activities.find((a) => a.code === code)!.effectRules;
+    expect(rules("CAR_FOCUS_H")).toEqual([
+      { effect: "IN_THE_ZONE", min: 90, dailyMin: null },
+      { effect: "BURNOUT_WARNING", min: null, dailyMin: 600 },
+    ]);
+    expect(rules("EDU_STUDY_L")).toEqual([{ effect: "SCHOLARS_MOMENTUM", min: 60, dailyMin: null }]);
+    expect(rules("HLT_SLEEP_L")).toEqual([]);
+    // Every effect an activity can earn is earned by at least one, and Physical therapy earns none.
+    const used = new Set(activities.flatMap((a) => a.effectRules.map((r) => r.effect)));
+    const fromActivities = Object.entries(EFFECTS).filter(([, e]) => e.earnedBy === "ACTIVITY").map(([code]) => code);
+    expect([...used].sort()).toEqual(fromActivities.sort());
+    const therapy = activities.filter((a) => /physical therapy/i.test(a.name));
+    expect(therapy).toHaveLength(3);
+    expect(therapy.flatMap((a) => a.effectRules)).toEqual([]);
   });
 
   it("moves stretching, yoga and foam rolling to Recovery", () => {

@@ -3,6 +3,8 @@
 // Columns: docs/ACTIVITY_CATALOG.md (Catalog Spreadsheet) and CLAUDE.md (Catalog data).
 
 import { z } from "zod";
+import { EFFECTS, type EffectCode, type EffectDefinition } from "../game/config";
+import type { EffectRule } from "../game/effects";
 import type { CsvRow } from "./csv";
 
 const CATEGORIES = ["FITNESS", "HEALTH", "CAREER", "EDUCATION", "HOBBIES"] as const;
@@ -48,6 +50,49 @@ const aliases = z.string().transform((v) =>
 /** An empty note means the activity has no real physical risk to mention. */
 const optionalText = z.string().trim().transform((v) => (v === "" ? null : v));
 
+const effectRuleSchema = z
+  .array(
+    z
+      .strictObject({
+        buff: text.optional(),
+        debuff: text.optional(),
+        min: z.number().positive().optional(),
+        dailyMin: z.number().positive().optional(),
+      })
+      .refine((r) => (r.buff === undefined) !== (r.debuff === undefined), "name one buff or one debuff")
+      .refine((r) => r.min === undefined || r.dailyMin === undefined, "use min or dailyMin, not both"),
+  )
+  .transform((rules, ctx): EffectRule[] =>
+    rules.flatMap((rule) => {
+      const kind = rule.buff === undefined ? "DEBUFF" : "BUFF";
+      const name = rule.buff ?? rule.debuff;
+      // Well Rested comes only from the check-in and Overtrained only from strain.
+      const found = (Object.entries(EFFECTS) as [EffectCode, EffectDefinition][]).find(
+        ([, e]) => e.name === name && e.kind === kind && e.earnedBy === "ACTIVITY",
+      );
+      if (!found) {
+        ctx.addIssue({ code: "custom", message: `no ${kind.toLowerCase()} called "${name}" that an activity can earn` });
+        return [];
+      }
+      return [{ effect: found[0], min: rule.min ?? null, dailyMin: rule.dailyMin ?? null }];
+    }),
+  );
+
+/** '[{"buff": "Hydrated", "dailyMin": 6}]' -> what logging it can earn (docs/BUFFS_DEBUFFS.md); "" -> []. */
+const effectRules = z
+  .string()
+  .trim()
+  .transform((v, ctx): unknown => {
+    if (v === "") return [];
+    try {
+      return JSON.parse(v);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "isn't valid JSON" });
+      return z.NEVER;
+    }
+  })
+  .pipe(effectRuleSchema);
+
 const activityRowSchema = z
   .object({
     code: text,
@@ -72,6 +117,7 @@ const activityRowSchema = z
     safety_note: optionalText,
     default_quick_pick: sheetBoolean,
     active: sheetBoolean,
+    effect_rule: effectRules,
   })
   .refine((r) => r.default_amount <= r.max_amount_per_log, {
     message: "default_amount is above max_amount_per_log",
@@ -100,6 +146,8 @@ export type ActivitySeed = {
   safetyNote: string | null;
   defaultQuickPick: boolean;
   active: boolean;
+  /** The buffs and debuffs logging it can earn. None for a retired activity. */
+  effectRules: EffectRule[];
 };
 
 export type SkillSeed = {
@@ -131,7 +179,10 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
   const seenCodes = new Set<string>();
 
   rows.forEach((row, index) => {
-    const result = activityRowSchema.safeParse(row);
+    // A retired activity can't be logged, so its effects aren't read (Sleep's old rows name
+    // Sleep Deprived, which no longer exists).
+    const retired = row.active?.trim().toUpperCase() === "FALSE";
+    const result = activityRowSchema.safeParse(retired ? { ...row, effect_rule: "" } : row);
     const label = `activities.csv row ${index + 2} (${row.code ?? "no code"})`;
     if (!result.success) {
       errors.push(`${label}: ${describeIssues(result.error)}`);
@@ -166,6 +217,7 @@ export function parseActivities(rows: CsvRow[]): ActivitySeed[] {
       safetyNote: r.safety_note,
       defaultQuickPick: r.default_quick_pick,
       active: r.active,
+      effectRules: r.effect_rule,
     });
   });
 
