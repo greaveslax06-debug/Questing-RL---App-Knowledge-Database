@@ -2,8 +2,9 @@ import { createQuestInput } from "@/lib/quests";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { createQuestCards } from "@/server/services/quests";
 
-// POST: create a quest from an attribute or a skill. Body: { attribute } or { skillId }. Deals
-// its cards for the first open slot, or finds the ones already dealt today. They're in the
+// POST: create a quest from an attribute or a skill. Body: { attribute } or { skillId }, and
+// { kind } for an Elite one. Deals its cards for the first open slot of that kind, or finds the
+// ones already there. They're in the
 // returned character's createdOffers.
 
 export async function POST(request: Request) {

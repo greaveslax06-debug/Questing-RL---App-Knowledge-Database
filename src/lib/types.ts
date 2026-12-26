@@ -17,6 +17,8 @@ export type LevelUnlocksView = {
   questSlots: number;
   eliteSlots: number;
   skillSlots: number;
+  /** How many cards every new offer deals from now on, or null when that doesn't change. */
+  offerCards: number | null;
   modifyQuests: boolean;
   statusEffects: boolean;
 };
@@ -216,6 +218,8 @@ export type ActivityOption = {
   attribute: string;
   /** Whether a quest card can be changed into it. */
   canBeQuest: boolean;
+  /** What it asks for as an Elite quest (no sessions: a project), or null when it can't be one. */
+  elite: { sessions: number | null } | null;
 };
 
 export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: string[] };
@@ -378,8 +382,11 @@ export type SkillSlotView = {
   category: Category;
   /** False until the skill's first log takes it to Level 1. */
   unlocked: boolean;
-  /** Whether quests can be created from it. Camping has none, for example. */
-  hasQuests: boolean;
+  /**
+   * The kinds of quest it can create now, both when both kinds of slot are open. Empty below
+   * Level 2, and for Camping, which has only Elite quests, while no Elite slot is open.
+   */
+  createKinds: QuestKind[];
   progress: LevelView;
 };
 
@@ -410,8 +417,8 @@ export type QuestOfferView = {
   kind: QuestKind;
   /** How many days an Elite quest gives, after the day it's accepted. Null for a Standard one. */
   days: number | null;
-  /** Whether its cards can be changed. */
-  canModify: boolean;
+  /** The flat XP a changed card pays, or null when its cards can't be changed yet. */
+  modifiedXp: number | null;
   /** The slot's rerolls for today, to use on any of its cards. */
   rerolls: { left: number; perDay: number };
   cards: QuestCardView[];
@@ -554,9 +561,11 @@ export type CharacterSheet = {
   eliteSlots: EliteSlotView[];
   /** Today's cards from an attribute or a skill, beside the Random ones. */
   createdOffers: CreatedOfferView[];
-  /** Modifying cards and creating quests: whether it's unlocked, and whether to show the walkthrough
-   * and the flat XP a modified quest pays. */
-  modifyQuests: { unlocked: boolean; guideDue: boolean; xp: number };
+  /**
+   * Modifying cards and creating quests: whether to show the walkthrough, the flat XP a modified
+   * Standard quest pays, and the kinds of quest an attribute can create now (none below Level 2).
+   */
+  modifyQuests: { guideDue: boolean; xp: number; attributeKinds: QuestKind[] };
   /** The next level that unlocks something, or null past the last one. */
   nextUnlock: ({ level: number } & LevelUnlocksView) | null;
   /** Whether the quest log asks "Want fresh quests for today?". */

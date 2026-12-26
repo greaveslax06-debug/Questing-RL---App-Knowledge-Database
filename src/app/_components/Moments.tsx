@@ -35,6 +35,9 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.skillSlots > 0) {
     lines.push(u.skillSlots === 1 ? "A new skill slot opens. Choose a skill to train." : `${u.skillSlots} new skill slots open.`);
   }
+  if (u.offerCards !== null) {
+    lines.push(`Your choices widen. New quest offers now deal ${u.offerCards} cards.`);
+  }
   return lines;
 }
 
@@ -46,6 +49,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.questSlots > 0 ? (next.questSlots === 1 ? "a quest slot" : `${next.questSlots} quest slots`) : null,
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
+    next.offerCards !== null ? `${next.offerCards} cards in every new quest offer` : null,
   ]
     .filter(Boolean)
     .join(" and ");

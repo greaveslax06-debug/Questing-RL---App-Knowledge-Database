@@ -15,7 +15,7 @@ import {
 } from "@/server/game/quests";
 import { poolOf } from "@/server/game/attributes";
 import { ATTRIBUTE_INFO, CHARACTER_LEVELS, ELITE_QUESTS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
-import { eliteDaysLeft, isEliteTimeUp, type EliteObjectiveProgress } from "@/server/game/elite";
+import { eliteDaysLeft, isEliteTimeUp, questKindsToCreate, skillHasEliteQuests, type EliteObjectiveProgress } from "@/server/game/elite";
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
@@ -152,7 +152,7 @@ export async function createCharacter(
         select: { id: true },
       });
 
-      const dealt = await dealRandomOffer(tx, await loadDealContext(tx, { characterId: character.id, now, rng }), {
+      const dealt = await dealRandomOffer(tx, await loadDealContext(tx, { characterId: character.id, level: 1, now, rng }), {
         kind: "STANDARD",
         slotIndex: 0,
       });
@@ -348,7 +348,7 @@ export async function getCharacterSheet(
   }
   if (character.offers.some((o) => o.cards.some((c) => cardIsRetired(o.kind, cardNow(c).activity)))) {
     const replaced = await underCharacterLock(character.id, (tx) =>
-      replaceRetiredCards(tx, { characterId: character.id, now, rng }),
+      replaceRetiredCards(tx, { characterId: character.id, level: summary.progress.level, now, rng }),
     );
     if (replaced > 0) return getCharacterSheet(userId, now, events, rng);
   }
@@ -368,7 +368,15 @@ export async function getCharacterSheet(
 
   const stale = await staleQuestIds(prisma, character.id, gameDate, character.quests);
 
-  const standardActivities = (
+  // Slots that can take a new quest. An Elite one can also be waiting after a completed quest.
+  const openSlots = {
+    standard: emptyQuestSlots(summary.standardQuestSlots, questsOf("STANDARD").map((q) => q.slotIndex)).length > 0,
+    elite: emptyQuestSlots(eliteSlotCount, [...questsOf("ELITE").map((q) => q.slotIndex), ...eliteWaits.keys()]).length > 0,
+  };
+  const modifyUnlocked = canModifyQuests(summary.progress.level);
+  const createKinds = (has: { standard: boolean; elite: boolean }) =>
+    modifyUnlocked ? questKindsToCreate({ has, open: openSlots }) : [];
+  const slottedActivities = (
     await prisma.activity.findMany({
       where: { active: true, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
       include: { skill: { select: { name: true } } },
@@ -384,7 +392,10 @@ export async function getCharacterSheet(
       name: slot.skill.name,
       category: slot.skill.category,
       unlocked,
-      hasQuests: skillHasQuests(standardActivities, slot.skillId),
+      createKinds: createKinds({
+        standard: skillHasQuests(slottedActivities, slot.skillId),
+        elite: skillHasEliteQuests(slottedActivities, slot.skillId),
+      }),
       progress: skillProgress(owned?.totalXp ?? 0, unlocked),
     };
   });
@@ -392,14 +403,12 @@ export async function getCharacterSheet(
   // Slots are never taken away: a slot holding a quest or offer stays even if a
   // correction lowered the level.
   const slotCount = visibleQuestSlots(summary.standardQuestSlots, occupiedSlots("STANDARD"));
-  const modifyUnlocked = canModifyQuests(summary.progress.level);
   const cardView = character.offers.length > 0 ? await cardViews(character, gameDate, now) : null;
   const viewOffer = (offer: OfferRow): QuestOfferView => ({
     id: offer.id,
     kind: offer.kind,
     days: offer.kind === "ELITE" ? ELITE_QUESTS.timerDays : null,
-    // Elite cards can be modified from R7.3.
-    canModify: modifyUnlocked && offer.kind === "STANDARD",
+    modifiedXp: !modifyUnlocked ? null : offer.kind === "ELITE" ? ELITE_QUESTS.flatXp : STANDARD_QUESTS.flatXp,
     rerolls: {
       left: rerollsLeft(
         character.slotRerolls.filter((r) => r.kind === offer.kind),
@@ -458,9 +467,10 @@ export async function getCharacterSheet(
     eliteSlots,
     createdOffers,
     modifyQuests: {
-      unlocked: modifyUnlocked,
       guideDue: modifyUnlocked && character.questGuideSeenAt === null,
       xp: STANDARD_QUESTS.flatXp,
+      // Every attribute has quests of both kinds.
+      attributeKinds: createKinds({ standard: true, elite: true }),
     },
     nextUnlock: nextLevelUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     freshQuestsDue: freshQuestsDue({

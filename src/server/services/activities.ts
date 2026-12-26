@@ -1,8 +1,10 @@
 import "server-only";
 import { prisma } from "@/server/db";
+import { isEliteQuestActivity } from "@/server/game/elite";
 import { isLoggableActivity, versionStarts } from "@/server/game/logging";
 import { canChangeInto } from "@/server/game/quests";
 import { quickPicks } from "@/server/game/rewards";
+import { eliteSessions, toQuestActivity } from "@/server/services/offers";
 import type { ActivitiesResponse } from "@/lib/types";
 
 /** How many of the player's recent logs quick picks look at. */
@@ -55,7 +57,7 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
   const starts = new Map([...byGroup.values()].flatMap((versions) => [...(versionStarts(versions) ?? [])]));
 
   return {
-    activities: rows.map((a) => ({
+    activities: rows.map((a) => ({ a, quest: toQuestActivity(a) })).map(({ a, quest }) => ({
       code: a.code,
       activityGroup: a.activityGroup,
       name: a.name,
@@ -73,6 +75,7 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
       loggable: loggableCodes.has(a.code),
       attribute: a.attribute,
       canBeQuest: canChangeInto(a),
+      elite: isEliteQuestActivity(quest) ? { sessions: eliteSessions(quest) } : null,
     })),
     quickPicks: picks,
   };

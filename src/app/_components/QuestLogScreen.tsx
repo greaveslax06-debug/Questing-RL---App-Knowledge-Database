@@ -173,10 +173,15 @@ type SlotProps = {
   onGone: () => void;
 };
 
+/** The cards made with Create a quest that would fill a slot. */
+function createdFor(sheet: CharacterSheet, kind: QuestKind, slotIndex: number): CreatedOfferView[] {
+  return sheet.createdOffers.filter((o) => o.kind === kind && o.slotIndex === slotIndex);
+}
+
 /** One quest slot's panel: its active quest, or the cards to choose from. */
 function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
   const { slot, sheet, headingId } = props;
-  const created = sheet.createdOffers.filter((o) => o.slotIndex === slot.slotIndex);
+  const created = createdFor(sheet, "STANDARD", slot.slotIndex);
   if (slot.quest) {
     return (
       <ActiveQuest
@@ -219,6 +224,7 @@ function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
 /** One Elite slot's panel: its active quest, its cards, or when its next cards arrive. */
 function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
   const { slot, sheet, headingId } = props;
+  const created = createdFor(sheet, "ELITE", slot.slotIndex);
   if (slot.quest) {
     return (
       <ActiveEliteQuest
@@ -237,7 +243,7 @@ function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
       <QuestOffer
         key={slot.offer.id}
         offer={slot.offer}
-        created={[]}
+        created={created}
         sheet={sheet}
         headingId={headingId}
         onUpdate={props.onUpdate}
@@ -255,6 +261,7 @@ function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
           ? `You've earned a breather. New Elite quest cards arrive on ${formatGameDate(slot.nextCardsOn)}.`
           : "No Elite quests are left to offer right now. New ones arrive as your other quests move on."}
       </p>
+      <CreatedOffers offers={created} />
     </Panel>
   );
 }
@@ -294,7 +301,7 @@ function CreatedOffers({ offers }: { offers: CreatedOfferView[] }) {
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <p className="opacity-80">Also dealt for you:</p>
       {offers.map((o) => (
-        <Link key={o.id} href={createQuestHref(o.source)} className={buttonClass("secondary", "sm")}>
+        <Link key={o.id} href={createQuestHref(o.source, o.kind)} className={buttonClass("secondary", "sm")}>
           {o.source.name} cards
         </Link>
       ))}

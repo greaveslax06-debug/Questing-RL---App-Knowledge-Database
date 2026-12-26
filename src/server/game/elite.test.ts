@@ -13,10 +13,12 @@ import {
   eliteQuestProgress,
   isEliteTimeUp,
   nextEliteCardsOn,
+  questKindsToCreate,
   skillHasEliteQuests,
   waitingEliteSlots,
   type EliteActivity,
 } from "./elite";
+import { BUILT_ATTRIBUTES } from "./config";
 import { shiftGameDate } from "./gameDay";
 import {
   allOnActiveQuests,
@@ -196,6 +198,40 @@ describe("Elite cards", () => {
   });
 });
 
+describe("the kinds of quest an attribute or a skill can create", () => {
+  const kinds = (has: string, open: string) =>
+    questKindsToCreate({
+      has: { standard: has.includes("S"), elite: has.includes("E") },
+      open: { standard: open.includes("S"), elite: open.includes("E") },
+    });
+
+  it("lets the player choose when both kinds of slot are open", () => {
+    expect(kinds("SE", "SE")).toEqual(["STANDARD", "ELITE"]);
+    expect(kinds("SE", "E")).toEqual(["ELITE"]);
+    expect(kinds("SE", "S")).toEqual(["STANDARD"]);
+    expect(kinds("S", "SE")).toEqual(["STANDARD"]);
+  });
+
+  it("offers a Standard quest with no slot open, so the app can say the quest log is full", () => {
+    expect(kinds("SE", "")).toEqual(["STANDARD"]);
+    expect(kinds("S", "E")).toEqual(["STANDARD"]);
+  });
+
+  it("TC-QUEST-032: offers nothing for Camping unless an Elite slot is open", () => {
+    expect(kinds("E", "SE")).toEqual(["ELITE"]);
+    expect(kinds("E", "S")).toEqual([]);
+    expect(kinds("", "SE")).toEqual([]);
+  });
+
+  it("has enough of both kinds for a full offer from every attribute, before any waiting activity is chosen", () => {
+    for (const attribute of BUILT_ATTRIBUTES) {
+      expect(deal({ kind: "ATTRIBUTE", attribute }, { count: cardsPerOffer(30) }), attribute).toHaveLength(4);
+      const standard = CATALOG.filter((a) => a.attribute === attribute && a.active && a.questKinds.includes("STANDARD"));
+      expect(standard.filter((a) => a.randomPool === "EVERYONE").length, attribute).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
 describe("modifying an Elite card", () => {
   const dealt = { activityCode: "HOB_PHOTO_H", targetAmount: 120, xpReward: 120 };
   const change = (activityCode: string, overrides: Partial<Parameters<typeof changeEliteCard>[0]> = {}) =>
@@ -226,9 +262,12 @@ describe("modifying an Elite card", () => {
     }
   });
 
-  it("ignores a target slipped into the request", () => {
-    const slipped = { activityCode: "FIT_GYM_L", targetAmount: 180 };
-    expect(change("", { change: slipped })).toMatchObject({ quest: { targetAmount: 30 }, xpReward: 50 });
+  it("TC-QUEST-031: refuses a target other than the catalog's, on the dealt activity too", () => {
+    const withTarget = (activityCode: string, targetAmount: number) => change("", { change: { activityCode, targetAmount } });
+    expect(withTarget("FIT_GYM_L", 180)).toEqual({ ok: false, reason: "TARGET_FIXED" });
+    expect(withTarget("FIT_GYM_L", 5)).toEqual({ ok: false, reason: "TARGET_FIXED" });
+    expect(withTarget("HOB_PHOTO_H", 1)).toEqual({ ok: false, reason: "TARGET_FIXED" });
+    expect(withTarget("FIT_GYM_L", 30)).toMatchObject({ ok: true, quest: { targetAmount: 30 }, xpReward: 50 });
   });
 
   it("EX-XP-007: counts one modified quest per activity a day, Standard and Elite together", () => {
