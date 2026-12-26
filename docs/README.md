@@ -28,5 +28,5 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 | STREAK_SYSTEM.md | 0.6 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit) |
 | LOGOUT_RITUAL.md | 0.10 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit) |
 | ATTRIBUTES.md | 0.10 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit) |
-| BUFFS_DEBUFFS.md | 0.2 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1vXHxAs_Jz2T3jKqQ3BeMmP3dUXyzwAQGkahZMjS_6WU/edit) |
+| BUFFS_DEBUFFS.md | 0.3 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1vXHxAs_Jz2T3jKqQ3BeMmP3dUXyzwAQGkahZMjS_6WU/edit) |
 | SLEEP_SYSTEM.md | 0.6 | 2026-12-25 | [Drive](https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit) |
