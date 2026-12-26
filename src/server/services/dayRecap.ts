@@ -1,6 +1,12 @@
 import "server-only";
 import { prisma } from "@/server/db";
-import { achievementsEarnedOn, daySummary, questsMovedForward, standingRewards } from "@/server/game/endDay";
+import {
+  achievementsEarnedOn,
+  daySummary,
+  questsMovedForward,
+  standingRewards,
+  type RecapQuest,
+} from "@/server/game/endDay";
 import type { GameDate } from "@/server/game/gameDay";
 import { earnedOnDay } from "@/server/services/effects";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
@@ -8,6 +14,19 @@ import type { DayRecapView } from "@/lib/types";
 
 // The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what a day has added up to so
 // far. Read-only. The activities logged come with the day's logs (services/logs.ts).
+
+/** What each log added, or for an objective counted in sessions, 1 for each day that made one. */
+function recapContributions(objective: {
+  sessions: number | null;
+  progress: readonly { amountCounted: number; log: { gameDate: Date } }[];
+}): RecapQuest["contributions"] {
+  const counted = objective.progress.map((p) => ({
+    gameDate: gameDateFromDb(p.log.gameDate),
+    amountCounted: p.amountCounted,
+  }));
+  if (objective.sessions === null) return counted;
+  return [...new Set(counted.map((c) => c.gameDate))].map((gameDate) => ({ gameDate, amountCounted: 1 }));
+}
 
 /** One recap per date, in the order given. */
 export async function loadDayRecaps(characterId: string, dates: readonly GameDate[]): Promise<DayRecapView[]> {
@@ -24,19 +43,21 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
     prisma.quest.findMany({
       where: {
         characterId,
-        status: { notIn: ["DROPPED", "SWAPPED", "UNDONE"] }, // Their progress is lost.
+        status: { notIn: ["DROPPED", "SWAPPED", "UNDONE", "EXPIRED"] }, // Their progress is lost.
         OR: [
           { id: { in: completedIds } },
           { objectives: { some: { progress: { some: { log: { gameDate: { in: dbDates } } } } } } },
         ],
       },
-      orderBy: { slotIndex: "asc" },
+      orderBy: [{ kind: "asc" }, { slotIndex: "asc" }],
       select: {
         id: true,
         completedAt: true,
         objectives: {
+          orderBy: { id: "asc" },
           select: {
             targetAmount: true,
+            sessions: true,
             activity: { select: { name: true, unit: true } },
             progress: { select: { amountCounted: true, log: { select: { gameDate: true } } } },
           },
@@ -61,10 +82,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
   const questById = new Map(quests.map((q) => [q.id, q]));
   const recapQuests = quests.map((q) => ({
     id: q.id,
-    contributions: q.objectives[0].progress.map((p) => ({
-      gameDate: gameDateFromDb(p.log.gameDate),
-      amountCounted: p.amountCounted,
-    })),
+    contributions: recapContributions(q.objectives[0]),
   }));
   const earned = unlocks
     .map((u) => ({ id: u.id, unlockedAt: u.unlockedAt, ...u.achievement }))
@@ -84,7 +102,14 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       questsMoved: questsMovedForward(recapQuests, { gameDate, completedIds: questIds }).flatMap((moved) => {
         const objective = questById.get(moved.id)?.objectives[0];
         if (!objective) return [];
-        return [{ ...moved, activityName: objective.activity.name, unit: objective.activity.unit, targetAmount: objective.targetAmount }];
+        const { activity, sessions, targetAmount } = objective;
+        return [
+          {
+            ...moved,
+            activityName: activity.name,
+            ...(sessions === null ? { unit: activity.unit, targetAmount } : { unit: "SESSIONS", targetAmount: sessions }),
+          },
+        ];
       }),
       achievements: achievementsEarnedOn(earned, {
         paidIds: unlockIds,

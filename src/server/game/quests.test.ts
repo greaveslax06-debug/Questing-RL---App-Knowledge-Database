@@ -28,8 +28,6 @@ import {
   pickBlock,
   rerollCard,
   rollQuestXp,
-  settleEditedQuests,
-  settleQuests,
   skillHasQuests,
   slotRerollsLeft,
   standardQuestCandidates,
@@ -39,6 +37,7 @@ import {
   type QuestActivity,
   type Rng,
 } from "./quests";
+import { settleEditedQuests, settleQuests } from "./settle";
 
 // The real catalog, with the skill name standing in for the skill id.
 const dataDir = join(process.cwd(), "prisma", "data");
@@ -1005,6 +1004,7 @@ function dayOf(logs: readonly ProgressLog[]): DayPools {
 describe("settleQuests", () => {
   const walkQuest = {
     id: "q-walk",
+    kind: "STANDARD" as const,
     slotIndex: 0,
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
@@ -1013,6 +1013,7 @@ describe("settleQuests", () => {
   };
   const gymQuest = {
     id: "q-gym",
+    kind: "STANDARD" as const,
     slotIndex: 1,
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
@@ -1051,6 +1052,8 @@ describe("settleQuests", () => {
     expect(result.completed).toEqual([
       {
         questId: "q-walk",
+        kind: "STANDARD",
+        nextCardsOn: null,
         slotIndex: 0,
         xpPaid: 12,
         poolMultiplier: 1,
@@ -1273,6 +1276,7 @@ describe("Turn in amount (R2.2)", () => {
 describe("settleEditedQuests: a log behind a completed quest was edited", () => {
   const walk = (target = 30) => ({
     id: "q-walk",
+    kind: "STANDARD" as const,
     slotIndex: 0,
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
@@ -1281,7 +1285,12 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     finishedBy: null as string | null,
   });
   const edited = (logs: ProgressLog[], activeSlots: number[] = []) =>
-    settleEditedQuests({ quests: [walk()], logs, activeSlots, timeChanged: false });
+    settleEditedQuests({
+      quests: [walk()],
+      logs,
+      activeSlots: activeSlots.map((slotIndex) => ({ kind: "STANDARD", slotIndex })),
+      timeChanged: false,
+    });
 
   it("TC-LOG-002: stays complete at 35 of 30 minutes, and is undone at 20", () => {
     expect(edited([logOf("FIT_WALK_L", 35)]).undone).toEqual([]);
@@ -1312,9 +1321,9 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     const last = logOf("FIT_WALK_L", 20, 60);
     const finisher = (logs: ProgressLog[], timeChanged: boolean) =>
       settleEditedQuests({ quests: [{ ...walk(), finishedBy: last.id }], logs, activeSlots: [], timeChanged }).stillComplete;
-    expect(finisher([first, last], false)).toEqual([{ questId: "q-walk", finishedBy: last.id }]);
-    expect(finisher([first], false)).toEqual([{ questId: "q-walk", finishedBy: first.id }]);
-    expect(finisher([first, last], true)).toEqual([{ questId: "q-walk", finishedBy: first.id }]);
+    expect(finisher([first, last], false)).toEqual([{ questId: "q-walk", finishedBy: last.id, nextCardsOn: null }]);
+    expect(finisher([first], false)).toEqual([{ questId: "q-walk", finishedBy: first.id, nextCardsOn: null }]);
+    expect(finisher([first, last], true)).toEqual([{ questId: "q-walk", finishedBy: first.id, nextCardsOn: null }]);
   });
 
   it("closes the quest only when a new one was picked in its slot", () => {

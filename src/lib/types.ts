@@ -10,8 +10,16 @@ export type ApiError = { error: { code: string; message: string; details?: unkno
 /** The load pools that can fill up and lower XP (docs/ATTRIBUTES.md, Load Pools). */
 export type EffortPool = "PHYSICAL" | "MENTAL";
 
+export type QuestKind = "STANDARD" | "ELITE";
+
 /** What a level opens. `modifyQuests` is changing cards and creating quests; `statusEffects` is buffs and debuffs. */
-export type LevelUnlocksView = { questSlots: number; skillSlots: number; modifyQuests: boolean; statusEffects: boolean };
+export type LevelUnlocksView = {
+  questSlots: number;
+  eliteSlots: number;
+  skillSlots: number;
+  modifyQuests: boolean;
+  statusEffects: boolean;
+};
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
 export type GameEvent =
@@ -20,7 +28,7 @@ export type GameEvent =
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   /** `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any. */
-  | { type: "QUEST_COMPLETED"; questId: string; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
+  | { type: "QUEST_COMPLETED"; questId: string; kind: QuestKind; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
   /** A log edit left a completed quest short of its target. */
   | { type: "QUEST_UNDONE"; questId: string; activityName: string; outcome: UndoneQuestOutcome }
   /** A change to the buffs a completed quest was paid with changed its XP. */
@@ -58,7 +66,7 @@ export type GameEvent =
    * now. `endsAt` is null for the rest of the day.
    */
   | { type: "BUFF_STARTED"; name: string; does: string; again: boolean; since: string | null; endsAt: string | null }
-  | { type: "NEW_OFFER"; slotIndex: number; offerId: string }
+  | { type: "NEW_OFFER"; kind: QuestKind; slotIndex: number; offerId: string }
   /**
    * The first log of a game day: `gameDate` will count toward the streak once it's judged.
    * `today` is false for a late-night log that counts for the day that just ended.
@@ -382,7 +390,10 @@ export type QuestCardView = {
   skillName: string;
   category: Category;
   unit: string;
+  /** For an Elite quest, what one session takes in a day, or the whole project. */
   targetAmount: number;
+  /** The sessions an Elite quest asks for. Null for a project, and for a Standard quest. */
+  sessions: number | null;
   xpReward: number;
   safetyNote: string | null;
   mentor: { speaker: string; line: string };
@@ -396,6 +407,11 @@ export type QuestCardView = {
 
 export type QuestOfferView = {
   id: string;
+  kind: QuestKind;
+  /** How many days an Elite quest gives, after the day it's accepted. Null for a Standard one. */
+  days: number | null;
+  /** Whether its cards can be changed. */
+  canModify: boolean;
   /** The slot's rerolls for today, to use on any of its cards. */
   rerolls: { left: number; perDay: number };
   cards: QuestCardView[];
@@ -427,11 +443,56 @@ export type ActiveQuestView = {
   mentor: { speaker: string; line: string };
 };
 
+/** One thing an active Elite quest asks for. */
+export type EliteObjectiveView = {
+  id: string;
+  activityCode: string;
+  activityName: string;
+  skillName: string;
+  unit: string;
+  /** What one session takes in a day, or the whole project. */
+  amount: number;
+  /** The sessions asked for, or null for a project. */
+  sessions: number | null;
+  /** The sessions done of `needed`, or the project's amount. */
+  progress: number;
+  needed: number;
+  done: boolean;
+  /** For sessions: what today's logs add up to so far, and whether that already made one. */
+  today: { amount: number; sessionDone: boolean } | null;
+  /** What Turn in fills in: the amount the next session or the project still needs. */
+  remaining: number;
+  safetyNote: string | null;
+};
+
+export type ActiveEliteQuestView = {
+  id: string;
+  objectives: EliteObjectiveView[];
+  /** The last game date it runs through. It ends when that day closes, at 3:00 AM. */
+  endsOn: string;
+  /** Days left after today: 0 on the last one. */
+  daysLeft: number;
+  xpReward: number;
+  mentor: { speaker: string; line: string };
+};
+
+/** An Elite quest slot: its quest, its cards, or the date its next cards come. */
+export type EliteSlotView = {
+  slotIndex: number;
+  quest: ActiveEliteQuestView | null;
+  offer: QuestOfferView | null;
+  /** After a completed quest: the game date the slot gets new cards. */
+  nextCardsOn: string | null;
+};
+
 export type CompletedQuestView = {
   id: string;
+  kind: QuestKind;
   activityName: string;
   unit: string;
   targetAmount: number;
+  /** The sessions an Elite quest asked for. Null for a project, and for a Standard quest. */
+  sessions: number | null;
   /** What it paid, which diminishing returns can make less than its card said. */
   xpPaid: number;
   completedAt: string;
@@ -489,6 +550,8 @@ export type CharacterSheet = {
   skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
   /** Each slot's quest or its Random cards. */
   questSlots: QuestSlotView[];
+  /** The Elite slots, from Level 5. */
+  eliteSlots: EliteSlotView[];
   /** Today's cards from an attribute or a skill, beside the Random ones. */
   createdOffers: CreatedOfferView[];
   /** Modifying cards and creating quests: whether it's unlocked, and whether to show the walkthrough
@@ -519,4 +582,4 @@ export type CharacterSheet = {
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };
 
-export type QuestsResponse = Pick<CharacterSheet, "questSlots" | "freshQuestsDue" | "questsCompleted" | "completedQuests">;
+export type QuestsResponse = Pick<CharacterSheet, "questSlots" | "eliteSlots" | "freshQuestsDue" | "questsCompleted" | "completedQuests">;

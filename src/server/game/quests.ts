@@ -1,7 +1,7 @@
 // Standard quest cards, quest progress and completion rewards (docs/QUEST_SYSTEM.md). What's
 // different about Elite quests is in elite.ts, and upgrades are in upgrades.ts.
 
-import { poolOf, questMultiplier, reducedXp, type DayPools } from "./attributes";
+import { poolOf, reducedXp } from "./attributes";
 import {
   RARITY_RULES,
   SEALED_CARDS,
@@ -640,11 +640,8 @@ export function objectiveProgress(params: {
   pickedOn: GameDate;
   logs: readonly ProgressLog[];
 }): ObjectiveProgress {
-  return addUpTo(params.targetAmount, qualifyingLogs(params));
-}
-
-function qualifyingLogs(params: Omit<Parameters<typeof objectiveProgress>[0], "targetAmount">): ProgressLog[] {
-  return logsSincePick(params.logs, params).filter((l) => logCountsToward(params.objective, l.activity));
+  const qualifying = logsSincePick(params.logs, params).filter((l) => logCountsToward(params.objective, l.activity));
+  return addUpTo(params.targetAmount, qualifying);
 }
 
 /** Adds up logs in the order given, dropping anything beyond the target. */
@@ -701,7 +698,7 @@ export function justCompletedGroups(endedInSlot: readonly EndedQuest[]): string[
 }
 
 // ---------------------------------------------------------------------------
-// Settling active quests after a log action
+// Rewards and picking
 // ---------------------------------------------------------------------------
 
 /**
@@ -722,172 +719,6 @@ export function questXp(params: {
   const { xpMultiplier } = RARITY_RULES[params.rarity ?? "COMMON"];
   const pool = params.type === "ELITE" ? 1 : params.poolMultiplier;
   return reducedXp(params.baseXp, xpMultiplier * pool * (params.effect ?? 1));
-}
-
-export type ActiveQuestInput = {
-  id: string;
-  slotIndex: number;
-  pickedAt: Date;
-  pickedOn: GameDate;
-  xpReward: number;
-  /** Standard quests have exactly one objective. */
-  objective: { id: string; activity: QuestActivity; targetAmount: number };
-};
-
-export type QuestSettlement = {
-  /** New progress for every active quest's objective (replaces what was stored). */
-  progress: {
-    questId: string;
-    objectiveId: string;
-    contributions: ObjectiveProgress["contributions"];
-    progress: number;
-    /** The latest game date a log moved it on, or null. Decides when it goes stale (isQuestStale). */
-    lastProgressOn: GameDate | null;
-  }[];
-  /** Quests whose target is now reached, by slot. Their logs get locked. */
-  completed: {
-    questId: string;
-    slotIndex: number;
-    /** The card's XP after diminishing returns and buffs. */
-    xpPaid: number;
-    /** What each left of it. Diminishing returns are settled now; the buffs can still change. */
-    poolMultiplier: number;
-    effect: number;
-    /** The log that reached the target, in the order things were done, and the day it counts for. */
-    finishedBy: string;
-    finishedOn: GameDate;
-    /** The pool whose load lowered it, or null when it paid in full. */
-    reducedPool: LoadPool | null;
-  }[];
-  /**
-   * Quest XP. Achievements the completions earn (Challenge Accepted and the rest) come from
-   * game/achievements.ts and are added with it before the level-up check.
-   */
-  totalXp: number;
-};
-
-/**
- * Recalculates every active quest from the character's logs (pass the non-deleted ones)
- * and works out which quests complete and what they pay. One log can count toward
- * several quests. A quest that completes is paid by the log that finished it: how full its pool
- * is on that log's day, leaving out the quest's own logs, and the buffs active when it was done.
- */
-export function settleQuests(params: {
-  quests: readonly ActiveQuestInput[];
-  logs: readonly ProgressLog[];
-  poolsOn: (gameDate: GameDate) => DayPools;
-  /** What the buffs active when a log was done multiply quest XP by. */
-  effectFor?: (logId: string) => number;
-}): QuestSettlement {
-  const progress: QuestSettlement["progress"] = [];
-  const completed: QuestSettlement["completed"] = [];
-
-  for (const quest of [...params.quests].sort((a, b) => a.slotIndex - b.slotIndex)) {
-    const result = questProgress(quest, params.logs);
-    progress.push(progressEntry(quest, result, params.logs));
-    if (result.complete) {
-      const { attribute } = quest.objective.activity;
-      const finishedBy = finishingLog(result);
-      const finishedOn = params.logs.find((l) => l.id === finishedBy)!.gameDate;
-      const day = params.poolsOn(finishedOn);
-      const effect = params.effectFor?.(finishedBy) ?? 1;
-      const poolMultiplier = questMultiplier({
-        attribute,
-        dayLogs: day.logs,
-        questLogIds: new Set(result.contributions.map((c) => c.logId)),
-        optimal: day.optimal,
-      });
-      const pay = { type: "STANDARD", baseXp: quest.xpReward, poolMultiplier } as const;
-      completed.push({
-        questId: quest.id,
-        slotIndex: quest.slotIndex,
-        xpPaid: questXp({ ...pay, effect }),
-        poolMultiplier,
-        effect,
-        finishedBy,
-        finishedOn,
-        reducedPool: questXp(pay) < quest.xpReward ? poolOf(attribute) : null,
-      });
-    }
-  }
-
-  return { progress, completed, totalXp: completed.reduce((sum, q) => sum + q.xpPaid, 0) };
-}
-
-function questProgress(quest: ActiveQuestInput, logs: readonly ProgressLog[]): ObjectiveProgress {
-  const { activity, targetAmount } = quest.objective;
-  return objectiveProgress({ objective: activity, targetAmount, pickedAt: quest.pickedAt, pickedOn: quest.pickedOn, logs });
-}
-
-/** The log that reached a completed objective's target: the last one that counted. */
-function finishingLog({ contributions }: ObjectiveProgress): string {
-  return contributions[contributions.length - 1].logId;
-}
-
-function progressEntry(
-  quest: ActiveQuestInput,
-  result: ObjectiveProgress,
-  logs: readonly ProgressLog[],
-): QuestSettlement["progress"][number] {
-  const counted = new Set(result.contributions.map((c) => c.logId));
-  return {
-    questId: quest.id,
-    objectiveId: quest.objective.id,
-    contributions: result.contributions,
-    progress: result.progress,
-    lastProgressOn: logs
-      .filter((l) => counted.has(l.id))
-      .reduce<GameDate | null>((latest, l) => (latest === null || l.gameDate > latest ? l.gameDate : latest), null),
-  };
-}
-
-/**
- * What becomes of a completed quest that an edit undid. It returns to its slot, active, unless a
- * new quest has been picked there (SLOT_TAKEN): then it's closed. A quest for the same activity
- * in another slot doesn't stop it, and a log then counts toward both (decided 12/24/2026).
- */
-export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
-
-/**
- * Checks completed quests again after one of the logs that counted toward them was edited or
- * deleted (docs/ACTIVITY_CATALOG.md, Log corrections). A quest that still reaches its target,
- * from anything done since it was picked, stays completed. One left short is undone. Pass the
- * non-deleted logs. When two undone quests held the same slot, the one picked last gets it.
- *
- * `stillComplete` names the log each quest is now paid by. It stays the one that finished it,
- * so a raised amount changes nothing, unless that log no longer counts or the edit changed when
- * something was done.
- */
-export function settleEditedQuests(params: {
-  quests: readonly (ActiveQuestInput & { finishedBy: string | null })[];
-  logs: readonly ProgressLog[];
-  /** The slots that hold an active quest. */
-  activeSlots: readonly number[];
-  /** The edit changed when the log was done. */
-  timeChanged: boolean;
-}): {
-  progress: QuestSettlement["progress"];
-  undone: { questId: string; outcome: UndoneQuestOutcome }[];
-  stillComplete: { questId: string; finishedBy: string }[];
-} {
-  const taken = new Set(params.activeSlots);
-  const progress: QuestSettlement["progress"] = [];
-  const undone: { questId: string; outcome: UndoneQuestOutcome }[] = [];
-  const stillComplete: { questId: string; finishedBy: string }[] = [];
-  for (const quest of [...params.quests].sort((a, b) => b.pickedAt.getTime() - a.pickedAt.getTime())) {
-    const result = questProgress(quest, params.logs);
-    progress.push(progressEntry(quest, result, params.logs));
-    if (result.complete) {
-      const counts = qualifyingLogs({ ...quest, objective: quest.objective.activity, logs: params.logs });
-      const keeps = !params.timeChanged && counts.some((l) => l.id === quest.finishedBy);
-      stillComplete.push({ questId: quest.id, finishedBy: (keeps && quest.finishedBy) || finishingLog(result) });
-      continue;
-    }
-    const { slotIndex } = quest;
-    undone.push({ questId: quest.id, outcome: taken.has(slotIndex) ? "SLOT_TAKEN" : "RETURNS" });
-    taken.add(slotIndex);
-  }
-  return { progress, undone, stillComplete };
 }
 
 /** Finds the card at `position` among an offer's cards on show. */

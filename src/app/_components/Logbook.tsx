@@ -235,7 +235,7 @@ function eventLines(events: GameEvent[]): string[] {
       case "ATTRIBUTE_LEVEL_UP":
         return [`Attribute up! ${e.name} is now ${e.to}.`];
       case "QUEST_COMPLETED":
-        return [`Quest complete: ${e.activityName}! +${e.xpPaid} XP`];
+        return [`${e.kind === "ELITE" ? "Elite quest" : "Quest"} complete: ${e.activityName}! +${e.xpPaid} XP`];
       case "QUEST_UNDONE":
         return [
           e.outcome === "RETURNS"
@@ -249,7 +249,7 @@ function eventLines(events: GameEvent[]): string[] {
       case "QUEST_XP_CHANGED":
         return [`Your ${activityBaseName(e.activityName)} quest now pays ${e.to} XP instead of ${e.from}.`];
       case "NEW_OFFER":
-        return ["New quest cards await in your quest log."];
+        return [`New ${e.kind === "ELITE" ? "Elite " : ""}quest cards await in your quest log.`];
       case "STREAK_DAY_MARKED":
         return [`${e.today ? "Today" : formatGameDate(e.gameDate)} counts toward your streak.`];
       default:

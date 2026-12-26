@@ -14,17 +14,21 @@ import {
   type Rng,
 } from "@/server/game/quests";
 import { poolOf } from "@/server/game/attributes";
-import { ATTRIBUTE_INFO, CHARACTER_LEVELS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
+import { ATTRIBUTE_INFO, CHARACTER_LEVELS, ELITE_QUESTS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
+import { eliteDaysLeft, isEliteTimeUp, type EliteObjectiveProgress } from "@/server/game/elite";
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
-import { canModifyQuests, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
-import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
+import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
+import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import {
   activeQuestVersions,
+  cardIsRetired,
   cardNow,
   mentorLineNow,
   dealMissingOffers,
-  dealStandardOffer,
+  dealRandomOffer,
+  eliteSessions,
+  eliteSlotWaits,
   loadDealContext,
   modifiedGroupsOn,
   offerSource,
@@ -41,7 +45,7 @@ import {
 } from "@/server/services/intake";
 import { interestNames } from "@/server/services/skills";
 import { backfillMastery, revealMastery } from "@/server/services/mastery";
-import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
+import { eliteQuestStates, expireEliteQuests, questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { judgeStreaks, mainStreakView, namedStreakViews } from "@/server/services/streaks";
 import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -50,11 +54,13 @@ import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
 import type {
+  ActiveEliteQuestView,
   ActiveQuestView,
   CharacterSheet,
   CompletedQuestView,
   CreatedOfferView,
   EffortPool,
+  EliteSlotView,
   GameEvent,
   QuestCardView,
   QuestOfferView,
@@ -146,7 +152,10 @@ export async function createCharacter(
         select: { id: true },
       });
 
-      const dealt = await dealStandardOffer(tx, await loadDealContext(tx, { characterId: character.id, now, rng }), 0);
+      const dealt = await dealRandomOffer(tx, await loadDealContext(tx, { characterId: character.id, now, rng }), {
+        kind: "STANDARD",
+        slotIndex: 0,
+      });
       if (!dealt) throw new Error("The catalog has no Standard quest to deal: run the seed");
       return { ok: true as const, offer: dealt };
     }, TRANSACTION_OPTIONS);
@@ -166,7 +175,7 @@ export async function createCharacter(
   return {
     ok: true,
     character,
-    events: [{ type: "NEW_OFFER", slotIndex: offer.slotIndex, offerId: offer.id }],
+    events: [{ type: "NEW_OFFER", kind: "STANDARD", slotIndex: offer.slotIndex, offerId: offer.id }],
   };
 }
 
@@ -259,8 +268,9 @@ function slotError(reason: "SLOT_LOCKED" | "SLOT_FILLED" | "ALREADY_SLOTTED"): S
 /**
  * Everything the character sheet shows, or null if the user has no character yet.
  * Loading it is also where a new game day's effects are worked out: the main streak's
- * closed days are judged, quests that have gone stale ask about it, and a quest slot left empty because
- * yesterday's load pools were full gets its cards. An open card whose activity was retired is
+ * closed days are judged, quests that have gone stale ask about it, Elite quests that ran out of
+ * time end, and an empty quest slot gets its cards: one that yesterday's full load pools left
+ * empty, or an Elite one whose wait is over. An open card whose activity was retired is
  * replaced here too. The streak's moments are added to `events` when given, so the request
  * that judged them shows them.
  */
@@ -277,9 +287,9 @@ export async function getCharacterSheet(
       ...INTAKE_INCLUDE,
       skillSlots: { include: { skill: true }, orderBy: { slotIndex: "asc" } },
       skills: true,
-      slotRerolls: { where: { kind: "STANDARD" } },
+      slotRerolls: true,
       offers: {
-        where: { status: "OPEN", kind: "STANDARD" },
+        where: { status: "OPEN" },
         include: {
           cards: {
             where: { active: true },
@@ -295,9 +305,10 @@ export async function getCharacterSheet(
         },
       },
       quests: {
-        where: { status: "ACTIVE", kind: "STANDARD" },
+        where: { status: "ACTIVE" },
         include: {
           objectives: {
+            orderBy: { id: "asc" },
             include: {
               activity: { include: { skill: { select: { name: true } } } },
               progress: { select: { amountCounted: true } },
@@ -313,6 +324,9 @@ export async function getCharacterSheet(
 
   const { gameDate } = dayState(character, now);
   const randomOffers = character.offers.filter((o) => o.source === "RANDOM");
+  const questsOf = (kind: "STANDARD" | "ELITE") => character.quests.filter((q) => q.kind === kind);
+  const occupiedSlots = (kind: "STANDARD" | "ELITE") =>
+    [...character.quests, ...randomOffers].filter((r) => r.kind === kind).map((r) => r.slotIndex);
 
   // Once per character from before R5.3. Only where its moment can be shown.
   if (character.attributesBackfilledAt === null && events) {
@@ -332,17 +346,23 @@ export async function getCharacterSheet(
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
     return getCharacterSheet(userId, now, undefined, rng);
   }
-  if (character.offers.some((o) => o.cards.some((c) => !cardNow(c).activity.active))) {
+  if (character.offers.some((o) => o.cards.some((c) => cardIsRetired(o.kind, cardNow(c).activity)))) {
     const replaced = await underCharacterLock(character.id, (tx) =>
       replaceRetiredCards(tx, { characterId: character.id, now, rng }),
     );
     if (replaced > 0) return getCharacterSheet(userId, now, events, rng);
   }
-  const occupied = [...character.quests, ...randomOffers].map((r) => r.slotIndex);
-  if (emptyQuestSlots(summary.standardQuestSlots, occupied).length > 0) {
-    const dealt = await dealWaitingOffers(character.id, now, rng);
+  const eliteSlotCount = eliteQuestSlots(summary.progress.level);
+  const eliteWaits = eliteSlotCount > 0 ? await eliteSlotWaits(prisma, character.id, gameDate) : new Map<number, GameDate>();
+  const timeUp = questsOf("ELITE").some((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, dayClock(character)));
+  if (
+    timeUp ||
+    emptyQuestSlots(summary.standardQuestSlots, occupiedSlots("STANDARD")).length > 0 ||
+    emptyQuestSlots(eliteSlotCount, [...occupiedSlots("ELITE"), ...eliteWaits.keys()]).length > 0
+  ) {
+    const { expired, dealt } = await settleSlots(character.id, now, rng);
     events?.push(...dealt);
-    if (dealt.length > 0) return getCharacterSheet(userId, now, undefined, rng);
+    if (expired + dealt.length > 0) return getCharacterSheet(userId, now, undefined, rng);
   }
   const streak = await mainStreakView(character.id, gameDate);
 
@@ -371,34 +391,55 @@ export async function getCharacterSheet(
 
   // Slots are never taken away: a slot holding a quest or offer stays even if a
   // correction lowered the level.
-  const slotCount = visibleQuestSlots(summary.standardQuestSlots, [
-    ...character.quests.map((q) => q.slotIndex),
-    ...randomOffers.map((o) => o.slotIndex),
-  ]);
+  const slotCount = visibleQuestSlots(summary.standardQuestSlots, occupiedSlots("STANDARD"));
+  const modifyUnlocked = canModifyQuests(summary.progress.level);
   const cardView = character.offers.length > 0 ? await cardViews(character, gameDate, now) : null;
   const viewOffer = (offer: OfferRow): QuestOfferView => ({
     id: offer.id,
+    kind: offer.kind,
+    days: offer.kind === "ELITE" ? ELITE_QUESTS.timerDays : null,
+    // Elite cards can be modified from R7.3.
+    canModify: modifyUnlocked && offer.kind === "STANDARD",
     rerolls: {
-      left: rerollsLeft(character.slotRerolls, offer.slotIndex, gameDate),
+      left: rerollsLeft(
+        character.slotRerolls.filter((r) => r.kind === offer.kind),
+        offer.slotIndex,
+        gameDate,
+      ),
       perDay: STANDARD_QUESTS.rerollsPerSlotPerDay,
     },
-    cards: offer.cards.map(cardView!),
+    cards: offer.cards.map((card) => cardView!(card, offer.kind)),
   });
+  const slotOffer = (kind: "STANDARD" | "ELITE", slotIndex: number) => {
+    const offer = randomOffers.find((o) => o.kind === kind && o.slotIndex === slotIndex);
+    return offer ? viewOffer(offer) : null;
+  };
   const questSlots: QuestSlotView[] = [];
   for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
-    const quest = character.quests.find((q) => q.slotIndex === slotIndex);
-    const offer = randomOffers.find((o) => o.slotIndex === slotIndex);
+    const quest = questsOf("STANDARD").find((q) => q.slotIndex === slotIndex);
     questSlots.push({
       slotIndex,
       quest: quest ? questView(quest, stale.has(quest.id)) : null,
-      offer: offer ? viewOffer(offer) : null,
+      offer: slotOffer("STANDARD", slotIndex),
     });
   }
+  const eliteStates = await eliteQuestStates(prisma, character.id, questsOf("ELITE"));
+  const eliteSlots = Array.from(
+    { length: visibleQuestSlots(eliteSlotCount, occupiedSlots("ELITE")) },
+    (_, slotIndex): EliteSlotView => {
+      const quest = questsOf("ELITE").find((q) => q.slotIndex === slotIndex);
+      return {
+        slotIndex,
+        quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate) : null,
+        offer: slotOffer("ELITE", slotIndex),
+        nextCardsOn: quest ? null : (eliteWaits.get(slotIndex) ?? null),
+      };
+    },
+  );
   const createdOffers = character.offers.flatMap((offer): CreatedOfferView[] => {
     const source = sourceView(offer);
     return source ? [{ ...viewOffer(offer), slotIndex: offer.slotIndex, source }] : [];
   });
-  const modifyUnlocked = canModifyQuests(summary.progress.level);
 
   return {
     name: character.name,
@@ -414,6 +455,7 @@ export async function getCharacterSheet(
       ),
     },
     questSlots,
+    eliteSlots,
     createdOffers,
     modifyQuests: {
       unlocked: modifyUnlocked,
@@ -442,17 +484,19 @@ export async function getCharacterSheet(
 }
 
 /**
- * Deals the quest slots that were left empty because full load pools left nothing to deal.
- * Deals nothing while that's still so.
+ * Ends the Elite quests whose time is up, and deals the slots that are empty and don't have to
+ * wait: those, an Elite slot whose wait is over or that just opened, and a slot that full load
+ * pools left empty (nothing, while that's still so).
  */
-async function dealWaitingOffers(characterId: string, now: Date, rng: Rng): Promise<GameEvent[]> {
+async function settleSlots(characterId: string, now: Date, rng: Rng): Promise<{ expired: number; dealt: GameEvent[] }> {
   return underCharacterLock(characterId, async (tx) => {
+    const expired = await expireEliteQuests(tx, characterId, now);
     const { totalXp, levelReached } = await tx.character.findUniqueOrThrow({
       where: { id: characterId },
       select: { totalXp: true, levelReached: true },
     });
     const { level } = characterSummary(totalXp, levelReached).progress;
-    return dealMissingOffers(tx, { characterId, level, now, rng });
+    return { expired, dealt: await dealMissingOffers(tx, { characterId, level, now, rng }) };
   });
 }
 
@@ -506,14 +550,15 @@ async function cardViews(
   character: { id: string; exerciseLimitation: ExerciseLimitation | null },
   today: GameDate,
   now: Date,
-): Promise<(card: OfferRow["cards"][number]) => QuestCardView> {
+): Promise<(card: OfferRow["cards"][number], kind: OfferRow["kind"]) => QuestCardView> {
   const [activeQuests, modifiedToday, fullPools] = await Promise.all([
     activeQuestVersions(prisma, character.id),
     modifiedGroupsOn(prisma, character.id, today),
     fullPoolsToday(prisma, character.id, now),
   ]);
-  return (card) => {
+  return (card, kind) => {
     const { activity, targetAmount, xpReward, modified } = cardNow(card);
+    const isElite = kind === "ELITE" && !cardIsRetired(kind, activity);
     const mentor = mentorLineNow(card);
     return {
       position: card.position,
@@ -523,6 +568,7 @@ async function cardViews(
       category: activity.category,
       unit: activity.unit,
       targetAmount,
+      sessions: isElite ? eliteSessions(toQuestActivity(activity)) : null,
       xpReward,
       safetyNote: activity.safetyNote,
       mentor: { speaker: mentor.speaker, line: mentor.line },
@@ -541,7 +587,8 @@ async function cardViews(
         exerciseLimitation: character.exerciseLimitation,
         modifiedToday,
       }),
-      fullPool: effortPool(poolOf(activity.attribute), fullPools),
+      // An Elite quest always pays in full.
+      fullPool: kind === "ELITE" ? null : effortPool(poolOf(activity.attribute), fullPools),
     };
   };
 }
@@ -583,6 +630,43 @@ function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
   };
 }
 
+function eliteQuestView(
+  quest: QuestRow,
+  states: readonly EliteObjectiveProgress[],
+  today: GameDate,
+): ActiveEliteQuestView {
+  const endsOn = gameDateFromDb(quest.endsOn!);
+  return {
+    id: quest.id,
+    objectives: quest.objectives.map((o, i) => {
+      const state = states[i];
+      // A session is one day's, so what's left of it starts over each day.
+      const todayAmount = state.days.find((d) => d.gameDate === today)?.amount ?? 0;
+      const sessionDone = todayAmount >= o.targetAmount;
+      const counted = o.sessions === null ? state.progress : sessionDone ? 0 : todayAmount;
+      return {
+        id: o.id,
+        activityCode: o.activity.code,
+        activityName: o.activity.name,
+        skillName: o.activity.skill.name,
+        unit: o.activity.unit,
+        amount: o.targetAmount,
+        sessions: o.sessions,
+        progress: state.progress,
+        needed: state.needed,
+        done: state.complete,
+        today: o.sessions === null ? null : { amount: todayAmount, sessionDone },
+        remaining: amountStillNeeded(o.targetAmount, counted),
+        safetyNote: o.activity.safetyNote,
+      };
+    }),
+    endsOn,
+    daysLeft: eliteDaysLeft(endsOn, today),
+    xpReward: quest.xpReward,
+    mentor: { speaker: quest.speaker, line: quest.flavorText },
+  };
+}
+
 /** How many completed quests the quest log shows. A display limit, not a game rule. */
 const COMPLETED_QUESTS_SHOWN = 20;
 
@@ -591,14 +675,16 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     where: { characterId, status: "COMPLETED" },
     orderBy: { completedAt: "desc" },
     take: COMPLETED_QUESTS_SHOWN,
-    include: { objectives: { include: { activity: { select: { name: true, unit: true } } } } },
+    include: { objectives: { orderBy: { id: "asc" }, include: { activity: { select: { name: true, unit: true } } } } },
   });
   const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({
     id: q.id,
+    kind: q.kind,
     activityName: q.objectives[0].activity.name,
     unit: q.objectives[0].activity.unit,
     targetAmount: q.objectives[0].targetAmount,
+    sessions: q.objectives[0].sessions,
     xpPaid: paid.get(q.id) ?? 0,
     completedAt: (q.completedAt ?? q.pickedAt).toISOString(),
   }));

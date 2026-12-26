@@ -311,6 +311,13 @@ enum QuestKind {
   ELITE
 }
 
+// How an Elite quest asks for an activity: a number of sessions, each done in one day, or one
+// project that adds up across days (docs/QUEST_SYSTEM.md, Elite quests).
+enum EliteTargetKind {
+  SESSIONS
+  PROJECT
+}
+
 // Who an activity can be dealt to on a Random quest card (docs/ACTIVITY_CATALOG.md).
 enum RandomPool {
   EVERYONE
@@ -356,6 +363,9 @@ model Activity {
   attribute        Attribute        // The one attribute it builds
   attributePoints  Int              // Light 1, Moderate 2, Heavy 3: sets a log's load
   questKinds       QuestKind[]      // From quest_types; empty = never a quest
+  eliteTarget      EliteTargetKind? // From elite_target; null = never an Elite quest
+  eliteSessions    Int?             // How many sessions; null for a project
+  relatedActivities String[]        @default([]) // The activity groups an Elite upgrade can add
   versionsDifferBy VersionsDifferBy
   randomPool       RandomPool       @default(EVERYONE)
   safetyNote       String?          // Shown on the quest card and the log screen; null = no real physical risk
@@ -604,7 +614,7 @@ model QuestCard {
   // The quest and XP it was dealt with. They never change, so Reset card can bring them back.
   activityId   String
   targetAmount Float    // The version's defaultAmount
-  xpReward     Int      // Rolled 10-25 when dealt, or a flat 10 for a card from a skill
+  xpReward     Int      // Rolled when dealt (10-25, or 50-150 for an Elite card), or flat for a card from a skill
   // What the player changed it to, or all null for a card as it was dealt. A quest picked from
   // a changed card is a modified quest.
   changedActivityId   String?
@@ -662,6 +672,7 @@ enum QuestStatus {
   DROPPED // By the player, from the quest log
   SWAPPED // The answer to "Still on your path?", which works like a drop
   UNDONE  // Completed, then left short by a log edit and closed because it couldn't return
+  EXPIRED // An Elite quest that ran out of time
 }
 
 model Quest {
@@ -684,12 +695,16 @@ model Quest {
   // pickedOn, they decide when it goes stale (docs/QUEST_SYSTEM.md, Stale quests).
   lastProgressOn DateTime? @db.Date
   lastKeptOn     DateTime? @db.Date
+  // An Elite quest only: the last game date it runs through, set at the pick. And while it's
+  // COMPLETED, the game date its slot gets new cards (docs/QUEST_SYSTEM.md, Running a Quest).
+  endsOn      DateTime? @db.Date
+  nextCardsOn DateTime? @db.Date
   completedAt DateTime?
   // While COMPLETED: the log that finished it, whose buffs its XP follows, and what diminishing
   // returns left. Both null for one completed before R7.1b, which keeps the XP it paid.
   finishedById   String?
   poolMultiplier Float?
-  droppedAt   DateTime? // When it was dropped, swapped or closed as undone
+  droppedAt   DateTime? // When it was dropped, swapped, closed as undone or found out of time
 
   character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   card       QuestCard        @relation(fields: [cardId], references: [id])
@@ -706,7 +721,9 @@ model QuestObjective {
   id           String @id @default(cuid())
   questId      String
   activityId   String
+  // What to reach: the whole amount, or for sessions the amount that makes one day a session.
   targetAmount Float
+  sessions     Int?   // How many sessions, for an Elite quest that asks for them
 
   quest    Quest           @relation(fields: [questId], references: [id], onDelete: Cascade)
   activity Activity        @relation(fields: [activityId], references: [id])
