@@ -23,6 +23,7 @@ import {
 } from "@/server/services/achievements";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
+import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { formatGameDate } from "@/lib/format";
@@ -175,22 +176,17 @@ export async function settleDay(
   });
   const skillChanges = await Promise.all(
     ownedSkills.map(async (s) => {
-      // Level 1 comes with the skill's earliest remaining log.
-      const first = await tx.activityLog.findFirst({
-        where: { characterId: character.id, deletedAt: null, activity: { skillId: s.skillId } },
-        orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
-        select: { loggedAt: true },
-      });
+      const firstLoggedAt = await firstTrainedAt(tx, character.id, { id: s.skillId, name: s.skill.name });
       return {
         row: s,
-        firstLoggedAt: first?.loggedAt ?? null,
+        firstLoggedAt,
         change: {
           skillId: s.skillId,
           skillName: s.skill.name,
           xpBefore: s.totalXp,
           xpAfter: s.totalXp + (recalc.skillXpDelta.get(s.skillId) ?? 0),
           unlockedBefore: s.firstLoggedAt !== null,
-          unlockedAfter: first !== null,
+          unlockedAfter: firstLoggedAt !== null,
         },
       };
     }),

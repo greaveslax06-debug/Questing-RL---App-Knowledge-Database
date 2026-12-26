@@ -1,5 +1,6 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
+import type { SleepRating } from "./sleep";
 import type { Category } from "./categories";
 import type { PickBlock } from "./quests";
 import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
@@ -141,6 +142,18 @@ export type EffectView = {
   note: string | null;
   endsAt: string;
   earnedBy: { id: string; activityName: string; amount: number; unit: string }[];
+  /** For Well Rested, the check-in's rating. */
+  checkIn: SleepRating | null;
+};
+
+/** The morning sleep check-in (docs/SLEEP_SYSTEM.md). */
+export type SleepCheckInView = {
+  /** Null until the player has checked in. */
+  rating: SleepRating | null;
+  /** What the rating gives: "+10% XP from everything". Null for a rough night, or none yet. */
+  does: string | null;
+  /** Whether to ask on opening the app: not answered and not put away today. */
+  askNow: boolean;
 };
 
 export type SkillOption = {
@@ -471,6 +484,8 @@ export type CharacterSheet = {
   attributes: AttributeView[];
   /** The buffs and debuffs active now. Null below the level that unlocks them. */
   effects: EffectView[] | null;
+  /** Today's sleep check-in. Null below Level 2 and from midnight to 3:00 AM. */
+  sleepCheckIn: SleepCheckInView | null;
   streak: StreakView;
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;

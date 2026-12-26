@@ -1,5 +1,5 @@
-import type { KeyboardEvent, Ref } from "react";
-import { Button } from "./Button";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
+import { Button, type ButtonVariant } from "./Button";
 import { cx } from "./cx";
 
 export type MomentContent = {
@@ -21,8 +21,10 @@ export function MomentDialog({
   momentKey,
   counter,
   actionLabel,
+  actionVariant,
   onAction,
   buttonRef,
+  children,
 }: {
   moment: MomentContent;
   /** Changes for each moment, so the card pops in again while the dimmed screen stays. */
@@ -30,8 +32,12 @@ export function MomentDialog({
   /** "2 of 3" when there are several. */
   counter?: string;
   actionLabel: string;
+  /** "secondary" when the button only puts the dialog away. */
+  actionVariant?: ButtonVariant;
   onAction: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
+  /** Something to answer, between the text and the button. */
+  children?: ReactNode;
 }) {
   return (
     <div
@@ -61,8 +67,9 @@ export function MomentDialog({
             </p>
           ))}
         </div>
+        {children}
         {counter && <p className="text-xs opacity-60">{counter}</p>}
-        <Button ref={buttonRef} size="lg" onClick={onAction} className="mt-2 w-full">
+        <Button ref={buttonRef} variant={actionVariant} size="lg" onClick={onAction} className="mt-2 w-full">
           {actionLabel}
         </Button>
       </div>

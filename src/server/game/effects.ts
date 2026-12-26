@@ -165,18 +165,23 @@ function strainingLogs(logs: readonly EffectLog[], gameDate: GameDate, limits: S
 export type EarnedEffect = { effect: EffectCode; percent: number; strained: StrainAttribute[] };
 
 /**
- * Every buff and debuff a game date's logs earned, for its recap, even one that has run out
- * since. Its debuffs last the next day. `limits` are that date's own strain limits.
+ * Every buff and debuff a game date's logs and check-in earned, for its recap, even one that
+ * has run out since. Its debuffs last the next day. `limits` are that date's own strain limits.
  */
 export function earnedEffects(params: {
   gameDate: GameDate;
   logs: readonly EffectLog[];
   limits: StrainLimits;
+  /** The date's check-in, or null for none. */
+  sleepRating: SleepRating | null;
 }): EarnedEffect[] {
+  const { sleepRating } = params;
   const earned = earnedOn(params.gameDate, params.logs);
   const { strained } = strainingLogs(params.logs, params.gameDate, params.limits);
   return (Object.entries(EFFECTS) as [EffectCode, EffectDefinition][]).flatMap(([effect, { percent, earnedBy }]) => {
-    if (typeof percent !== "number") return [];
+    if (typeof percent !== "number") {
+      return sleepRating !== null && percent[sleepRating] > 0 ? [{ effect, percent: percent[sleepRating], strained: [] }] : [];
+    }
     if (earnedBy === "STRAIN") return strained.length > 0 ? [{ effect, percent, strained }] : [];
     return earned.has(effect) ? [{ effect, percent, strained: [] }] : [];
   });

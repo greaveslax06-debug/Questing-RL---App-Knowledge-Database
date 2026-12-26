@@ -6,14 +6,15 @@ import type { CharacterSheet, GameEvent } from "@/lib/types";
 import { useCharacterSheet } from "./GameState";
 import { MomentOverlay } from "./Moments";
 import { QuestGuide } from "./QuestGuide";
+import { MorningCheckIn } from "./SleepCheckIn";
 import { ErrorNotice, Notice } from "./ui";
 
 export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
- * them loads the sheet, so any of them can be the one that shows a new day's moments and the
- * time zone line.
+ * them loads the sheet, so any of them can be the one that shows a new day's moments, the
+ * morning check-in after them, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -39,7 +40,8 @@ export function SheetScreen(props: {
           Your time zone is now {formatTimeZone(newTimeZone)}.
         </Notice>
       )}
-      {props.questGuide && sheet.modifyQuests.guideDue && events.length === 0 && (
+      {events.length === 0 && <MorningCheckIn sheet={sheet} onUpdate={updateSheet} />}
+      {props.questGuide && sheet.modifyQuests.guideDue && events.length === 0 && !sheet.sleepCheckIn?.askNow && (
         <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />
       )}
       {props.children(sheet, updateSheet, reload)}

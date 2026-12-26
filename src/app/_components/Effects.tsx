@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { amountDone, formatTimeLeft } from "@/lib/format";
+import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
 import { Card, ChevronIcon, cx } from "./ui";
 
@@ -58,6 +59,12 @@ function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
       </summary>
       <div className="mt-2 flex flex-col gap-1 text-sm">
         {effect.note && <p className="italic opacity-80">{effect.note}</p>}
+        {effect.checkIn && (
+          <>
+            <p className="opacity-70">Earned by</p>
+            <p>Morning check-in · {SLEEP_RATING_LABELS[effect.checkIn]}</p>
+          </>
+        )}
         {effect.earnedBy.length > 0 && (
           <>
             <p className="opacity-70">{effect.kind === "BUFF" ? "Earned by" : "From"}</p>

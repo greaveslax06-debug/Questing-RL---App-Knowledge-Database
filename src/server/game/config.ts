@@ -1,6 +1,8 @@
 // Every tunable number used by the game rules lives here (CLAUDE.md, rule 8).
 // Each value names the doc it comes from.
 
+import { SLEEP_RATINGS, type SleepRating } from "@/lib/sleep";
+
 /** docs/XP_TABLES.md, Character Levels. */
 export const CHARACTER_LEVELS = {
   maxLevel: 30,
@@ -150,8 +152,14 @@ export const DIMINISHING_RETURNS = {
 } as const;
 
 /** The morning check-in's answers (docs/SLEEP_SYSTEM.md, Morning Sleep Check-In). */
-export const SLEEP_RATINGS = ["ROUGH", "DECENT", "GOOD", "GREAT"] as const;
-export type SleepRating = (typeof SLEEP_RATINGS)[number];
+export { SLEEP_RATINGS, type SleepRating };
+
+/** docs/SLEEP_SYSTEM.md, What Sleep Gives. The buff's strength is in EFFECTS. */
+export const SLEEP_CHECK_IN = {
+  /** The skill it trains, by its name in the catalog. */
+  skillName: "Sleep",
+  masteryXp: { ROUGH: 0, DECENT: 5, GOOD: 10, GREAT: 20 } satisfies Record<SleepRating, number>,
+} as const;
 
 /** docs/BUFFS_DEBUFFS.md, How Buffs and Debuffs Work. */
 export const EFFECT_RULES = {

@@ -5,12 +5,17 @@ import { EFFECTS, type EffectCode, type EffectDefinition } from "@/server/game/c
 import { dateEndsAt, previousGameDate, type GameDate } from "@/server/game/gameDay";
 import { logLoad } from "@/server/game/attributes";
 import { LOAD_SELECT, allPassedOverDates, loadInputs, strainLimitsOn, type AttributesDb } from "@/server/services/attributes";
+import type { Tx } from "@/server/services/tx";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { ratingAt } from "@/server/game/sleep";
+import type { SleepRating } from "@/lib/sleep";
 import type { DayRecapView, EffectView } from "@/lib/types";
 
 // Buffs and debuffs (docs/BUFFS_DEBUFFS.md, R6.3 of docs/IMPLEMENTATION_SPEC.md). The rules
 // are in game/effects.ts. Nothing is stored about an effect: it's worked out from the logs of
 // its day and the day before, which say whether they can earn one (ActivityLog.earnsEffects).
+
+type Db = AttributesDb & Pick<Tx, "sleepCheckIn">;
 
 /** What the effects of a game date are worked out from. */
 export type EffectDay = {
@@ -20,7 +25,18 @@ export type EffectDay = {
   logs: EffectLog[];
   /** The strain limits of the day before. */
   limits: StrainLimits;
+  /** Every rating the date's check-in has had. */
+  ratings: { rating: SleepRating; ratedAt: Date }[];
 };
+
+/** The ratings a game date's check-in has had. The latest is the one it has now. */
+async function loadRatings(db: Db, characterId: string, gameDate: GameDate): Promise<EffectDay["ratings"]> {
+  const checkIn = await db.sleepCheckIn.findUnique({
+    where: { characterId_gameDate: { characterId, gameDate: gameDateToDb(gameDate) } },
+    select: { changes: { select: { rating: true, ratedAt: true } } },
+  });
+  return checkIn?.changes ?? [];
+}
 
 async function loadEffectLogs(db: AttributesDb, characterId: string, dates: readonly GameDate[]): Promise<EffectLog[]> {
   const logs = await db.activityLog.findMany({
@@ -48,26 +64,27 @@ async function loadEffectLogs(db: AttributesDb, characterId: string, dates: read
   }));
 }
 
-export async function loadEffectDay(db: AttributesDb, characterId: string, gameDate: GameDate): Promise<EffectDay> {
+export async function loadEffectDay(db: Db, characterId: string, gameDate: GameDate): Promise<EffectDay> {
   const dayBefore = previousGameDate(gameDate, await allPassedOverDates(db, characterId));
-  const [logs, limits] = await Promise.all([
+  const [logs, limits, ratings] = await Promise.all([
     loadEffectLogs(db, characterId, [dayBefore, gameDate]),
     strainLimitsOn(db, characterId, dayBefore),
+    loadRatings(db, characterId, gameDate),
   ]);
-  return { gameDate, dayBefore, logs, limits };
+  return { gameDate, dayBefore, logs, limits, ratings };
 }
 
-/** The effects active at a moment of the day. Well Rested joins them with the sleep check-in (R6.4). */
+/** The effects active at a moment of the day. Well Rested follows the rating of that moment. */
 export function effectsAt(day: EffectDay, moment: Omit<EffectMoment, "gameDate">): ActiveEffect[] {
   const { gameDate, dayBefore, logs, limits } = day;
-  return activeEffects({ moment: { ...moment, gameDate }, logs, dayBefore, limits, sleepRating: null });
+  return activeEffects({ moment: { ...moment, gameDate }, logs, dayBefore, limits, sleepRating: ratingAt(day.ratings, moment.at) });
 }
 
 const definition = (effect: EffectCode): EffectDefinition => EFFECTS[effect];
 
 /** The active effects as the Character tab lists them, with what earned each and when it ends. */
 export async function loadEffectsView(
-  db: AttributesDb,
+  db: Db,
   params: { characterId: string; gameDate: GameDate; timeZone: string; now: Date },
 ): Promise<EffectView[]> {
   const day = await loadEffectDay(db, params.characterId, params.gameDate);
@@ -86,16 +103,21 @@ export async function loadEffectsView(
     earnedBy: logs
       .filter((l) => e.earnedBy.includes(l.id))
       .map((l) => ({ id: l.id, activityName: l.activity.name, amount: l.amount, unit: l.activity.unit })),
+    checkIn: definition(e.effect).earnedBy === "SLEEP" ? ratingAt(day.ratings, params.now) : null,
   }));
 }
 
-/** The buffs and debuffs a day's logs earned, for its recap. Its debuffs are for the day after. */
-export async function earnedOnDay(db: AttributesDb, characterId: string, gameDate: GameDate): Promise<DayRecapView["effects"]> {
-  const [logs, limits] = await Promise.all([
+/** The buffs and debuffs a day's logs and check-in earned, for its recap. Its debuffs are for the day after. */
+export async function earnedOnDay(db: Db, characterId: string, gameDate: GameDate): Promise<DayRecapView["effects"]> {
+  const [logs, limits, checkIn] = await Promise.all([
     loadEffectLogs(db, characterId, [gameDate]),
     strainLimitsOn(db, characterId, gameDate),
+    db.sleepCheckIn.findUnique({
+      where: { characterId_gameDate: { characterId, gameDate: gameDateToDb(gameDate) } },
+      select: { rating: true },
+    }),
   ]);
-  return earnedEffects({ gameDate, logs, limits }).map((e) => ({
+  return earnedEffects({ gameDate, logs, limits, sleepRating: checkIn?.rating ?? null }).map((e) => ({
     name: definition(e.effect).name,
     kind: definition(e.effect).kind,
     does: effectSummary(e),

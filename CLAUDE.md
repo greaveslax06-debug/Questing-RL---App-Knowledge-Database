@@ -19,7 +19,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Quest round (built): the core gameplay loop**, between Round 5 and Round 6 (decided 12/24/2026), Q1 to Q8 in the spec: log XP sticks (Q1, built), the new catalog (Q2, built), the amount picks the version (Q2b, built), the quest card rules library (Q3, built), the new quest log (Q4, built), modifying and creating quests (Q5, built), dropping and stale quests (Q6, built), hidden mastery (Q7, built) and editing logs (Q8, built).
 
-**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4) and the Well Rested! and Forged Weekly! streaks (R6.5).
+**Round 6 (in progress): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** Elite quests, quest upgrades and rarity, and the 4th card (R7); adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
 
@@ -180,7 +180,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
 ### Buffs and debuffs (`docs/BUFFS_DEBUFFS.md`; `docs/ATTRIBUTES.md`, Overtraining)
-Well Rested waits for the sleep check-in (R6.4); until then no sleep rating is passed in.
+Well Rested follows the sleep check-in (below).
 - **The list** is `EFFECTS` in `config.ts`: 11 buffs and 2 debuffs, from Level 2. Most are earned by logs, through the catalog's `effect_rule`; Well Rested comes only from the sleep check-in, and Overtrained only from strain.
 - **Worked out from the logs each time**, never added up, so editing or deleting a log changes them. A log never gets the effects it earned, and neither does a quest it completes. The same buff starts again instead of stacking.
 - **How long:** "rest of the day" ends with the game date. A 4-hour buff runs by the clock, past midnight too. A debuff lasts the whole next game day. A late-night log for the day before uses that day's effects.
@@ -195,6 +195,16 @@ Well Rested waits for the sleep check-in (R6.4); until then no sleep rating is p
 - **Shown:** the Character tab lists active effects with the time left, and a tap shows what earned them. A log says when it starts a buff. The day recap lists what the day earned, its debuffs for the next day included. Below Level 2 the server sends `effects: null`.
 - **In code:** `activeEffects`, `effectMultiplier`, `earnedEffects` and `startedBuffs` (`game/effects.ts`), strain rules in `game/attributes.ts`, loading in `services/effects.ts`, and paying in `settleDay` (`services/logs.ts`).
 
+### Sleep check-in (`docs/SLEEP_SYSTEM.md`)
+- From Level 2, the day's first visit from 3:00 AM on shows the player's streaks and asks how they slept: Rough, Decent, Good or Great. "Not now" puts the question away for the day (`Character.sleepSkippedOn`). The check-in stays on the Character tab until midnight.
+- After a move west, it waits for 3:00 AM on the date the player is staying on.
+- The app sends only the rating or a skip (`POST /api/sleep`), and the server sets the day. One check-in per character and game date (`SleepCheckIn`). Refused with `CHECK_IN_LOCKED` (Level 1) or `CHECK_IN_CLOSED` (before 3:00 AM).
+- **Gives:** Well Rested (+5%, +10% or +15% on everything until midnight) and 5, 10 or 20 Sleep mastery XP, always in full. Rough gives nothing. The mastery is hidden until Sleep is in a slot.
+- **Changing the rating** corrects the mastery XP to the new one, without a warning. The buff changes from then on: `SleepRatingChange` keeps every rating with its time, so a log worked out again uses the rating of when it was made.
+- A check-in that pays mastery XP can start the Sleep skill (Mastery 1), like a log. So `firstLoggedAt` comes from `firstTrainedAt` (`services/mastery.ts`), never from logs alone.
+- An achievement earned through a rating stays if the rating is lowered. Only log edits take achievements back.
+- **In code:** rules in `game/sleep.ts`, the service in `services/sleep.ts`, ratings in `lib/sleep.ts`, screens in `SleepCheckIn.tsx`.
+
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
@@ -205,7 +215,7 @@ Well Rested waits for the sleep check-in (R6.4); until then no sleep rating is p
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
-- **Retired activities** (`active` FALSE: Sleep, Water on waking, Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
+- **Retired activities** (`active` FALSE: Sleep, Water on waking, Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep comes from the morning check-in.
 - **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).

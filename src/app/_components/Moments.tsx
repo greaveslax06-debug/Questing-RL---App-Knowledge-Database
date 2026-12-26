@@ -20,7 +20,7 @@ function unlockLines(u: LevelUnlocksView): string[] {
     lines.push("You can now modify quests. Change any quest card, or create a quest from an attribute or a skill.");
   }
   if (u.statusEffects) {
-    lines.push("Status effects awaken. What you do can now earn buffs that boost what you do next.");
+    lines.push("Status effects awaken. What you do can now earn buffs that boost what you do next, and so can a good night's sleep.");
   }
   if (u.questSlots > 0) {
     lines.push(u.questSlots === 1 ? "A new quest slot opens. Fresh quest cards await." : `${u.questSlots} new quest slots open.`);
