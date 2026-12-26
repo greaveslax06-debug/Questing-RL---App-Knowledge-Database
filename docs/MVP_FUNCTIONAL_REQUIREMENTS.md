@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.12  
+Version: 0.13  
 Status: Draft  
 Last Updated: 12/25/2026  
 Owner: Travis
@@ -204,7 +204,7 @@ The system shall not deal Standard quest cards for a load pool that has reached 
 
 ### **REQ-QUEST-016**
 
-The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only logs made after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day. An Elite project adds up across days, in any version of its activity (decided 12/25/2026).
+The system shall count logs toward quest objectives as defined in Quest Progress in \[PROGRESSION\]QUEST\_SYSTEM: logs add up, only activities done after the pick count, other activities count only when they share the skill and time unit and are at least as intense, and an Elite quest counts at most one session per day. An Elite project adds up across days, in any version of its activity (decided 12/25/2026).
 
 ### **REQ-QUEST-017**
 
@@ -275,7 +275,7 @@ The system shall display active buffs and debuffs on the character profile.
 
 ### **REQ-BUFF-006**
 
-The system shall automatically remove temporary effects upon expiration.
+The system shall automatically remove temporary effects upon expiration. An effect shall start from when the activity was done, not when it was logged. When that changes, the system shall work out again the XP of the logs and completed quests the effect applied to (decided 12/25/2026).
 
 ---
 
@@ -451,7 +451,7 @@ Time zone and sleep schedule changes shall take effect straight away. A time zon
 
 ### **REQ-LOG-001**
 
-The system shall let users change the activity, version or amount of, or delete, logs from the current game day (and, until 3:00 AM, from the day that just ended), and shall recalculate XP, daily limits, quest progress and achievements to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections).
+The system shall let users change the activity, version, amount or time of, or delete, logs from the current game day (and, until 3:00 AM, from the day that just ended), and shall recalculate XP, daily limits, quest progress and achievements to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections). Every log shall have the time the activity was done, set to now unless the user picks another time that day (decided 12/25/2026).
 
 ### **REQ-LOG-002**
 
@@ -485,5 +485,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/24/2026: v0.9. The daily question is only about quest cards from an earlier day (REQ-QUEST-001). A target stops at the activity's maximum amount per log, and an activity can be in only one active quest at a time (REQ-QUEST-003) (decided 12/24/2026).  
 * 12/24/2026: v0.10. A card changed to another category gets a line from that category's mentor (REQ-QUEST-003), and cards from an attribute or a skill stay until they're used or replaced (REQ-QUEST-017) (decided 12/24/2026).  
 * 12/24/2026: v0.11. Buffs and debuffs start at Level 2, and Well Rested comes from a daily sleep check-in (REQ-BUFF-001, REQ-BUFF-002). A quest undone by a log edit can return beside another quest for the same activity (REQ-QUEST-003) (decided 12/24/2026).  
-* 12/25/2026: v0.12. Round 7: Elite quests and upgrades have their rules (REQ-QUEST-002, 003, 010, 012, 014, 016 and 017\) (decided 12/25/2026).
+* 12/25/2026: v0.12. Round 7: Elite quests and upgrades have their rules (REQ-QUEST-002, 003, 010, 012, 014, 016 and 017\) (decided 12/25/2026).  
+* 12/25/2026: v0.13. Every log has the time it was done (REQ-LOG-001). It decides when effects start (REQ-BUFF-006) and whether a log counts toward a quest (REQ-QUEST-016) (B-083, decided 12/25/2026).
 

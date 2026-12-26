@@ -2,9 +2,9 @@
 
 # **Logout Ritual**
 
-Version: 0.10  
+Version: 0.11  
 **Status:** Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -15,7 +15,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 ## **MVP: End the Day (Round 4\)**
 
 > * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option.  
-> * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Buffs and debuffs join the recap in Round 6\.  
+> * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Each activity added there has the time it was done, which starts at Now and can be set to earlier that day (decided 12/25/2026). Buffs and debuffs join the recap in Round 6\.  
 > * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * Skipping is always allowed and costs nothing.  
 > * After the logout log, a short close sums up the day, such as the XP earned, quests completed and the streak. Logging still works afterward: ending the day doesn't lock it. The day counts as ended once the player reaches the close. Between 12:00 and 3:00 AM, the late-night question is asked once, before the logout log, and its answer covers every log made in it. A yes after 3:00 AM is refused, because that day has closed (decided 12/14/2026).
@@ -103,4 +103,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/12/2026: v0.7. Missed Day Entry details from the Round 4 build: mastery XP follows the skill slots at the time of saving, days that already have logs can be filled in unless they were ended, and saved entries can't be changed or deleted.  
 > * 12/14/2026: v0.8. From the Round 4 build: the day counts as ended at the close, the late-night question is asked once before the logout log, a yes after 3:00 AM is refused, one missed-day entry holds up to 30 activities, and an achievement it earns shows today's date.  
 > * 12/24/2026: v0.9. Missed Day Entry gives mastery XP to every skill logged, whether or not it's in a slot, and it stays hidden until the skill is slotted (decided 12/22/2026).  
-> * 12/24/2026: v0.10. Missed Day Entry gives no buffs or debuffs (decided 12/24/2026).
+> * 12/24/2026: v0.10. Missed Day Entry gives no buffs or debuffs (decided 12/24/2026).  
+> * 12/25/2026: v0.11. Activities added in the logout log can have the time they were done (B-083, decided 12/25/2026).

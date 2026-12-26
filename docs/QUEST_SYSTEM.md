@@ -2,7 +2,7 @@
 
 # **Quest System**
 
-**Version: 0.21**  
+**Version: 0.22**  
 **Status:** Draft  
 **Last Updated: 12/25/2026**  
 **Owner:** Travis  
@@ -161,7 +161,7 @@ Which logs count toward an objective:
 
 Rules:
 
-> * **Only logs after the pick count.** Logs made before the quest was picked don't count, even earlier the same day.  
+> * **Only logs after the pick count.** Activities done before the quest was picked don't count, even earlier the same day. What matters is when the activity was done, not when it was logged: a walk at 8:00 AM doesn't count toward a walk quest picked at noon, even if it's logged in the evening. Changing a log's time can bring it into a quest or take it out (decided 12/25/2026).  
 > * **Extra is dropped.** Amounts beyond the target don't carry over to the next quest.  
 > * **Splitting is allowed.** An Epic "120-minute long walk" can be done as four 30-minute walks. It's still two hours of walking.  
 > * **One log can count toward several quests.** A log counts toward every active objective it qualifies for, for example a Standard stretching quest and the stretching objective of an upgraded Elite quest. Cards are never dealt for an activity already in an active quest, so this only happens through Elite related activities.  
@@ -196,7 +196,7 @@ Real effort has diminishing returns. A gym session followed by a tennis match tr
 
 > * There's no hard cap. The 10% floor means a quest always gives something.  
 > * Elite quests always pay in full. Their effort is spread over up to 7 days, so the load on the day they finish doesn't lower their XP. Buffs and debuffs still apply, and the logs themselves are still reduced as usual (decided 12/25/2026).  
-> * Quest XP is set when the quest completes. A later correction that changes that day's load doesn't change what the quest paid (decided 12/12/2026). An edit that leaves the quest short of its target undoes it instead (see Running a Quest). A quest finished by a late-night log uses the load of the day that log counts for, while the new cards it deals use today's load. Quest XP is rounded to a whole number, halves up, and a quest always pays at least 1 XP (decided 12/14/2026).  
+> * Quest XP is set when the quest completes. A later correction that changes that day's load doesn't change what the quest paid (decided 12/12/2026). A change to a buff the quest was paid with does, up or down (decided 12/25/2026, \[PROGRESSION\]BUFFS\_DEBUFFS). An edit that leaves the quest short of its target undoes it instead (see Running a Quest). A quest finished by a late-night log uses the load of the day that log counts for, while the new cards it deals use today's load. Quest XP is rounded to a whole number, halves up, and a quest always pays at least 1 XP (decided 12/14/2026).  
 > * The same multiplier applies to character and skill XP from activity logs (see \[PRODUCT\]ACTIVITY\_CATALOG). The per-activity limit of 2 rewarded logs a day and the 15 XP daily cap on character XP from activities stay in place.  
 > * Attribute points aren't affected. They follow their own daily credit rules in \[PROGRESSION\]ATTRIBUTES.  
 > * **Room check:** once a pool's fill reaches 1, Standard quest cards for that pool aren't dealt in Random offers for the rest of the day, so Random points the player toward areas with room left. Attribute cards, skill cards and modified cards skip the room check, because the player chose that area: they're still allowed when the pool is full, and each one says the quest will pay less (decided 12/14/2026, extended 12/23/2026). Elite quest cards ignore the room check, because Elite quests run over 7 days. It runs before the card order (slotted skills, then the same categories, then the whole catalog) and on rerolls too, using the load of the day the cards are dealt on. Cards already dealt stay, even if their pool fills afterward. The Recovery pool never fills (decided 12/12/2026), but it had only 13 Standard quest activities; B-061 brings it to 28 with new Recovery activities, stretching, yoga and foam rolling, and the sleep-support activities (decided 12/15/2026). Since the food trim (B-082, decided 12/25/2026) it has 23, and 16 of those can be dealt before the player has chosen them. When the Physical and Mental pools are both full, an offer can have fewer cards than usual, and a slot with nothing left to deal stays empty until there's something to deal, at the latest at the new day (decided 12/13/2026).  
@@ -267,4 +267,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 12/24/2026: v0.18. A card changed to another category gets a new line from that category's mentor, and Reset card brings back the original line. Cards from an attribute or a skill stay from day to day until they're used or replaced, and Yes to fresh quests replaces older ones with new cards from the same attribute or skill (decided 12/24/2026).  
 > * 12/24/2026: v0.19. A quest undone by a log edit returns to its slot even when another quest for the same activity is active. Debuffs come off after the \+25% buff cap, and a buff never boosts a quest finished by the log that earned it (decided 12/24/2026).  
 > * 12/25/2026: v0.20. The Recovery pool has 23 Standard quest activities after the food trim (B-082, decided 12/25/2026).  
-> * 12/25/2026: v0.21. Round 7 decided. Elite quests: projects add up over the 7 days, the timer ends when the 7th day closes, a finished quest's slot waits 3 game days, they always pay in full, Modify changes only the activity, and skill cards pay a flat 50 XP. Players choose Standard or Elite when they create a quest. Upgrades: unmodified skill cards get the roll, offers wait until they're answered, Epic makes every objective heavier, and offers step down for the rarity cap and the exercise limitation (decided 12/25/2026).
+> * 12/25/2026: v0.21. Round 7 decided. Elite quests: projects add up over the 7 days, the timer ends when the 7th day closes, a finished quest's slot waits 3 game days, they always pay in full, Modify changes only the activity, and skill cards pay a flat 50 XP. Players choose Standard or Elite when they create a quest. Upgrades: unmodified skill cards get the roll, offers wait until they're answered, Epic makes every objective heavier, and offers step down for the rarity cap and the exercise limitation (decided 12/25/2026).  
+> * 12/25/2026: v0.22. A log counts toward a quest only if the activity was done after the pick, whenever it's logged. A completed quest is worked out again when a buff it was paid with changes (B-083, decided 12/25/2026).

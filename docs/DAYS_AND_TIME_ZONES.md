@@ -2,7 +2,7 @@
 
 # **Days and Time Zones**
 
-Version: 0.9  
+Version: 0.10  
 Status: Draft  
 Last Updated: 12/25/2026  
 Owner: Travis  
@@ -22,7 +22,7 @@ Many rules depend on "today": daily limits, the fresh quests question, streaks a
 ## **The Game Day**
 
 > * A player's day runs from midnight to midnight in their time zone (decided 12/07/2026). Each day has a game date: its calendar date.  
-> * Late-night window: from 12:00 AM to 3:00 AM, logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. Yes: the log counts for that day, with its quests, daily limits and streak, as if it had been logged before midnight. No: it counts for the new day. After 3:00 AM nothing is asked. The window's end is a setting in config.ts.  
+> * Late-night window: from 12:00 AM to 3:00 AM, logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. Yes: the log counts for that day, with its quests, daily limits and streak, as if it had been logged before midnight. No: it counts for the new day. After 3:00 AM nothing is asked. Picking a time before midnight for the log answers the question with a yes, so it's asked only when the time is left at Now (decided 12/25/2026). The window's end is a setting in config.ts.  
 > * During the window the player can still change or delete the logs of the day that just ended.  
 > * A late-night log counts toward the quests that were active before midnight, not toward a quest picked after it.  
 > * The sleep schedule (bedtime and wake time) is still set at character creation and in settings, but it doesn't move the day. It's used for suggestions, such as the logout prompt near bedtime and the login reminder after wake time (\[PRODUCT\]LOGOUT\_RITUAL). A change applies straight away.  
@@ -35,7 +35,7 @@ A week runs Monday to Sunday by game date. Weekly streaks use it. Elite quests k
 
 ## **Server Rules**
 
-> * The server's clock and the player's time zone decide the game date of every action. The app never sends a date or time; in the late-night window it sends only the player's yes or no (EX-STREAK-001, EX-STREAK-003).  
+> * The server's clock and the player's time zone decide the game date of every action. The app never sends a date. For a log, it can send the time the activity was done, and the server refuses a time in the future or outside the days still open (decided 12/25/2026). In the late-night window it also sends the player's yes or no (EX-STREAK-001, EX-STREAK-003, EX-ACT-004).  
 > * All timestamps are stored in UTC. They're converted to the player's time zone only to work out the game date and for display.
 
 ## **What Happens at the Day Change**
@@ -75,4 +75,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/24/2026: v0.6. What Happens at the Day Change now has the daily fresh quests question in place of the retired keep-or-swap choice, and the sleep check-in follows the streaks at login (decided 12/24/2026).  
 > * 12/24/2026: v0.7. The fresh quests question is asked only when an open slot has cards from an earlier day (decided 12/24/2026).  
 > * 12/24/2026: v0.8. The sleep check-in opens at 3:00 AM and stays open until midnight (decided 12/24/2026).  
-> * 12/25/2026: v0.9. An Elite quest's timer ends when the 7th day after the pick closes, and a completed Elite quest's slot waits 3 game days for new cards (decided 12/25/2026).
+> * 12/25/2026: v0.9. An Elite quest's timer ends when the 7th day after the pick closes, and a completed Elite quest's slot waits 3 game days for new cards (decided 12/25/2026).  
+> * 12/25/2026: v0.10. A log can have the time the activity was done, and a time before midnight answers the late-night question (B-083, decided 12/25/2026).

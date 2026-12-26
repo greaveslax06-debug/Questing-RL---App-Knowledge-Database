@@ -2,9 +2,9 @@
 
 # **MVP Phase 2 Roadmap**
 
-Version: 0.6  
+Version: 0.7  
 Status: Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/25/2026  
 Owner: Travis  
 Related: \[ROADMAP\]BACKLOG, \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[TECH\_DOCUMENTATION\]IMPLEMENTATION\_SPEC, PROGRESS.md in the repo
 
@@ -36,7 +36,7 @@ The order follows what each system depends on. Small wins can slot into any roun
 | R5 | Character creation intake, attributes, load pools, diminishing returns | Attributes and load pools underpin buffs, Elite quests and adaptive questing |
 | Quest round | Modifying quests (Level 2), fresh quests each day, quests from an attribute or skill, daily rerolls, dropping quests, stale quests, log edits, the new catalog and hidden mastery | This is the core gameplay loop, so it has to work before more features are added |
 | R6 | Buffs and debuffs, sleep system, and the first named streaks (Well Rested\! and Forged Weekly\!) | Builds on attributes; opens the Level 2 unlock |
-| R7 | Elite quests, upgrades and rarity, 4th card, XP pacing check | Bigger quests need load pools; pacing is best tuned once all XP sources exist |
+| R7 | Elite quests, upgrades and rarity, 4th card, XP pacing check, and a time on every log | Bigger quests need load pools; pacing is best tuned once all XP sources exist |
 | R8 | Adaptive questing and hide similar quests | Needs interests (R5) and enough logging history |
 | R9 | Notifications, automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place |
 | R10 | Remaining level unlocks, skill swaps, identity titles, avatars | Fills in the level journey once the systems behind it exist |
@@ -62,4 +62,5 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/04/2026: v0.3. The main streak and Ilyra's Grace moved from R3 to R2, so R2 has a bigger item along with its small wins. R3 is now more achievements, including the streak ones.  
 > * 12/07/2026: v0.4. How Work Flows: one question to route every note, small things noticed in the app go on the Polish notes tab, polish passes between milestones, and focus rounds for refining one system. R4 now starts with midnight days and a late-night window (decided 12/07/2026). Finishing yesterday's logout moved from R4 to R9, with automatic logout (decided 12/09/2026).  
 > * 12/24/2026: v0.5. Added the quest round between R5 and R6, led by modifying quests. R7 no longer has a second reroll (decided 12/24/2026).  
-> * 12/24/2026: v0.6. R6 also has the Well Rested\! and Forged Weekly\! streaks (decided 12/24/2026).
+> * 12/24/2026: v0.6. R6 also has the Well Rested\! and Forged Weekly\! streaks (decided 12/24/2026).  
+> * 12/25/2026: v0.7. R7 also has a time on every log (B-083), built before Elite quests reach the app (decided 12/25/2026).

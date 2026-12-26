@@ -2,7 +2,7 @@
 
 # **Buffs & Debuffs System**
 
-Version: 0.4
+Version: 0.5
 
 Status: Draft. Built in Round 6\.
 
@@ -19,13 +19,14 @@ These are the rules the app follows (decided 12/24/2026). The Effects tab of the
 * Start: buffs, debuffs and the sleep check-in begin at Level 2\. Nothing is earned before then.  
 * What earns them: activity logs, through the effect\_rule column of the catalog, and the sleep check-in, which gives Well Rested. A log past the daily reward limits still earns its buff. Physical therapy gives none, so nobody is nudged past their therapist's plan.  
 * A buff starts with the next thing the player does. The log that earned it isn't boosted, and neither is a quest that log finishes.  
+* Times go by when an activity was done, not when it was logged. Breathwork done at 8:00 AM gives Centered until noon, even if it's logged in the evening. A log gets the buffs that were active when it was done, and a quest gets the ones active when the log that finished it was done (decided 12/25/2026).  
 * The same buff refreshes instead of stacking: a 4-hour buff starts its 4 hours again.  
 * How long they last: "rest of the day" ends at midnight. A log made after midnight that counts for the day before uses that day's effects. The 4-hour buffs run by the clock, even past midnight. A debuff lasts the whole day after the one that caused it.  
 * What they change: "skill XP" means mastery XP for the skills the effect names, whether or not they're in a slot. "XP from everything" means character and mastery XP from quests and activity logs. Achievements and the sleep check-in always pay their listed amounts.  
 * Order: diminishing returns first, then buffs and debuffs, then one rounding to a whole number, halves up. The per-activity limit and the 15 XP daily cap come last, so the cap still holds.  
 * All active buffs together add at most 25%. Debuffs come off after that: \+35% in buffs with Overtrained is \+25% \- 10% \= \+15%.  
 * Small numbers round: \+10% turns 5, 10 and 20 mastery XP into 6, 11 and 22\. A 5% buff leaves 5 at 5, and \-10% leaves 5 at 5 too, so the smallest logs don't always change.  
-* Edited logs: editing or deleting the log that earned a buff takes the buff back if nothing else that day earned it, and that day's later logs are worked out again. Completed quests keep their XP. A debuff is worked out from the day's logs, so an edit can remove it too.  
+* Edited logs: editing or deleting the log that earned a buff takes the buff back if nothing else that day earned it, and that day's later logs are worked out again. A completed quest the buff affected is worked out again too, up or down (decided 12/25/2026, replacing the rule that completed quests keep their XP). Changing when a log was done, or adding a log with an earlier time, works the same way. It changes only what buffs and debuffs did: diminishing returns and the daily limits stay in the order things were logged. Extra XP fits in what's left of the daily limits, so adding a log never lowers another log's XP. Moving or deleting a log can lower XP, and the app warns first when a completed quest would lose some (decided 12/25/2026). A debuff is worked out from the day's logs, so an edit can remove it too.  
 * Missed Day Entry gives no buffs or debuffs, and isn't changed by any.  
 * Debuffs come from what was logged, not from opening the app, so skipping a day doesn't avoid one.  
 * Display: the Character tab lists active buffs and debuffs with what each one does and the time left. Tapping one shows what earned it. A log's result says when a buff starts, and the day recap lists the ones that day earned. The words describe what happened and never shame the player.
@@ -54,7 +55,8 @@ Burnout Warning counts the Deep work activity only. Overtrained uses strain (\[P
 
 * 12/24/2026: v0.2. The rules for Round 6: when effects start, how long they last, what they change, the order, the cap, and edits. The effects match the approved Effects tab. Overtrained also takes 25% off the strained attribute's points. The older sections are kept as early ideas (decided 12/24/2026).  
 * 12/25/2026: v0.3. Nourished counts only meals, not snacks. A daily total adds up only the versions of an activity that have the effect's rule (decided 12/25/2026).  
-* 12/25/2026: v0.4. Healthy eating no longer has a Snack version (B-082), so all of its versions count toward Nourished.
+* 12/25/2026: v0.4. Healthy eating no longer has a Snack version (B-082), so all of its versions count toward Nourished.  
+* 12/25/2026: v0.5. Buffs go by when an activity was done, and completed quests are worked out again when a buff that affected them changes (B-083, decided 12/25/2026).
 
 ## **Early Ideas**
 

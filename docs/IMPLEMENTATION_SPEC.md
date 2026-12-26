@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.27  
+Version: 0.28  
 Status: Draft  
 Last Updated: 12/25/2026  
 Owner: Travis  
@@ -427,9 +427,9 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ## **Round 7: Elite Quests and Upgrades**
 
-Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card) and B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
+Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card), B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers) and B-083 (a time on every log). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
 Not in this round: interest points, including the cost of a drop (Round 8); the identity title and recap at Level 10 (Round 10); and currency, milestone quests and readiness checks on upgrades (after the MVP).  
-Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 also needs npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.1b, R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 also needs npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
 
 ### **R7.1: Elite and upgrade rules library**
 
@@ -444,6 +444,19 @@ Run the milestones in order, each on its own branch, starting the session with: 
 > * Upgrades: the roll for each level, what each rarity changes, the related activities it picks, and stepping down for the slot's cap and for sealed versions. An upgrade never makes a quest lighter.  
 > * Also: the slot's cap after a drop, 7 days before a Rare or Epic quest goes stale, and 4 cards for each offer from Level 11\.  
 > * **Done when:** unit tests cover every rule above, including TC-QUEST-018; a painting project finished by three Painting \- Session logs on different days; an Elite quest picked late on a Friday still running at 2:59 AM eight days later and over at 3:00 AM; a Rare gym upgrade offered as Uncommon to a player with an exercise limitation; an Epic Elite gym quest asking for 3 sessions of 45 minutes; and upgrade odds over many rolls matching \[PROGRESSION\]LEVEL\_UNLOCKS.
+
+### **R7.1b: When it was done**
+
+> * Every log has the time the player finished the activity (backlog B-083). The rules are in \[PROGRESSION\]BUFFS\_DEBUFFS v0.5, \[PRODUCT\]ACTIVITY\_CATALOG v0.16, \[PROGRESSION\]QUEST\_SYSTEM v0.22 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.10.  
+> * The log form starts at Now, with one tap for This morning, This afternoon or another time. The same form is used for quick picks, Turn in and the logout log. Tapping a log lets the player change its time, and it keeps its game date. This morning fills in 9:00 AM and This afternoon 3:00 PM (both in config.ts), and neither is offered before that time.  
+> * The server accepts a time in the current game day up to now, and until 3:00 AM also one in the day that just ended. A time before midnight answers the late-night question. Anything else is refused.  
+> * Buffs and debuffs go by when things were done. A new log, a changed time or a deleted log works out again the effects on the logs done after it, in the same locked transaction, including any after midnight while a 4-hour buff still ran. Well Rested still starts at the check-in.  
+> * A changed time, or a log added with an earlier one, never changes the order things are paid in: diminishing returns, the 2 rewarded logs and the 15 XP cap still go by when things were logged. Extra XP fits in what's left of the cap, so no other log loses any. Changing an amount or an activity works the day's later logs out again, as it does now.  
+> * Completed quests are worked out again too when a buff they were paid with changes, up or down, using the effects active when the log that finished them was done. This replaces the R6.3 rule that they keep their XP. The app warns before a change that lowers what a quest paid.  
+> * Quest progress counts an activity only if it was done after the pick. Changing a log's time can move a quest forward, or undo it with the usual warning. The form says when a time is too early for the quest being turned in.  
+> * Missed Day Entry doesn't change. Logs already saved use the time they were made, and nothing already paid changes at launch.  
+> * Database: the time an activity was done on a log, and changes to it in the correction history. No seed.  
+> * **Done when:** TC-LOG-004 and 005, TC-QUEST-017, and TC-BUFF-007, 009 and 010 pass; EX-XP-014, EX-ACT-004, EX-BUFF-004 and EX-BUFF-007 hold; adding a log with an earlier time never lowers another log's XP; the XpLog total still matches the character's XP; and the live database is migrated.
 
 ### **R7.2: Elite quests in the app**
 
@@ -531,4 +544,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.24. The two changes to what Q5 built move from the start of Q7 to the start of Q8, because Q7 was built before they reached the repo.  
 > * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).  
 > * 12/25/2026: v0.26. The food trim (B-082) joins Round 6: R6.3 starts by updating the tests to the trimmed catalog, and its seed brings the trim to the live database.  
-> * 12/25/2026: v0.27. Added Round 7 (R7.1 to R7.4): the Elite and upgrade rules library, Elite quests in the app, choosing Elite quests with the 4th card, and upgrades with rarity (decided 12/25/2026).
+> * 12/25/2026: v0.27. Added Round 7 (R7.1 to R7.4): the Elite and upgrade rules library, Elite quests in the app, choosing Elite quests with the 4th card, and upgrades with rarity (decided 12/25/2026).  
+> * 12/25/2026: v0.28. Added R7.1b, between R7.1 and R7.2: every log has the time it was done, and buffs and quest progress go by it (B-083, decided 12/25/2026).
