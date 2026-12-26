@@ -107,6 +107,10 @@ model Character {
   // once, from Level 2 (docs/LEVEL_UNLOCKS.md). Null until then.
   questGuideSeenAt DateTime?
 
+  // The last game date the player put the morning sleep question away on. The check-in stays on
+  // the character sheet (docs/SLEEP_SYSTEM.md).
+  sleepSkippedOn DateTime? @db.Date
+
   // The character creation intake (docs/CHARACTER_CREATION.md, Data Needed). All null for
   // characters made before R5.1 until they answer it. Health-related: only ever sent to the
   // player they belong to, and the optional ones (sex, weight, limitation) can be deleted.
@@ -145,6 +149,7 @@ model Character {
   passedOver   PassedOverDate[]
   endedDays    EndedDay[]
   filledDays   FilledDay[]
+  sleepCheckIns SleepCheckIn[]
   interests    CharacterInterest[]
   trainingAnswers TrainingAnswers[]
   attributeCredits AttributeCredit[]
@@ -221,6 +226,43 @@ model EndedDay {
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   @@id([characterId, gameDate])
+}
+
+enum SleepRating {
+  ROUGH
+  DECENT
+  GOOD
+  GREAT
+}
+
+// The morning sleep check-in (docs/SLEEP_SYSTEM.md). One row per character per game date, so a
+// night is rewarded once.
+model SleepCheckIn {
+  id          String      @id @default(cuid())
+  characterId String
+  gameDate    DateTime    @db.Date
+  // The rating it has now, and the Sleep mastery XP it has paid for it.
+  rating      SleepRating
+  masteryXp   Int
+  checkedInAt DateTime
+
+  character Character           @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  changes   SleepRatingChange[]
+
+  @@unique([characterId, gameDate])
+}
+
+// Every rating a check-in has had, the first included. Well Rested follows the rating of the
+// moment, so a log made before a change keeps the buff it had when it's worked out again.
+model SleepRatingChange {
+  id        String      @id @default(cuid())
+  checkInId String
+  rating    SleepRating
+  ratedAt   DateTime
+
+  checkIn SleepCheckIn @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+
+  @@index([checkInId])
 }
 
 // A game date filled in through Missed Day Entry (docs/LOGOUT_RITUAL.md). One row per

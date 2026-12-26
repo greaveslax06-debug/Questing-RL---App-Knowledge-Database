@@ -408,14 +408,19 @@ describe("what the player is told", () => {
       log("FIT_GYM_L", 90, "07:00"),
       log("CAR_FOCUS_L", 600, "08:00"),
     ];
-    expect(earnedEffects({ gameDate: TODAY, logs, limits: LIMITS }).map((e) => EFFECTS[e.effect].name)).toEqual([
+    expect(earnedEffects({ gameDate: TODAY, logs, limits: LIMITS, sleepRating: "GOOD" }).map((e) => EFFECTS[e.effect].name)).toEqual([
+      "Well Rested",
       "Energized",
       "Focused Mind",
       "In the Zone",
       "Burnout Warning",
       "Overtrained",
     ]);
-    expect(earnedEffects({ gameDate: YESTERDAY, logs, limits: LIMITS })).toHaveLength(1);
+    const yesterday = (sleepRating: SleepRating | null) =>
+      earnedEffects({ gameDate: YESTERDAY, logs, limits: LIMITS, sleepRating });
+    expect(yesterday(null)).toHaveLength(1);
+    expect(yesterday("ROUGH")).toHaveLength(1);
+    expect(yesterday("DECENT")).toMatchObject([{ effect: "WELL_RESTED", percent: 5 }, {}]);
   });
 
   it("sums up what an effect does", () => {

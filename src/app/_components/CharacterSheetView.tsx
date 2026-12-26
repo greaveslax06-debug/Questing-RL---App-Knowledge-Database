@@ -34,6 +34,7 @@ import {
   buttonClass,
   type TabItem,
 } from "./ui";
+import { SleepCard } from "./SleepCheckIn";
 import { XpReward } from "./XpReward";
 
 // The character sheet, in tabs. Renders what the API returns; it works nothing out.
@@ -76,7 +77,7 @@ function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
       />
 
       <div role="tabpanel">
-        {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} />}
+        {tab === "character" && <CharacterTab sheet={sheet} goTo={setTab} onUpdate={onUpdate} />}
         {tab === "skills" && <SkillsTab sheet={sheet} onUpdate={onUpdate} />}
         {tab === "achievements" && <AchievementsTab sheet={sheet} />}
       </div>
@@ -87,8 +88,9 @@ function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
 function CharacterTab(props: {
   sheet: CharacterSheet;
   goTo: (tab: TabId) => void;
+  onUpdate: SheetUpdate;
 }) {
-  const { sheet, goTo } = props;
+  const { sheet, goTo, onUpdate } = props;
   const openSkillSlots = sheet.skillSlots.empty.length;
   const offersWaiting = sheet.questSlots.filter((s) => s.offer && !s.quest).length;
   return (
@@ -107,6 +109,7 @@ function CharacterTab(props: {
       </header>
 
       <StreakCard streak={sheet.streak} />
+      {sheet.sleepCheckIn && <SleepCard checkIn={sheet.sleepCheckIn} onUpdate={onUpdate} />}
       {sheet.effects && <Effects effects={sheet.effects} />}
 
       {!sheet.intake.complete && <IntakeCard />}

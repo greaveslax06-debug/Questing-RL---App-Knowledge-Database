@@ -43,6 +43,7 @@ import { interestNames } from "@/server/services/skills";
 import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { judgeMainStreak, mainStreakView } from "@/server/services/streaks";
+import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
@@ -432,6 +433,7 @@ export async function getCharacterSheet(
     effects: hasStatusEffects(summary.progress.level)
       ? await loadEffectsView(prisma, { characterId: character.id, gameDate, timeZone: character.timeZone, now })
       : null,
+    sleepCheckIn: await sleepCheckInView(character, { level: summary.progress.level, gameDate, now }),
     streak,
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
     missedDays: await fillableDates(prisma, character.id, now),

@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { logMultipliers } from "@/server/game/attributes";
+import { SLEEP_CHECK_IN } from "@/server/game/config";
 import { skillProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
 import { unpaidMastery } from "@/server/game/rewards";
@@ -14,6 +15,33 @@ import type { GameEvent } from "@/lib/types";
 // docs/IMPLEMENTATION_SPEC.md). Every log earns mastery XP for its skill (services/logs.ts).
 // While a skill isn't in a slot nothing about it is shown, and it counts toward no achievement.
 // Putting it in a slot shows all of it at once.
+
+/**
+ * When a skill reached Mastery 1, or null if it hasn't: its earliest remaining log. For Sleep,
+ * a check-in that pays mastery XP counts too, because it took over from the Sleep activity.
+ */
+export async function firstTrainedAt(
+  tx: Tx,
+  characterId: string,
+  skill: { id: string; name: string },
+): Promise<Date | null> {
+  const [log, checkIn] = await Promise.all([
+    tx.activityLog.findFirst({
+      where: { characterId, deletedAt: null, activity: { skillId: skill.id } },
+      orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
+      select: { loggedAt: true },
+    }),
+    skill.name === SLEEP_CHECK_IN.skillName
+      ? tx.sleepCheckIn.findFirst({
+          where: { characterId, masteryXp: { gt: 0 } },
+          orderBy: { checkedInAt: "asc" },
+          select: { checkedInAt: true },
+        })
+      : null,
+  ]);
+  if (!log || !checkIn) return log?.loggedAt ?? checkIn?.checkedInAt ?? null;
+  return log.loggedAt < checkIn.checkedInAt ? log.loggedAt : checkIn.checkedInAt;
+}
 
 /**
  * Marks a skill as slotted, inside the caller's lock and after its slot is saved. The first
