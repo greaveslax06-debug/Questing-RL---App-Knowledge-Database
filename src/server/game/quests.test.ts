@@ -11,6 +11,7 @@ import {
   cardCandidates,
   allOnActiveQuests,
   changeCard,
+  changedMentorLine,
   chosenGroups,
   dealFreshCards,
   dealOffer,
@@ -630,6 +631,34 @@ describe("changing a card", () => {
   });
 });
 
+describe("the mentor line of a changed card (R6.1)", () => {
+  const speakerOf = (id: string | null) => MENTOR_LINES.find((l) => l.id === id)?.speaker;
+  const lineFor = (category: string, current: { id: string; category: string } | null = null, seed = 1) =>
+    changedMentorLine({ dealtCategory: "CAREER", category, current, mentorLines: MENTOR_LINES, rng: seededRng(seed) });
+
+  it("TC-QUEST-020: a Networking card changed to Tennis gets one of Bard Wren's final lines", () => {
+    expect(activity("CAR_NETWORK_L").category).toBe("CAREER");
+    const { category } = activity("HOB_TENNIS_M");
+    const drawn = new Set(SEEDS.map((seed) => lineFor(category, null, seed)));
+    expect(drawn.size).toBeGreaterThan(1);
+    for (const id of drawn) {
+      expect(speakerOf(id)).toBe("Bard Wren");
+      expect(MENTOR_LINES.find((l) => l.id === id)?.status).toBe("FINAL");
+    }
+  });
+
+  it("keeps the original line within its own category, and when a card comes back to it", () => {
+    expect(lineFor("CAREER")).toBeNull();
+    expect(lineFor("CAREER", { id: "HOB_01", category: "HOBBIES" })).toBeNull();
+  });
+
+  it("keeps the new line while the card stays in that category, and draws again when it moves on", () => {
+    const current = { id: "HOB_01", category: "HOBBIES" };
+    for (const seed of SEEDS) expect(lineFor("HOBBIES", current, seed)).toBe("HOB_01");
+    expect(speakerOf(lineFor("FITNESS", current))).toBe("Ranger Vale");
+  });
+});
+
 describe("sealed cards", () => {
   const sealed = (code: string) => isSealed(activity(code), "YES");
 
@@ -698,11 +727,12 @@ describe("the daily fresh quests question", () => {
 describe("the fresh cards a Yes deals", () => {
   const today = "2026-12-08";
   /** An offer showing `shown`, each card with the day it was dealt. */
-  const fresh = (shown: [string, string][], seed: number, situation: Situation = {}) =>
+  const fresh = (shown: [string, string][], seed: number, situation: Situation = {}, source: CardSource = RANDOM) =>
     dealFreshCards({
-      ...candidates(RANDOM, { openCards: shown.map(([code]) => activity(code)), ...situation }),
+      ...candidates(source, { openCards: shown.map(([code]) => activity(code)), ...situation }),
       today,
       cards: shown.map(([, dealtOn], position) => ({ position, dealtOn })),
+      shown: shown.map(([code]) => activity(code)),
       mentorLines: MENTOR_LINES,
       rng: seededRng(seed),
     });
@@ -731,6 +761,39 @@ describe("the fresh cards a Yes deals", () => {
     const shown: [string, string][] = [["FIT_GYM_L", "2026-12-07"], ["FIT_WALK_L", "2026-12-07"]];
     const catalog = ["FIT_GYM_L", "FIT_WALK_L", "FIT_SQUATS_L"].map(activity);
     expect(fresh(shown, 1, { catalog }).map((d) => [d.position, d.card.activityCode])).toEqual([[0, "FIT_SQUATS_L"]]);
+  });
+
+  const old = (...codes: string[]): [string, string][] => codes.map((code) => [code, "2026-12-07"]);
+
+  it("TC-QUEST-026: replaces Strength cards with new Strength cards", () => {
+    for (const seed of SEEDS) {
+      const dealt = fresh(old("FIT_GYM_L", "FIT_SQUATS_L", "FIT_PUSHUPS_L"), seed, {}, { kind: "ATTRIBUTE", attribute: "STR" });
+      expect(dealt.map((d) => d.position)).toEqual([0, 1, 2]);
+      for (const { card } of dealt) {
+        expect(activity(card.activityCode).attribute).toBe("STR");
+        expect(["FIT_GYM_L", "FIT_SQUATS_L", "FIT_PUSHUPS_L"]).not.toContain(card.activityCode);
+      }
+    }
+  });
+
+  it("deals a skill's fresh cards from that skill, for the flat 10 XP", () => {
+    const tennis: CardSource = { kind: "SKILL", skillId: "Tennis" };
+    const dealt = fresh(old("HOB_TENNIS_L"), 1, {}, tennis);
+    expect(dealt.map((d) => [d.card.activityCode, d.card.xpReward])).toEqual([["HOB_TENNIS_M", 10], ["HOB_TENNIS_H", 10]]);
+    // Every version is on show already, so there's nothing fresher to deal.
+    expect(fresh(old("HOB_TENNIS_L", "HOB_TENNIS_M", "HOB_TENNIS_H"), 1, {}, tennis)).toEqual([]);
+  });
+
+  it("never deals a version that was on show in another slot, even once that card is gone", () => {
+    const dealt = dealFreshCards({
+      ...candidates({ kind: "SKILL", skillId: "Tennis" }, { openCards: [activity("HOB_TENNIS_L")] }),
+      today,
+      cards: [{ position: 0, dealtOn: "2026-12-07" }],
+      shown: [activity("HOB_TENNIS_L"), activity("HOB_TENNIS_M")],
+      mentorLines: MENTOR_LINES,
+      rng: seededRng(1),
+    });
+    expect(dealt.map((d) => d.card.activityCode)).toEqual(["HOB_TENNIS_H"]);
   });
 });
 
@@ -1164,8 +1227,8 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     xpReward: 18,
     objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: target },
   });
-  const edited = (logs: ProgressLog[], activeQuests: { slotIndex: number; activityGroup: string }[] = []) =>
-    settleEditedQuests({ quests: [walk()], logs, activeQuests });
+  const edited = (logs: ProgressLog[], activeSlots: number[] = []) =>
+    settleEditedQuests({ quests: [walk()], logs, activeSlots });
 
   it("TC-LOG-002: stays complete at 35 of 30 minutes, and is undone at 20", () => {
     expect(edited([logOf("FIT_WALK_L", 35)]).undone).toEqual([]);
@@ -1191,10 +1254,21 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     ]);
   });
 
-  it("closes the quest when a new one was picked in its slot, or its activity is in another active quest", () => {
-    expect(edited([], [{ slotIndex: 0, activityGroup: "FIT_GYM" }]).undone[0].outcome).toBe("SLOT_TAKEN");
-    expect(edited([], [{ slotIndex: 1, activityGroup: "FIT_WALK" }]).undone[0].outcome).toBe("SAME_ACTIVITY");
-    expect(edited([], [{ slotIndex: 1, activityGroup: "FIT_GYM" }]).undone[0].outcome).toBe("RETURNS");
+  it("closes the quest only when a new one was picked in its slot", () => {
+    expect(edited([], [0]).undone[0].outcome).toBe("SLOT_TAKEN");
+    expect(edited([], [1]).undone[0].outcome).toBe("RETURNS");
+  });
+
+  it("TC-QUEST-027: returns beside another walk quest, and a new walk counts toward both", () => {
+    const shortened = logOf("FIT_WALK_L", 20);
+    const other = { ...walk(), id: "q-other", slotIndex: 1, pickedAt: new Date(PICKED_AT.getTime() + 20 * 60_000) };
+    expect(edited([shortened], [other.slotIndex]).undone).toEqual([{ questId: "q-walk", outcome: "RETURNS" }]);
+    const settled = settleQuests({
+      quests: [walk(), other],
+      logs: [shortened, logOf("FIT_WALK_L", 5, 30)],
+      day: FRESH_DAY,
+    });
+    expect(settled.progress.map((p) => [p.questId, p.progress])).toEqual([["q-walk", 25], ["q-other", 5]]);
   });
 
   it("gives the slot to the quest picked last when one edit undoes two from the same slot", () => {
@@ -1204,7 +1278,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
       pickedAt: new Date(PICKED_AT.getTime() + 60_000),
       objective: { id: "o-newer", activity: activity("FIT_GYM_L"), targetAmount: 30 },
     };
-    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeQuests: [] }).undone).toEqual([
+    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeSlots: [] }).undone).toEqual([
       { questId: "q-newer", outcome: "RETURNS" },
       { questId: "q-walk", outcome: "SLOT_TAKEN" },
     ]);

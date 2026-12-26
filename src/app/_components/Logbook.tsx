@@ -895,10 +895,8 @@ function warningText({ quests, achievements, skills }: EditWarningDetails): stri
       s.to === 0 ? `take ${s.skillName} back to not started` : `take ${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
     ),
   ];
-  const closing = quests.flatMap((q) => {
-    if (q.outcome === "RETURNS") return [];
-    const because = q.outcome === "SLOT_TAKEN" ? "its slot holds a new quest" : "you have another quest for that activity";
-    return [`The ${activityBaseName(q.activityName)} quest will close, because ${because}.`];
-  });
+  const closing = quests
+    .filter((q) => q.outcome === "SLOT_TAKEN")
+    .map((q) => `The ${activityBaseName(q.activityName)} quest will close, because its slot holds a new quest.`);
   return [`This will ${listOf(parts)}.`, ...closing, "Your level stays, and you can earn it all again. Save anyway?"].join(" ");
 }

@@ -228,9 +228,9 @@ export type LogActionResponse = {
 
 /**
  * What becomes of a completed quest a log edit undid: back in its slot, or closed because the
- * slot has a new quest or its activity is in another one.
+ * slot has a new quest.
  */
-export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "SAME_ACTIVITY";
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
 
 /**
  * Sent with a 409 EDIT_WARNING: what the edit would take back. A skill's `to` of 0 means back to

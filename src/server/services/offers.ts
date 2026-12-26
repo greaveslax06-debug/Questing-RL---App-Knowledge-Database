@@ -59,18 +59,6 @@ export function sourceOfferKey(characterId: string, source: Exclude<CardSource, 
   return `${characterId}:STANDARD:${source.kind}:${source.kind === "SKILL" ? source.skillId : source.attribute}`;
 }
 
-/**
- * The offers that are open on a game date. A Random one stays until a card is picked. One from
- * an attribute or a skill lasts for its game date only (docs/QUEST_SYSTEM.md, Server Rules).
- */
-export function openOffers(characterId: string, today: GameDate) {
-  return {
-    characterId,
-    status: "OPEN",
-    OR: [{ source: "RANDOM" }, { gameDate: gameDateToDb(today) }],
-  } satisfies Prisma.QuestOfferWhereInput;
-}
-
 /** What a card asks for now: the player's change to it, or the quest it was dealt with. */
 export function cardNow<A>(card: {
   activity: A;
@@ -85,6 +73,14 @@ export function cardNow<A>(card: {
     return { activity: card.activity, targetAmount: card.targetAmount, xpReward: card.xpReward, modified: false };
   }
   return { activity: changedActivity, targetAmount: changedTargetAmount, xpReward: changedXpReward, modified: true };
+}
+
+/**
+ * The mentor line a card shows: the one its change to another category gave it, or the one it
+ * was dealt with. Resetting the card clears the first.
+ */
+export function mentorLineNow<L>(card: { mentorLine: L; changedMentorLine: L | null }): L {
+  return card.changedMentorLine ?? card.mentorLine;
 }
 
 const VERSION = { select: { code: true, activityGroup: true } } as const;
@@ -105,11 +101,10 @@ export async function activeQuestVersions(tx: Tx, characterId: string): Promise<
 export async function openCardVersions(
   tx: Tx,
   characterId: string,
-  today: GameDate,
   exceptCardId?: string,
 ): Promise<VersionRef[]> {
   const cards = await tx.questCard.findMany({
-    where: { active: true, offer: openOffers(characterId, today), id: { not: exceptCardId } },
+    where: { active: true, offer: { characterId, status: "OPEN" }, id: { not: exceptCardId } },
     select: { activity: VERSION, changedActivity: VERSION },
   });
   return cards.flatMap((c) => (c.changedActivity ? [c.activity, c.changedActivity] : [c.activity]));
@@ -250,7 +245,7 @@ export async function slotCandidates(
 ): Promise<CardCandidates> {
   const [activeQuests, openCards, ended] = await Promise.all([
     activeQuestVersions(tx, context.characterId),
-    openCardVersions(tx, context.characterId, context.today),
+    openCardVersions(tx, context.characterId),
     endedQuestsInSlot(tx, context.characterId, slotIndex),
   ]);
   return cardCandidates(source, { ...context, activeQuests, openCards, justCompleted: justCompletedGroups(ended) });
@@ -269,7 +264,8 @@ function cardColumns(context: DealContext, card: DealtCard) {
 
 /**
  * Deals and saves an offer from an attribute or a skill for an open slot, or null when there's
- * nothing to deal. The same attribute's or skill's offer from an earlier day is closed.
+ * nothing to deal. Each attribute and skill has one open offer at most, which the unique
+ * openSlotKey guarantees.
  */
 export async function dealSourceOffer(
   tx: Tx,
@@ -281,18 +277,13 @@ export async function dealSourceOffer(
   const { characterId, mentorLines, rng } = context;
   const cards = dealOffer({ ...candidates, mentorLines, rng });
   if (cards.length === 0) return null;
-  const key = sourceOfferKey(characterId, source);
-  await tx.questOffer.updateMany({
-    where: { openSlotKey: key },
-    data: { status: "CLOSED", openSlotKey: null, closedAt: context.now },
-  });
   return tx.questOffer.create({
     data: {
       characterId,
       slotIndex,
       kind: "STANDARD",
       status: "OPEN",
-      openSlotKey: key,
+      openSlotKey: sourceOfferKey(characterId, source),
       source: source.kind,
       sourceAttribute: source.kind === "ATTRIBUTE" ? source.attribute : null,
       sourceSkillId: source.kind === "SKILL" ? source.skillId : null,
@@ -357,12 +348,9 @@ export async function replaceRetiredCards(
   params: { characterId: string; now: Date; rng: Rng },
 ): Promise<number> {
   const { characterId } = params;
-  const { today } = await tx.character
-    .findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT })
-    .then((clock) => ({ today: dayState(clock, params.now).gameDate }));
   const activity = { select: { activityGroup: true, active: true } } as const;
   const offers = await tx.questOffer.findMany({
-    where: openOffers(characterId, today),
+    where: { characterId, status: "OPEN" },
     orderBy: { slotIndex: "asc" },
     include: {
       cards: { where: { active: true }, orderBy: { position: "asc" }, include: { activity, changedActivity: activity } },
