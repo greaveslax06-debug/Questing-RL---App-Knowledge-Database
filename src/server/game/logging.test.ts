@@ -51,7 +51,7 @@ describe("the amount picks the version", () => {
   });
 
   it("asks when the versions are different actions, or two share a default amount", () => {
-    for (const group of ["HOB_TENNIS", "HLT_MEAL", "HLT_HOMECOOK"]) {
+    for (const group of ["HOB_TENNIS", "HLT_HOMECOOK"]) {
       const versions = versionsOf(group);
       expect(versions, group).toHaveLength(3);
       expect(versionStarts(versions), group).toBeNull();
@@ -62,9 +62,13 @@ describe("the amount picks the version", () => {
     }
   });
 
-  it("asks for only those two of the activities whose versions add up", () => {
+  it("asks for only Home cooking of the activities whose versions add up", () => {
     const groups = [...new Set(CATALOG.filter((a) => a.versionsDifferBy === "AMOUNT").map((a) => a.activityGroup))];
-    expect(groups.filter((g) => versionsByAmount(versionsOf(g)) === null)).toEqual(["HLT_MEAL", "HLT_HOMECOOK"]);
+    expect(groups.filter((g) => versionsByAmount(versionsOf(g)) === null)).toEqual(["HLT_HOMECOOK"]);
+  });
+
+  it("picks Healthy eating by the number of meals", () => {
+    expect([1, 2, 3, 6].map((meals) => saved("HLT_MEAL_L", meals))).toEqual(["HLT_MEAL_L", "HLT_MEAL_M", "HLT_MEAL_H", "HLT_MEAL_H"]);
   });
 
   it("gives the log form the amount each version starts at", () => {
@@ -83,7 +87,7 @@ describe("the amount picks the version", () => {
 
   it("holds for every activity where the amount picks: a bigger amount never has less load", () => {
     const picking = [...new Set(CATALOG.map((a) => a.activityGroup))].filter((g) => versionsByAmount(versionsOf(g)));
-    expect(picking.length).toBe(87);
+    expect(picking.length).toBe(88);
     for (const group of picking) {
       const { code, maxAmountPerLog } = versionsOf(group)[0];
       // One limit for all three versions, so picking another never goes past it.

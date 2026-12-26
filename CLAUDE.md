@@ -176,7 +176,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
   - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
-- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the 29 Recovery activities are left. When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
+- **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the Recovery activities are left (23, and 16 of them before any waiting one is chosen). When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
 
 ### Buffs and debuffs (`docs/BUFFS_DEBUFFS.md`; `docs/ATTRIBUTES.md`, Overtraining)
@@ -199,13 +199,13 @@ Well Rested waits for the sleep check-in (R6.4); until then no sleep rating is p
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
   - The server ignores the version the app sends for these. The form shows the picked version and its safety note as the amount changes, from the `startsAt` amounts the server sends.
-  - KIND activities, Healthy eating and Home cooking (two versions share a default) ask which version was done.
+  - KIND activities and Home cooking (two versions share a default) ask which version was done.
   - A corrected amount picks the version again. Logs already saved keep theirs until then. A quest card's target never changes its version.
   - In code: `versionForAmount` and `versionsByAmount` (`game/logging.ts`), `activitiesToLog` (`services/logs.ts`).
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
-- **Retired activities** (`active` FALSE: Sleep and Water on waking) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
+- **Retired activities** (`active` FALSE: Sleep, Water on waking, Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating) can't be logged, dealt, searched or shown as quick picks. Their logs and history stay. A night's sleep will come from the morning check-in (R6).
 - **Water is counted in cups** (`CUPS`, 8 oz). Amounts logged in liters were converted at 4.2 cups per liter.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).

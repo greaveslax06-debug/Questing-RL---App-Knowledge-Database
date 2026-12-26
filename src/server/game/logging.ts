@@ -18,7 +18,7 @@ export type ActivityVersion = {
  * An activity's versions from Light to Heavy when the amount picks between them, or null when
  * the player has to say which one they did (docs/ACTIVITY_CATALOG.md, Logging Flows). The
  * amount picks when the versions add up (AMOUNT) and each one's default is above the one
- * before. Healthy eating and Home cooking have two versions with the same default, so they ask.
+ * before. Home cooking has two versions with the same default, so it asks.
  */
 export function versionsByAmount<T extends ActivityVersion>(versions: readonly T[]): T[] | null {
   const lightFirst = [...versions].sort((a, b) => INTENSITY_RANK[a.intensity] - INTENSITY_RANK[b.intensity]);

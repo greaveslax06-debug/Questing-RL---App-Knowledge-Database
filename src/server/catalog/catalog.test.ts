@@ -236,9 +236,9 @@ describe("catalog exports in prisma/data", () => {
   const activities = parseActivities(parseCsv(readFileSync(join(dataDir, "activities.csv"), "utf8")));
   const mentorLines = parseMentorLines(parseCsv(readFileSync(join(dataDir, "mentor_lines.csv"), "utf8")));
 
-  it("has 408 valid activities, 402 of them active, 3 versions per group", () => {
+  it("has 408 valid activities, 384 of them active, 3 versions per group", () => {
     expect(activities).toHaveLength(408);
-    expect(activities.filter((a) => a.active)).toHaveLength(402);
+    expect(activities.filter((a) => a.active)).toHaveLength(384);
     const groups = new Map<string, string[]>();
     for (const a of activities) {
       groups.set(a.activityGroup, [...(groups.get(a.activityGroup) ?? []), a.intensity]);
@@ -253,9 +253,18 @@ describe("catalog exports in prisma/data", () => {
     expect(deriveSkills(activities)).toHaveLength(41);
   });
 
-  it("retires Sleep and Water on waking", () => {
+  it("retires Sleep, Water on waking and the trimmed foods", () => {
     const retired = new Set(activities.filter((a) => !a.active).map((a) => a.activityGroup));
-    expect(retired).toEqual(new Set(["HLT_SLEEP", "HLT_MORNINGWATER"]));
+    expect(retired).toEqual(new Set([
+        "HLT_SLEEP",
+        "HLT_MORNINGWATER",
+        "HLT_VEG",
+        "HLT_FRUIT",
+        "HLT_PROTEIN",
+        "HLT_FIBER",
+        "HLT_NOSUGAR",
+        "HLT_MINDFULEAT",
+      ]));
   });
 
   it("reads every active activity's effects, and none from the retired Sleep rows", () => {

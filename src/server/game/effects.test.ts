@@ -95,7 +95,7 @@ const masteryXp = (code: string, effects: ActiveEffect[], diminished = 1) =>
 describe("what earns each effect", () => {
   const cases: [name: string, earns: [string, number][], doesNot: [string, number][]][] = [
     ["Hydrated", [["HLT_WATER_L", 6]], [["HLT_WATER_L", 5]]],
-    ["Nourished", [["HLT_MEAL_M", 3]], [["HLT_MEAL_M", 2], ["HLT_MEAL_L", 3]]],
+    ["Nourished", [["HLT_MEAL_L", 3], ["HLT_MEAL_H", 6]], [["HLT_MEAL_L", 2]]],
     ["Energized", [["FIT_RUN_L", 30], ["FIT_GYM_L", 60], ["HOB_TENNIS_M", 60]], [["FIT_RUN_L", 10]]],
     ["Fresh Air", [["FIT_HIKE_L", 60], ["HLT_NATURE_L", 30], ["HOB_CAMP_L", 1]], [["FIT_HIKE_L", 59]]],
     ["Focused Mind", [["HLT_MEDITATE_L", 10]], [["HLT_MEDITATE_L", 9]]],
@@ -133,10 +133,23 @@ describe("what earns each effect", () => {
     expect(active([log("HLT_WATER_L", 4, "20:00", { date: YESTERDAY }), water[0]], "09:00")).toEqual([]);
   });
 
-  it("counts meals toward Nourished in any order, and leaves out snacks", () => {
-    const [meal, snack, meals] = [log("HLT_MEAL_M", 1, "08:00"), log("HLT_MEAL_L", 2, "10:00"), log("HLT_MEAL_M", 2, "18:00")];
-    expect(active([meal, snack], "19:00")).toEqual([]);
-    expect(active([meal, snack, meals], "19:00")).toMatchObject([{ effect: "NOURISHED", earnedBy: [meal.id, meals.id] }]);
+  it("adds up every healthy meal toward Nourished", () => {
+    const [breakfast, lunch, dinner] = ["08:00", "12:00", "18:00"].map((time) => log("HLT_MEAL_L", 1, time));
+    expect(active([breakfast, lunch], "19:00")).toEqual([]);
+    expect(active([breakfast, lunch, dinner], "19:00")).toMatchObject([
+      { effect: "NOURISHED", earnedBy: [breakfast.id, lunch.id, dinner.id] },
+    ]);
+  });
+
+  it("adds up a daily total only from versions that have the rule, in any order", () => {
+    const [meal, other, meals] = [
+      log("HLT_MEAL_L", 1, "08:00"),
+      log("HLT_MEAL_L", 1, "10:00", { effectRules: [] }),
+      log("HLT_MEAL_L", 2, "18:00"),
+    ];
+    expect(active([meal, other], "19:00")).toEqual([]);
+    expect(active([meals, other], "19:00")).toEqual([]);
+    expect(active([meal, other, meals], "19:00")).toMatchObject([{ effect: "NOURISHED", earnedBy: [meal.id, meals.id] }]);
   });
 
   it("needs one session for a min: two 45-minute study sessions don't add up to 60", () => {
