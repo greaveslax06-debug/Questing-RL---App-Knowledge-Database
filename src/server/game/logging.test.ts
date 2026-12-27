@@ -9,13 +9,10 @@ import {
   correctionBlock,
   dayLogRewards,
   isLoggableActivity,
-  nextVersion,
   rewardLimits,
-  versionForAmount,
-  versionStarts,
-  versionsByAmount,
   type DayLog,
 } from "./logging";
+import { nextVersion, versionForAmount, versionStarts, versionsByAmount } from "./versions";
 
 // The real catalog, by activity.
 const CATALOG = parseActivities(
@@ -50,8 +47,8 @@ describe("the amount picks the version", () => {
     expect(saved("FIT_GYM_L", 60)).toBe("FIT_GYM_H");
   });
 
-  it("asks when the versions are different actions, or two share a default amount", () => {
-    for (const group of ["HOB_TENNIS", "HLT_HOMECOOK"]) {
+  it("asks when the versions are different actions", () => {
+    for (const group of ["HOB_TENNIS", "HOB_GOLF"]) {
       const versions = versionsOf(group);
       expect(versions, group).toHaveLength(3);
       expect(versionStarts(versions), group).toBeNull();
@@ -62,12 +59,18 @@ describe("the amount picks the version", () => {
     }
   });
 
-  it("asks for only Home cooking of the activities whose versions add up", () => {
+  it("never asks for an activity whose versions add up", () => {
     const groups = [...new Set(CATALOG.filter((a) => a.versionsDifferBy === "AMOUNT").map((a) => a.activityGroup))];
-    expect(groups.filter((g) => versionsByAmount(versionsOf(g)) === null)).toEqual(["HLT_HOMECOOK"]);
+    expect(groups.filter((g) => versionsByAmount(versionsOf(g)) === null)).toEqual([]);
   });
 
-  it("picks Healthy eating by the number of meals", () => {
+  it("asks if two versions ever share a default amount", () => {
+    const [light, moderate, heavy] = versionsOf("FIT_GYM");
+    expect(versionsByAmount([light, { ...moderate, defaultAmount: light.defaultAmount }, heavy])).toBeNull();
+  });
+
+  it("picks Home cooking and Healthy eating by the number of meals", () => {
+    expect([1, 2, 3].map((meals) => saved("HLT_HOMECOOK_L", meals))).toEqual(["HLT_HOMECOOK_L", "HLT_HOMECOOK_M", "HLT_HOMECOOK_H"]);
     expect([1, 2, 3, 6].map((meals) => saved("HLT_MEAL_L", meals))).toEqual(["HLT_MEAL_L", "HLT_MEAL_M", "HLT_MEAL_H", "HLT_MEAL_H"]);
   });
 
@@ -87,7 +90,7 @@ describe("the amount picks the version", () => {
 
   it("holds for every activity where the amount picks: a bigger amount never has less load", () => {
     const picking = [...new Set(CATALOG.map((a) => a.activityGroup))].filter((g) => versionsByAmount(versionsOf(g)));
-    expect(picking.length).toBe(88);
+    expect(picking.length).toBe(89);
     for (const group of picking) {
       const { code, maxAmountPerLog } = versionsOf(group)[0];
       // One limit for all three versions, so picking another never goes past it.

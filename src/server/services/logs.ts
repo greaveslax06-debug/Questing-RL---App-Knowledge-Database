@@ -2,7 +2,9 @@ import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { logMultipliers, poolOf } from "@/server/game/attributes";
-import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits, versionForAmount } from "@/server/game/logging";
+import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
+import { versionForAmount } from "@/server/game/versions";
+import { loadLastLogs } from "@/server/services/activities";
 import { characterProgress } from "@/server/game/levels";
 import {
   logsToPay,
@@ -48,7 +50,7 @@ import { loadDayRecaps } from "@/server/services/dayRecap";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import { formatGameDate } from "@/lib/format";
+import { formatGameDate, shownActivity } from "@/lib/format";
 import type {
   EditWarningDetails,
   GameEvent,
@@ -783,6 +785,7 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     questPicks: activeQuests.flatMap((q) =>
       q.objectives.map((o) => ({ activityGroup: o.activity.activityGroup, pickedAt: q.pickedAt.toISOString() })),
     ),
+    lastLogs: await loadLastLogs(prisma, character.id),
   };
 }
 
@@ -841,10 +844,8 @@ function logView(
     gameDate,
     activityCode: l.activity.code,
     activityGroup: l.activity.activityGroup,
-    activityName: l.activity.name,
-    intensity: l.activity.intensity,
+    ...shownActivity(l.activity),
     skillName: l.activity.skill.name,
-    unit: l.activity.unit,
     amount: l.amount,
     safetyNote: l.activity.safetyNote,
     doneAt: l.doneAt.toISOString(),

@@ -3,7 +3,8 @@
 
 import { QUEST_RARITIES, RARITY_RULES, UPGRADE_ODDS, type QuestRarity } from "./config";
 import { eliteObjective, type EliteActivity, type EliteObjective } from "./elite";
-import { canBeDealt, INTENSITY_RANK, isSealed, type Intensity, type QuestActivity, type Rng } from "./quests";
+import { canBeDealt, isSealed, type QuestActivity, type Rng } from "./quests";
+import { INTENSITY_RANK, type Intensity } from "./versions";
 import type { ExerciseLimitation } from "@/lib/intake";
 
 /** What a roll can give. A Common quest is one without an upgrade. */

@@ -1,11 +1,11 @@
 import { fillMissedDayInput } from "@/lib/logs";
-import type { MissedDaysResponse } from "@/lib/types";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { fillMissedDay, getMissedDays } from "@/server/services/missedDays";
 
 // Missed Day Entry (R4.4).
 //
-// GET: the days that can be filled in, newest first, each with an id and the logs it has.
+// GET: the days that can be filled in, newest first, each with an id and the logs it has, and the
+// amounts last logged, for the form to start with.
 //
 // POST: fill one in. Body: { dayId, activities: [{ activityCode, amount }] }, all saved
 // together. Returns the updated character, the events to show, what the entry did and the
@@ -14,9 +14,9 @@ import { fillMissedDay, getMissedDays } from "@/server/services/missedDays";
 export async function GET() {
   const userId = await sessionUserId();
   if (!userId) return unauthorized();
-  const days = await getMissedDays(userId, new Date());
-  if (!days) return jsonError(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
-  return Response.json({ days } satisfies MissedDaysResponse);
+  const missed = await getMissedDays(userId, new Date());
+  if (!missed) return jsonError(404, "NO_CHARACTER", "Your adventure hasn't begun yet. Create your character first.");
+  return Response.json(missed);
 }
 
 export async function POST(request: Request) {

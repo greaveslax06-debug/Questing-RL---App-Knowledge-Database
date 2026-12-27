@@ -576,12 +576,30 @@ describe("changing a card", () => {
     expect(change("CAR_NETWORK_M")).toMatchObject({ xpReward: 10, modified: true });
   });
 
-  it("lets the target go up without changing the version, but not below the default", () => {
-    expect(change("FIT_GYM_L", 90)).toMatchObject({ quest: { activityCode: "FIT_GYM_L", targetAmount: 90 } });
-    expect(change("FIT_GYM_L", 30)).toMatchObject({ ok: true });
-    for (const target of [29, 0, -5, Number.NaN]) {
-      expect(reasonOf(change("FIT_GYM_L", target))).toBe("TARGET_TOO_LOW");
-    }
+  it("TC-QUEST-034: the target picks the version, from the Light default up", () => {
+    const run = (target?: number) => change("FIT_RUN_L", target);
+    expect(run()).toMatchObject({ quest: { activityCode: "FIT_RUN_L", targetAmount: 15 }, xpReward: 10 });
+    expect([29, 30, 59, 60].map((t) => { const r = run(t); return r.ok && r.quest.activityCode; })).toEqual([
+      "FIT_RUN_L",
+      "FIT_RUN_M",
+      "FIT_RUN_M",
+      "FIT_RUN_H",
+    ]);
+    for (const target of [14, 10, 0, -5, Number.NaN]) expect(reasonOf(run(target))).toBe("TARGET_TOO_LOW");
+    expect(isSealed(activity("FIT_RUN_H"), "YES")).toBe(true);
+    expect(isSealed(activity("FIT_RUN_M"), "YES")).toBe(false);
+  });
+
+  it("EX-XP-012: a long run sent as a Light one is still Heavy, and a short one sent as Heavy is Light", () => {
+    expect(change("FIT_RUN_L", 60)).toMatchObject({ quest: { activityCode: "FIT_RUN_H", targetAmount: 60 } });
+    expect(change("FIT_RUN_H", 15)).toMatchObject({ quest: { activityCode: "FIT_RUN_L", targetAmount: 15 } });
+    expect(change("FIT_RUN_H")).toMatchObject({ quest: { activityCode: "FIT_RUN_L", targetAmount: 15 } });
+  });
+
+  it("keeps the chosen action when versions are different ones, from its own default up", () => {
+    expect(change("HOB_GOLF_M")).toMatchObject({ quest: { activityCode: "HOB_GOLF_M", targetAmount: 45 } });
+    expect(change("HOB_GOLF_M", 300)).toMatchObject({ quest: { activityCode: "HOB_GOLF_M", targetAmount: 300 } });
+    expect(reasonOf(change("HOB_GOLF_M", 44))).toBe("TARGET_TOO_LOW");
   });
 
   it("TC-QUEST-025: lets the target go up to the activity's maximum per log, and no further", () => {
@@ -617,6 +635,16 @@ describe("changing a card", () => {
     };
     expect(change("HOB_TENNIS_M", 75, params)).toMatchObject({ ok: true, modified: true });
     expect(reasonOf(change("HOB_TENNIS_L", undefined, params))).toBe("ACTIVITY_IN_USE");
+  });
+
+  it("lets a Guitar card take any target next to other Guitar cards, and go back to what was dealt", () => {
+    const params = {
+      dealt: { activityCode: "HOB_GUITAR_M", targetAmount: 30, xpReward: 10 },
+      otherCards: [activity("HOB_GUITAR_L"), activity("HOB_GUITAR_H")],
+    };
+    expect(change("HOB_GUITAR_L", 60, params)).toMatchObject({ quest: { activityCode: "HOB_GUITAR_H" }, modified: true });
+    expect(change("HOB_GUITAR_L", 30, params)).toMatchObject({ quest: { activityCode: "HOB_GUITAR_M" }, modified: false });
+    expect(reasonOf(change("HOB_GUITAR_L", 30, { otherCards: params.otherCards }))).toBe("ACTIVITY_IN_USE");
   });
 
   it("starts at Level 2", () => {

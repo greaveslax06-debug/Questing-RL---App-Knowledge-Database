@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseActivities } from "../server/catalog/catalog";
-import { parseCsv } from "../server/catalog/csv";
+import { openingVersion } from "./activities";
+import { catalogOptions } from "./catalogOptions.fixture";
 import { searchActivities, searchSkillsByActivity } from "./search";
 import type { ActivityOption } from "./types";
 
@@ -64,7 +62,7 @@ describe("searchSkillsByActivity", () => {
 });
 
 describe("searchActivities", () => {
-  const names = (query: string, limit?: number) => searchActivities(CATALOG, query, limit).map((m) => m.activity.name);
+  const names = (query: string, limit?: number) => searchActivities(CATALOG, query, limit).map((m) => m.activity.label);
 
   it("lists exact aliases first, then names, then parts of an alias", () => {
     const list = [
@@ -72,10 +70,10 @@ describe("searchActivities", () => {
       act("Elliptical - Easy", "Endurance", ["elliptical machine"]),
       act("Physical therapy - Session", "Recovery", ["rehab", "PT"]),
     ];
-    expect(searchActivities(list, "pt").map((m) => [m.activity.name, m.by, m.alias])).toEqual([
-      ["Physical therapy - Session", "ALIAS", "PT"],
-      ["Elliptical - Easy", "NAME", null],
-      ["Rowing - Workout", "ALSO_KNOWN_AS", "concept2"],
+    expect(searchActivities(list, "pt").map((m) => [m.activity.label, m.by, m.alias])).toEqual([
+      ["Physical therapy", "ALIAS", "PT"],
+      ["Elliptical", "NAME", null],
+      ["Rowing", "ALSO_KNOWN_AS", "concept2"],
     ]);
   });
 
@@ -94,10 +92,33 @@ describe("searchActivities", () => {
     expect(names(" ")).toEqual([]);
   });
 
-  it("lists Physical therapy first for PT in the real catalog, then Elliptical", () => {
-    const rows = parseActivities(parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")));
-    const catalog = rows.filter((a) => a.active).map((a) => ({ ...a, skillId: a.skillName, startsAt: null, loggable: true, canBeQuest: true, elite: null }));
-    const groups = [...new Set(searchActivities(catalog, "PT").map((m) => m.activity.activityGroup))];
-    expect(groups.slice(0, 2)).toEqual(["HLT_PT", "FIT_ELLIPTICAL"]);
+  describe("in the real catalog", () => {
+    const catalog = catalogOptions();
+    const search = (query: string) => searchActivities(catalog, query);
+
+    it("TC-LOG-006: lists Physical therapy once for PT, then Elliptical", () => {
+      const found = search("PT").map((m) => m.activity.label);
+      expect(found.slice(0, 2)).toEqual(["Physical therapy", "Elliptical"]);
+      expect(new Set(found).size).toBe(found.length);
+    });
+
+    it("TC-LOG-006: finds Golf once for driving range, and opens on that action even if another was logged last", () => {
+      const golf = search("driving range").filter((m) => m.activity.group === "HOB_GOLF");
+      expect(golf).toHaveLength(1);
+      expect(openingVersion(golf[0].versions, [{ activityCode: "HOB_GOLF_L", amount: 20 }]).name).toBe("Golf - Driving range");
+    });
+
+    it("opens on the action logged last when the search fits every one", () => {
+      const [golf] = search("golf");
+      expect(golf.versions).toHaveLength(3);
+      expect(openingVersion(golf.versions, [{ activityCode: "HOB_GOLF_H", amount: 240 }]).code).toBe("HOB_GOLF_H");
+    });
+
+    it("never lists an activity twice, whatever is searched", () => {
+      for (const query of ["session", "light", "walk", "run", "practice", "a"]) {
+        const groups = searchActivities(catalog, query, 500).map((m) => m.activity.group);
+        expect(new Set(groups).size, query).toBe(groups.length);
+      }
+    });
   });
 });

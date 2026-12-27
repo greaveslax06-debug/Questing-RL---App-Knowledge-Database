@@ -17,6 +17,7 @@ import { OBJECTIVE_ORDER, openSlotKey, toQuestActivity } from "@/server/services
 import type { Tx } from "@/server/services/tx";
 import type { Prisma } from "@prisma/client";
 import type { LoadPool, QuestRarity } from "@/server/game/config";
+import { shownActivity } from "@/lib/format";
 import type { EffortPool, GameEvent } from "@/lib/types";
 
 // Quest progress from logs (docs/QUEST_SYSTEM.md, Quest Progress and Rewards). Every log
@@ -130,7 +131,7 @@ export async function planQuestProgress(tx: Tx, characterId: string, pay: QuestP
     effectFor: (logId) => pay.effectFor(logId) ?? 1,
   });
   const about = new Map(
-    quests.map((q) => [q.id, { names: q.objectives.map((o) => o.activity.name), rarity: q.rarity }]),
+    quests.map((q) => [q.id, { names: q.objectives.map((o) => shownActivity(o.activity).activityName), rarity: q.rarity }]),
   );
   return { settlement, stored: storedProgress(quests), about };
 }
@@ -240,7 +241,7 @@ export async function undoShortQuests(
       },
     });
     await tx.correctionUndo.create({ data: { correctionId, questId, xpTakenBack: paid.amount } });
-    results.push({ questId, activityName: quest.objectives[0].activity.name, xpTakenBack: paid.amount, outcome });
+    results.push({ questId, activityName: shownActivity(quest.objectives[0].activity).activityName, xpTakenBack: paid.amount, outcome });
   }
   return results;
 }
@@ -274,7 +275,7 @@ export async function repayQuests(
       finishedBy: { gameDate: { in: dates.map(gameDateToDb) }, deletedAt: null },
     },
     orderBy: [{ kind: "asc" }, { slotIndex: "asc" }],
-    include: { objectives: { orderBy: OBJECTIVE_ORDER, select: { activity: { select: { name: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, select: { activity: { select: { name: true, unit: true, versionsDifferBy: true } } } } },
   });
   const repaid: RepaidQuest[] = [];
   for (const quest of quests) {
@@ -291,7 +292,7 @@ export async function repayQuests(
     });
     await tx.xpLog.update({ where: { id: paid.id }, data: { amount: to, effectMultiplier: effect } });
     if (to !== paid.amount) {
-      repaid.push({ questId: quest.id, activityName: quest.objectives[0].activity.name, from: paid.amount, to });
+      repaid.push({ questId: quest.id, activityName: shownActivity(quest.objectives[0].activity).activityName, from: paid.amount, to });
     }
   }
   return repaid;

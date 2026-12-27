@@ -27,7 +27,7 @@ import {
   type EffectLog,
   type XpTarget,
 } from "./effects";
-import { nextVersion, versionForAmount } from "./logging";
+import { nextVersion, versionForAmount } from "./versions";
 
 const CATALOG = parseActivities(
   parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")),

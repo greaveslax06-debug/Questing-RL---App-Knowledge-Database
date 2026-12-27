@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatQuestTarget, formatTimeLeft, formatTimeOfDay, nameBesideAmount, questKindName, reducedXpLine, unitName, withRelated } from "./format";
+import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -10,15 +10,22 @@ describe("display formatting", () => {
     expect(formatAmount(0.1 + 0.2, "CUPS")).toBe("0.3 cups");
   });
 
-  it("says what each kind of quest asks for", () => {
-    const target = (kind: "STANDARD" | "ELITE", targetAmount: number, unit: string, sessions: number | null) =>
-      formatQuestTarget({ kind, targetAmount, unit, sessions });
-    expect(target("STANDARD", 30, "MINUTES", null)).toBe("30 minutes");
-    expect(target("ELITE", 30, "MINUTES", 3)).toBe("3 sessions of 30 minutes");
-    expect(target("ELITE", 240, "MINUTES", 1)).toBe("240 minutes in one day");
-    expect(target("ELITE", 120, "MINUTES", null)).toBe("120 minutes in all");
-    expect(target("ELITE", 1, "COUNT", 5)).toBe("5 sessions, one a day");
-    expect(target("ELITE", 1, "COUNT", 1)).toBe("1 session");
+  it("says what to do and how much", () => {
+    const does = (activityName: string, targetAmount: number, unit: string) => whatToDo({ activityName, targetAmount, unit });
+    expect(does("Run", 30, "MINUTES")).toBe("Run for 30 minutes");
+    expect(does("Phone-free", 1, "HOURS")).toBe("Phone-free for 1 hour");
+    expect(does("Water", 6, "CUPS")).toBe("Water: 6 cups");
+    expect(does("Golf - Driving range", 45, "MINUTES")).toBe("Golf - Driving range for 45 minutes");
+    expect(does("Networking - Send a message", 1, "COUNT")).toBe("Networking - Send a message");
+    expect(does("Networking - Send a message", 2, "COUNT")).toBe("Networking - Send a message: 2 times");
+    expect(does("Priorities - Finish three top priorities", 3, "COUNT")).toBe("Priorities - Finish three top priorities");
+  });
+
+  it("says how often an Elite quest asks for it", () => {
+    expect(howOften({ kind: "STANDARD", sessions: null })).toBeNull();
+    expect(howOften({ kind: "ELITE", sessions: 3 })).toBe("3 sessions, one a day");
+    expect(howOften({ kind: "ELITE", sessions: 1 })).toBe("In one day");
+    expect(howOften({ kind: "ELITE", sessions: null })).toBe("Adds up across days");
   });
 
   it("names a quest by its kind and rarity, and what an upgrade added", () => {
@@ -35,24 +42,17 @@ describe("display formatting", () => {
     expect(activityBaseName("Restorative sleep")).toBe("Restorative sleep");
   });
 
-  it("drops a version that only names an amount in the activity's unit, beside the real amount", () => {
-    expect(nameBesideAmount("Water - 2 cups", "CUPS")).toBe("Water");
-    expect(nameBesideAmount("Push-ups - 30 reps", "REPS")).toBe("Push-ups");
-    // Anything else says more than the amount does.
-    expect(nameBesideAmount("Gym - Light session", "MINUTES")).toBe("Gym - Light session");
-    expect(nameBesideAmount("Vegetables - 2 servings", "COUNT")).toBe("Vegetables - 2 servings");
-    expect(nameBesideAmount("Caffeine cutoff - None after 3 PM", "COUNT")).toBe("Caffeine cutoff - None after 3 PM");
-  });
-
-  it("says what was done without naming two different amounts", () => {
-    expect(amountDone("Gym - Full session", 50, "MINUTES")).toEqual({ name: "Gym - Full session", amount: "50 minutes" });
-    expect(amountDone("Vegetables - 2 servings", 3, "COUNT")).toEqual({ name: "Vegetables", amount: "3 servings" });
-    expect(amountDone("Vegetables - 2 servings", 1, "COUNT")).toEqual({ name: "Vegetables", amount: "1 serving" });
-    expect(amountDone("Water - 2 cups", 4.2, "CUPS")).toEqual({ name: "Water", amount: "4.2 cups" });
-    expect(amountDone("Caffeine cutoff - None after 3 PM", 1, "COUNT")).toEqual({
-      name: "Caffeine cutoff - None after 3 PM",
-      amount: "1 time",
-    });
+  it("shows an activity's action only when its versions are different ones, and counts in its own word", () => {
+    const shown = (name: string, unit: string, versionsDifferBy: "AMOUNT" | "KIND" = "AMOUNT") => {
+      const { activityName, unit: counted } = shownActivity({ name, unit, versionsDifferBy });
+      return [activityName, formatAmount(2, counted), formatAmount(1, counted)];
+    };
+    expect(shown("Gym - Light session", "MINUTES")).toEqual(["Gym", "2 minutes", "1 minute"]);
+    expect(shown("Water - 2 cups", "CUPS")).toEqual(["Water", "2 cups", "1 cup"]);
+    expect(shown("Home cooking - 1 meal", "COUNT")).toEqual(["Home cooking", "2 meals", "1 meal"]);
+    expect(shown("Vegetables - 2 servings", "COUNT")).toEqual(["Vegetables", "2 servings", "1 serving"]);
+    expect(shown("Golf - Driving range", "MINUTES", "KIND")).toEqual(["Golf - Driving range", "2 minutes", "1 minute"]);
+    expect(shown("Caffeine cutoff - None after 3 PM", "COUNT", "KIND")[0]).toBe("Caffeine cutoff - None after 3 PM");
   });
 
   it("names what's tired when XP is reduced", () => {

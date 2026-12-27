@@ -7,9 +7,9 @@ import {
   formatAmount,
   formatGameDate,
   formatProgress,
-  formatQuestTarget,
   formatQuestsCompleted,
-  nameBesideAmount,
+  howOften,
+  whatToDo,
   withRelated,
 } from "@/lib/format";
 import { createQuestHref } from "@/lib/quests";
@@ -440,7 +440,7 @@ function ActiveEliteQuest(
         </div>
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
-            {nameBesideAmount(main.activityName, main.unit)}
+            {q.objectives.length > 1 ? main.activityName : whatToDo({ ...main, targetAmount: main.amount })}
           </h2>
           <XpReward xp={q.xpReward} />
         </div>
@@ -479,10 +479,10 @@ function EliteObjective({ objective: o, named }: { objective: EliteObjectiveView
       {named && (
         <h3 className="font-semibold">
           {o.done && "✓ "}
-          {nameBesideAmount(o.activityName, o.unit)}
+          {whatToDo({ ...o, targetAmount: o.amount })}
         </h3>
       )}
-      <p className="text-sm">{formatQuestTarget({ kind: "ELITE", targetAmount: o.amount, unit: o.unit, sessions: o.sessions })}</p>
+      <p className="text-sm">{howOften({ kind: "ELITE", sessions: o.sessions })}</p>
       <div className="flex flex-col gap-1">
         <ProgressBar
           label={`${o.activityName} quest progress`}
@@ -529,7 +529,7 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
-            {nameBesideAmount(q.activityName, q.unit)}
+            {whatToDo(q)}
           </h2>
           <XpReward xp={q.xpReward} />
         </div>
@@ -621,7 +621,7 @@ function CompletedQuests({ quests, total }: { quests: CompletedQuestView[]; tota
           <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">
             <span>
               ✓ {q.kind === "ELITE" && "Elite: "}
-              {nameBesideAmount(q.activityName, q.unit)} · {formatQuestTarget(q)} {withRelated(q.related)}{" "}
+              {[whatToDo(q), howOften(q)].filter(Boolean).join(" · ")} {withRelated(q.related)}{" "}
               {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
             </span>
             <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>

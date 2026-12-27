@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatQuestTarget, nameBesideAmount } from "@/lib/format";
+import { howOften, whatToDo } from "@/lib/format";
 import { RARITY_LABELS } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestAskView, QuestKind, UpgradeOfferView } from "@/lib/types";
 import { COULD_NOT_REACH } from "./OfferCards";
@@ -104,8 +104,8 @@ function Asks({ asks, kind }: { asks: QuestAskView[]; kind: QuestKind }) {
     <ul className="flex flex-col gap-2">
       {asks.map((a) => (
         <li key={a.activityName} className="flex flex-col gap-1">
-          <span className="font-semibold">{nameBesideAmount(a.activityName, a.unit)}</span>
-          <span className="text-sm opacity-85">{formatQuestTarget({ ...a, kind })}</span>
+          <span className="font-semibold">{whatToDo(a)}</span>
+          {kind === "ELITE" && <span className="text-sm opacity-85">{howOften({ kind, sessions: a.sessions })}</span>}
           <SafetyNote note={a.safetyNote} />
         </li>
       ))}

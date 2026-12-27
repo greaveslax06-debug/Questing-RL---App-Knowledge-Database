@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { amountDone, formatTimeLeft } from "@/lib/format";
+import { formatAmount, formatTimeLeft } from "@/lib/format";
 import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
 import { Card, ChevronIcon, cx } from "./ui";
@@ -69,14 +69,11 @@ function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
           <>
             <p className="opacity-70">{effect.kind === "BUFF" ? "Earned by" : "From"}</p>
             <ul className="flex flex-col gap-1">
-              {effect.earnedBy.map((log) => {
-                const done = amountDone(log.activityName, log.amount, log.unit);
-                return (
-                  <li key={log.id}>
-                    {done.name} · {done.amount}
-                  </li>
-                );
-              })}
+              {effect.earnedBy.map((log) => (
+                <li key={log.id}>
+                  {log.activityName} · {formatAmount(log.amount, log.unit)}
+                </li>
+              ))}
             </ul>
           </>
         )}

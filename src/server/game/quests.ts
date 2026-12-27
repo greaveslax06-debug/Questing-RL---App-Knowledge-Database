@@ -13,13 +13,13 @@ import {
 } from "./config";
 import { daysBetween, type GameDate } from "./gameDay";
 import { canModifyQuests, cardsPerOffer } from "./slots";
+import { INTENSITY_RANK, versionForAmount, versionsByAmount, type Intensity } from "./versions";
 import type { ExerciseLimitation } from "@/lib/intake";
 import type { PickBlock } from "@/lib/quests";
 
 /** Returns a number in [0, 1). Pass Math.random in production, a seeded one in tests. */
 export type Rng = () => number;
 
-export type Intensity = "LIGHT" | "MODERATE" | "HEAVY";
 export type ActivityUnit = "MINUTES" | "HOURS" | "SESSIONS" | "COUNT" | "REPS" | "PAGES" | "CUPS";
 
 export type QuestActivity = {
@@ -55,8 +55,6 @@ export type DealtCard = {
   mentorLineId: string;
 };
 
-/** Light to Heavy. */
-export const INTENSITY_RANK: Record<Intensity, number> = { LIGHT: 0, MODERATE: 1, HEAVY: 2 };
 const TIME_UNITS: ReadonlySet<ActivityUnit> = new Set(["MINUTES", "HOURS"]);
 
 // ---------------------------------------------------------------------------
@@ -457,10 +455,14 @@ export type ChangeResult =
   | { ok: false; reason: ChangeRefusal };
 
 /**
- * Changes a card's activity, version or target (docs/QUEST_SYSTEM.md, Modifying a card). The
- * XP is always worked out here from the dealt card: any difference pays the flat reward, and a
- * card set back to exactly what was dealt gets its own XP back (EX-XP-012, EX-XP-017). Without
- * a target, the version's default fills in.
+ * Changes a card's activity or target (docs/QUEST_SYSTEM.md, Modifying a card). The target picks
+ * the version, as an amount does for a log, whatever version was asked for: a run raised to 60
+ * minutes is Heavy (EX-XP-012). It goes no lower than the Light default. Where versions are
+ * different actions, the player picks one, and its own default is the lowest target. Without a
+ * target, the lowest one fills in.
+ *
+ * The XP is always worked out here from the dealt card: any difference pays the flat reward, and
+ * a card set back to exactly what was dealt gets its own XP back (EX-XP-017).
  */
 export function changeCard(params: {
   dealt: CardQuest & { xpReward: number };
@@ -478,21 +480,26 @@ export function changeCard(params: {
   const refuse = (reason: ChangeRefusal): ChangeResult => ({ ok: false, reason });
   if (!canModifyQuests(params.level)) return refuse("LEVEL_TOO_LOW");
 
-  const activity = params.catalog.find((a) => a.code === change.activityCode);
-  const quest = activity && {
-    activityCode: activity.code,
-    targetAmount: change.targetAmount ?? activity.defaultAmount,
-  };
-  if (quest && !isModified(dealt, quest)) return { ok: true, quest, xpReward: dealt.xpReward, modified: false };
-  if (!activity || !quest || !canChangeInto(activity)) return refuse("ACTIVITY_NOT_ALLOWED");
+  const chosen = params.catalog.find((a) => a.code === change.activityCode);
+  if (!chosen) return refuse("ACTIVITY_NOT_ALLOWED");
+  const versions = params.catalog.filter((a) => a.activityGroup === chosen.activityGroup && a.active);
+  const byAmount = versionsByAmount(versions);
+  const lowestTarget = (byAmount?.[0] ?? chosen).defaultAmount;
+  const targetAmount = change.targetAmount ?? lowestTarget;
+  const activity = versionForAmount(chosen, versions, targetAmount);
+  const quest = { activityCode: activity.code, targetAmount };
+  if (!isModified(dealt, quest)) return { ok: true, quest, xpReward: dealt.xpReward, modified: false };
+  if (!canChangeInto(activity)) return refuse("ACTIVITY_NOT_ALLOWED");
   const sameActivity = (v: VersionRef) => v.activityGroup === activity.activityGroup;
   if (params.activeQuests.some(sameActivity)) return refuse("ACTIVITY_IN_USE");
-  // The version the card was dealt with is its own, even next to other versions of the activity.
-  if (params.otherCards.some(sameActivity) && activity.code !== dealt.activityCode) return refuse("ACTIVITY_IN_USE");
+  // The activity a card was dealt with is its own, even next to cards for its other versions. Where
+  // versions are different actions, only the action it was dealt with is.
+  const isOwn = byAmount ? byAmount.some((v) => v.code === dealt.activityCode) : activity.code === dealt.activityCode;
+  if (params.otherCards.some(sameActivity) && !isOwn) return refuse("ACTIVITY_IN_USE");
   if (params.modifiedToday.has(activity.activityGroup)) return refuse("ALREADY_MODIFIED_TODAY");
   // Written this way round so NaN is refused too.
-  if (!(quest.targetAmount >= activity.defaultAmount)) return refuse("TARGET_TOO_LOW");
-  if (quest.targetAmount > activity.maxAmountPerLog) return refuse("TARGET_TOO_HIGH");
+  if (!(targetAmount >= lowestTarget)) return refuse("TARGET_TOO_LOW");
+  if (targetAmount > activity.maxAmountPerLog) return refuse("TARGET_TOO_HIGH");
   return { ok: true, quest, xpReward: STANDARD_QUESTS.flatXp, modified: true };
 }
 

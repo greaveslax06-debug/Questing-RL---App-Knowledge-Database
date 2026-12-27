@@ -21,9 +21,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 6 (built): buffs, debuffs and sleep** (`docs/BUFFS_DEBUFFS.md`, `docs/SLEEP_SYSTEM.md`, `docs/STREAK_SYSTEM.md`), R6.1 to R6.5 in the spec: what was left from the quest round (R6.1, built), the buff and debuff rules library (R6.2, built), buffs and debuffs in the app (R6.3, built), the sleep check-in (R6.4, built) and the Well Rested! and Forged Weekly! streaks (R6.5, built).
 
-**Round 7 (built): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3, built), and upgrades and rarity (R7.4, built).
+**Round 7 (built): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.4 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3, built), upgrades and rarity (R7.4, built), and simpler activities (R7.3b, built last).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** adaptive questing and interest scores (R8); notifications (R9); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Post-MVP items, such as currency, skill decay and a mobile app, stay out.
+**Later rounds. Do not build these until their round, even though other docs describe them:** automatic logout and finishing yesterday's logout (R9, next); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency, skill decay and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -210,10 +210,12 @@ Well Rested follows the sleep check-in (below).
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
 - **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
-  - The server ignores the version the app sends for these. The form shows the picked version and its safety note as the amount changes, from the `startsAt` amounts the server sends.
-  - KIND activities and Home cooking (two versions share a default) ask which version was done.
-  - A corrected amount picks the version again. Logs already saved keep theirs until then. A quest card's target never changes its version.
-  - In code: `versionForAmount` and `versionsByAmount` (`game/logging.ts`), `activitiesToLog` (`services/logs.ts`).
+  - The server ignores the version the app sends for these. The form's safety note follows the amount, from the `startsAt` amounts the server sends.
+  - **The player never sees Light, Moderate or Heavy (R7.3b).** KIND activities, whose versions are different actions, ask which one was done, by name.
+  - A corrected amount picks the version again. Logs already saved keep theirs until then. A changed quest card's target picks its version too (Modifying, below).
+  - In code: `versionForAmount` and `versionsByAmount` (`game/versions.ts`), `activitiesToLog` (`services/logs.ts`).
+- **One entry per activity (R7.3b):** search, quick picks and the category lists show each activity once, by its own name. For a KIND activity, the form opens on the action the search named, or else the one logged last. In code: `groupActivities` and `openingVersion` (`lib/activities.ts`).
+- **The form's first amount (R7.3b):** the last one logged for the activity, or for the chosen action. The first time, it's the Light default, or the action's. Turn in starts with what the quest needs, and an edit with the log's own amount. The server sends `lastLogs` with the open days' logs and the missed days. In code: `startingAmount` (`lib/activities.ts`), `loadLastLogs` (`services/activities.ts`).
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
@@ -227,10 +229,10 @@ Well Rested follows the sleep check-in (below).
   - In code: `doneAtGameDate` and `dayTimes` (`game/gameDay.ts`), `DoneAtField.tsx`, `lib/doneAt.ts`.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
-- **Names** are "Activity - version". Beside an amount, a version that only names an amount is dropped ("Water", "4.2 cups"): `nameBesideAmount`. A log beside what was done uses `amountDone` ("Vegetables", "3 servings").
+- **Names:** the catalog's are "Activity - version". The server sends what the player sees through `shownActivity` (`lib/format.ts`): "Run", or "Golf - Driving range" when versions are different actions, and the unit in the activity's own word (3 "meals"). Never send `activity.name` to a screen. Quests read as `whatToDo`: "Run for 30 minutes", "Water: 6 cups". Elite ones add `howOften`: "3 sessions, one a day".
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections (Q8):** tapping a log opens it for editing (`EditLog` in `Logbook.tsx`; `correctLog`, `services/logs.ts`).
-  - The player can change a log's activity, version, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
+  - The player can change a log's activity, action, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
   - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress. When only the time changed, no log is paid again: only what buffs did changes (`EFFECTS_ONLY`).
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started".
   - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log done since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, it's closed (status UNDONE). A quest for the same activity in another slot doesn't stop it from returning, and a log then counts toward both (R6.1).
@@ -284,9 +286,9 @@ Well Rested follows the sleep check-in (below).
 
 ### Modifying and creating quests (`docs/QUEST_SYSTEM.md`, Choosing a Quest)
 From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the player opens the quest log or creates a quest (`QuestGuide.tsx`, `Character.questGuideSeenAt`).
-- **Modifying** (`changeCard`, `POST /api/offers/[id]/change`): until a card is picked, the player can change its activity, version and target as often as they like. No reroll is used.
+- **Modifying** (`changeCard`, `POST /api/offers/[id]/change`): until a card is picked, the player can change its activity and target as often as they like. No reroll is used.
   - Any active activity except sleep and naps, and none in an active quest or on another open card. A changed card's original quest stays reserved too, so Reset card always works.
-  - A new activity or version fills in its default target. The target goes from that default up to the activity's maximum per log, and never changes the version.
+  - **The target picks the version (R7.3b),** as an amount does for a log: a run raised to 60 minutes is Heavy, so it's sealed for a player with an exercise limitation. It goes from the Light default up to the activity's maximum per log. KIND activities ask which action instead, and its default is the lowest target. A new activity or action fills in its lowest target.
   - Any difference from the dealt card pays a flat 10 XP, worked out on the server. Reset card (`/reset`), or setting it back by hand, brings back the original quest, XP and mentor line.
   - **Mentor line (R6.1):** a card changed to another category gets a line from that category's mentor, and keeps it while it stays in that category. Within its original category it shows its original line. In code: `changedMentorLine` (`game/quests.ts`), `QuestCard.changedMentorLineId`, read through `mentorLineNow` (`services/offers.ts`).
   - `QuestCard` keeps the dealt quest and XP (`activity`, `targetAmount`, `xpReward`) and the change beside them (`changed...`, all null when it's as dealt). Read a card through `cardNow` (`services/offers.ts`).
@@ -402,7 +404,8 @@ All built (R7.1 to R7.4).
 ## Glossary
 
 - **Activity:** a catalog entry the player can log, such as `FIT_WALK_L`, the Short walk.
-- **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version. When the versions add up, a log's amount picks its version.
+- **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version. When the versions add up, a log's amount or a changed card's target picks its version. The player never sees which.
+- **Action:** one version of a KIND activity, such as golf's driving range. The player picks it by name.
 - **Log:** one record of doing an activity, with an amount in the activity's unit and the time it was done.
 - **Mastery:** a skill's progress, from Mastery 1 to 50. "Level" means the character level only.
 - **XP owed:** character XP a correction took back that the current level needed. New XP repays it first.

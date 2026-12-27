@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction, formatQuestTarget, fullPoolLine, nameBesideAmount } from "@/lib/format";
+import { formatAmount, formatFraction, fullPoolLine, howOften, whatToDo } from "@/lib/format";
 import { PICK_BLOCK_LINES } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
 import { ModifyCard, type CardChange } from "./ModifyCard";
@@ -107,6 +107,7 @@ function QuestCard(props: {
 }) {
   const { card, offer, busy, canReroll } = props;
   const pillMax = card.sessions ?? card.targetAmount;
+  const often = howOften({ kind: offer.kind, sessions: card.sessions });
   const sealed = card.blocked === "SEALED";
   const faded = card.blocked !== null && "opacity-55";
   return (
@@ -133,10 +134,8 @@ function QuestCard(props: {
           {card.skillName} · {CATEGORY_LABELS[card.category]}
         </p>
         <h3 className="flex flex-col gap-1 text-balance">
-          <span className="font-display text-2xl font-bold tracking-heading">
-            {nameBesideAmount(card.activityName, card.unit)}
-          </span>{" "}
-          <span className="text-xl font-semibold">{formatQuestTarget({ ...card, kind: offer.kind })}</span>
+          <span className="font-display text-2xl font-bold tracking-heading">{whatToDo(card)}</span>
+          {often && <span className="text-xl font-semibold"> {often}</span>}
         </h3>
         {offer.days !== null && (
           <p className="text-sm font-semibold text-accent">{formatAmount(offer.days, "DAYS")} to see it through</p>
