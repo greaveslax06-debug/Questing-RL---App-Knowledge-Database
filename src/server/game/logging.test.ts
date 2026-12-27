@@ -90,7 +90,7 @@ describe("the amount picks the version", () => {
 
   it("holds for every activity where the amount picks: a bigger amount never has less load", () => {
     const picking = [...new Set(CATALOG.map((a) => a.activityGroup))].filter((g) => versionsByAmount(versionsOf(g)));
-    expect(picking.length).toBe(89);
+    expect(picking.length).toBe(90);
     for (const group of picking) {
       const { code, maxAmountPerLog } = versionsOf(group)[0];
       // One limit for all three versions, so picking another never goes past it.
