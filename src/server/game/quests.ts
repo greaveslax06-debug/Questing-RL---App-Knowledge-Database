@@ -448,7 +448,9 @@ export type ChangeRefusal =
   | "ALREADY_MODIFIED_TODAY"
   | "TARGET_TOO_LOW"
   /** Above the activity's maximum amount per log (decided 12/24/2026). */
-  | "TARGET_TOO_HIGH";
+  | "TARGET_TOO_HIGH"
+  /** An Elite quest's target comes from the catalog. */
+  | "TARGET_FIXED";
 
 export type ChangeResult =
   | { ok: true; quest: CardQuest; xpReward: number; modified: boolean }

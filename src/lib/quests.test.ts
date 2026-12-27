@@ -5,8 +5,13 @@ describe("Create a quest links", () => {
   const read = (href: string) => readCreateQuest(new URL(href, "http://localhost").searchParams);
 
   it("reads back the attribute or skill it was made for", () => {
-    expect(read(createQuestHref({ kind: "ATTRIBUTE", id: "STR" }))).toEqual({ attribute: "STR" });
-    expect(read(createQuestHref({ kind: "SKILL", id: "skill-1" }))).toEqual({ skillId: "skill-1" });
+    expect(read(createQuestHref({ kind: "ATTRIBUTE", id: "STR" }, "STANDARD"))).toEqual({ attribute: "STR", kind: "STANDARD" });
+    expect(read(createQuestHref({ kind: "SKILL", id: "skill-1" }, "ELITE"))).toEqual({ skillId: "skill-1", kind: "ELITE" });
+  });
+
+  it("is for a Standard quest when no kind is named, and refuses an unknown one", () => {
+    expect(read("/create-quest?skill=skill-1")).toEqual({ skillId: "skill-1", kind: "STANDARD" });
+    expect(read("/create-quest?skill=skill-1&kind=EPIC")).toBeNull();
   });
 
   it("ignores a link that names nothing, or an attribute that isn't built", () => {
@@ -22,6 +27,10 @@ describe("what the app may send", () => {
     expect(cardChangeInput.safeParse(change).success).toBe(true);
     expect(cardChangeInput.safeParse({ ...change, targetAmount: undefined }).success).toBe(true);
     expect(cardChangeInput.safeParse({ ...change, xpReward: 25 }).success).toBe(false);
+  });
+
+  it("TC-QUEST-031: refuses a change that names a number of sessions", () => {
+    expect(cardChangeInput.safeParse({ position: 0, activityCode: "FIT_GYM_L", sessions: 1 }).success).toBe(false);
   });
 
   it("refuses a target that isn't a real amount", () => {

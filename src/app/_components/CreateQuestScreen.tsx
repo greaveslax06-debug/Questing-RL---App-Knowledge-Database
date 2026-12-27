@@ -78,13 +78,15 @@ function CreateQuest(props: {
   }, [asks, onUpdate]);
 
   const id = "skillId" in wanted ? wanted.skillId : wanted.attribute;
-  const offer = sheet.createdOffers.find((o) => o.source.id === id);
+  const isElite = wanted.kind === "ELITE";
+  const offer = sheet.createdOffers.find((o) => o.kind === wanted.kind && o.source.id === id);
   const name =
     offer?.source.name ??
     ("skillId" in wanted
       ? sheet.skillSlots.slots.find((s) => s.skillId === id)?.name
       : sheet.attributes.find((a) => a.code === id)?.name);
-  const title = name ? `Create a quest for ${name}` : "Create a quest";
+  const what = isElite ? "Create an Elite quest" : "Create a quest";
+  const title = name ? `${what} for ${name}` : what;
 
   if (asking) return <p className="py-12 text-center opacity-60">Shuffling the quest cards…</p>;
 
@@ -94,7 +96,7 @@ function CreateQuest(props: {
     const retry = problem.code === "FAILED" || problem.code === "UNREACHABLE";
     return (
       <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">{full ? "Quest log full" : title}</h1>
+        <h1 className="text-2xl font-bold">{full ? (isElite ? "No open Elite slot" : "Quest log full") : title}</h1>
         <p role="status">{problem.message}</p>
         {toQuestLog && (
           <Link href="/quests" className={buttonClass("primary", "md", "text-center")}>
@@ -120,10 +122,10 @@ function CreateQuest(props: {
   return (
     <Panel as="section" tone="open" aria-labelledby="create-quest-title" className="flex flex-col gap-2">
       <h1 id="create-quest-title" className="text-xl font-bold">
-        <Tag>Open</Tag> {title}
+        <Tag>{isElite ? "Elite" : "Open"}</Tag> {title}
       </h1>
       <p className="text-sm opacity-80">
-        The one you accept fills your first open quest slot. These cards wait here until you&apos;re ready.
+        The one you accept fills your first open {isElite ? "Elite" : "quest"} slot. These cards wait here until you&apos;re ready.
       </p>
       <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />
       <SheetLink />

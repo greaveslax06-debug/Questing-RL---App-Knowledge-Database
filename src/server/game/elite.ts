@@ -38,7 +38,8 @@ export type EliteActivity = QuestActivity & {
 // Cards
 // ---------------------------------------------------------------------------
 
-function isEliteQuestActivity(a: EliteActivity): boolean {
+/** Whether an activity version can be an Elite quest, so a card can be dealt as it or changed into it. */
+export function isEliteQuestActivity(a: EliteActivity): boolean {
   return canChangeInto(a) && a.questKinds.includes("ELITE") && a.eliteTarget !== null;
 }
 
@@ -99,22 +100,41 @@ export function skillHasEliteQuests(catalog: readonly EliteActivity[], skillId: 
 }
 
 /**
+ * The kinds of quest an attribute or a skill can create right now: those it has activities for,
+ * in a kind of slot that's open. With both, the player chooses. With no such slot open it still
+ * offers a Standard quest, if it has any, and the app says the quest log is full. A skill with
+ * only Elite quests, such as Camping, offers nothing until an Elite slot is open (TC-QUEST-032).
+ */
+export function questKindsToCreate(params: {
+  has: { standard: boolean; elite: boolean };
+  open: { standard: boolean; elite: boolean };
+}): ("STANDARD" | "ELITE")[] {
+  const { has, open } = params;
+  const kinds: ("STANDARD" | "ELITE")[] = [];
+  if (has.standard && open.standard) kinds.push("STANDARD");
+  if (has.elite && open.elite) kinds.push("ELITE");
+  return kinds.length === 0 && has.standard ? ["STANDARD"] : kinds;
+}
+
+/**
  * Changes an Elite card's activity, to any other that can be an Elite quest. Its version and
- * target come from the catalog, so there's nothing else to change. The other rules are a
+ * target come from the catalog, so a request for any other is refused (TC-QUEST-031). The other rules are a
  * Standard card's (changeCard): pass the activities modified today in either kind of quest, and
  * the other open cards of both kinds.
  */
 export function changeEliteCard(
   params: Omit<Parameters<typeof changeCard>[0], "change" | "catalog"> & {
-    change: { activityCode: string };
+    change: { activityCode: string; targetAmount?: number };
     catalog: readonly EliteActivity[];
   },
 ): ChangeResult {
-  const result = changeCard({
-    ...params,
-    change: { activityCode: params.change.activityCode },
-    catalog: params.catalog.filter((a) => a.questKinds.includes("ELITE")),
-  });
+  const { activityCode, targetAmount } = params.change;
+  const catalog = params.catalog.filter(isEliteQuestActivity);
+  const target = catalog.find((a) => a.code === activityCode)?.defaultAmount;
+  if (target !== undefined && targetAmount !== undefined && targetAmount !== target) {
+    return { ok: false, reason: "TARGET_FIXED" };
+  }
+  const result = changeCard({ ...params, change: { activityCode }, catalog });
   return result.ok && result.modified ? { ...result, xpReward: ELITE_QUESTS.flatXp } : result;
 }
 

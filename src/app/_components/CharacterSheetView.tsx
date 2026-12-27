@@ -17,6 +17,7 @@ import type {
   LevelView,
   SkillSlotView,
   StreakView,
+  QuestKind,
 } from "@/lib/types";
 import { Effects } from "./Effects";
 import { IntakeCard } from "./IntakeSettings";
@@ -138,7 +139,7 @@ function CharacterTab(props: {
         />
       )}
 
-      <Attributes attributes={sheet.attributes} canCreate={sheet.modifyQuests.unlocked} />
+      <Attributes attributes={sheet.attributes} createKinds={sheet.modifyQuests.attributeKinds} />
     </div>
   );
 }
@@ -207,37 +208,52 @@ function Streak({ streak, status }: { streak: StreakView; status: string }) {
 }
 
 /**
- * An attribute or a skill that opens to "Create a quest for ..." when tapped. Without
- * `canCreate` (below Level 2, or a skill with no quests) it's only shown.
+ * An attribute or a skill that opens to "Create a quest for ..." when tapped, with a choice when
+ * a Standard and an Elite slot are both open. With no kind to create (below Level 2, or Camping
+ * without an open Elite slot) it's only shown.
  */
 function QuestSource(props: {
   source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
-  canCreate: boolean;
+  createKinds: readonly QuestKind[];
   children: ReactNode;
 }) {
-  if (!props.canCreate) return <div className="flex flex-col gap-1">{props.children}</div>;
+  const { source, createKinds } = props;
+  if (createKinds.length === 0) return <div className="flex flex-col gap-1">{props.children}</div>;
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">{props.children}</div>
         <ChevronIcon className="mt-0.5 size-5 opacity-60 group-open:rotate-180" />
       </summary>
-      <Link href={createQuestHref(props.source)} className={buttonClass("primary", "md", "mt-3 block text-center")}>
-        Create a quest for {props.source.name}
-      </Link>
+      {createKinds.length === 1 ? (
+        <Link href={createQuestHref(source, createKinds[0])} className={buttonClass("primary", "md", "mt-3 block text-center")}>
+          {createKinds[0] === "ELITE" ? "Create an Elite quest" : "Create a quest"} for {source.name}
+        </Link>
+      ) : (
+        <div role="group" aria-label={`Create a quest for ${source.name}`} className="mt-3 flex flex-col gap-2">
+          <p className="text-sm font-semibold">Create a quest for {source.name}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {createKinds.map((kind) => (
+              <Link key={kind} href={createQuestHref(source, kind)} className={buttonClass("primary", "md", "block text-center")}>
+                {kind === "ELITE" ? "Elite quest" : "Standard quest"}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </details>
   );
 }
 
 /** The six attributes (docs/ATTRIBUTES.md, How Attributes Are Shown). */
-function Attributes({ attributes, canCreate }: { attributes: AttributeView[]; canCreate: boolean }) {
+function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; createKinds: readonly QuestKind[] }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-semibold">Attributes</h2>
       <ul className="flex flex-col gap-4">
         {attributes.map((a) => (
           <li key={a.code}>
-            <QuestSource source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} canCreate={canCreate}>
+            <QuestSource source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} createKinds={createKinds}>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="font-semibold">
                   {a.name} {a.level}
@@ -296,6 +312,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.questSlots > 0 ? (next.questSlots === 1 ? "a new quest slot" : `${next.questSlots} new quest slots`) : null,
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
+    next.offerCards !== null ? `${next.offerCards} cards to choose from in every new quest offer` : null,
   ].filter(Boolean);
   return (
     <p className="text-sm">
@@ -393,7 +410,7 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
       )}
       <ul className="flex flex-col gap-2">
         {sheet.skillSlots.slots.map((s) => (
-          <SkillRow key={s.slotIndex} skill={s} canCreate={sheet.modifyQuests.unlocked && s.hasQuests} />
+          <SkillRow key={s.slotIndex} skill={s} />
         ))}
       </ul>
     </section>
@@ -460,10 +477,10 @@ function FillSlot(props: {
   );
 }
 
-function SkillRow({ skill, canCreate }: { skill: SkillSlotView; canCreate: boolean }) {
+function SkillRow({ skill }: { skill: SkillSlotView }) {
   return (
     <Card as="li">
-      <QuestSource source={{ kind: "SKILL", id: skill.skillId, name: skill.name }} canCreate={canCreate}>
+      <QuestSource source={{ kind: "SKILL", id: skill.skillId, name: skill.name }} createKinds={skill.createKinds}>
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{skill.name}</span>
           <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>

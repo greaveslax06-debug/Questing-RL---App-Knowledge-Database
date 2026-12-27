@@ -2,28 +2,33 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
-import { activityBaseName, formatAmount, unitName } from "@/lib/format";
+import { activityBaseName, formatAmount, formatQuestTarget, unitName } from "@/lib/format";
 import { searchActivities } from "@/lib/search";
-import type { ActivitiesResponse, ActivityOption, AttributeView, QuestCardView } from "@/lib/types";
+import type { ActivitiesResponse, ActivityOption, AttributeView, QuestCardView, QuestKind } from "@/lib/types";
 import { INTENSITY_LABEL, SearchResult, groupActivities } from "./Logbook";
 import { Button, ErrorNotice, Input, Panel, RowButton, SafetyNote, Select, Tabs, type TabItem } from "./ui";
 
 // Modifying a quest card (docs/QUEST_SYSTEM.md, Modifying a card): find an activity by search,
-// by attribute or by skill, then pick its version and target. The server checks the change and
-// sets the card's XP.
+// by attribute or by skill, then pick its version and target. On an Elite card only the activity
+// changes. The server checks the change and sets the card's XP.
+
+/** What the player changed a card into. An Elite quest's target isn't theirs to set. */
+export type CardChange = { activityCode: string; targetAmount?: number };
 
 /** Takes the card's place while it's being changed. */
 export function ModifyCard(props: {
   card: QuestCardView;
+  kind: QuestKind;
   attributes: readonly AttributeView[];
   /** The flat XP a modified quest pays. */
   xp: number;
   saving: boolean;
   error: string | null;
-  onSave: (change: { activityCode: string; targetAmount: number }) => void;
+  onSave: (change: CardChange) => void;
   onCancel: () => void;
 }) {
   const { card } = props;
+  const isElite = props.kind === "ELITE";
   const [activities, setActivities] = useState<ActivityOption[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<ActivityOption | null>(null);
@@ -39,7 +44,7 @@ export function ModifyCard(props: {
         const res = await fetch("/api/activities");
         if (!res.ok) throw new Error();
         const body = (await res.json()) as ActivitiesResponse;
-        if (!cancelled) setActivities(body.activities.filter((a) => a.canBeQuest));
+        if (!cancelled) setActivities(body.activities.filter((a) => (isElite ? a.elite !== null : a.canBeQuest)));
       } catch {
         if (!cancelled) setLoadError("The quest book didn't open. Go back and try again.");
       }
@@ -47,7 +52,7 @@ export function ModifyCard(props: {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isElite]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -68,6 +73,10 @@ export function ModifyCard(props: {
   }
 
   function save(from: ActivityOption) {
+    if (isElite) {
+      props.onSave({ activityCode: from.code });
+      return;
+    }
     const amount = Number(target);
     if (target.trim() === "" || !Number.isFinite(amount) || amount < from.defaultAmount || amount > from.maxAmountPerLog) {
       setInvalid(`Choose a target from ${formatAmount(from.defaultAmount, from.unit)} to ${formatAmount(from.maxAmountPerLog, from.unit)}.`);
@@ -85,6 +94,7 @@ export function ModifyCard(props: {
         </h3>
         {!finding && (
           <p className="text-sm opacity-80">
+            {isElite && "You can change an Elite quest's activity, but not its target. "}
             Any change makes it a flat {props.xp} XP. Reset card brings back the quest you were dealt.
           </p>
         )}
@@ -108,7 +118,7 @@ export function ModifyCard(props: {
         <>
           <div className="flex items-center justify-between gap-3">
             <p>
-              <span className="block font-semibold">{activityBaseName(activity.name)}</span>
+              <span className="block font-semibold">{isElite ? activity.name : activityBaseName(activity.name)}</span>
               <span className="text-sm opacity-70">
                 {activity.skillName} · {CATEGORY_LABELS[activity.category]}
               </span>
@@ -118,7 +128,19 @@ export function ModifyCard(props: {
             </Button>
           </div>
 
-          {versions.length > 1 && (
+          {activity.elite && isElite && (
+            <p>
+              <span className="block text-sm font-semibold">It asks for</span>
+              {formatQuestTarget({
+                kind: "ELITE",
+                targetAmount: activity.defaultAmount,
+                unit: activity.unit,
+                sessions: activity.elite.sessions,
+              })}
+            </p>
+          )}
+
+          {!isElite && versions.length > 1 && (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-semibold">Version</legend>
               {versions.map((v) => (
@@ -138,25 +160,28 @@ export function ModifyCard(props: {
             </fieldset>
           )}
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`target-${card.position}`} className="text-sm font-semibold">
-              Target <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
-            </label>
-            <Input
-              id={`target-${card.position}`}
-              type="number"
-              inputMode="decimal"
-              min={activity.defaultAmount}
-              max={activity.maxAmountPerLog}
-              step="any"
-              value={target}
-              disabled={props.saving}
-              onChange={(e) => setTarget(e.target.value)}
-            />
-            <p className="text-xs opacity-60">
-              From {formatAmount(activity.defaultAmount, activity.unit)} to {formatAmount(activity.maxAmountPerLog, activity.unit)}.
-            </p>
-          </div>
+          {!isElite && (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`target-${card.position}`} className="text-sm font-semibold">
+                Target <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
+              </label>
+              <Input
+                id={`target-${card.position}`}
+                type="number"
+                inputMode="decimal"
+                min={activity.defaultAmount}
+                max={activity.maxAmountPerLog}
+                step="any"
+                value={target}
+                disabled={props.saving}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+              <p className="text-xs opacity-60">
+                From {formatAmount(activity.defaultAmount, activity.unit)} to{" "}
+                {formatAmount(activity.maxAmountPerLog, activity.unit)}.
+              </p>
+            </div>
+          )}
 
           <SafetyNote note={activity.safetyNote} />
           <ErrorNotice>{invalid ?? props.error}</ErrorNotice>

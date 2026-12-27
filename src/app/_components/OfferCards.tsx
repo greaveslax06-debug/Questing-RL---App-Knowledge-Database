@@ -4,14 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatFraction, formatQuestTarget, fullPoolLine, nameBesideAmount } from "@/lib/format";
-import { pickBlockLine } from "@/lib/quests";
+import { PICK_BLOCK_LINES } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
-import { ModifyCard } from "./ModifyCard";
+import { ModifyCard, type CardChange } from "./ModifyCard";
 import { Button, ErrorNotice, IconButton, ParchmentCard, RerollIcon, SafetyNote, SealIcon, cx } from "./ui";
 
 // An offer's cards, with everything a player can do to one: accept, reroll, modify and reset.
-// Used by the quest log for a slot's Random cards, Standard and Elite, and by Create a quest. It sends only the
-// choice; the server checks it and sets the XP.
+// Used by the quest log for a slot's Random cards and by Create a quest, for Standard and Elite
+// quests. It sends only the choice; the server checks it and sets the XP.
 
 export const COULD_NOT_REACH = "Couldn't reach the guild hall. Check your connection and try again.";
 
@@ -31,7 +31,7 @@ export function OfferCards(props: {
   /** The card whose Modify form is open. */
   const [modifying, setModifying] = useState<number | null>(null);
 
-  async function act(action: CardAction, position: number, change?: { activityCode: string; targetAmount: number }) {
+  async function act(action: CardAction, position: number, change?: CardChange) {
     setBusy(`${action}-${position}`);
     setError(null);
     try {
@@ -61,12 +61,13 @@ export function OfferCards(props: {
       </p>
       {offer.cards.map((card) => {
         const message = error?.position === card.position ? error.message : null;
-        return modifying === card.position ? (
+        return modifying === card.position && offer.modifiedXp !== null ? (
           <ModifyCard
             key={card.position}
             card={card}
+            kind={offer.kind}
             attributes={sheet.attributes}
-            xp={sheet.modifyQuests.xp}
+            xp={offer.modifiedXp}
             saving={busy !== null}
             error={message}
             onSave={(change) => act("change", card.position, change)}
@@ -147,7 +148,7 @@ function QuestCard(props: {
         <p className="flex items-start gap-2 text-left text-sm font-semibold">
           {sealed && <SealIcon className="size-8 text-accent" />}
           <span>
-            {pickBlockLine(card.blocked, offer.kind)}{" "}
+            {PICK_BLOCK_LINES[card.blocked]}{" "}
             {sealed && (
               <Link href="/settings" className="underline">
                 Open Settings
@@ -165,7 +166,7 @@ function QuestCard(props: {
         >
           {sealed ? "Sealed" : busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
         </Button>
-        {offer.canModify && (
+        {offer.modifiedXp !== null && (
           <div className="flex gap-2">
             <Button
               variant="secondary"

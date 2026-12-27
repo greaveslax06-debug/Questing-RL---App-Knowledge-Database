@@ -1,7 +1,7 @@
 import "server-only";
 import type { Activity, Prisma, QuestOffer } from "@prisma/client";
 import { eliteCardCandidates, eliteObjective, waitingEliteSlots, type EliteActivity } from "@/server/game/elite";
-import { eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
+import { cardsPerOffer, eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
 import { BUILT_ATTRIBUTES, type LoadPool } from "@/server/game/config";
 import type { GameDate } from "@/server/game/gameDay";
 import {
@@ -68,9 +68,13 @@ export function openSlotKey(characterId: string, { kind, slotIndex }: QuestSlot)
   return `${characterId}:${kind}:${slotIndex}`;
 }
 
-/** The key of an open offer from an attribute or a skill, one of each at a time. */
-export function sourceOfferKey(characterId: string, source: Exclude<CardSource, { kind: "RANDOM" }>) {
-  return `${characterId}:STANDARD:${source.kind}:${source.kind === "SKILL" ? source.skillId : source.attribute}`;
+/** The key of an open offer from an attribute or a skill, one of each at a time for each kind of quest. */
+export function sourceOfferKey(
+  characterId: string,
+  kind: QuestSlot["kind"],
+  source: Exclude<CardSource, { kind: "RANDOM" }>,
+) {
+  return `${characterId}:${kind}:${source.kind}:${source.kind === "SKILL" ? source.skillId : source.attribute}`;
 }
 
 /** What a card asks for now: the player's change to it, or the quest it was dealt with. */
@@ -218,13 +222,15 @@ export type DealContext = {
   chosen: ReadonlySet<string>;
   /** Load pools that are full today. */
   fullPools: ReadonlySet<LoadPool>;
+  /** How many cards an offer deals at the character's level. */
+  offerSize: number;
 };
 
 export async function loadDealContext(
   tx: Tx,
-  params: { characterId: string; now: Date; rng: Rng },
+  params: { characterId: string; level: number; now: Date; rng: Rng },
 ): Promise<DealContext> {
-  const { characterId, now } = params;
+  const { characterId, level, now, rng } = params;
   const [character, slots, activities, mentorLines, fullPools] = await Promise.all([
     tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }),
     tx.skillSlot.findMany({ where: { characterId }, select: { skillId: true } }),
@@ -236,7 +242,10 @@ export async function loadDealContext(
   const catalog = activities.map(toQuestActivity);
   const slottedSkillIds = new Set(slots.map((s) => s.skillId));
   return {
-    ...params,
+    characterId,
+    now,
+    rng,
+    offerSize: cardsPerOffer(level),
     today: dayState(character, now).gameDate,
     catalog,
     activityIdByCode: new Map(activities.map((a) => [a.code, a.id])),
@@ -288,27 +297,27 @@ function cardColumns(context: DealContext, card: DealtCard) {
 }
 
 /**
- * Deals and saves an offer from an attribute or a skill for an open Standard slot, or null when there's
- * nothing to deal. Each attribute and skill has one open offer at most, which the unique
- * openSlotKey guarantees.
+ * Deals and saves an offer from an attribute or a skill for an open slot, or null when there's
+ * nothing to deal. Each attribute and skill has one open offer of each kind at most, which the
+ * unique openSlotKey guarantees.
  */
 export async function dealSourceOffer(
   tx: Tx,
   context: DealContext,
-  slotIndex: number,
+  { kind, slotIndex }: QuestSlot,
   source: Exclude<CardSource, { kind: "RANDOM" }>,
   candidates: CardCandidates,
 ) {
   const { characterId, mentorLines, rng } = context;
-  const cards = dealOffer({ ...candidates, mentorLines, rng });
+  const cards = dealOffer({ ...candidates, mentorLines, rng, count: context.offerSize });
   if (cards.length === 0) return null;
   return tx.questOffer.create({
     data: {
       characterId,
       slotIndex,
-      kind: "STANDARD",
+      kind,
       status: "OPEN",
-      openSlotKey: sourceOfferKey(characterId, source),
+      openSlotKey: sourceOfferKey(characterId, kind, source),
       source: source.kind,
       sourceAttribute: source.kind === "ATTRIBUTE" ? source.attribute : null,
       sourceSkillId: source.kind === "SKILL" ? source.skillId : null,
@@ -321,7 +330,7 @@ export async function dealSourceOffer(
 }
 
 /**
- * Deals and saves a Random offer for an empty quest slot: 3 cards, or fewer when the
+ * Deals and saves a Random offer for an empty quest slot: 3 cards (4 from Level 11), or fewer when the
  * room check leaves a Standard slot too few activities. With none at all nothing is saved and
  * null comes back: the slot waits, and a later sheet load deals it (settleSlots).
  * The unique openSlotKey makes a second open offer for the same slot fail.
@@ -332,6 +341,7 @@ export async function dealRandomOffer(tx: Tx, context: DealContext, slot: QuestS
     ...(await slotCandidates(tx, context, slot, { kind: "RANDOM" })),
     mentorLines,
     rng,
+    count: context.offerSize,
   });
   if (cards.length === 0) return null;
 
@@ -375,7 +385,7 @@ export function cardIsRetired(kind: QuestSlot["kind"], activity: Pick<Activity, 
  */
 export async function replaceRetiredCards(
   tx: Tx,
-  params: { characterId: string; now: Date; rng: Rng },
+  params: { characterId: string; level: number; now: Date; rng: Rng },
 ): Promise<number> {
   const { characterId } = params;
   const activity = { select: { activityGroup: true, active: true, eliteTarget: true } } as const;
@@ -457,7 +467,7 @@ export async function dealMissingOffers(
 
   // Every log action comes through here, usually with nothing to deal.
   if (toDeal.length === 0) return [];
-  const context = await loadDealContext(tx, { characterId, now, rng: params.rng });
+  const context = await loadDealContext(tx, { characterId, level, now, rng: params.rng });
   const events: GameEvent[] = [];
   for (const slot of toDeal) {
     const offer = await dealRandomOffer(tx, context, slot);
@@ -466,8 +476,8 @@ export async function dealMissingOffers(
   return events;
 }
 
-/** The Elite slots that need cards: empty, and not waiting after a completed quest. */
-async function openEliteSlots(
+/** The Elite slots that are open: not in `occupied`, and not waiting after a completed quest. */
+export async function openEliteSlots(
   tx: Tx,
   params: { characterId: string; level: number; now: Date; occupied: ReadonlySet<number> },
 ): Promise<number[]> {

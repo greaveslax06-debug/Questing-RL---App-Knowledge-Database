@@ -36,6 +36,8 @@ export type LevelUnlocks = {
   questSlots: number;
   eliteSlots: number;
   skillSlots: number;
+  /** How many cards every new offer deals from now on, or null when that doesn't change. */
+  offerCards: number | null;
   /** Modifying cards, and creating quests from an attribute or a skill. */
   modifyQuests: boolean;
   /** Buffs and debuffs. */
@@ -44,12 +46,14 @@ export type LevelUnlocks = {
 
 /** What going from one level to a higher one unlocks (shown on the level-up moment). */
 export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
+  const offerCards = cardsPerOffer(toLevel);
   return {
     modifyQuests: !canModifyQuests(fromLevel) && canModifyQuests(toLevel),
     statusEffects: !hasStatusEffects(fromLevel) && hasStatusEffects(toLevel),
     questSlots: Math.max(0, standardQuestSlots(toLevel) - standardQuestSlots(fromLevel)),
     eliteSlots: Math.max(0, eliteQuestSlots(toLevel) - eliteQuestSlots(fromLevel)),
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),
+    offerCards: offerCards > cardsPerOffer(fromLevel) ? offerCards : null,
   };
 }
 

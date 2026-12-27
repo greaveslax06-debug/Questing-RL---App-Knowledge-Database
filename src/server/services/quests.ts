@@ -18,9 +18,9 @@ import {
   type ChangeRefusal,
   type Rng,
 } from "@/server/game/quests";
-import { eliteEndsOn } from "@/server/game/elite";
+import { changeEliteCard, eliteEndsOn, skillHasEliteQuests } from "@/server/game/elite";
 import type { QuestSlot } from "@/server/game/settle";
-import { canModifyQuests, standardQuestSlots } from "@/server/game/slots";
+import { canModifyQuests, eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
 import { getCharacterSheet, rerollsLeft, type ServiceError } from "@/server/services/character";
 import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import {
@@ -35,6 +35,7 @@ import {
   mentorLineNow,
   offerSource,
   openCardVersions,
+  openEliteSlots,
   openSlotKey,
   saveCard,
   slotCandidates,
@@ -43,7 +44,7 @@ import {
 } from "@/server/services/offers";
 import { staleQuestIds } from "@/server/services/questProgress";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import { PICK_BLOCK_LINES, pickBlockLine, type CreateQuestInput } from "@/lib/quests";
+import { PICK_BLOCK_LINES, type CreateQuestInput } from "@/lib/quests";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
 // Picking, rerolling, changing, creating and refreshing quest cards, and dropping, keeping and
@@ -126,7 +127,7 @@ export function pickCard(userId: string, offerId: string, position: number, now:
       activeQuests: await activeQuestVersions(tx, character.id),
       exerciseLimitation,
     });
-    if (block) refuse(409, block, pickBlockLine(block, offer.kind));
+    if (block) refuse(409, block, PICK_BLOCK_LINES[block]);
 
     // Changing a card into an activity that waits to be chosen, and picking it, chooses it.
     if (quest.modified && quest.activity.randomPool === "CHOSEN") {
@@ -179,7 +180,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
     const offer = await openOffer(tx, character, offerId);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
 
-    const context = await loadDealContext(tx, { characterId: character.id, now, rng });
+    const context = await loadDealContext(tx, { characterId: character.id, level: levelOf(character), now, rng });
     const slot = { characterId: character.id, kind: offer.kind, slotIndex: offer.slotIndex };
     const saved = await tx.slotRerolls.findUnique({ where: { characterId_kind_slotIndex: slot } });
     const left = rerollsLeft(saved ? [saved] : [], offer.slotIndex, context.today);
@@ -217,10 +218,17 @@ const CHANGE_REFUSALS: Record<ChangeRefusal, string> = {
   ALREADY_MODIFIED_TODAY: PICK_BLOCK_LINES.ALREADY_MODIFIED_TODAY,
   TARGET_TOO_LOW: "A quest needs at least the version's usual amount. Raise the target, or choose a lighter version.",
   TARGET_TOO_HIGH: "That's more than one log of this activity can hold. Lower the target a little.",
+  TARGET_FIXED: "An Elite quest's target is set. You can change its activity.",
 };
+
+function changeRefusal(reason: ChangeRefusal, kind: QuestSlot["kind"]): string {
+  if (kind === "ELITE" && reason === "ACTIVITY_NOT_ALLOWED") return "That activity can't become an Elite quest. Choose another.";
+  return CHANGE_REFUSALS[reason];
+}
 
 /**
  * Changes a card's activity, version or target, as often as the player likes until it's picked.
+ * On an Elite card only the activity changes.
  * The original quest and XP stay beside the change. The server works out the XP by comparing
  * the card with the one it dealt (EX-XP-012, EX-XP-017), and no reroll is used. A card moved to
  * another category speaks with that category's mentor.
@@ -238,16 +246,13 @@ export function changeOfferCard(
     const today = dayState(character, now).gameDate;
     const offer = await openOffer(tx, character, offerId);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
-    if (offer.kind === "ELITE") {
-      refuse(409, "ELITE_NOT_MODIFIABLE", "Elite quests can't be modified yet. Take this one on as it is, or reroll it.");
-    }
     const [target, activeQuests, otherCards, modifiedToday] = await Promise.all([
       tx.activity.findUnique({ where: { code: change.activityCode }, ...CARD_ACTIVITY }),
       activeQuestVersions(tx, character.id),
       openCardVersions(tx, character.id, card.id),
       modifiedGroupsOn(tx, character.id, today),
     ]);
-    const result = changeCard({
+    const result = (offer.kind === "ELITE" ? changeEliteCard : changeCard)({
       dealt: { activityCode: card.activity.code, targetAmount: card.targetAmount, xpReward: card.xpReward },
       change,
       catalog: target ? [toQuestActivity(target)] : [],
@@ -256,7 +261,7 @@ export function changeOfferCard(
       otherCards: [...otherCards.standard, ...otherCards.elite],
       modifiedToday,
     });
-    if (!result.ok) refuse(409, result.reason, CHANGE_REFUSALS[result.reason]);
+    if (!result.ok) refuse(409, result.reason, changeRefusal(result.reason, offer.kind));
     if (!result.modified) {
       await tx.questCard.update({ where: { id: card.id }, data: AS_DEALT });
       return;
@@ -298,10 +303,10 @@ export function resetOfferCard(userId: string, offerId: string, position: number
 }
 
 /**
- * Create a quest for an attribute or a skill, from Level 2: deals up to 3 cards from its
- * activities for the first open Standard slot. Asking again, on any later day too, brings back the cards
- * already there, changes included, so it can't be used to draw new ones; if an earlier slot has
- * opened since, they move there.
+ * Create a quest for an attribute or a skill, from Level 2: deals cards from its activities for
+ * the first open slot of the kind the player chose. Asking again, on any later day too, brings
+ * back the cards already there, changes included, so it can't be used to draw new ones; if an
+ * earlier slot has opened since, they move there.
  */
 export function createQuestCards(userId: string, input: CreateQuestInput, now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {
@@ -312,22 +317,27 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
     }
     const source: Exclude<CardSource, { kind: "RANDOM" }> =
       "skillId" in input ? { kind: "SKILL", skillId: input.skillId } : { kind: "ATTRIBUTE", attribute: input.attribute };
-    const context = await loadDealContext(tx, { characterId: character.id, now, rng });
-    if (source.kind === "SKILL" && !skillHasQuests(context.catalog, source.skillId)) {
-      refuse(404, "NO_QUESTS_FOR_SKILL", "There are no quests for that skill yet. Every log still trains it.");
+    const { kind } = input;
+    const context = await loadDealContext(tx, { characterId: character.id, level, now, rng });
+    const skillHas = kind === "ELITE" ? skillHasEliteQuests : skillHasQuests;
+    if (source.kind === "SKILL" && !skillHas(context.catalog, source.skillId)) {
+      refuse(404, "NO_QUESTS_FOR_SKILL", `There are no ${kind === "ELITE" ? "Elite " : ""}quests for that skill yet. Every log still trains it.`);
     }
 
     const active = await tx.quest.findMany({
-      where: { characterId: character.id, kind: "STANDARD", status: "ACTIVE" },
+      where: { characterId: character.id, kind, status: "ACTIVE" },
       select: { slotIndex: true },
     });
-    const slotIndex = emptyQuestSlots(standardQuestSlots(level), active.map((q) => q.slotIndex)).at(0);
-    if (slotIndex === undefined) {
-      refuse(409, "QUEST_LOG_FULL", "Every quest slot holds a quest. Finish or drop one, and its slot opens again.");
-    }
+    const occupied = new Set(active.map((q) => q.slotIndex));
+    const openSlots =
+      kind === "ELITE"
+        ? await openEliteSlots(tx, { characterId: character.id, level, now, occupied })
+        : emptyQuestSlots(standardQuestSlots(level), occupied);
+    const slotIndex = openSlots.at(0);
+    if (slotIndex === undefined) refuse(409, "QUEST_LOG_FULL", noOpenSlotLine(kind, level));
 
     const existing = await tx.questOffer.findUnique({
-      where: { openSlotKey: sourceOfferKey(character.id, source) },
+      where: { openSlotKey: sourceOfferKey(character.id, kind, source) },
       select: { id: true, slotIndex: true },
     });
     if (existing) {
@@ -338,17 +348,32 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
     }
 
     const [candidates, activeQuests] = await Promise.all([
-      slotCandidates(tx, context, { kind: "STANDARD", slotIndex }, source),
+      slotCandidates(tx, context, { kind, slotIndex }, source),
       activeQuestVersions(tx, character.id),
     ]);
+    const name =
+      source.kind === "SKILL"
+        ? context.catalog.find((a) => a.skillId === source.skillId)!.skillName
+        : ATTRIBUTE_INFO[source.attribute].name;
     if (allOnActiveQuests(candidates.eligible, activeQuests)) {
-      const name = source.kind === "SKILL" ? candidates.eligible[0].skillName : ATTRIBUTE_INFO[source.attribute].name;
       refuse(409, "ALREADY_ON_QUEST", `There's already a quest for ${name} in your quest log. Finish or drop that one, then create another.`);
     }
-    if (!(await dealSourceOffer(tx, context, slotIndex, source, candidates))) {
-      refuse(409, "NO_NEW_CARD", "Everything it could offer is already on your open cards. Pick or modify one of those.");
+    if (!(await dealSourceOffer(tx, context, { kind, slotIndex }, source, candidates))) {
+      const quests = kind === "ELITE" ? "Elite quest" : "quest";
+      refuse(409, "NO_NEW_CARD", `Every ${quests} for ${name} is already on your open cards. You'll find them in your quest log.`);
     }
   });
+}
+
+/** Why no slot can take a new quest. An Elite one can also be resting after a finished quest. */
+function noOpenSlotLine(kind: QuestSlot["kind"], level: number): string {
+  if (kind === "STANDARD") {
+    const slots = eliteQuestSlots(level) > 0 ? "Every Standard quest slot" : "Every quest slot";
+    return `${slots} holds a quest. Finish or drop one, and its slot opens again.`;
+  }
+  return eliteQuestSlots(level) === 0
+    ? "Elite quests await you at a higher level. Keep going, adventurer."
+    : "No Elite slot is open right now. Your quest log shows when the next one is.";
 }
 
 /** The character's active quest, or "not found". */
@@ -454,7 +479,7 @@ export function answerFreshQuests(userId: string, answer: "YES" | "NO", now: Dat
     await tx.character.update({ where: { id: character.id }, data: { freshQuestsAnsweredOn: gameDateToDb(today) } });
     if (answer === "NO") return;
 
-    const context = await loadDealContext(tx, { characterId: character.id, now, rng });
+    const context = await loadDealContext(tx, { characterId: character.id, level: levelOf(character), now, rng });
     // Every card on show before the answer, so one slot's old card isn't another's fresh one.
     const shown = cards.flatMap((c) => [c.activity, cardNow(c).activity]);
     for (const offer of offers) {
@@ -465,6 +490,7 @@ export function answerFreshQuests(userId: string, answer: "YES" | "NO", now: Dat
         cards: offer.cards.map((c) => ({ position: c.position, dealtOn: gameDateFromDb(c.dealtOn) })),
         mentorLines: context.mentorLines,
         rng,
+        offerSize: context.offerSize,
       });
       for (const { position, card } of fresh) await saveCard(tx, context, { offerId: offer.id, position, card });
       if (fresh.length > 0) {
