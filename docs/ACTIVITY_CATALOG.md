@@ -2,7 +2,7 @@
 
 # **Activity Catalog**
 
-**Version: 0.18**  
+**Version: 0.19**  
 **Status:** Draft, light version approved for MVP  
 **Last Updated: 12/27/2026**  
 **Owner:** Travis  
@@ -213,4 +213,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/25/2026: v0.15. Elite gaps closed (decided 12/25/2026). Wind-down, Bedtime, Morning light, Sauna, Alcohol-free, Caffeine cutoff, Herbal tea, Lunch break, Quiet rest, Rest day (two days in a row), Massage and Cold exposure are no longer Elite quests. Water can also add Herbal tea. 11 activities have "1 project" as their Elite target. An undone Elite quest returns with its time left and its rarity.  
 > * 12/25/2026: v0.16. Every log has the time it was done, which starts at Now and can be changed while logging or afterward. It decides which buffs apply and whether a log came after a quest was picked (B-083, decided 12/25/2026).  
 > * 12/26/2026: v0.17. Each activity shows once, with no Light, Moderate or Heavy tags (B-084), and the log form remembers the last amount (B-085). Home cooking is now 1, 2 or 3 meals, so the amount picks its version too. Its Elite quest stays at one meal on 4 days and moves to the 1 meal version (decided 12/26/2026).  
-> * 12/27/2026: v0.18. Interest from logs is on hold with interest scores (decided 12/27/2026).
+> * 12/27/2026: v0.18. Interest from logs is on hold with interest scores (decided 12/27/2026).  
+> * 12/27/2026: v0.19. Added Boxing (B-087): Endurance, 15, 30 or 45 minutes, a step harder than running. The catalog has 411 rows, 387 of them active (decided 12/27/2026).

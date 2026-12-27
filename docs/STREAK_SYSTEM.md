@@ -2,7 +2,7 @@
 
 # **Streak System**
 
-Version: 0.7  
+Version: 0.9  
 Status: Draft  
 Last Updated: 12/27/2026  
 Owner: Travis  
@@ -91,7 +91,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Filled-In Days**
 
 > * Streaks are worked out on the server from the day-by-day record.  
-> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored.  
+> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored. From Round 9, news that yesterday broke a streak or used a Grace waits until the player has answered the question about finishing yesterday (decided 12/27/2026).  
 > * When streaks first go live, each character's streak is worked out from every game day since the character was created, so days logged before then count (decided 12/04/2026).
 
 ## **Display**
@@ -118,6 +118,7 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 ## **Open Decisions**
 
 > * Which named streaks ship in the MVP: decided 12/24/2026. Well Rested\! and Forged Weekly\!, both in Round 6\.  
+> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. It isn't in a round yet, so the Gym rule above stays until it's built. Still open: how much makes a day count.  
 > * Streak-at-risk timing.
 
 ## **Change Log**
@@ -128,4 +129,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/24/2026: v0.4. Current streaks are featured at login. There's no separate login streak (decided 12/22/2026).  
 > * 12/24/2026: v0.5. At the first login of the day, streaks show before the sleep check-in. A day with no check-in is a miss for the Well Rested\! streak (decided 12/24/2026).  
 > * 12/24/2026: v0.6. The MVP has two named streaks: Well Rested\!, counted from the first check-in, and Forged Weekly\!, 3 gym sessions a week, which appears after the first week with 3 (decided 12/24/2026).  
-> * 12/27/2026: v0.7. The streak-at-risk warning waits for the mobile app (decided 12/27/2026).
+> * 12/27/2026: v0.7. The streak-at-risk warning waits for the mobile app (decided 12/27/2026).  
+> * 12/27/2026: v0.8. News of a broken streak or a used Grace waits until the question about finishing yesterday is answered (decided 12/27/2026).  
+> * 12/27/2026: v0.9. Any physical activity will count toward Forged Weekly\!, once B-089 is built (decided 12/27/2026).

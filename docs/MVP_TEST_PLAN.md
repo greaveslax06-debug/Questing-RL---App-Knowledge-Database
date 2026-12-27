@@ -2,7 +2,7 @@
 
 # **MVP Test Plan**
 
-**Version: 0.17**  
+**Version: 0.18**  
 **Status:** Draft  
 **Last Updated: 12/27/2026**  
 **Owner:** Travis  
@@ -80,6 +80,12 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-LOG-005 | REQ-LOG-001, REQ-TIME-001 | At 3:00 PM, open the log form, then send logs with the times 5:00 PM today and 3:00 PM yesterday. At 1:00 AM that night, log one activity with the time 11:00 PM and another left at Now. | The form starts at Now. The server refuses 5:00 PM and yesterday's time. At 1:00 AM, the 11:00 PM log counts for the day that just ended without a question, and the log left at Now asks the late-night question. | Not Run |
 | TC-LOG-006 | REQ-LOG-001 | Search for "PT" and open Physical therapy. Then search for "driving range" and open Golf. | Physical therapy shows once and the form asks only for the time. Golf shows once and the form asks which one was done, with Driving range already chosen. Nothing shows a Light, Moderate or Heavy tag. | Not Run |
 | TC-LOG-007 | REQ-LOG-001 | Pick a 15-minute run quest and tap Turn in. Log 5 minutes, then tap Turn in again and log 10\. Then open a new run log from search, and a first log of another activity. | Turn in starts at 15 the first time and at 10 the second. The new run log starts at 10, the last amount logged. A first log of an activity starts at its smallest usual amount. | Not Run |
+| TC-FINISH-001 | REQ-LOG-003 | On Monday, log an activity but don't tap End the day. Open the app on Tuesday after 3:00 AM. Repeat with a Monday that was ended. | The first thing shown says Monday closed before the player ended it, and asks if there's anything to add. Streaks, news of a broken streak or a used Grace, the sleep check-in and the stale quest question come after it. When Monday was ended, it isn't asked. | Not Run |
+| TC-FINISH-002 | REQ-LOG-003 | On Tuesday, tap Skip. Look at the character sheet and Missed Day Entry at 11:00 PM, then again after midnight. | Until midnight, the Finish yesterday link works and Missed Day Entry doesn't list Monday. After midnight the link is gone and Missed Day Entry lists Monday. | Not Run |
+| TC-FINISH-003 | REQ-LOG-003, REQ-STREAK-004 | Pick a quest on Sunday and don't open the app on Monday. On Tuesday, finish Monday with an activity that matches the quest. | The activity counts toward the quest and marks Monday for the streak. A streak that Monday broke is restored, or a Grace it used is given back. The XP counts within Monday's daily limits. | Not Run |
+| TC-FINISH-004 | REQ-LOG-003, REQ-QUEST-016 | Pick a quest at 9:00 PM on Monday. On Tuesday, add a matching activity to Monday and leave its time alone. Repeat with the time set to 8:00 AM. | The time starts at the end of Monday, so the activity counts toward the quest. At 8:00 AM it doesn't, because it was done before the pick. | Not Run |
+| TC-FINISH-005 | REQ-LOG-003, REQ-QUEST-010 | Have an Elite quest one session short on Monday, its last day, and don't end Monday. On Tuesday, log the activity for today, then add the missing session to Monday. Repeat adding nothing, repeat with Skip, and repeat with a Monday that was ended. | Tuesday's log doesn't count toward it. Monday's session completes it, and its slot gets new cards on Thursday. Adding nothing ends it, Skip leaves it until midnight, and with Monday ended it's over at 3:00 AM. | Not Run |
+| TC-FINISH-006 | REQ-LOG-003 | Add two activities to yesterday and save. Try to change one, then try to finish yesterday again. On another day, finish yesterday without adding anything. | A review lists both activities before they're saved. Changing one and finishing again are both refused. Adding nothing still finishes the day. | Not Run |
 | TC-XP-001 | REQ-XP-001 | Complete a quest and check XP before and after. | Character XP increases by the quest's reward value. | Not Run |
 | TC-XP-002 | REQ-XP-002 | Complete a quest and watch the screen. | An XP gain message or animation appears immediately, without a page refresh. | Not Run |
 | TC-XP-003 | REQ-XP-003 | Complete one quest of each type. | Each reward falls within the range defined in the XP Table for that quest type. | Not Run |
@@ -213,4 +219,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/26/2026: v0.14. TC-LOG-006 and 007 test one entry per activity and the last amount, and TC-QUEST-034 tests a target that picks the version (B-084 and B-085, decided 12/26/2026).  
 > * 12/26/2026: v0.15. TC-UPG-007 tests an upgrade offer answered before the quest starts, and TC-UPG-010 tests a related activity that's also its own quest (decided 12/26/2026). TC-QUEST-032 starts with no Guitar card on show.  
 > * 12/27/2026: v0.16. TC-INT-001 to 003 and TC-REC-001 to 003 are on hold with interest scores, and TC-QUEST-008, TC-UPG-004 and TC-DATA-001 no longer check them (decided 12/27/2026). TC-UPG-010 starts with the stretching card on show.  
-> * 12/27/2026: v0.17. TC-STREAK-004 waits for the mobile app, with all notifications (decided 12/27/2026).
+> * 12/27/2026: v0.17. TC-STREAK-004 waits for the mobile app, with all notifications (decided 12/27/2026).  
+> * 12/27/2026: v0.18. TC-FINISH-001 to 006 are new, for finishing yesterday's logout in Round 9 (decided 12/27/2026).

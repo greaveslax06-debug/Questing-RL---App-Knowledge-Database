@@ -2,7 +2,7 @@
 
 # **Sleep System**
 
-Version: 0.8  
+Version: 0.9  
 Status: Draft. Direction decided 11/30/2026. Built in Round 6\.  
 Last Updated: 12/27/2026  
 Owner: Travis  
@@ -16,14 +16,13 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 
 > * At character creation the player sets a usual bedtime and wake time, for example 11:00 PM and 8:00 AM. This is a standing target, not something logged each night.  
 > * It's easy to change in settings, for a player who wants to aim for a different sleep cycle.  
-> * It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). What it drives:  
-  * A prompt to log out near bedtime.  
-  * Automatic logout a little after bedtime (\[PRODUCT\]LOGOUT\_RITUAL, Future Phase A).  
+> * It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It doesn't end the day either: a day the player didn't end closes at 3:00 AM for everyone (\[PRODUCT\]LOGOUT\_RITUAL). Bedtime and wake time do nothing until the mobile app's reminders (decided 12/27/2026). What they'll drive:  
+  * A prompt to end the day near bedtime, with the mobile app.  
   * A login reminder a little after wake time, if notifications are on. Notifications come with the mobile app (decided 12/27/2026).
 
 ## **Morning Sleep Check-In**
 
-> * At the first login of the day, the player records how they slept. Players never enter bedtimes or wake times. The player's current streaks show first, then the check-in. The daily fresh quests question waits until the player opens the quest log (\[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026).  
+> * At the first login of the day, the player records how they slept. Players never enter bedtimes or wake times. The player's current streaks show first, then the check-in. From Round 9, the question about finishing yesterday comes before both (\[PRODUCT\]LOGOUT\_RITUAL, decided 12/27/2026). The daily fresh quests question waits until the player opens the quest log (\[PROGRESSION\]QUEST\_SYSTEM, decided 12/24/2026).  
 > * It starts at Level 2, together with buffs and debuffs (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/24/2026).  
 > * It opens at 3:00 AM, so a player who is still up after midnight isn't asked about sleep they haven't had yet. They can skip it and do it any time before midnight, from the character sheet (decided 12/24/2026).  
 > * Until sleep data can be imported, the check-in is a one-tap rating: Rough, Decent, Good or Great (decided 12/15/2026). Once sleep data is imported, a sleep score sets the rating (proposed: over 80 is Decent, over 85 Good and over 90 Great).  
@@ -60,4 +59,5 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 > * 12/24/2026: v0.5. Well Rested gives \+5%, \+10% or \+15% XP and the check-in gives 5, 10 or 20 Sleep mastery XP, for Decent, Good and Great. A day with no check-in is a miss for the Well Rested\! streak. Streaks show before the check-in at login (decided 12/24/2026). The sleep schedule no longer moves the game day, as decided 12/07/2026.  
 > * 12/24/2026: v0.6. Details for Round 6: the check-in starts at Level 2, opens at 3:00 AM and stays open until midnight. A changed rating changes the buff from then on and corrects the Sleep mastery XP. The Well Rested\! streak counts from the first check-in (decided 12/24/2026).  
 > * 12/25/2026: v0.7. Two rules built in R6.4 are confirmed: a check-in of Decent or better can start the Sleep skill, and an achievement earned through a rating stays if the rating is lowered (decided 12/25/2026).  
-> * 12/27/2026: v0.8. The login reminder waits for the mobile app (decided 12/27/2026).
+> * 12/27/2026: v0.8. The login reminder waits for the mobile app (decided 12/27/2026).  
+> * 12/27/2026: v0.9. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app's reminders. The question about finishing yesterday comes before the check-in (decided 12/27/2026).

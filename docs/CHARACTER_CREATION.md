@@ -2,7 +2,7 @@
 
 # **Character Creation**
 
-Version: 0.12  
+Version: 0.13  
 **Status:** Draft  
 Last Updated: 12/27/2026  
 **Owner:** Travis  
@@ -58,7 +58,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 ### **Screen 6: Your day**
 
 > * Time zone, detected from the device and shown as text, not a picker (required). Days, streaks and the daily fresh quests question use it. It follows the device at every visit, so a change applies straight away and there's nothing to set in settings (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
-> * Sleep schedule: usual bedtime and wake time (required), for example 11:00 PM and 8:00 AM. It's a standing target, not logged each night, and can be changed in settings. It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It drives automatic logout and, once there's a mobile app, the logout prompt and the login reminder (\[PROGRESSION\]SLEEP\_SYSTEM).
+> * Sleep schedule: usual bedtime and wake time (required), for example 11:00 PM and 8:00 AM. It's a standing target, not logged each night, and can be changed in settings. It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It does nothing until the mobile app, where it drives the logout prompt and the login reminder (\[PROGRESSION\]SLEEP\_SYSTEM, decided 12/27/2026).
 
 ### **Screen 7: Your character**
 
@@ -78,7 +78,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 | Interests (1 to 3\) | Yes | Starting interest scores and pre-filled starter skills | MVP |
 | Starter skills (1 to 5\) | Yes | Level 1 skill slots | MVP |
 | Time zone | Yes | Day boundaries for streaks, the daily fresh quests question and logs | MVP |
-| Sleep schedule (bedtime and wake time) | Yes | Automatic logout. The logout prompt and login reminder come with the mobile app | MVP (Round 9\) |
+| Sleep schedule (bedtime and wake time) | Yes | The logout prompt and login reminder | With the mobile app |
 
 ## **Privacy**
 
@@ -114,4 +114,5 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/24/2026: v0.9. With an exercise limitation, Heavy physical quest cards are dealt but sealed, starting in the quest round (decided 12/24/2026).  
 > * 12/25/2026: v0.10. With an exercise limitation, a quest upgrade that needs a sealed version is offered at the highest rarity the player can do (decided 12/25/2026).  
 > * 12/27/2026: v0.11. Interest scores are on hold, so interests only pre-fill the starter skills (decided 12/27/2026).  
-> * 12/27/2026: v0.12. The logout prompt and login reminder wait for the mobile app (decided 12/27/2026).
+> * 12/27/2026: v0.12. The logout prompt and login reminder wait for the mobile app (decided 12/27/2026).  
+> * 12/27/2026: v0.13. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app (decided 12/27/2026).

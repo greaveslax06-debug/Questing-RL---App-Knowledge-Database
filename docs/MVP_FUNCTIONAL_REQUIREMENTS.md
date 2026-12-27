@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.17  
+Version: 0.18  
 Status: Draft  
 Last Updated: 12/27/2026  
 Owner: Travis
@@ -180,7 +180,7 @@ The quest log shall display:
 
 ### **REQ-QUEST-010**
 
-Each quest shall stay in its slot until it is completed, dropped or swapped. Elite quests shall expire, with no penalty, when the 7th game day after the pick closes (decided 12/25/2026).
+Each quest shall stay in its slot until it is completed, dropped or swapped. Elite quests shall expire, with no penalty, when the 7th game day after the pick closes (decided 12/25/2026). If the user can still finish that day (REQ-LOG-003), the quest shall wait until it's finished or until midnight (decided 12/27/2026).
 
 ### **REQ-QUEST-011**
 
@@ -455,7 +455,11 @@ The system shall let users change the activity, version, amount or time of, or d
 
 ### **REQ-LOG-002**
 
-A log that counted toward a completed quest shall be editable. If an edit leaves the quest short of its target, the system shall warn the user, then undo the quest and take back its rewards and any achievement the edit makes untrue (decided 12/15/2026).  
+A log that counted toward a completed quest shall be editable. If an edit leaves the quest short of its target, the system shall warn the user, then undo the quest and take back its rewards and any achievement the edit makes untrue (decided 12/15/2026).
+
+### **REQ-LOG-003**
+
+The system shall end a day the user didn't end at 3:00 AM, and shall let the user finish it once, until midnight that day. Activities added shall count as if logged on time, including for quests, streaks, buffs and daily limits. Rules: \[PRODUCT\]LOGOUT\_RITUAL (decided 12/27/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -490,5 +494,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/26/2026: v0.14. Activities show once with no version tags, and logs start at the last amount (REQ-LOG-001). A modified card's target decides its version (REQ-QUEST-003) (B-084 and B-085, decided 12/26/2026).  
 * 12/26/2026: v0.15. An upgrade offer is answered as part of accepting the quest (REQ-QUEST-002) (decided 12/26/2026).  
 * 12/27/2026: v0.16. Interest scoring and personalized recommendations (REQ-INT-001 to 006 and REQ-REC-001 to 004\) are on hold and not part of the MVP. REQ-DATA-001 doesn't need interest scores until they're built (decided 12/27/2026).  
-* 12/27/2026: v0.17. The streak-at-risk warning (REQ-STREAK-003) waits for the mobile app, with all notifications (decided 12/27/2026).
+* 12/27/2026: v0.17. The streak-at-risk warning (REQ-STREAK-003) waits for the mobile app, with all notifications (decided 12/27/2026).  
+* 12/27/2026: v0.18. REQ-LOG-003 is new: a day the user didn't end closes at 3:00 AM and can be finished until midnight. An Elite quest on its last day waits for it (REQ-QUEST-010) (decided 12/27/2026).
 

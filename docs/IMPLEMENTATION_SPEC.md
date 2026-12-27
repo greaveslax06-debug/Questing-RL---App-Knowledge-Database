@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.32  
+Version: 0.34  
 Status: Draft  
 Last Updated: 12/27/2026  
 Owner: Travis  
@@ -429,7 +429,7 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card), B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers), B-083 (a time on every log), B-084 (one entry per activity, with no version tags) and B-085 (logs remember the last amount). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
 Not in this round: interest points, including the cost of a drop (on hold with Round 8 since 12/27/2026); the identity title and recap at Level 10 (Round 10); and currency, milestone quests and readiness checks on upgrades (after the MVP).  
-Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.4 was built before R7.3b, so R7.3b finishes the round. R7.1b, R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 and R7.3b also need npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.4 was built before R7.3b. R7.5 finishes the round and needs only npm run db:live:seed. R7.1b, R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 and R7.3b also need npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
 
 ### **R7.1: Elite and upgrade rules library**
 
@@ -501,6 +501,37 @@ Run the milestones in order, each on its own branch, starting the session with: 
 > * Database: the rarity of a quest, the saved upgrade offer until it's answered, and the rarity cap on a slot.  
 > * **Done when:** TC-UPG-001 to 010 pass, apart from the interest score in TC-UPG-004, which is on hold; EX-XP-009, 010, 016 and 021 hold, apart from the interest cost; an undone quest returns with its rarity; the XpLog total still matches the character's XP; and the live database is migrated.
 
+### **R7.5: Boxing**
+
+> * Boxing joined the catalog on 12/27/2026 (backlog B-087): 3 new rows, FIT\_BOXING\_L, FIT\_BOXING\_M and FIT\_BOXING\_H. The app needs no other change.  
+> * Tests on main fail until their counts match the new catalog. In catalog.test.ts: 411 activities, 387 of them active; 114 Elite activities, 84 of them with 2 to 5 sessions; and 66 active activities held back until they're chosen. In logging.test.ts: 90 activities where the amount picks the version.  
+> * Database: no migration. The seed adds Boxing.  
+> * **Done when:** all tests pass; searching boxing, heavy bag or kickboxing shows Boxing once; 15, 30 and 45 minutes log as Light, Moderate and Heavy, with no version tag shown; and the live database is seeded, with 411 activities (387 active).
+
+## **Round 9: Automatic Logout and Finishing Yesterday**
+
+Round 9 covers backlog item B-023. The rules were decided 12/27/2026 and are in \[PRODUCT\]LOGOUT\_RITUAL v0.13, \[PROGRESSION\]QUEST\_SYSTEM v0.26 (Elite quest timer), \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.13, \[PROGRESSION\]STREAK\_SYSTEM v0.8 and \[PROGRESSION\]SLEEP\_SYSTEM v0.9. Round 8 is on hold, so Round 9 follows Round 7\. Run the milestones in order, each on its own branch.  
+Not in this round: the logout prompt, the login reminder and the streak-at-risk warning, which come with the mobile app; and anything that uses bedtime.
+
+### **R9.1: Rules and records**
+
+> * The rules as unit-tested functions: which day can be finished, and until when; the end of yesterday as the starting time for an added activity; the Elite quest that waits; the streak news that waits; and which days Missed Day Entry lists. The recap and form come in R9.2.  
+> * Any yesterday the player didn't end can be finished, even one they never opened the app on, so the app doesn't record which days it was opened.  
+> * The waiting rules stay off until R9.2, so an Elite quest still ends at 3:00 AM and Missed Day Entry still lists yesterday. Players see no change.  
+> * Database: a record, one per character per day, of whether yesterday was finished or its question was skipped. A migration, no seed.  
+> * **Done when:** unit tests cover every rule above, including a skipped date after a time zone change, a character created today, and an Elite quest whose last day was yesterday with and without End the day; the app behaves as before; and the live database is migrated.
+
+### **R9.2: Finish yesterday in the app**
+
+> * The first visit from 3:00 AM on asks about yesterday before anything else: before streaks, news of a broken streak or a used Grace, the sleep check-in and the stale quest question. The message names the day: "Monday closed before you ended it. Anything to add?" (draft wording).  
+> * Yes opens yesterday's recap, then the log form, with each added activity's time at the end of yesterday. A review shows the list, then everything is saved in one request, up to 30 activities, followed by the normal close. Adding nothing still finishes the day. Nothing can be changed afterward, and a second attempt is refused.  
+> * Skip puts the question away. A "Finish yesterday" link stays on the character sheet until midnight.  
+> * The added activities count as if logged on time: quests that were active then, streaks and Graces, attributes, buffs and debuffs, and that day's limits. A quest dropped since then gets no credit.  
+> * An Elite quest whose last day was yesterday waits. Only activities added to yesterday can complete it, and then its slot's 3-day wait starts from yesterday. Otherwise it ends when yesterday is finished or at midnight. If the player ended that day themselves, it ends at 3:00 AM as before.  
+> * Missed Day Entry doesn't list yesterday while it can still be finished, and never lists a finished day.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-FINISH-001 to 006 pass; EX-BACKFILL-001 to 008 hold; TC-SLEEP-001 to 003 still pass with the new order; and the XpLog total still matches the character's XP.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -563,4 +594,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/26/2026: v0.29. Added R7.3b, between R7.3 and R7.4: one entry per activity with no version tags, a modified card's target picks its version, and logs remember the last amount (B-084 and B-085, decided 12/26/2026).  
 > * 12/26/2026: v0.30. R7.4: an upgrade offer is answered as part of accepting the quest, before it starts, and a related activity can also be its own quest (decided 12/26/2026).  
 > * 12/27/2026: v0.31. Round 8 is on hold (decided 12/27/2026). R7.3b is built after R7.4, so it also covers the upgrade screens.  
-> * 12/27/2026: v0.32. Notifications wait for the mobile app and aren't in Round 9 (decided 12/27/2026).
+> * 12/27/2026: v0.32. Notifications wait for the mobile app and aren't in Round 9 (decided 12/27/2026).  
+> * 12/27/2026: v0.33. Added R7.5: Boxing in the catalog (B-087, decided 12/27/2026).  
+> * 12/27/2026: v0.34. Added Round 9: R9.1 (rules and records) and R9.2 (finish yesterday in the app) (decided 12/27/2026).

@@ -2,7 +2,7 @@
 
 # **Adaptive Questing System**
 
-**Version: 0.15**
+**Version: 0.16**
 
 **Status:** Draft
 
@@ -53,7 +53,7 @@ Every node of the catalog tree keeps its own score, on four tiers:
 * Category, for example Hobbies (5 categories).  
 * Specialization, for example Sports (23 specializations).  
 * Skill, for example Tennis (41 skills).  
-* Activity, for example Tennis practice (136 activity groups, 128 of them active). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
+* Activity, for example Tennis practice (137 activity groups, 129 of them active). The Light, Moderate and Heavy versions of an activity share one score, because they describe difficulty, not interest.
 
 Quests are not a separate tier. Quest events count toward the quest's activity. For an Elite quest with several objectives, that's its first objective's activity.
 
@@ -290,4 +290,5 @@ The player should feel discovered.
 * 12/24/2026: v0.12. When an attribute or skill has too few activities, heavier versions never come from an activity already in an active quest (decided 12/24/2026).  
 * 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.  
 * 12/25/2026: v0.14. An Elite quest that runs out of time costs no interest, and Elite offers are never filled with heavier versions (decided 12/25/2026).  
-* 12/27/2026: v0.15. On hold, maybe later (decided 12/27/2026).
+* 12/27/2026: v0.15. On hold, maybe later (decided 12/27/2026).  
+* 12/27/2026: v0.16. Catalog count updated for Boxing (B-087): 129 active activity groups.

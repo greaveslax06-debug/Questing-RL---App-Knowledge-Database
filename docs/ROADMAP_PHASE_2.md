@@ -2,7 +2,7 @@
 
 # **MVP Phase 2 Roadmap**
 
-Version: 0.10  
+Version: 0.11  
 Status: Draft  
 Last Updated: 12/27/2026  
 Owner: Travis  
@@ -66,4 +66,5 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/25/2026: v0.7. R7 also has a time on every log (B-083), built before Elite quests reach the app (decided 12/25/2026).  
 > * 12/26/2026: v0.8. R7 also has simpler activities (B-084) and logs that remember the last amount (B-085), built before upgrades (decided 12/26/2026).  
 > * 12/27/2026: v0.9. R8 (adaptive questing and hide similar quests) is on hold and out of the MVP, and R9 comes next (decided 12/27/2026). Simpler activities (R7.3b) are built after upgrades instead.  
-> * 12/27/2026: v0.10. Notifications wait for the mobile app, so R9 is automatic logout and finishing yesterday's logout (decided 12/27/2026).
+> * 12/27/2026: v0.10. Notifications wait for the mobile app, so R9 is automatic logout and finishing yesterday's logout (decided 12/27/2026).  
+> * 12/27/2026: v0.11. Boxing joins the catalog as R7.5, which finishes R7 (B-087, decided 12/27/2026).

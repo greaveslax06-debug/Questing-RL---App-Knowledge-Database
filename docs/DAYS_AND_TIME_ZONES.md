@@ -2,7 +2,7 @@
 
 # **Days and Time Zones**
 
-Version: 0.12  
+Version: 0.13  
 Status: Draft  
 Last Updated: 12/27/2026  
 Owner: Travis  
@@ -16,7 +16,7 @@ Many rules depend on "today": daily limits, the fresh quests question, streaks a
 
 > * Each player has a time zone, stored as a named zone such as America/New\_York, not as a fixed offset. Daylight saving time is then handled automatically.  
 > * It comes from the player's phone: it's detected at character creation and checked again at each visit. When the phone's time zone differs from the saved one, the new one applies straight away and the app says so in one line, for example "Your time zone is now America/Chicago" (decided 12/07/2026).  
-> * Game dates never go backward. If a new time zone would put the player on a date they've already had, they stay on their current date until that date comes round in the new zone. If it skips a date (a move far east), the skipped date is passed over: it's neither marked nor missed for streaks (\[PROGRESSION\]STREAK\_SYSTEM) and never offered for Missed Day Entry.  
+> * Game dates never go backward. If a new time zone would put the player on a date they've already had, they stay on their current date until that date comes round in the new zone. If it skips a date (a move far east), the skipped date is passed over: it's neither marked nor missed for streaks (\[PROGRESSION\]STREAK\_SYSTEM) and never offered for Missed Day Entry. For finishing yesterday's logout, "yesterday" is then the last date the player had (decided 12/27/2026).  
 > * If the time zone changes during the late-night window, the day that just ended closes with the change and the late-night question is no longer asked for it, even if it's before 3:00 AM in the new zone. If the move itself takes the player past midnight, the question can still name the day they were on (decided 12/11/2026).
 
 ## **The Game Day**
@@ -25,7 +25,7 @@ Many rules depend on "today": daily limits, the fresh quests question, streaks a
 > * Late-night window: from 12:00 AM to 3:00 AM, logging asks "It's late. Did this happen on Monday, December 7?", naming the day that just ended. Yes: the log counts for that day, with its quests, daily limits and streak, as if it had been logged before midnight. No: it counts for the new day. After 3:00 AM nothing is asked. Picking a time before midnight for the log answers the question with a yes, so it's asked only when the time is left at Now (decided 12/25/2026). A picked time after midnight, such as 12:20 AM, counts for the new day without a question (as built in R7.1b). The window's end is a setting in config.ts.  
 > * During the window the player can still change or delete the logs of the day that just ended.  
 > * A late-night log counts toward the quests that were active before midnight, not toward a quest picked after it.  
-> * The sleep schedule (bedtime and wake time) is still set at character creation and in settings, but it doesn't move the day. It's used for suggestions, such as the logout prompt near bedtime and the login reminder after wake time (\[PRODUCT\]LOGOUT\_RITUAL). A change applies straight away.  
+> * The sleep schedule (bedtime and wake time) is still set at character creation and in settings, but it doesn't move the day. It does nothing until the mobile app's reminders: the logout prompt near bedtime and the login reminder after wake time (\[PRODUCT\]LOGOUT\_RITUAL, decided 12/27/2026). A change applies straight away.  
 > * Honor system: a player could answer yes for something done after midnight. That's accepted, the same as Missed Day Entry, because the window is short and the app reflects the player's real life.  
 > * Built in Round 4\. Before that, the day changed halfway through the sleep schedule (the v0.3 rules in the change log).
 
@@ -45,9 +45,9 @@ Most day-change effects don't need timed jobs. The server works them out the nex
 > * Daily limits, such as the rewarded logs per activity and the daily cap on character XP from activities, are counted per game date.  
 > * Fresh quests: the first time the player opens the quest log on a new game day with cards from an earlier day in an open slot, it asks "Want fresh quests for today?" (\[PROGRESSION\]QUEST\_SYSTEM). The daily keep-or-swap choice was retired 12/14/2026, and stale quests take its place. Both changes are built in the quest round.  
 > * Streak periods are judged for every day since the last visit, once each day's late-night window has closed.  
-> * Elite quests end by game date, once their last day has closed. After a completed Elite quest, its slot gets new cards 3 game days later: finished on Monday, new cards from midnight on Thursday. Both are checked whenever quests are loaded (decided 12/25/2026). Both dates are fixed when they're set, so a date skipped by a time zone change still counts, unlike for stale quests (decided 12/25/2026).  
+> * Elite quests end by game date, once their last day has closed. From Round 9, one whose last day was yesterday waits while yesterday can still be finished, until midnight at the latest (decided 12/27/2026). After a completed Elite quest, its slot gets new cards 3 game days later: finished on Monday, new cards from midnight on Thursday. Both are checked whenever quests are loaded (decided 12/25/2026). Both dates are fixed when they're set, so a date skipped by a time zone change still counts, unlike for stale quests (decided 12/25/2026).  
 > * The sleep check-in is offered at the first login of the day from 3:00 AM on, after the player's current streaks (Round 6, decided 12/24/2026).  
-> * Automatic logout can also be worked out on the next visit: a session still open a little after bedtime is treated as logged out at that time.
+> * Automatic logout (Round 9): a day the player didn't end is ended at 3:00 AM, when it closes, and the server works this out on the next visit. The player can finish it until midnight (\[PRODUCT\]LOGOUT\_RITUAL, decided 12/27/2026).
 
 ## **Timed Jobs**
 
@@ -78,4 +78,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/25/2026: v0.9. An Elite quest's timer ends when the 7th day after the pick closes, and a completed Elite quest's slot waits 3 game days for new cards (decided 12/25/2026).  
 > * 12/25/2026: v0.10. A log can have the time the activity was done, and a time before midnight answers the late-night question (B-083, decided 12/25/2026).  
 > * 12/26/2026: v0.11. Elite dates stay fixed when a time zone change skips a date (decided 12/25/2026), and a picked time after midnight counts for the new day.  
-> * 12/27/2026: v0.12. Timed jobs wait for the mobile app, with all notifications (decided 12/27/2026).
+> * 12/27/2026: v0.12. Timed jobs wait for the mobile app, with all notifications (decided 12/27/2026).  
+> * 12/27/2026: v0.13. A day the player didn't end closes at 3:00 AM for everyone, not an hour after bedtime, and can be finished until midnight. An Elite quest on its last day waits for it (decided 12/27/2026).
