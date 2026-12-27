@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { actionName, amountPicks, byLabel, groupActivities, shownName, versionAtAmount, versionsOf } from "@/lib/activities";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
-import { activityBaseName, formatAmount, formatQuestTarget, unitName } from "@/lib/format";
+import { activityBaseName, formatAmount, howOften, unitName, whatToDo } from "@/lib/format";
 import { searchActivities } from "@/lib/search";
 import type { ActivitiesResponse, ActivityOption, AttributeView, QuestCardView, QuestKind } from "@/lib/types";
-import { INTENSITY_LABEL, SearchResult, groupActivities } from "./Logbook";
+import { SearchResult } from "./Logbook";
 import { Button, ErrorNotice, Input, Panel, RowButton, SafetyNote, Select, Tabs, type TabItem } from "./ui";
 
 // Modifying a quest card (docs/QUEST_SYSTEM.md, Modifying a card): find an activity by search,
-// by attribute or by skill, then pick its version and target. On an Elite card only the activity
-// changes. The server checks the change and sets the card's XP.
+// by attribute or by skill, then set its target. Where an activity's versions are different actions,
+// the player picks one. On an Elite card only the activity changes. The server checks the change,
+// works out the version from the target and sets the card's XP.
 
 /** What the player changed a card into. An Elite quest's target isn't theirs to set. */
 export type CardChange = { activityCode: string; targetAmount?: number };
@@ -60,26 +62,29 @@ export function ModifyCard(props: {
 
   const activity = chosen ?? activities?.find((a) => a.code === card.activityCode) ?? null;
   const versions = useMemo(
-    () => (activities && activity ? groupActivities(activities.filter((a) => a.activityGroup === activity.activityGroup))[0].versions : []),
+    () => (activities && activity ? versionsOf(activities, activity) : []),
     [activities, activity],
   );
 
-  /** A new activity or version fills in its default target. */
-  function choose(next: ActivityOption) {
+  /** The lightest version when the target picks between them, or the chosen action. Its default is the lowest target. */
+  const lowest = activity && amountPicks(activity) ? versions[0] : activity;
+
+  /** A new activity or action fills in its lowest target. Of several versions, it opens on the first. */
+  function choose([next]: readonly ActivityOption[]) {
     setChosen(next);
-    setTarget(String(next.defaultAmount));
+    setTarget(String((amountPicks(next) ? versionsOf(activities ?? [], next)[0] : next).defaultAmount));
     setInvalid(null);
     setFinding(false);
   }
 
-  function save(from: ActivityOption) {
+  function save(from: ActivityOption, lowestTarget: number) {
     if (isElite) {
       props.onSave({ activityCode: from.code });
       return;
     }
     const amount = Number(target);
-    if (target.trim() === "" || !Number.isFinite(amount) || amount < from.defaultAmount || amount > from.maxAmountPerLog) {
-      setInvalid(`Choose a target from ${formatAmount(from.defaultAmount, from.unit)} to ${formatAmount(from.maxAmountPerLog, from.unit)}.`);
+    if (target.trim() === "" || !Number.isFinite(amount) || amount < lowestTarget || amount > from.maxAmountPerLog) {
+      setInvalid(`Choose a target from ${formatAmount(lowestTarget, from.unit)} to ${formatAmount(from.maxAmountPerLog, from.unit)}.`);
       return;
     }
     setInvalid(null);
@@ -107,7 +112,7 @@ export function ModifyCard(props: {
             Back
           </Button>
         </>
-      ) : finding || !activity ? (
+      ) : finding || !activity || !lowest ? (
         <ActivityFinder
           activities={activities}
           attributes={props.attributes}
@@ -118,7 +123,7 @@ export function ModifyCard(props: {
         <>
           <div className="flex items-center justify-between gap-3">
             <p>
-              <span className="block font-semibold">{isElite ? activity.name : activityBaseName(activity.name)}</span>
+              <span className="block font-semibold">{isElite ? shownName(activity) : activityBaseName(activity.name)}</span>
               <span className="text-sm opacity-70">
                 {activity.skillName} · {CATEGORY_LABELS[activity.category]}
               </span>
@@ -131,18 +136,14 @@ export function ModifyCard(props: {
           {activity.elite && isElite && (
             <p>
               <span className="block text-sm font-semibold">It asks for</span>
-              {formatQuestTarget({
-                kind: "ELITE",
-                targetAmount: activity.defaultAmount,
-                unit: activity.unit,
-                sessions: activity.elite.sessions,
-              })}
+              {whatToDo({ activityName: shownName(activity), targetAmount: activity.defaultAmount, unit: activity.unit })}
+              <span className="block text-sm opacity-80">{howOften({ kind: "ELITE", sessions: activity.elite.sessions })}</span>
             </p>
           )}
 
-          {!isElite && versions.length > 1 && (
+          {!isElite && !amountPicks(activity) && versions.length > 1 && (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-semibold">Version</legend>
+              <legend className="mb-1 text-sm font-semibold">Which one?</legend>
               {versions.map((v) => (
                 <label key={v.code} className="flex items-center gap-2 text-sm">
                   <input
@@ -150,11 +151,9 @@ export function ModifyCard(props: {
                     name={`version-${card.position}`}
                     checked={v.code === activity.code}
                     disabled={props.saving}
-                    onChange={() => choose(v)}
+                    onChange={() => choose([v])}
                   />
-                  <span>
-                    {v.name} <span className="opacity-60">({INTENSITY_LABEL[v.intensity]})</span>
-                  </span>
+                  <span>{actionName(v)}</span>
                 </label>
               ))}
             </fieldset>
@@ -169,7 +168,7 @@ export function ModifyCard(props: {
                 id={`target-${card.position}`}
                 type="number"
                 inputMode="decimal"
-                min={activity.defaultAmount}
+                min={lowest.defaultAmount}
                 max={activity.maxAmountPerLog}
                 step="any"
                 value={target}
@@ -177,19 +176,19 @@ export function ModifyCard(props: {
                 onChange={(e) => setTarget(e.target.value)}
               />
               <p className="text-xs opacity-60">
-                From {formatAmount(activity.defaultAmount, activity.unit)} to{" "}
+                From {formatAmount(lowest.defaultAmount, activity.unit)} to{" "}
                 {formatAmount(activity.maxAmountPerLog, activity.unit)}.
               </p>
             </div>
           )}
 
-          <SafetyNote note={activity.safetyNote} />
+          <SafetyNote note={(isElite ? activity : versionAtAmount(activity, versions, Number(target))).safetyNote} />
           <ErrorNotice>{invalid ?? props.error}</ErrorNotice>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={props.onCancel} disabled={props.saving}>
               Back
             </Button>
-            <Button onClick={() => save(activity)} disabled={props.saving} className="flex-1">
+            <Button onClick={() => save(activity, lowest.defaultAmount)} disabled={props.saving} className="flex-1">
               {props.saving ? "Rewriting…" : "Change this card"}
             </Button>
           </div>
@@ -210,7 +209,7 @@ const FINDER_TABS: readonly TabItem<FinderTab>[] = [
 function ActivityFinder(props: {
   activities: readonly ActivityOption[];
   attributes: readonly AttributeView[];
-  onPick: (activity: ActivityOption) => void;
+  onPick: (versions: readonly ActivityOption[]) => void;
   onCancel: () => void;
 }) {
   const { activities, attributes } = props;
@@ -274,12 +273,12 @@ function ActivityFinder(props: {
           {tab === "search" && query.trim() !== "" && results.length === 0 && (
             <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or look by attribute or skill.</li>
           )}
-          {tab === "search" && results.map((m) => <SearchResult key={m.activity.code} match={m} onPick={props.onPick} />)}
-          {groupActivities(listed).map((g) => (
+          {tab === "search" && results.map((m) => <SearchResult key={m.activity.group} match={m} onPick={props.onPick} />)}
+          {groupActivities(listed).sort(byLabel).map((g) => (
             <li key={g.group}>
-              <RowButton onClick={() => props.onPick(g.versions[0])}>
+              <RowButton onClick={() => props.onPick(g.versions)}>
                 <span>{g.label}</span>
-                <span className="shrink-0 text-xs opacity-60">{g.versions[0].skillName}</span>
+                <span className="shrink-0 text-xs opacity-60">{g.skillName}</span>
               </RowButton>
             </li>
           ))}

@@ -11,6 +11,7 @@ import type { GameDate } from "@/server/game/gameDay";
 import { earnedOnDay } from "@/server/services/effects";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { OBJECTIVE_ORDER } from "@/server/services/offers";
+import { shownActivity } from "@/lib/format";
 import type { DayRecapView } from "@/lib/types";
 
 // The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what a day has added up to so
@@ -60,7 +61,7 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
             id: true,
             targetAmount: true,
             sessions: true,
-            activity: { select: { name: true, unit: true } },
+            activity: { select: { name: true, unit: true, versionsDifferBy: true } },
             progress: { select: { amountCounted: true, log: { select: { gameDate: true } } } },
           },
         },
@@ -98,8 +99,8 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       effects: effects[i],
       questsCompleted: completed.map((q) => ({
         id: q.id,
-        activityName: q.objectives[0].activity.name,
-        related: q.objectives.slice(1).map((o) => o.activity.name),
+        activityName: shownActivity(q.objectives[0].activity).activityName,
+        related: q.objectives.slice(1).map((o) => shownActivity(o.activity).activityName),
         xpPaid: paidByQuest.get(q.id) ?? 0,
       })),
       questsMoved: questsMovedForward(recapObjectives, {
@@ -109,9 +110,9 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
         const { activity, sessions, targetAmount, quest, isOwn } = objectiveById.get(moved.id)!;
         return {
           ...moved,
-          activityName: activity.name,
-          partOf: isOwn ? null : quest.objectives[0].activity.name,
-          ...(sessions === null ? { unit: activity.unit, targetAmount } : { unit: "SESSIONS", targetAmount: sessions }),
+          ...shownActivity(activity),
+          partOf: isOwn ? null : shownActivity(quest.objectives[0].activity).activityName,
+          ...(sessions === null ? { targetAmount } : { unit: "SESSIONS", targetAmount: sessions }),
         };
       }),
       achievements: achievementsEarnedOn(earned, {

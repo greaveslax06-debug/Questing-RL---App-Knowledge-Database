@@ -56,6 +56,7 @@ import { loadEffectsView } from "@/server/services/effects";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
+import { shownActivity } from "@/lib/format";
 import type {
   ActiveEliteQuestView,
   ActiveQuestView,
@@ -595,10 +596,9 @@ async function cardViews(
     return {
       position: card.position,
       activityCode: activity.code,
-      activityName: activity.name,
+      ...shownActivity(activity),
       skillName: activity.skill.name,
       category: activity.category,
-      unit: activity.unit,
       targetAmount,
       sessions: isElite ? eliteSessions(toQuestActivity(activity)) : null,
       xpReward,
@@ -606,8 +606,7 @@ async function cardViews(
       mentor: { speaker: mentor.speaker, line: mentor.line },
       dealt: modified
         ? {
-            activityName: card.activity.name,
-            unit: card.activity.unit,
+            ...shownActivity(card.activity),
             targetAmount: card.targetAmount,
             xpReward: card.xpReward,
           }
@@ -659,15 +658,14 @@ async function upgradeOfferView(
   const about = upgrade
     ? await prisma.activity.findMany({
         where: { id: { in: upgrade.objectives.map((o) => o.activityId) } },
-        select: { id: true, name: true, unit: true, safetyNote: true },
+        select: { id: true, name: true, unit: true, versionsDifferBy: true, safetyNote: true },
       })
     : [];
   const ask = (
-    activity: { name: string; unit: string; safetyNote: string | null },
+    activity: Parameters<typeof shownActivity>[0] & { safetyNote: string | null },
     { targetAmount, sessions }: { targetAmount: number; sessions: number | null },
   ): QuestAskView => ({
-    activityName: activity.name,
-    unit: activity.unit,
+    ...shownActivity(activity),
     targetAmount,
     sessions,
     safetyNote: activity.safetyNote,
@@ -692,10 +690,9 @@ function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
     id: quest.id,
     rarity: quest.rarity,
     activityCode: objective.activity.code,
-    activityName: objective.activity.name,
+    ...shownActivity(objective.activity),
     skillName: objective.activity.skill.name,
     pickedAt: quest.pickedAt.toISOString(),
-    unit: objective.activity.unit,
     targetAmount: objective.targetAmount,
     progress: Math.min(counted, objective.targetAmount),
     remaining: amountStillNeeded(objective.targetAmount, counted, objective.activity.maxAmountPerLog),
@@ -724,9 +721,8 @@ function eliteQuestView(
       return {
         id: o.id,
         activityCode: o.activity.code,
-        activityName: o.activity.name,
+        ...shownActivity(o.activity),
         skillName: o.activity.skill.name,
-        unit: o.activity.unit,
         amount: o.targetAmount,
         sessions: o.sessions,
         progress: state.progress,
@@ -752,16 +748,15 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     where: { characterId, status: "COMPLETED" },
     orderBy: { completedAt: "desc" },
     take: COMPLETED_QUESTS_SHOWN,
-    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true, versionsDifferBy: true } } } } },
   });
   const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({
     id: q.id,
     kind: q.kind,
     rarity: q.rarity,
-    activityName: q.objectives[0].activity.name,
-    related: q.objectives.slice(1).map((o) => o.activity.name),
-    unit: q.objectives[0].activity.unit,
+    ...shownActivity(q.objectives[0].activity),
+    related: q.objectives.slice(1).map((o) => shownActivity(o.activity).activityName),
     targetAmount: q.objectives[0].targetAmount,
     sessions: q.objectives[0].sessions,
     xpPaid: paid.get(q.id) ?? 0,

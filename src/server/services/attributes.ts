@@ -24,7 +24,7 @@ import {
 } from "@/server/game/attributes";
 import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, OVERTRAINING, type BuiltAttribute, type LoadPool, type StrainAttribute } from "@/server/game/config";
 import { previousGameDate, shiftGameDate, type GameDate } from "@/server/game/gameDay";
-import { nextVersion } from "@/server/game/logging";
+import { nextVersion } from "@/server/game/versions";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { AttributeView, GameEvent } from "@/lib/types";

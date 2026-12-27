@@ -12,6 +12,11 @@ const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   PAGES: ["page", "pages"],
   CUPS: ["cup", "cups"],
   DAYS: ["day", "days"],
+  // Words an activity counts its times in (shownActivity).
+  MEALS: ["meal", "meals"],
+  PROBLEMS: ["problem", "problems"],
+  WORDS: ["word", "words"],
+  SERVINGS: ["serving", "servings"],
 };
 
 /** Up to two decimals, so a cup and a quarter reads 1.25. */
@@ -31,25 +36,19 @@ export function activityBaseName(name: string): string {
 }
 
 /**
- * The name to show beside an amount. A version named after its amount in the activity's unit
- * ("Water - 2 cups") drops it, so it never argues with the amount shown: "Water", "4.2 cups".
+ * An activity as the player sees it (docs/ACTIVITY_CATALOG.md, B-084): its own name, "Run", with
+ * the action only when its versions are different ones, "Golf - Driving range". Versions that
+ * count something lend its word to the unit: "Home cooking - 2 meals" is Home cooking, in meals.
  */
-export function nameBesideAmount(name: string, unit: string): string {
-  const [base, version] = name.split(" - ");
-  const [count, word, ...rest] = (version ?? "").split(" ");
-  const isAmount = rest.length === 0 && count !== "" && Number.isFinite(Number(count)) && UNIT_NAMES[unit]?.includes(word);
-  return isAmount ? base : name;
-}
-
-/**
- * How a log reads: its name and what was done, never two amounts that disagree. A version named
- * after an amount lends its word instead: 3 of "Vegetables - 2 servings" is "Vegetables" and
- * "3 servings".
- */
-export function amountDone(name: string, amount: number, unit: string): { name: string; amount: string } {
-  const word = name.match(/ - [\d.]+ ([a-z]+)$/)?.[1].replace(/s$/, "");
-  if (word === undefined) return { name, amount: formatAmount(amount, unit) };
-  return { name: activityBaseName(name), amount: `${formatNumber(amount)} ${amount === 1 ? word : `${word}s`}` };
+export function shownActivity(activity: {
+  name: string;
+  unit: string;
+  versionsDifferBy: "AMOUNT" | "KIND";
+}): { activityName: string; unit: string } {
+  const { name, unit, versionsDifferBy } = activity;
+  if (versionsDifferBy === "KIND") return { activityName: name, unit };
+  const counted = unit === "COUNT" ? name.match(/ - [\d.]+ ([a-z]+)$/)?.[1] : undefined;
+  return { activityName: activityBaseName(name), unit: counted ? `${counted.replace(/s$/, "")}s`.toUpperCase() : unit };
 }
 
 /** 45 -> "45 minutes"; 210 -> "3.5 hours". */
@@ -72,22 +71,28 @@ export function formatProgress(progress: number, target: number, unit: string): 
 }
 
 /**
- * What a quest asks for: "30 minutes", or for an Elite one "3 sessions of 30 minutes", "240 minutes
- * in one day" or "120 minutes in all". Something done once a day reads "5 sessions, one a day".
+ * What a quest says to do, and how much (docs/QUEST_SYSTEM.md, Cards): "Run for 30 minutes", "Water:
+ * 6 cups" or "Golf - Driving range for 45 minutes". An action is only its name when it's done
+ * once, or when the name says how many.
  */
-export function formatQuestTarget(quest: {
-  kind: QuestKind;
-  targetAmount: number;
-  unit: string;
-  sessions: number | null;
-}): string {
-  const { targetAmount, unit, sessions } = quest;
-  const amount = formatAmount(targetAmount, unit);
-  if (quest.kind === "STANDARD") return amount;
-  if (sessions === null) return `${amount} in all`;
-  const once = unit === "COUNT" && targetAmount === 1;
-  if (sessions === 1) return once ? "1 session" : `${amount} in one day`;
-  return once ? `${sessions} sessions, one a day` : `${sessions} sessions of ${amount}`;
+export function whatToDo(quest: { activityName: string; targetAmount: number; unit: string }): string {
+  const { activityName, targetAmount, unit } = quest;
+  if (unit === "COUNT" && (targetAmount === 1 || saysNumber(activityName, targetAmount))) return activityName;
+  const isTime = unit === "MINUTES" || unit === "HOURS";
+  return `${activityName}${isTime ? " for" : ":"} ${formatAmount(targetAmount, unit)}`;
+}
+
+/** "Finish three top priorities" already says 3. */
+function saysNumber(name: string, amount: number): boolean {
+  const word = ({ 2: "two", 3: "three" } as Record<number, string>)[amount];
+  return word !== undefined && name.toLowerCase().split(" ").includes(word);
+}
+
+/** How often an Elite quest asks for it. Null for a Standard quest, which only asks for the amount. */
+export function howOften(quest: { kind: QuestKind; sessions: number | null }): string | null {
+  if (quest.kind === "STANDARD") return null;
+  if (quest.sessions === null) return "Adds up across days";
+  return quest.sessions === 1 ? "In one day" : `${quest.sessions} sessions, one a day`;
 }
 
 /** The gentle line for XP that diminishing returns lowered. `what` is "log" or "quest". */

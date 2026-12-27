@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TAKE_CARE_LINE, amountDone, formatGameDate, reducedXpLine } from "@/lib/format";
+import { shownName } from "@/lib/activities";
+import { TAKE_CARE_LINE, formatAmount, formatGameDate, reducedXpLine } from "@/lib/format";
 import { MISSED_DAY_MAX_ACTIVITIES } from "@/lib/logs";
 import type {
   ActivitiesResponse,
@@ -12,6 +13,7 @@ import type {
   FillMissedDayResponse,
   FilledDayView,
   GameEvent,
+  LastLog,
   LogView,
   MissedDayView,
   MissedDaysResponse,
@@ -32,15 +34,15 @@ export function MissedDayScreen({ fromEndDay }: { fromEndDay: boolean }) {
 
 type Entry = { key: number; activity: ActivityOption; amount: number };
 
-async function fetchMissedDays(): Promise<MissedDayView[]> {
+async function fetchMissedDays(): Promise<MissedDaysResponse> {
   const res = await fetch("/api/missed-days", { cache: "no-store" });
   if (!res.ok) throw new Error();
-  return ((await res.json()) as MissedDaysResponse).days;
+  return (await res.json()) as MissedDaysResponse;
 }
 
 function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
   const [catalog, setCatalog] = useState<ActivitiesResponse | null>(null);
-  const [days, setDays] = useState<MissedDayView[] | null>(null);
+  const [missed, setMissed] = useState<MissedDaysResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [chosen, setChosen] = useState<MissedDayView | null>(null);
@@ -55,7 +57,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         const activities = (await a.json()) as ActivitiesResponse;
         if (cancelled) return;
         setCatalog(activities);
-        setDays(list);
+        setMissed(list);
       } catch {
         if (!cancelled) setError("Your chronicle didn't open. Refresh the page to try again.");
       }
@@ -66,7 +68,8 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
   }, []);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !days) return <p className="py-12 text-center opacity-60">Turning back the pages…</p>;
+  if (!catalog || !missed) return <p className="py-12 text-center opacity-60">Turning back the pages…</p>;
+  const { days, lastLogs } = missed;
 
   if (result) {
     return (
@@ -74,7 +77,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         result={result}
         fromEndDay={fromEndDay}
         onAnother={() => {
-          setDays(result.days);
+          setMissed(result);
           setChosen(null);
           setResult(null);
         }}
@@ -86,6 +89,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
       <DayEntry
         day={chosen}
         catalog={catalog}
+        lastLogs={lastLogs}
         onBack={() => setChosen(null)}
         onSaved={(saved) => {
           setNotice(null);
@@ -94,7 +98,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         onGone={async (message) => {
           // The day closed to entry while the page was open: show the days that are left.
           try {
-            setDays(await fetchMissedDays());
+            setMissed(await fetchMissedDays());
             setNotice(message);
             setChosen(null);
           } catch {
@@ -161,6 +165,7 @@ function BackLink({ fromEndDay }: { fromEndDay: boolean }) {
 function DayEntry(props: {
   day: MissedDayView;
   catalog: ActivitiesResponse;
+  lastLogs: readonly LastLog[];
   onBack: () => void;
   onSaved: (result: FillMissedDayResponse) => void;
   onGone: (message: string) => Promise<void>;
@@ -212,6 +217,7 @@ function DayEntry(props: {
         <ActivityForm
           activity={picked}
           catalog={catalog.activities}
+          lastLogs={props.lastLogs}
           timesThatDay={timesThatDay}
           dayWord="that day"
           error={null}
@@ -241,17 +247,17 @@ function DayEntry(props: {
         ) : (
           <>
             <ul className="flex flex-col gap-2">
-              {entries.map((e) => ({ ...e, done: amountDone(e.activity.name, e.amount, e.activity.unit) })).map((e) => (
+              {entries.map((e) => (
                 <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
                   <span>
-                    <span className="font-semibold">{e.done.name}</span>{" "}
-                    <span className="text-sm opacity-80">{e.done.amount}</span>
+                    <span className="font-semibold">{shownName(e.activity)}</span>{" "}
+                    <span className="text-sm opacity-80">{formatAmount(e.amount, e.activity.unit)}</span>
                   </span>
                   <Button
                     variant="link"
                     className="shrink-0 text-sm"
                     disabled={saving}
-                    aria-label={`Remove ${e.activity.name}`}
+                    aria-label={`Remove ${shownName(e.activity)}`}
                     onClick={() => setEntries(entries.filter((x) => x.key !== e.key))}
                   >
                     Remove
@@ -271,7 +277,7 @@ function DayEntry(props: {
           </>
         )}
       </Panel>
-      {!full && !saving && <ActivityPicker catalog={catalog} onPick={setPicked} />}
+      {!full && !saving && <ActivityPicker catalog={catalog} lastLogs={props.lastLogs} onPick={setPicked} />}
       {day.logs.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Already logged that day</h2>
@@ -300,11 +306,11 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
 function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp?: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
-      {logs.map((l) => ({ ...l, done: amountDone(l.activityName, l.amount, l.unit) })).map((l) => (
+      {logs.map((l) => (
         <Card as="li" key={l.id} className="flex flex-col gap-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{l.done.name}</span>
-            <span className="shrink-0 text-sm">{l.done.amount}</span>
+            <span className="font-semibold">{l.activityName}</span>
+            <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
           </div>
           {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
           {showXp && l.reducedPool && <p className="text-xs opacity-70">{reducedXpLine(l.reducedPool, "log")}</p>}

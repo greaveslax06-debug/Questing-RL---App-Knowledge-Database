@@ -63,7 +63,7 @@ export type LoadInput = {
   attributePoints: number;
   amount: number;
   defaultAmount: number;
-  /** The next heavier version, when the amount picks the version (nextVersion in logging.ts). */
+  /** The next heavier version, when the amount picks the version (nextVersion in versions.ts). */
   next?: { attributePoints: number; defaultAmount: number } | null;
 };
 

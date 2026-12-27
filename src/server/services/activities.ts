@@ -1,11 +1,14 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { isEliteQuestActivity } from "@/server/game/elite";
-import { isLoggableActivity, versionStarts } from "@/server/game/logging";
+import { isLoggableActivity } from "@/server/game/logging";
 import { canChangeInto } from "@/server/game/quests";
 import { quickPicks } from "@/server/game/rewards";
+import { versionStarts } from "@/server/game/versions";
 import { eliteSessions, toQuestActivity } from "@/server/services/offers";
-import type { ActivitiesResponse } from "@/lib/types";
+import type { Tx } from "@/server/services/tx";
+import { shownActivity } from "@/lib/format";
+import type { ActivitiesResponse, LastLog } from "@/lib/types";
 
 /** How many of the player's recent logs quick picks look at. */
 const QUICK_PICK_HISTORY = 200;
@@ -32,24 +35,24 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
           where: { characterId: character.id, deletedAt: null },
           orderBy: { loggedAt: "desc" },
           take: QUICK_PICK_HISTORY,
-          select: { loggedAt: true, activity: { select: { code: true } } },
+          select: { loggedAt: true, activity: { select: { activityGroup: true } } },
         }),
         prisma.questObjective.findMany({
           where: { quest: { characterId: character.id, status: "ACTIVE", upgradeOffer: null } },
           orderBy: [{ quest: { kind: "asc" } }, { quest: { slotIndex: "asc" } }, { position: "asc" }],
-          select: { activity: { select: { code: true } } },
+          select: { activity: { select: { activityGroup: true } } },
         }),
       ])
     : [[], []];
 
   const loggable = rows.filter((a) => isLoggableActivity(a.activityGroup));
-  const loggableCodes = new Set(loggable.map((a) => a.code));
+  const loggableGroups = new Set(loggable.map((a) => a.activityGroup));
   const picks = quickPicks({
-    questCodes: questObjectives.map((o) => o.activity.code).filter((code) => loggableCodes.has(code)),
+    questGroups: questObjectives.map((o) => o.activity.activityGroup).filter((group) => loggableGroups.has(group)),
     history: history
-      .map((h) => ({ code: h.activity.code, loggedAt: h.loggedAt }))
-      .filter((h) => loggableCodes.has(h.code)),
-    defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.code).sort(), // By code.
+      .map((h) => ({ activityGroup: h.activity.activityGroup, loggedAt: h.loggedAt }))
+      .filter((h) => loggableGroups.has(h.activityGroup)),
+    defaults: loggable.filter((a) => a.defaultQuickPick).map((a) => a.activityGroup).sort(),
   });
 
   const byGroup = new Map<string, typeof rows>();
@@ -67,16 +70,30 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
       specialization: a.specialization,
       skillId: a.skillId,
       skillName: a.skill.name,
-      unit: a.unit,
+      unit: shownActivity(a).unit,
       defaultAmount: a.defaultAmount,
       maxAmountPerLog: a.maxAmountPerLog,
       startsAt: starts.get(a.code) ?? null,
       safetyNote: a.safetyNote,
-      loggable: loggableCodes.has(a.code),
+      loggable: loggableGroups.has(a.activityGroup),
       attribute: a.attribute,
       canBeQuest: canChangeInto(a),
       elite: isEliteQuestActivity(quest) ? { sessions: eliteSessions(quest) } : null,
     })),
     quickPicks: picks,
   };
+}
+
+/**
+ * The amount each version was last logged with, newest first, for the log form to start with
+ * (B-085). The latest is the one logged last, whenever it was done. A deleted log doesn't count.
+ */
+export async function loadLastLogs(db: Pick<Tx, "activityLog">, characterId: string): Promise<LastLog[]> {
+  const logs = await db.activityLog.findMany({
+    where: { characterId, deletedAt: null },
+    distinct: ["activityId"],
+    orderBy: [{ loggedAt: "desc" }, { id: "desc" }],
+    select: { amount: true, activity: { select: { code: true } } },
+  });
+  return logs.map((l) => ({ activityCode: l.activity.code, amount: l.amount }));
 }

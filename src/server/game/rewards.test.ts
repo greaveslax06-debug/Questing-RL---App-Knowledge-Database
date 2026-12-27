@@ -385,40 +385,45 @@ describe("quickPicks", () => {
   const at = (minutes: number) => new Date(Date.UTC(2026, 11, 2, 12, minutes));
 
   it("starts a new player with the catalog defaults", () => {
-    expect(quickPicks({ questCodes: [], history: [], defaults: ["FIT_WALK_L", "FIT_GYM_L"], count: 8 })).toEqual([
-      "FIT_WALK_L",
-      "FIT_GYM_L",
+    expect(quickPicks({ questGroups: [], history: [], defaults: ["FIT_WALK", "FIT_GYM"], count: 8 })).toEqual([
+      "FIT_WALK",
+      "FIT_GYM",
     ]);
   });
 
   it("puts open quest activities first, then the most-logged, then defaults", () => {
     const history = [
-      { code: "FIT_GYM_L", loggedAt: at(1) },
-      { code: "FIT_GYM_L", loggedAt: at(2) },
-      { code: "FIT_WALK_L", loggedAt: at(3) },
+      { activityGroup: "FIT_GYM", loggedAt: at(1) },
+      { activityGroup: "FIT_GYM", loggedAt: at(2) },
+      { activityGroup: "FIT_WALK", loggedAt: at(3) },
     ];
     expect(
-      quickPicks({ questCodes: ["FIT_WALK_L", "HLT_BREATH_L"], history, defaults: ["EDU_READ_L"], count: 8 }),
-    ).toEqual(["FIT_WALK_L", "HLT_BREATH_L", "FIT_GYM_L", "EDU_READ_L"]);
+      quickPicks({ questGroups: ["FIT_WALK", "HLT_BREATH"], history, defaults: ["EDU_READ"], count: 8 }),
+    ).toEqual(["FIT_WALK", "HLT_BREATH", "FIT_GYM", "EDU_READ"]);
   });
 
   it("shows a quest's activity first even if it was never logged and the row is full", () => {
-    const history = ["A", "B", "C"].map((code, i) => ({ code, loggedAt: at(i) }));
-    expect(quickPicks({ questCodes: ["Q"], history, defaults: [], count: 3 })).toEqual(["Q", "C", "B"]);
+    const history = ["A", "B", "C"].map((activityGroup, i) => ({ activityGroup, loggedAt: at(i) }));
+    expect(quickPicks({ questGroups: ["Q"], history, defaults: [], count: 3 })).toEqual(["Q", "C", "B"]);
   });
 
   it("puts the most-logged first, then the most recent, then fills with defaults", () => {
     const history = [
-      { code: "A", loggedAt: at(1) },
-      { code: "B", loggedAt: at(2) },
-      { code: "B", loggedAt: at(3) },
-      { code: "C", loggedAt: at(4) },
+      { activityGroup: "A", loggedAt: at(1) },
+      { activityGroup: "B", loggedAt: at(2) },
+      { activityGroup: "B", loggedAt: at(3) },
+      { activityGroup: "C", loggedAt: at(4) },
     ];
-    expect(quickPicks({ questCodes: [], history, defaults: ["A", "D", "E"], count: 4 })).toEqual(["B", "C", "A", "D"]);
+    expect(quickPicks({ questGroups: [], history, defaults: ["A", "D", "E"], count: 4 })).toEqual(["B", "C", "A", "D"]);
+  });
+
+  it("shows an activity once: its quest, its logs and its default are one pick", () => {
+    const history = [{ activityGroup: "HOB_GOLF", loggedAt: at(1) }, { activityGroup: "FIT_WALK", loggedAt: at(2) }];
+    expect(quickPicks({ questGroups: ["HOB_GOLF", "HOB_GOLF"], history, defaults: ["FIT_WALK"], count: 8 })).toEqual(["HOB_GOLF", "FIT_WALK"]);
   });
 
   it("never shows more than the limit", () => {
-    const history = ["A", "B", "C"].map((code, i) => ({ code, loggedAt: at(i) }));
-    expect(quickPicks({ questCodes: ["Q"], history, defaults: ["D"], count: 2 })).toHaveLength(2);
+    const history = ["A", "B", "C"].map((activityGroup, i) => ({ activityGroup, loggedAt: at(i) }));
+    expect(quickPicks({ questGroups: ["Q"], history, defaults: ["D"], count: 2 })).toHaveLength(2);
   });
 });

@@ -5,7 +5,8 @@ import { parseActivities } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import type { QuestRarity } from "./config";
 import type { EliteActivity } from "./elite";
-import { INTENSITY_RANK, isSealed, questXp, type Rng } from "./quests";
+import { isSealed, questXp, type Rng } from "./quests";
+import { INTENSITY_RANK } from "./versions";
 import { eliteUpgrade, pickRelatedActivities, rollUpgrade, slotRarityCap, standardUpgrade, type UpgradeRarity } from "./upgrades";
 
 const CATALOG: EliteActivity[] = parseActivities(

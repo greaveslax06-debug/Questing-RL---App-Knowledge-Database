@@ -15,7 +15,7 @@ function steps(xp: number): MomentContent[] {
       eyebrow: "A new power",
       title: "Shape your quests",
       detail: "Every quest card now has a Modify button.",
-      lines: ["Change its activity, version or target until it's the quest you want."],
+      lines: ["Change its activity or target until it's the quest you want."],
     },
     {
       icon: "⚖️",

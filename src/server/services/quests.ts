@@ -285,7 +285,7 @@ const CHANGE_REFUSALS: Record<ChangeRefusal, string> = {
   ACTIVITY_NOT_ALLOWED: "That activity can't become a quest. Choose another.",
   ACTIVITY_IN_USE: "That activity is already in one of your quests or on another of your cards. Choose another.",
   ALREADY_MODIFIED_TODAY: PICK_BLOCK_LINES.ALREADY_MODIFIED_TODAY,
-  TARGET_TOO_LOW: "A quest needs at least the version's usual amount. Raise the target, or choose a lighter version.",
+  TARGET_TOO_LOW: "That's below the smallest target for this quest. Raise it a little.",
   TARGET_TOO_HIGH: "That's more than one log of this activity can hold. Lower the target a little.",
   TARGET_FIXED: "An Elite quest's target is set. You can change its activity.",
 };
@@ -296,7 +296,8 @@ function changeRefusal(reason: ChangeRefusal, kind: QuestSlot["kind"]): string {
 }
 
 /**
- * Changes a card's activity, version or target, as often as the player likes until it's picked.
+ * Changes a card's activity or target, as often as the player likes until it's picked. The target
+ * picks the version, unless an activity's versions are different actions.
  * On an Elite card only the activity changes.
  * The original quest and XP stay beside the change. The server works out the XP by comparing
  * the card with the one it dealt (EX-XP-012, EX-XP-017), and no reroll is used. A card moved to
@@ -315,16 +316,17 @@ export function changeOfferCard(
     const today = dayState(character, now).gameDate;
     const offer = await openOffer(tx, character, offerId);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
-    const [target, activeQuests, otherCards, modifiedToday] = await Promise.all([
-      tx.activity.findUnique({ where: { code: change.activityCode }, ...CARD_ACTIVITY }),
+    const [asked, activeQuests, otherCards, modifiedToday] = await Promise.all([
+      tx.activity.findUnique({ where: { code: change.activityCode }, select: { activityGroup: true } }),
       activeQuestVersions(tx, character.id),
       openCardVersions(tx, character.id, card.id),
       modifiedGroupsOn(tx, character.id, today),
     ]);
+    const versions = asked ? await tx.activity.findMany({ where: asked, ...CARD_ACTIVITY }) : [];
     const result = (offer.kind === "ELITE" ? changeEliteCard : changeCard)({
       dealt: { activityCode: card.activity.code, targetAmount: card.targetAmount, xpReward: card.xpReward },
       change,
-      catalog: target ? [toQuestActivity(target)] : [],
+      catalog: versions.map(toQuestActivity),
       level: levelOf(character),
       activeQuests,
       otherCards: [...otherCards.standard, ...otherCards.elite],
@@ -335,7 +337,7 @@ export function changeOfferCard(
       await tx.questCard.update({ where: { id: card.id }, data: AS_DEALT });
       return;
     }
-    const { id: changedActivityId, category } = target!;
+    const { id: changedActivityId, category } = versions.find((a) => a.code === result.quest.activityCode)!;
     await tx.questCard.update({
       where: { id: card.id },
       data: {

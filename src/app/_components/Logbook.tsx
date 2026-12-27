@@ -1,11 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  actionName,
+  amountPicks,
+  byLabel,
+  groupActivities,
+  openingVersion,
+  shownName,
+  startingAmount,
+  versionAtAmount,
+  versionsOf,
+} from "@/lib/activities";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import {
   TAKE_CARE_LINE,
   activityBaseName,
-  amountDone,
   formatAmount,
   formatClock,
   formatGameDate,
@@ -21,6 +31,7 @@ import type {
   ApiError,
   EditWarningDetails,
   GameEvent,
+  LastLog,
   LateNightAnswer,
   LateNightDetails,
   LogActionResponse,
@@ -38,9 +49,6 @@ import { ChevronIcon } from "./ui/icons";
 // The logbook: quick picks first, then search ("Help me find it") and the category lists,
 // with the open days' logs below. Shared by the log screen and End the day's logout log.
 // The server decides the date, XP and limits; this shows what comes back.
-
-const INTENSITY_ORDER = { LIGHT: 0, MODERATE: 1, HEAVY: 2 } as const;
-export const INTENSITY_LABEL = { LIGHT: "Light", MODERATE: "Moderate", HEAVY: "Heavy" } as const;
 
 type Feedback = { lines: string[]; tone: "good" | "info" };
 
@@ -147,6 +155,7 @@ export function Logbook(props: {
           day={editing.gameDate === today.lateNight?.gameDate ? today.lateNight : today}
           isToday={editing.gameDate === today.gameDate}
           catalog={catalog}
+          lastLogs={today.lastLogs}
           onCancel={() => setEditing(null)}
           onSaved={(result, line) => {
             setEditing(null);
@@ -180,7 +189,7 @@ export function Logbook(props: {
             </DayRecap>
           )}
           {props.children}
-          <ActivityPicker catalog={catalog} onPick={(a) => {
+          <ActivityPicker catalog={catalog} lastLogs={today.lastLogs} onPick={(a) => {
             setFeedback(null);
             setTurnInAmount(null);
             setChosen(a);
@@ -293,32 +302,28 @@ function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null
 // Picking an activity
 // ---------------------------------------------------------------------------
 
-type Group = { group: string; label: string; versions: ActivityOption[] };
-
-/** One row per activity, by name, with its versions from Light to Heavy. */
-export function groupActivities(activities: readonly ActivityOption[]): Group[] {
-  const byGroup = new Map<string, ActivityOption[]>();
-  for (const a of activities) byGroup.set(a.activityGroup, [...(byGroup.get(a.activityGroup) ?? []), a]);
-  return [...byGroup.entries()]
-    .map(([group, versions]) => {
-      const sorted = [...versions].sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]);
-      return { group, label: activityBaseName(sorted[0].name), versions: sorted };
-    })
-    .sort((a, b) => a.label.localeCompare(b.label));
-}
-
-export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesResponse; onPick: (a: ActivityOption) => void }) {
+/**
+ * Finds an activity to log. Each one shows once. Where its versions are different actions, the
+ * form opens on the one the search matched, or else the one logged last.
+ */
+export function ActivityPicker(props: {
+  catalog: ActivitiesResponse;
+  lastLogs: readonly LastLog[];
+  onPick: (a: ActivityOption) => void;
+}) {
+  const { catalog } = props;
   const [query, setQuery] = useState("");
   const loggable = useMemo(() => catalog.activities.filter((a) => a.loggable), [catalog.activities]);
-  const byCode = useMemo(() => new Map(loggable.map((a) => [a.code, a])), [loggable]);
+  const groups = useMemo(() => groupActivities(loggable).sort(byLabel), [loggable]);
   const results = useMemo(() => searchActivities(loggable, query), [loggable, query]);
   const found = results.filter((m) => m.by !== "ALSO_KNOWN_AS");
   const alsoKnownAs = results.filter((m) => m.by === "ALSO_KNOWN_AS");
   const groupsByCategory = useMemo(
-    () => Object.fromEntries(CATEGORIES.map((c) => [c, groupActivities(loggable.filter((a) => a.category === c))])),
-    [loggable],
+    () => Object.fromEntries(CATEGORIES.map((c) => [c, groups.filter((g) => g.versions[0].category === c)])),
+    [groups],
   );
-  const picks = catalog.quickPicks.map((c) => byCode.get(c)).filter((a): a is ActivityOption => a !== undefined);
+  const picks = catalog.quickPicks.flatMap((group) => groups.find((g) => g.group === group) ?? []);
+  const pick = (versions: readonly ActivityOption[]) => props.onPick(openingVersion(versions, props.lastLogs));
 
   return (
     <section className="flex flex-col gap-4">
@@ -326,9 +331,9 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
         <div className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold">Quick picks</h2>
           <div className="flex flex-wrap gap-2">
-            {picks.map((a) => (
-              <Chip key={a.code} size="md" onClick={() => onPick(a)}>
-                {a.name}
+            {picks.map((g) => (
+              <Chip key={g.group} size="md" onClick={() => pick(g.versions)}>
+                {g.label}
               </Chip>
             ))}
           </div>
@@ -352,11 +357,11 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
               <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or browse below.</li>
             )}
             {found.map((m) => (
-              <SearchResult key={m.activity.code} match={m} onPick={onPick} />
+              <SearchResult key={m.activity.group} match={m} onPick={pick} />
             ))}
             {alsoKnownAs.length > 0 && <li className="pt-2 text-sm font-semibold">Also known as</li>}
             {alsoKnownAs.map((m) => (
-              <SearchResult key={m.activity.code} match={m} onPick={onPick} />
+              <SearchResult key={m.activity.group} match={m} onPick={pick} />
             ))}
           </ul>
         )}
@@ -373,9 +378,9 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
             <ul className="flex flex-col pt-2">
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
-                  <RowButton onClick={() => onPick(g.versions[0])}>
+                  <RowButton onClick={() => pick(g.versions)}>
                     <span>{g.label}</span>
-                    <span className="shrink-0 text-xs opacity-60">{g.versions[0].skillName}</span>
+                    <span className="shrink-0 text-xs opacity-60">{g.skillName}</span>
                   </RowButton>
                 </li>
               ))}
@@ -387,20 +392,21 @@ export function ActivityPicker({ catalog, onPick }: { catalog: ActivitiesRespons
   );
 }
 
-/** One search result, with the alias that found it unless the name already says it. */
-export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (a: ActivityOption) => void }) {
-  const { activity: a, alias } = match;
-  const showAlias = alias !== null && !a.name.toLowerCase().includes(alias.toLowerCase());
+/** One search result, with the alias or the action that found it unless the name already says it. */
+export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (versions: ActivityOption[]) => void }) {
+  const { activity, versions } = match;
+  const [first] = versions;
+  const oneAction = versions.length === 1 && activity.versions.length > 1 && !amountPicks(first);
+  const foundBy = match.alias ?? (oneAction ? actionName(first) : null);
+  const showFoundBy = foundBy !== null && !activity.label.toLowerCase().includes(foundBy.toLowerCase());
   return (
     <li>
-      <RowButton onClick={() => onPick(a)}>
+      <RowButton onClick={() => onPick(versions)}>
         <span>
-          {a.name}
-          {showAlias && <span className="opacity-60"> ({alias})</span>}
+          {activity.label}
+          {showFoundBy && <span className="opacity-60"> ({foundBy})</span>}
         </span>
-        <span className="shrink-0 text-xs opacity-60">
-          {a.skillName} · {INTENSITY_LABEL[a.intensity]}
-        </span>
+        <span className="shrink-0 text-xs opacity-60">{activity.skillName}</span>
       </RowButton>
     </li>
   );
@@ -480,6 +486,7 @@ function LogForm(props: {
       activity={activity}
       turnInAmount={props.turnInAmount}
       catalog={props.catalog}
+      lastLogs={today.lastLogs}
       timesThatDay={dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length}
       dayWord={dayLogs === today.logs ? "today" : "that day"}
       error={error}
@@ -522,16 +529,17 @@ function LogForm(props: {
 }
 
 /**
- * One activity's amount, and its version: shown as the amount changes when the amount picks
- * it (the server says where each one starts), or asked for when it doesn't. Shared by logging,
- * which saves at once, and Missed Day Entry, which adds it to a list to save together.
+ * One activity's amount, and which one was done when its versions are different actions. It
+ * starts with the amount logged last (startingAmount). Shared by logging, which saves at once,
+ * and Missed Day Entry, which adds it to a list to save together.
  */
 export function ActivityForm(props: {
   activity: ActivityOption;
   catalog: readonly ActivityOption[];
+  lastLogs: readonly LastLog[];
   /** Filled in by a quest's Turn in button; the player can still change it. */
   turnInAmount?: number | null;
-  /** Editing a log: the amount it has, which stays when another version is chosen. */
+  /** Editing a log: the amount it has, which stays when another action is chosen. */
   loggedAmount?: number;
   /** A small heading over the activity's name. */
   eyebrow?: string;
@@ -553,24 +561,16 @@ export function ActivityForm(props: {
   question?: ReactNode;
 }) {
   const { activity, turnInAmount = null, timesThatDay } = props;
-  const [amount, setAmount] = useState(String(props.loggedAmount ?? turnInAmount ?? activity.defaultAmount));
+  const versions = useMemo(() => versionsOf(props.catalog, activity), [props.catalog, activity]);
+  const [amount, setAmount] = useState(() =>
+    String(props.loggedAmount ?? turnInAmount ?? startingAmount(activity, versions, props.lastLogs)),
+  );
   const [filledFromQuest, setFilledFromQuest] = useState(turnInAmount !== null);
   const [invalid, setInvalid] = useState<string | null>(null);
   const held = Boolean(props.question);
 
-  const versions = useMemo(
-    () =>
-      props.catalog
-        .filter((a) => a.activityGroup === activity.activityGroup && a.loggable)
-        .sort((x, y) => INTENSITY_ORDER[x.intensity] - INTENSITY_ORDER[y.intensity]),
-    [props.catalog, activity.activityGroup],
-  );
-  const amountPicks = activity.startsAt !== null;
-  const typed = Number(amount);
-  const picked = amountPicks && typed > 0 ? versions.filter((v) => v.startsAt !== null && v.startsAt <= typed).at(-1) : undefined;
-  /** The version this log will be, as far as the form knows. */
-  const version = picked ?? activity;
-  const done = picked && amountDone(picked.name, typed, picked.unit);
+  /** The version this log will be, which has its own safety note. */
+  const version = versionAtAmount(activity, versions, Number(amount));
 
   function submit() {
     const value = Number(amount);
@@ -588,7 +588,7 @@ export function ActivityForm(props: {
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div>
         {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
-        <h2 className="text-lg font-semibold">{amountPicks ? activityBaseName(activity.name) : activity.name}</h2>
+        <h2 className="text-lg font-semibold">{shownName(activity)}</h2>
         <p className="text-sm opacity-70">
           {activity.skillName} · {CATEGORY_LABELS[activity.category]}
         </p>
@@ -596,9 +596,9 @@ export function ActivityForm(props: {
 
       <SafetyNote note={version.safetyNote} />
 
-      {!amountPicks && versions.length > 1 && (
+      {!amountPicks(activity) && versions.length > 1 && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-semibold">Which version did you do?</legend>
+          <legend className="mb-1 text-sm font-semibold">Which one did you do?</legend>
           {versions.map((v) => (
             <label key={v.code} className="flex items-center gap-2 text-sm">
               <input
@@ -608,13 +608,11 @@ export function ActivityForm(props: {
                 disabled={held}
                 onChange={() => {
                   props.onChange(v);
-                  if (props.loggedAmount === undefined) setAmount(String(v.defaultAmount));
+                  if (props.loggedAmount === undefined) setAmount(String(startingAmount(v, versions, props.lastLogs)));
                   setFilledFromQuest(false);
                 }}
               />
-              <span>
-                {v.name} <span className="opacity-60">({INTENSITY_LABEL[v.intensity]})</span>
-              </span>
+              <span>{actionName(v)}</span>
             </label>
           ))}
         </fieldset>
@@ -635,11 +633,6 @@ export function ActivityForm(props: {
           disabled={held}
           onChange={(e) => setAmount(e.target.value)}
         />
-        {done && (
-          <p aria-live="polite" className="text-sm font-semibold">
-            {done.amount}: {done.name} <span className="font-normal opacity-60">({INTENSITY_LABEL[version.intensity]})</span>
-          </p>
-        )}
         {filledFromQuest && (
           <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
         )}
@@ -740,7 +733,6 @@ function LogList(props: {
 
 /** One log. While its day is open, a tap opens it for editing. */
 function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void }) {
-  const done = amountDone(log.activityName, log.amount, log.unit);
   const xpText = log.rewarded
     ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
         .filter(Boolean)
@@ -749,8 +741,8 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
   const content = (
     <span className="flex min-w-0 flex-1 flex-col gap-2">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{done.name}</span>
-        <span className="shrink-0 text-sm">{done.amount}</span>
+        <span className="font-semibold">{log.activityName}</span>
+        <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
       </span>
       <span className="text-xs opacity-70">
         {formatClock(log.doneAt)} · {xpText}
@@ -779,7 +771,7 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
 type Edit = { kind: "change"; activityCode: string; amount: number; doneAt?: string } | { kind: "delete" };
 
 /**
- * Editing one log: its activity, version, amount and time, or deleting it. The server works out what
+ * Editing one log: its activity, amount and time, or deleting it. The server works out what
  * the edit changes, and asks first when it would take back something already earned.
  */
 function EditLog(props: {
@@ -788,6 +780,7 @@ function EditLog(props: {
   day: OpenDay;
   isToday: boolean;
   catalog: ActivitiesResponse;
+  lastLogs: readonly LastLog[];
   onCancel: () => void;
   onSaved: (result: LogActionResponse, line: string) => void;
 }) {
@@ -848,9 +841,10 @@ function EditLog(props: {
         </Button>
         <ActivityPicker
           catalog={catalog}
+          // Its own activity again opens on what it was logged as.
+          lastLogs={[{ activityCode: log.activityCode, amount: log.amount }, ...props.lastLogs]}
           onPick={(a) => {
-            // Its own activity again: keep the version it was logged as.
-            setActivity(logged && a.activityGroup === logged.activityGroup ? logged : a);
+            setActivity(a);
             setChoosing(false);
           }}
         />
@@ -867,6 +861,7 @@ function EditLog(props: {
         eyebrow="Edit log"
         activity={activity}
         catalog={catalog.activities}
+        lastLogs={props.lastLogs}
         loggedAmount={sameActivity ? log.amount : undefined}
         timesThatDay={0}
         dayWord="today"
@@ -957,10 +952,9 @@ function EditQuestion(props: {
   );
 }
 
-/** "Gym - Light session, 30 minutes". */
+/** "Gym, 30 minutes". */
 function logLine(log: LogView): string {
-  const { name, amount } = amountDone(log.activityName, log.amount, log.unit);
-  return `${name}, ${amount}`;
+  return `${log.activityName}, ${formatAmount(log.amount, log.unit)}`;
 }
 
 const listOf = (parts: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(parts);

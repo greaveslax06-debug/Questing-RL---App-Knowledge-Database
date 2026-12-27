@@ -223,8 +223,8 @@ export type ActivityOption = {
   defaultAmount: number;
   maxAmountPerLog: number;
   /**
-   * The amount this version starts at when the amount picks the version (0 for Light), so the
-   * log form can show it. Null when the player says which version they did.
+   * The amount this version starts at when the amount picks the version (0 for Light), for its
+   * safety note. Null when its versions are different actions, and the player says which one.
    */
   startsAt: number | null;
   /** A short "listen to your body" line for an activity with real physical risk, or null. */
@@ -239,7 +239,11 @@ export type ActivityOption = {
   elite: { sessions: number | null } | null;
 };
 
+/** `quickPicks` are activity groups: each activity is one pick, whatever its versions. */
 export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: string[] };
+
+/** The amount a version was last logged with. Lists of these go newest first, one per version. */
+export type LastLog = { activityCode: string; amount: number };
 
 export type LogView = {
   id: string;
@@ -248,7 +252,6 @@ export type LogView = {
   activityCode: string;
   activityGroup: string;
   activityName: string;
-  intensity: "LIGHT" | "MODERATE" | "HEAVY";
   skillName: string;
   unit: string;
   amount: number;
@@ -308,6 +311,8 @@ export type TodayLogs = OpenDay & {
   missedDays: string[];
   /** When each active quest was picked: only what was done after that counts toward it. */
   questPicks: { activityGroup: string; pickedAt: string }[];
+  /** What the log form starts with. */
+  lastLogs: LastLog[];
 };
 
 /** POST /api/logs, PATCH and DELETE /api/logs/[id]. */
@@ -371,7 +376,7 @@ export type MissedDayView = {
 };
 
 /** GET /api/missed-days: the days that can be filled in, newest first. */
-export type MissedDaysResponse = { days: MissedDayView[] };
+export type MissedDaysResponse = { days: MissedDayView[]; lastLogs: LastLog[] };
 
 /** What a saved missed-day entry did. */
 export type FilledDayView = {
@@ -391,6 +396,7 @@ export type FillMissedDayResponse = {
   events: GameEvent[];
   filled: FilledDayView;
   days: MissedDayView[];
+  lastLogs: LastLog[];
 };
 
 export type LevelView = {

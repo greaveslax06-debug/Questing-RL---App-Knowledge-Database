@@ -58,7 +58,10 @@ function bestUpgrade(params: {
   exerciseLimitation: ExerciseLimitation | null;
 }): { rarity: UpgradeRarity; objectives: EliteObjective[] } | null {
   const { kind, asked, ...limits } = params;
-  if (kind === "ELITE") return eliteUpgrade({ ...limits, activity: asked.activity });
+  if (kind === "ELITE") {
+    // A catalog update can move an Elite quest to another version while an answer waits.
+    return asked.activity.eliteTarget === null ? null : eliteUpgrade({ ...limits, activity: asked.activity });
+  }
   const upgrade = standardUpgrade({ ...limits, quest: asked });
   if (!upgrade) return null;
   const { rarity, activity, targetAmount } = upgrade;

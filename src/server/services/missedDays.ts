@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/server/db";
 import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
+import { loadLastLogs } from "@/server/services/activities";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateToDb } from "@/server/services/day";
 import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
 import { countFilledDay, countFilledWeek, streakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
-import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDayView } from "@/lib/types";
+import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDaysResponse } from "@/lib/types";
 
 // Missed Day Entry (docs/LOGOUT_RITUAL.md, R4.4 of docs/IMPLEMENTATION_SPEC.md). The
 // player picks one of the days the server lists and saves everything they did that day in
@@ -29,8 +30,11 @@ function missedDayId(characterId: string, gameDate: GameDate): string {
   return createHash("sha256").update(`missed-day:${characterId}:${gameDate}`).digest("hex").slice(0, 32);
 }
 
-/** The days the player can fill in, newest first, with the logs each already has. Null without a character. */
-export async function getMissedDays(userId: string, now: Date): Promise<MissedDayView[] | null> {
+/**
+ * The days the player can fill in, newest first, with the logs each already has, and what the log
+ * form starts with. Null without a character.
+ */
+export async function getMissedDays(userId: string, now: Date): Promise<MissedDaysResponse | null> {
   const character = await prisma.character.findUnique({ where: { userId }, select: { id: true, ...DAY_CLOCK_SELECT } });
   if (!character) return null;
   const dates = await fillableDates(prisma, character.id, now);
@@ -40,11 +44,12 @@ export async function getMissedDays(userId: string, now: Date): Promise<MissedDa
     include: LOG_VIEW_INCLUDE,
   });
   const views = await logViews(logs, dayState(character, now));
-  return dates.map((gameDate) => ({
+  const days = dates.map((gameDate) => ({
     id: missedDayId(character.id, gameDate),
     gameDate,
     logs: views.filter((l) => l.gameDate === gameDate),
   }));
+  return { days, lastLogs: await loadLastLogs(prisma, character.id) };
 }
 
 /** Saves everything the player did on one of the listed days, and closes that day to entry. */
@@ -119,14 +124,14 @@ export async function fillMissedDay(
 
   const events = saved.events;
   const character = await getCharacterSheet(userId, now, events);
-  const days = await getMissedDays(userId, now);
+  const left = await getMissedDays(userId, now);
   const logs = await prisma.activityLog.findMany({
     where: { id: { in: saved.logIds } },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
     include: LOG_VIEW_INCLUDE,
   });
   const row = await prisma.character.findUnique({ where: { userId }, select: DAY_CLOCK_SELECT });
-  if (!character || !days || !row) throw new Error("Character missing after filling in a day");
+  if (!character || !left || !row) throw new Error("Character missing after filling in a day");
   return {
     ok: true,
     response: {
@@ -137,7 +142,7 @@ export async function fillMissedDay(
         logs: await logViews(logs, dayState(row, now)),
         streak: { count: character.streak.count, effect: saved.effect },
       },
-      days,
+      ...left,
     },
   };
 }

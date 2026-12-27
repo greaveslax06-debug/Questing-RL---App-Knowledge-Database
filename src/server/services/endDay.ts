@@ -6,7 +6,7 @@ import { getCharacterSheet, type ServiceError } from "@/server/services/characte
 import { dayClock, gameDateToDb } from "@/server/services/day";
 import { mainStreakView } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
-import { formatGameDate } from "@/lib/format";
+import { formatGameDate, shownActivity } from "@/lib/format";
 import type { DayCloseView, EndDayResponse, GameEvent, LateNightDetails } from "@/lib/types";
 
 // End the day (docs/LOGOUT_RITUAL.md, R4.3 of docs/IMPLEMENTATION_SPEC.md). Records the
@@ -70,9 +70,9 @@ async function dayClose(characterId: string, gameDate: GameDate, today: GameDate
   const { xpEarned, questIds } = daySummary(entries);
   const quests = await prisma.quest.findMany({
     where: { characterId, id: { in: questIds } },
-    select: { id: true, objectives: { where: { position: 0 }, select: { activity: { select: { name: true } } } } },
+    select: { id: true, objectives: { where: { position: 0 }, select: { activity: { select: { name: true, unit: true, versionsDifferBy: true } } } } },
   });
-  const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
+  const names = new Map(quests.map((q) => [q.id, shownActivity(q.objectives[0].activity).activityName]));
   return {
     gameDate,
     today: gameDate === today,
