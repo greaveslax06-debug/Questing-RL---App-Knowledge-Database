@@ -9,6 +9,7 @@ import {
   freshQuestsDue,
   pickBlock,
   skillHasQuests,
+  questXp,
   slotRerollsLeft,
   visibleQuestSlots,
   type Rng,
@@ -21,6 +22,7 @@ import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
 import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
 import {
+  OBJECTIVE_ORDER,
   activeQuestVersions,
   cardIsRetired,
   cardNow,
@@ -46,6 +48,7 @@ import {
 import { interestNames } from "@/server/services/skills";
 import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { eliteQuestStates, expireEliteQuests, questXpPaid, staleQuestIds } from "@/server/services/questProgress";
+import { waitingUpgrade } from "@/server/services/upgrades";
 import { judgeStreaks, mainStreakView, namedStreakViews } from "@/server/services/streaks";
 import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
@@ -62,10 +65,12 @@ import type {
   EffortPool,
   EliteSlotView,
   GameEvent,
+  QuestAskView,
   QuestCardView,
   QuestOfferView,
   QuestSlotView,
   SkillSlotView,
+  UpgradeOfferView,
 } from "@/lib/types";
 
 // Character creation and the character sheet (docs/CHARACTER_CREATION.md, M3 of
@@ -308,7 +313,7 @@ export async function getCharacterSheet(
         where: { status: "ACTIVE" },
         include: {
           objectives: {
-            orderBy: { id: "asc" },
+            orderBy: OBJECTIVE_ORDER,
             include: {
               activity: { include: { skill: { select: { name: true } } } },
               progress: { select: { amountCounted: true } },
@@ -423,25 +428,42 @@ export async function getCharacterSheet(
     const offer = randomOffers.find((o) => o.kind === kind && o.slotIndex === slotIndex);
     return offer ? viewOffer(offer) : null;
   };
+  // A picked quest whose upgrade isn't answered hasn't started. It shows as the question instead.
+  const started = (quest: (typeof character.quests)[number] | undefined) => (quest?.upgradeOffer === null ? quest : null);
+  const waiting = new Map(
+    await Promise.all(
+      character.quests
+        .filter((q) => q.upgradeOffer !== null)
+        .map(async (q) => [q.id, await upgradeOfferView(character, q)] as const),
+    ),
+  );
   const questSlots: QuestSlotView[] = [];
   for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
-    const quest = questsOf("STANDARD").find((q) => q.slotIndex === slotIndex);
+    const picked = questsOf("STANDARD").find((q) => q.slotIndex === slotIndex);
+    const quest = started(picked);
     questSlots.push({
       slotIndex,
+      upgrade: (picked && waiting.get(picked.id)) ?? null,
       quest: quest ? questView(quest, stale.has(quest.id)) : null,
       offer: slotOffer("STANDARD", slotIndex),
     });
   }
-  const eliteStates = await eliteQuestStates(prisma, character.id, questsOf("ELITE"));
+  const eliteStates = await eliteQuestStates(
+    prisma,
+    character.id,
+    questsOf("ELITE").filter((q) => started(q)),
+  );
   const eliteSlots = Array.from(
     { length: visibleQuestSlots(eliteSlotCount, occupiedSlots("ELITE")) },
     (_, slotIndex): EliteSlotView => {
-      const quest = questsOf("ELITE").find((q) => q.slotIndex === slotIndex);
+      const picked = questsOf("ELITE").find((q) => q.slotIndex === slotIndex);
+      const quest = started(picked);
       return {
         slotIndex,
+        upgrade: (picked && waiting.get(picked.id)) ?? null,
         quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate) : null,
         offer: slotOffer("ELITE", slotIndex),
-        nextCardsOn: quest ? null : (eliteWaits.get(slotIndex) ?? null),
+        nextCardsOn: picked ? null : (eliteWaits.get(slotIndex) ?? null),
       };
     },
   );
@@ -562,7 +584,7 @@ async function cardViews(
   now: Date,
 ): Promise<(card: OfferRow["cards"][number], kind: OfferRow["kind"]) => QuestCardView> {
   const [activeQuests, modifiedToday, fullPools] = await Promise.all([
-    activeQuestVersions(prisma, character.id),
+    activeQuestVersions(prisma, character.id, true),
     modifiedGroupsOn(prisma, character.id, today),
     fullPoolsToday(prisma, character.id, now),
   ]);
@@ -619,12 +641,56 @@ type QuestRow = Prisma.QuestGetPayload<{
   };
 }>;
 
+/** What a quest pays with room in its load pool and no buffs: its card's XP times its rarity. */
+function fullXp(quest: { kind: QuestRow["kind"]; xpReward: number }, rarity: QuestRow["rarity"]): number {
+  return questXp({ type: quest.kind, baseXp: quest.xpReward, rarity, poolMultiplier: 1 });
+}
+
+/** The upgrade question: the quest as it was picked beside what it would become. */
+async function upgradeOfferView(
+  character: { id: string; exerciseLimitation: ExerciseLimitation | null },
+  quest: QuestRow,
+): Promise<UpgradeOfferView> {
+  const upgrade = await waitingUpgrade(prisma, {
+    characterId: character.id,
+    exerciseLimitation: character.exerciseLimitation,
+    quest,
+  });
+  const about = upgrade
+    ? await prisma.activity.findMany({
+        where: { id: { in: upgrade.objectives.map((o) => o.activityId) } },
+        select: { id: true, name: true, unit: true, safetyNote: true },
+      })
+    : [];
+  const ask = (
+    activity: { name: string; unit: string; safetyNote: string | null },
+    { targetAmount, sessions }: { targetAmount: number; sessions: number | null },
+  ): QuestAskView => ({
+    activityName: activity.name,
+    unit: activity.unit,
+    targetAmount,
+    sessions,
+    safetyNote: activity.safetyNote,
+  });
+  return {
+    questId: quest.id,
+    kind: quest.kind,
+    picked: { asks: quest.objectives.map((o) => ask(o.activity, o)), xpReward: quest.xpReward },
+    upgrade: upgrade && {
+      rarity: upgrade.rarity,
+      asks: upgrade.objectives.map((o) => ask(about.find((a) => a.id === o.activityId)!, o)),
+      xpReward: fullXp(quest, upgrade.rarity),
+    },
+  };
+}
+
 function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
   // Standard quests have exactly one objective.
   const objective = quest.objectives[0];
   const counted = objective.progress.reduce((sum, p) => sum + p.amountCounted, 0);
   return {
     id: quest.id,
+    rarity: quest.rarity,
     activityCode: objective.activity.code,
     activityName: objective.activity.name,
     skillName: objective.activity.skill.name,
@@ -632,9 +698,9 @@ function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
     unit: objective.activity.unit,
     targetAmount: objective.targetAmount,
     progress: Math.min(counted, objective.targetAmount),
-    remaining: amountStillNeeded(objective.targetAmount, counted),
+    remaining: amountStillNeeded(objective.targetAmount, counted, objective.activity.maxAmountPerLog),
     stale,
-    xpReward: quest.xpReward,
+    xpReward: fullXp(quest, quest.rarity),
     safetyNote: objective.activity.safetyNote,
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };
@@ -648,6 +714,7 @@ function eliteQuestView(
   const endsOn = gameDateFromDb(quest.endsOn!);
   return {
     id: quest.id,
+    rarity: quest.rarity,
     objectives: quest.objectives.map((o, i) => {
       const state = states[i];
       // A session is one day's, so what's left of it starts over each day.
@@ -666,13 +733,13 @@ function eliteQuestView(
         needed: state.needed,
         done: state.complete,
         today: o.sessions === null ? null : { amount: todayAmount, sessionDone },
-        remaining: amountStillNeeded(o.targetAmount, counted),
+        remaining: amountStillNeeded(o.targetAmount, counted, o.activity.maxAmountPerLog),
         safetyNote: o.activity.safetyNote,
       };
     }),
     endsOn,
     daysLeft: eliteDaysLeft(endsOn, today),
-    xpReward: quest.xpReward,
+    xpReward: fullXp(quest, quest.rarity),
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };
 }
@@ -685,13 +752,15 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     where: { characterId, status: "COMPLETED" },
     orderBy: { completedAt: "desc" },
     take: COMPLETED_QUESTS_SHOWN,
-    include: { objectives: { orderBy: { id: "asc" }, include: { activity: { select: { name: true, unit: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true } } } } },
   });
   const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({
     id: q.id,
     kind: q.kind,
+    rarity: q.rarity,
     activityName: q.objectives[0].activity.name,
+    related: q.objectives.slice(1).map((o) => o.activity.name),
     unit: q.objectives[0].activity.unit,
     targetAmount: q.objectives[0].targetAmount,
     sessions: q.objectives[0].sessions,

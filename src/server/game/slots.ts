@@ -1,6 +1,6 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { CARDS_PER_OFFER, EFFECT_RULES, SLOTS, STANDARD_QUESTS } from "./config";
+import { CARDS_PER_OFFER, EFFECT_RULES, SLOTS, STANDARD_QUESTS, UPGRADE_ODDS } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -42,7 +42,12 @@ export type LevelUnlocks = {
   modifyQuests: boolean;
   /** Buffs and debuffs. */
   statusEffects: boolean;
+  /** Quest upgrades: offered from now on (Level 10), offered more often (20 and 30), or null. */
+  questUpgrades: "NEW" | "BETTER" | null;
 };
+
+/** How far along UPGRADE_ODDS a level is. The first step has no upgrades. */
+const upgradeStep = (level: number) => UPGRADE_ODDS.filter((step) => level >= step.fromLevel).length - 1;
 
 /** What going from one level to a higher one unlocks (shown on the level-up moment). */
 export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
@@ -54,6 +59,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     eliteSlots: Math.max(0, eliteQuestSlots(toLevel) - eliteQuestSlots(fromLevel)),
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),
     offerCards: offerCards > cardsPerOffer(fromLevel) ? offerCards : null,
+    questUpgrades: upgradeStep(toLevel) <= upgradeStep(fromLevel) ? null : upgradeStep(fromLevel) === 0 ? "NEW" : "BETTER",
   };
 }
 

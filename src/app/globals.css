@@ -24,6 +24,11 @@
   --progress-streak: #b4462a;
   --progress-quests: #3f7a3a;
   --progress-mastery: #4b5ea6;
+  /* How rare a quest is: grey, green, blue and purple (docs/LEVEL_UNLOCKS.md, Quest Upgrades). */
+  --rarity-common: #6b6359;
+  --rarity-uncommon: #3a7434;
+  --rarity-rare: #2c5fa3;
+  --rarity-epic: #7a3da3;
   /* Google's own sign-in button, as Google's branding guidelines set it. Don't restyle. */
   --google-button-fill: #ffffff;
   --google-button-stroke: #747775;
@@ -47,6 +52,10 @@
     --progress-streak: #eb8059;
     --progress-quests: #85c072;
     --progress-mastery: #95a8ec;
+    --rarity-common: #b5ac9d;
+    --rarity-uncommon: #85c072;
+    --rarity-rare: #7fb2f0;
+    --rarity-epic: #cb9bee;
     --google-button-fill: #131314;
     --google-button-stroke: #8e918f;
     --google-button-text: #e3e3e3;
@@ -66,6 +75,10 @@
   --color-progress-streak: var(--progress-streak);
   --color-progress-quests: var(--progress-quests);
   --color-progress-mastery: var(--progress-mastery);
+  --color-rarity-common: var(--rarity-common);
+  --color-rarity-uncommon: var(--rarity-uncommon);
+  --color-rarity-rare: var(--rarity-rare);
+  --color-rarity-epic: var(--rarity-epic);
   --color-google-button-fill: var(--google-button-fill);
   --color-google-button-stroke: var(--google-button-stroke);
   --color-google-button-text: var(--google-button-text);

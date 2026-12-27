@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { QuestRarity } from "./types";
 
 // Inputs for the quest offer routes. The client sends only which card; the server
 // decides everything else.
@@ -42,6 +43,13 @@ export function readCreateQuest(params: URLSearchParams): CreateQuestInput | nul
   return parsed.success ? parsed.data : null;
 }
 
+export const RARITY_LABELS: Record<QuestRarity, string> = {
+  COMMON: "Common",
+  UNCOMMON: "Uncommon",
+  RARE: "Rare",
+  EPIC: "Epic",
+};
+
 /** Why a card on show can't be picked. */
 export type PickBlock = "ACTIVITY_IN_USE" | "SEALED" | "ALREADY_MODIFIED_TODAY";
 
@@ -61,6 +69,9 @@ export const offerIdParam = z.string().min(1).max(64);
 
 /** Quest ids (an unknown id answers "not found"). */
 export const questIdParam = z.string().min(1).max(64);
+
+/** Body of POST /api/quests/[id]/upgrade: the answer to an upgrade, which starts the quest. */
+export const upgradeInput = z.strictObject({ answer: z.enum(["ACCEPT", "KEEP"]) });
 
 /** Body of POST /api/quests/[id]/stale: the answer to "Still on your path?". */
 export const staleQuestInput = z.strictObject({ answer: z.enum(["KEEP", "SWAP"]) });

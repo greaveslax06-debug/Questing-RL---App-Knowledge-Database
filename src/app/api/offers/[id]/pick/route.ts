@@ -3,7 +3,8 @@ import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http
 import { pickCard } from "@/server/services/quests";
 
 // POST: pick one card from an open offer. Body: { position }. The card becomes the
-// slot's active quest; the other cards are discarded. Returns the updated character.
+// slot's active quest; the other cards are discarded. From Level 10 it can come with an upgrade to
+// answer (POST /api/quests/[id]/upgrade), and the quest starts with the answer. Returns the updated character.
 
 export async function POST(request: Request, ctx: RouteContext<"/api/offers/[id]/pick">) {
   const userId = await sessionUserId();
@@ -14,7 +15,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/offers/[id]
   const parsed = await parseBody(request, cardChoiceInput);
   if (!parsed.ok) return parsed.response;
 
-  const result = await pickCard(userId, id.data, parsed.data.position, new Date());
+  const result = await pickCard(userId, id.data, parsed.data.position, new Date(), Math.random);
   if (!result.ok) return jsonError(result.status, result.code, result.message);
   return Response.json(result.response);
 }

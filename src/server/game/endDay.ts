@@ -58,7 +58,7 @@ export function daySummary(entries: readonly XpEntry[]): {
 // The day recap
 // ---------------------------------------------------------------------------
 
-/** One quest's progress, as each log counted toward it. */
+/** Progress on one thing a quest asks for, as each log counted toward it. */
 export type RecapQuest = { id: string; contributions: readonly { gameDate: GameDate; amountCounted: number }[] };
 
 /**

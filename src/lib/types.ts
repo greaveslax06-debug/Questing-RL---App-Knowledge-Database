@@ -12,6 +12,9 @@ export type EffortPool = "PHYSICAL" | "MENTAL";
 
 export type QuestKind = "STANDARD" | "ELITE";
 
+/** How rare a quest is. An upgrade raises it from Common (docs/QUEST_SYSTEM.md, Upgrades). */
+export type QuestRarity = "COMMON" | "UNCOMMON" | "RARE" | "EPIC";
+
 /** What a level opens. `modifyQuests` is changing cards and creating quests; `statusEffects` is buffs and debuffs. */
 export type LevelUnlocksView = {
   questSlots: number;
@@ -21,6 +24,8 @@ export type LevelUnlocksView = {
   offerCards: number | null;
   modifyQuests: boolean;
   statusEffects: boolean;
+  /** Quest upgrades: offered from now on, offered more often, or null. */
+  questUpgrades: "NEW" | "BETTER" | null;
 };
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
@@ -29,8 +34,20 @@ export type GameEvent =
   | { type: "LEVEL_UP"; from: number; to: number; unlocks: LevelUnlocksView }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
-  /** `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any. */
-  | { type: "QUEST_COMPLETED"; questId: string; kind: QuestKind; activityName: string; xpPaid: number; reducedPool: EffortPool | null }
+  /**
+   * `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any.
+   * `related` names the activities an upgrade added to an Elite quest.
+   */
+  | {
+      type: "QUEST_COMPLETED";
+      questId: string;
+      kind: QuestKind;
+      rarity: QuestRarity;
+      activityName: string;
+      related: string[];
+      xpPaid: number;
+      reducedPool: EffortPool | null;
+    }
   /** A log edit left a completed quest short of its target. */
   | { type: "QUEST_UNDONE"; questId: string; activityName: string; outcome: UndoneQuestOutcome }
   /** A change to the buffs a completed quest was paid with changed its XP. */
@@ -255,9 +272,21 @@ export type LogView = {
 export type DayRecapView = {
   /** Character XP from that day's logs, quests and achievements. */
   xpEarned: number;
-  questsCompleted: { id: string; activityName: string; xpPaid: number }[];
-  /** Quests that day's logs moved forward. `progress` is where that day left them. */
-  questsMoved: { id: string; activityName: string; unit: string; movedBy: number; progress: number; targetAmount: number }[];
+  questsCompleted: { id: string; activityName: string; related: string[]; xpPaid: number }[];
+  /**
+   * What that day's logs moved forward, one entry for each thing a quest asks for. `progress` is
+   * where that day left it. `partOf` names the Elite quest an upgrade added it to, or is null for
+   * a quest's own activity.
+   */
+  questsMoved: {
+    id: string;
+    activityName: string;
+    partOf: string | null;
+    unit: string;
+    movedBy: number;
+    progress: number;
+    targetAmount: number;
+  }[];
   achievements: { code: string; title: string; xpReward: number }[];
   /** Buffs the day's logs earned, even ones that have run out, and debuffs for the day after. */
   effects: { name: string; kind: "BUFF" | "DEBUFF"; does: string }[];
@@ -431,8 +460,32 @@ export type CreatedOfferView = QuestOfferView & {
   source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
 };
 
+/** One thing a quest would ask for, on the upgrade question. */
+export type QuestAskView = {
+  activityName: string;
+  unit: string;
+  targetAmount: number;
+  /** Sessions, for an Elite quest that asks for them. */
+  sessions: number | null;
+  safetyNote: string | null;
+};
+
+/**
+ * A quest that was picked and rolled an upgrade. It holds its slot, and starts once the player
+ * answers: with the upgrade or as it was picked.
+ */
+export type UpgradeOfferView = {
+  questId: string;
+  kind: QuestKind;
+  /** The quest as it was picked. */
+  picked: { asks: QuestAskView[]; xpReward: number };
+  /** What it would become. Null when nothing it could be is open to the player any more. */
+  upgrade: { rarity: QuestRarity; asks: QuestAskView[]; xpReward: number } | null;
+};
+
 export type ActiveQuestView = {
   id: string;
+  rarity: QuestRarity;
   activityCode: string;
   activityName: string;
   skillName: string;
@@ -441,10 +494,11 @@ export type ActiveQuestView = {
   unit: string;
   targetAmount: number;
   progress: number;
-  /** What the Turn in button fills in: the amount still needed, worked out on the server. */
+  /** What the Turn in button fills in: the amount still needed, up to what one log can hold. */
   remaining: number;
   /** It hasn't moved for a while, so its panel asks "Still on your path?". */
   stale: boolean;
+  /** Its card's XP times its rarity. */
   xpReward: number;
   safetyNote: string | null;
   mentor: { speaker: string; line: string };
@@ -467,26 +521,30 @@ export type EliteObjectiveView = {
   done: boolean;
   /** For sessions: what today's logs add up to so far, and whether that already made one. */
   today: { amount: number; sessionDone: boolean } | null;
-  /** What Turn in fills in: the amount the next session or the project still needs. */
+  /** What Turn in fills in: the amount the next session or the project still needs, up to what one log can hold. */
   remaining: number;
   safetyNote: string | null;
 };
 
 export type ActiveEliteQuestView = {
   id: string;
+  rarity: QuestRarity;
+  /** Its own activity first, then the related ones an upgrade added. */
   objectives: EliteObjectiveView[];
   /** The last game date it runs through. It ends when that day closes, at 3:00 AM. */
   endsOn: string;
   /** Days left after today: 0 on the last one. */
   daysLeft: number;
+  /** Its card's XP times its rarity. */
   xpReward: number;
   mentor: { speaker: string; line: string };
 };
 
-/** An Elite quest slot: its quest, its cards, or the date its next cards come. */
+/** An Elite quest slot: its quest, a picked one waiting on its upgrade, its cards, or the date its next cards come. */
 export type EliteSlotView = {
   slotIndex: number;
   quest: ActiveEliteQuestView | null;
+  upgrade: UpgradeOfferView | null;
   offer: QuestOfferView | null;
   /** After a completed quest: the game date the slot gets new cards. */
   nextCardsOn: string | null;
@@ -495,7 +553,10 @@ export type EliteSlotView = {
 export type CompletedQuestView = {
   id: string;
   kind: QuestKind;
+  rarity: QuestRarity;
   activityName: string;
+  /** The activities an upgrade added to an Elite quest. */
+  related: string[];
   unit: string;
   targetAmount: number;
   /** The sessions an Elite quest asked for. Null for a project, and for a Standard quest. */
@@ -508,6 +569,8 @@ export type CompletedQuestView = {
 export type QuestSlotView = {
   slotIndex: number;
   quest: ActiveQuestView | null;
+  /** A picked quest waiting on its upgrade. */
+  upgrade: UpgradeOfferView | null;
   offer: QuestOfferView | null;
 };
 

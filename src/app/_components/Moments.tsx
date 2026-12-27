@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { reducedXpLine } from "@/lib/format";
+import { questKindName, reducedXpLine, withRelated } from "@/lib/format";
 import type { GameEvent, LevelUnlocksView } from "@/lib/types";
 import { MomentDialog, type MomentContent } from "./ui";
 
@@ -38,7 +38,19 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.offerCards !== null) {
     lines.push(`Your choices widen. New quest offers now deal ${u.offerCards} cards.`);
   }
+  if (u.questUpgrades === "NEW") {
+    lines.push("Quest upgrades begin. A quest you accept as dealt may now offer to become a rarer one, which asks for more and pays more.");
+  }
+  if (u.questUpgrades === "BETTER") {
+    lines.push("Fortune favors you. Rarer quest upgrades now come your way more often.");
+  }
   return lines;
+}
+
+/** What the next unlock line says about quest upgrades. */
+export function upgradesUnlock(upgrades: LevelUnlocksView["questUpgrades"]): string | null {
+  if (upgrades === null) return null;
+  return upgrades === "NEW" ? "quest upgrades" : "better odds of rare quest upgrades";
 }
 
 function nextUnlockLine(next: CharacterUnlock): string | null {
@@ -50,6 +62,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards in every new quest offer` : null,
+    upgradesUnlock(next.questUpgrades),
   ]
     .filter(Boolean)
     .join(" and ");
@@ -193,10 +206,10 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           {
             key,
             icon: "⚔️",
-            eyebrow: e.kind === "ELITE" ? "Elite quest complete" : "Quest complete",
+            eyebrow: `${questKindName(e)} complete`,
             title: e.activityName,
             detail: `+${e.xpPaid} XP`,
-            lines: e.reducedPool ? [reducedXpLine(e.reducedPool, "quest")] : [],
+            lines: [withRelated(e.related), e.reducedPool && reducedXpLine(e.reducedPool, "quest")].flatMap((l) => l ?? []),
           },
         ];
       case "ACHIEVEMENT_UNLOCKED":

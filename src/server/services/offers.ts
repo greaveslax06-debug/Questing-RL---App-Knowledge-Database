@@ -57,6 +57,9 @@ export function toQuestActivity(a: Activity & { skill: { name: string } }): Elit
   };
 }
 
+/** A quest's objectives, its own activity first. */
+export const OBJECTIVE_ORDER = { position: "asc" } as const;
+
 /** The sessions an Elite quest of an activity asks for, or null for a project. */
 export function eliteSessions(activity: EliteActivity): number | null {
   const { target } = eliteObjective(activity);
@@ -103,10 +106,14 @@ export function mentorLineNow<L>(card: { mentorLine: L; changedMentorLine: L | n
 
 const VERSION = { select: { code: true, activityGroup: true } } as const;
 
-/** What the character's active quests ask for. */
-export async function activeQuestVersions(tx: Tx, characterId: string): Promise<VersionRef[]> {
+/**
+ * What the character's active quests ask for, for dealing cards: none is dealt for any of it.
+ * `ownOnly` leaves out the activities an upgrade added to an Elite quest, for picking one: a card
+ * already on show for those can still be picked, and a log then counts toward both quests.
+ */
+export async function activeQuestVersions(tx: Tx, characterId: string, ownOnly = false): Promise<VersionRef[]> {
   const objectives = await tx.questObjective.findMany({
-    where: { quest: { characterId, status: "ACTIVE" } },
+    where: { quest: { characterId, status: "ACTIVE" }, ...(ownOnly && { position: 0 }) },
     select: { activity: VERSION },
   });
   return objectives.map((o) => o.activity);
@@ -153,7 +160,8 @@ async function endedQuestsInSlot(tx: Tx, characterId: string, slot: QuestSlot): 
     status: true,
     completedAt: true,
     droppedAt: true,
-    objectives: { select: { activity: { select: { activityGroup: true } } } },
+    // Its own activity, not the ones an upgrade added.
+    objectives: { where: { position: 0 }, select: { activity: { select: { activityGroup: true } } } },
   } as const;
   const where = { characterId, kind: slot.kind, slotIndex: slot.slotIndex };
   const [completed, dropped] = await Promise.all([
@@ -175,7 +183,7 @@ async function endedQuestsInSlot(tx: Tx, characterId: string, slot: QuestSlot): 
  * The activities that wait to be chosen and that this player has chosen: logged, or in a
  * skill slot. New ones are saved, so an activity stays chosen from then on.
  */
-async function loadChosen(
+export async function loadChosen(
   tx: Tx,
   characterId: string,
   catalog: readonly EliteActivity[],

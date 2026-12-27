@@ -13,15 +13,16 @@ import {
   type UndoneQuestOutcome,
 } from "@/server/game/settle";
 import { DAY_CLOCK_SELECT, dayClock, gameDateFromDb, gameDateToDb, passedOverDates } from "@/server/services/day";
-import { openSlotKey, toQuestActivity } from "@/server/services/offers";
+import { OBJECTIVE_ORDER, openSlotKey, toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 import type { Prisma } from "@prisma/client";
-import type { LoadPool } from "@/server/game/config";
+import type { LoadPool, QuestRarity } from "@/server/game/config";
 import type { EffortPool, GameEvent } from "@/lib/types";
 
 // Quest progress from logs (docs/QUEST_SYSTEM.md, Quest Progress and Rewards). Every log
 // action recalculates the active quests from the logs, inside the same locked transaction
-// as the log's own rewards. Planning and saving are split so the caller can add the quest
+// as the log's own rewards. A quest whose upgrade hasn't been answered hasn't started, so it's
+// left out everywhere here. Planning and saving are split so the caller can add the quest
 // XP to the log XP and check for a level change before anything is written.
 //
 // A log edit can also leave a completed quest short of its target, which undoes it
@@ -30,7 +31,7 @@ import type { EffortPool, GameEvent } from "@/lib/types";
 
 const QUEST_INCLUDE = {
   objectives: {
-    orderBy: { id: "asc" },
+    orderBy: OBJECTIVE_ORDER,
     include: {
       activity: { include: { skill: { select: { name: true } } } },
       progress: { select: { logId: true, amountCounted: true } },
@@ -71,6 +72,7 @@ const pickedQuest = (q: PickedQuestRow) => ({
   pickedAt: q.pickedAt,
   pickedOn: gameDateFromDb(q.pickedOn),
   xpReward: q.xpReward,
+  rarity: q.rarity,
 });
 
 /** Every log that could count toward one of these quests: those done since the first pick. */
@@ -105,8 +107,8 @@ export type QuestPlan = {
   settlement: QuestSettlement;
   /** What's stored now, by objective: logId -> amount counted. */
   stored: Map<string, Map<string, number>>;
-  /** Each active quest's activity name, for the events. */
-  names: Map<string, string>;
+  /** Each active quest's activity names, its own first, and its rarity, for the events. */
+  about: Map<string, { names: string[]; rarity: QuestRarity }>;
 };
 
 /** What a completed quest is paid by, on the days an action can have changed. */
@@ -118,7 +120,7 @@ export type QuestPay = {
 
 export async function planQuestProgress(tx: Tx, characterId: string, pay: QuestPay): Promise<QuestPlan> {
   const quests = await tx.quest.findMany({
-    where: { characterId, status: "ACTIVE" },
+    where: { characterId, status: "ACTIVE", upgradeOffer: null },
     include: QUEST_INCLUDE,
   });
   const settlement = settleQuests({
@@ -127,11 +129,13 @@ export async function planQuestProgress(tx: Tx, characterId: string, pay: QuestP
     poolsOn: pay.poolsOn,
     effectFor: (logId) => pay.effectFor(logId) ?? 1,
   });
-  const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
-  return { settlement, stored: storedProgress(quests), names };
+  const about = new Map(
+    quests.map((q) => [q.id, { names: q.objectives.map((o) => o.activity.name), rarity: q.rarity }]),
+  );
+  return { settlement, stored: storedProgress(quests), about };
 }
 
-/** How far each active Elite quest is on its objectives, for the quest log. */
+/** How far each active Elite quest that has started is on its objectives, for the quest log. */
 export async function eliteQuestStates(
   db: Pick<Tx, "activityLog">,
   characterId: string,
@@ -149,7 +153,7 @@ export async function eliteQuestStates(
 export async function expireEliteQuests(tx: Tx, characterId: string, now: Date): Promise<number> {
   const clock = dayClock(await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }));
   const active = await tx.quest.findMany({
-    where: { characterId, kind: "ELITE", status: "ACTIVE" },
+    where: { characterId, kind: "ELITE", status: "ACTIVE" }, // No end date until its upgrade is answered.
     select: { id: true, endsOn: true },
   });
   const ended = active.filter((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, clock)).map((q) => q.id);
@@ -270,7 +274,7 @@ export async function repayQuests(
       finishedBy: { gameDate: { in: dates.map(gameDateToDb) }, deletedAt: null },
     },
     orderBy: [{ kind: "asc" }, { slotIndex: "asc" }],
-    include: { objectives: { orderBy: { id: "asc" }, select: { activity: { select: { name: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, select: { activity: { select: { name: true } } } } },
   });
   const repaid: RepaidQuest[] = [];
   for (const quest of quests) {
@@ -278,7 +282,13 @@ export async function repayQuests(
     if (!effect || quest.poolMultiplier === null) continue;
     const paid = await latestPayout(tx, characterId, quest.id);
     if (effect === paid.effectMultiplier || (neverLower && effect < paid.effectMultiplier)) continue;
-    const to = questXp({ type: quest.kind, baseXp: quest.xpReward, poolMultiplier: quest.poolMultiplier, effect });
+    const to = questXp({
+      type: quest.kind,
+      baseXp: quest.xpReward,
+      rarity: quest.rarity,
+      poolMultiplier: quest.poolMultiplier,
+      effect,
+    });
     await tx.xpLog.update({ where: { id: paid.id }, data: { amount: to, effectMultiplier: effect } });
     if (to !== paid.amount) {
       repaid.push({ questId: quest.id, activityName: quest.objectives[0].activity.name, from: paid.amount, to });
@@ -288,8 +298,8 @@ export async function repayQuests(
 }
 
 /**
- * The active quests that ask "Still on your path?" today. Elite quests never do. The dates are
- * saved on the quest, so the server's clock decides (docs/QUEST_SYSTEM.md, Server Rules).
+ * The active quests that ask "Still on your path?" today. Elite quests never do, and neither does
+ * one still waiting for its upgrade to be answered. The dates are saved on the quest, so the server's clock decides (docs/QUEST_SYSTEM.md, Server Rules).
  */
 export async function staleQuestIds(
   db: Pick<Tx, "passedOverDate">,
@@ -298,15 +308,18 @@ export async function staleQuestIds(
   quests: readonly {
     id: string;
     kind: QuestInput["kind"];
+    rarity: QuestRarity;
+    upgradeOffer: QuestRarity | null;
     pickedOn: Date;
     lastProgressOn: Date | null;
     lastKeptOn: Date | null;
   }[],
 ): Promise<Set<string>> {
-  const standard = quests.filter((q) => q.kind === "STANDARD");
+  const standard = quests.filter((q) => q.kind === "STANDARD" && q.upgradeOffer === null);
   if (standard.length === 0) return new Set();
   const dated = standard.map((q) => ({
     id: q.id,
+    rarity: q.rarity,
     pickedOn: gameDateFromDb(q.pickedOn),
     lastProgressOn: q.lastProgressOn && gameDateFromDb(q.lastProgressOn),
     lastKeptOn: q.lastKeptOn && gameDateFromDb(q.lastKeptOn),
@@ -318,7 +331,7 @@ export async function staleQuestIds(
 
 /**
  * What completed quests actually paid, by quest id. Diminishing returns can make it less
- * than the card's xpReward, so the XpLog entry is the record of it. One completed again after a
+ * than the card's XP and rarity give, so the XpLog entry is the record of it. One completed again after a
  * log edit undid it has an entry each time, and the latest is what it paid.
  */
 export async function questXpPaid(
@@ -400,11 +413,14 @@ export async function applyQuestProgress(
         gameDate: gameDateToDb(done.finishedOn),
       },
     });
+    const { names, rarity } = plan.about.get(done.questId)!;
     events.push({
       type: "QUEST_COMPLETED",
       questId: done.questId,
       kind: done.kind,
-      activityName: plan.names.get(done.questId) ?? "Quest",
+      rarity,
+      activityName: names[0],
+      related: names.slice(1),
       xpPaid: done.xpPaid,
       reducedPool: effortPool(done.reducedPool),
     });

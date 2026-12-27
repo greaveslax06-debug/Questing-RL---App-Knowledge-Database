@@ -666,6 +666,14 @@ model ChosenActivity {
   @@id([characterId, activityGroup])
 }
 
+// docs/QUEST_SYSTEM.md, Upgrades. An upgrade makes a Common quest one of the others.
+enum QuestRarity {
+  COMMON
+  UNCOMMON
+  RARE
+  EPIC
+}
+
 enum QuestStatus {
   ACTIVE
   COMPLETED
@@ -684,9 +692,16 @@ model Quest {
   status      QuestStatus @default(ACTIVE)
   // "characterId:kind:slotIndex" while ACTIVE, null after. Guarantees one active quest per slot.
   activeSlotKey String?   @unique
-  xpReward    Int
+  xpReward    Int         // The card's XP. The rarity multiplies it when it's paid
+  rarity      QuestRarity @default(COMMON)
+  // The upgrade the pick rolled, while the player hasn't answered it, with the activities it
+  // would add to an Elite quest. Until they answer, the quest hasn't started: no log counts
+  // toward it. The answer clears both and starts it.
+  upgradeOffer   QuestRarity?
+  upgradeRelated String[]     @default([])
   flavorText  String
   speaker     String
+  // When it was accepted: the pick, or the answer to its upgrade.
   pickedAt    DateTime    @default(now())
   // The game date it was picked on. A log counts only for a quest picked on its own game
   // date or earlier, so a late-night log for yesterday skips quests picked after midnight.
@@ -705,6 +720,8 @@ model Quest {
   finishedById   String?
   poolMultiplier Float?
   droppedAt   DateTime? // When it was dropped, swapped, closed as undone or found out of time
+  // Dropped or swapped since upgrades arrived (R7.4), so its rarity caps its slot's next upgrades.
+  capsSlot    Boolean   @default(false)
 
   character  Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   card       QuestCard        @relation(fields: [cardId], references: [id])
@@ -720,6 +737,8 @@ model Quest {
 model QuestObjective {
   id           String @id @default(cuid())
   questId      String
+  // 0 is the quest's own activity. An Elite upgrade adds related ones after it.
+  position     Int    @default(0)
   activityId   String
   // What to reach: the whole amount, or for sessions the amount that makes one day a session.
   targetAmount Float
