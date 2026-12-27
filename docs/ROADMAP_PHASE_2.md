@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-27 -->
 
 # **MVP Phase 2 Roadmap**
 
-Version: 0.7  
+Version: 0.10  
 Status: Draft  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 Owner: Travis  
 Related: \[ROADMAP\]BACKLOG, \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[TECH\_DOCUMENTATION\]IMPLEMENTATION\_SPEC, PROGRESS.md in the repo
 
@@ -36,13 +36,13 @@ The order follows what each system depends on. Small wins can slot into any roun
 | R5 | Character creation intake, attributes, load pools, diminishing returns | Attributes and load pools underpin buffs, Elite quests and adaptive questing |
 | Quest round | Modifying quests (Level 2), fresh quests each day, quests from an attribute or skill, daily rerolls, dropping quests, stale quests, log edits, the new catalog and hidden mastery | This is the core gameplay loop, so it has to work before more features are added |
 | R6 | Buffs and debuffs, sleep system, and the first named streaks (Well Rested\! and Forged Weekly\!) | Builds on attributes; opens the Level 2 unlock |
-| R7 | Elite quests, upgrades and rarity, 4th card, XP pacing check, and a time on every log | Bigger quests need load pools; pacing is best tuned once all XP sources exist |
-| R8 | Adaptive questing and hide similar quests | Needs interests (R5) and enough logging history |
-| R9 | Notifications, automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place |
+| R7 | Elite quests, upgrades and rarity, 4th card, XP pacing check, a time on every log, and simpler activities (one entry each, no version tags) | Bigger quests need load pools; pacing is best tuned once all XP sources exist |
+| R8 | On hold, maybe later: adaptive questing (interest scores) and hide similar quests. R9 comes next | Players now choose their own quests (Modify, quests from a skill or an attribute, rerolls), so the app may not need to guess what they like (decided 12/27/2026) |
+| R9 | Automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place. Notifications wait for the mobile app (decided 12/27/2026) |
 | R10 | Remaining level unlocks, skill swaps, identity titles, avatars | Fills in the level journey once the systems behind it exist |
 | R11 | Design system and restyle | Done once every screen exists, before anyone else starts using the app |
 
-After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complete. Post-MVP items (skill decay, sleep import, AI flavor text, currency, milestone quests, readiness, mixed sessions, player customization, a mobile app) stay in the backlog until then.
+After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complete. Round 8 isn't part of it. Post-MVP items (adaptive questing, skill decay, sleep import, AI flavor text, currency, milestone quests, readiness, mixed sessions, player customization, a mobile app with notifications) stay in the backlog until then.
 
 ## **Before Each Round**
 
@@ -52,7 +52,7 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 
 ## **Open Decisions**
 
-> * Notifications: web push from the web app, or wait for a mobile app?  
+> * Notifications: decided 12/27/2026. They wait for a mobile app.  
 > * Restyle timing: decided 12/04/2026. The restyle moved to the last round, so it's planned around the whole app; the shared theme in R2 keeps it cheap.
 
 ## **Change Log**
@@ -63,4 +63,7 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/07/2026: v0.4. How Work Flows: one question to route every note, small things noticed in the app go on the Polish notes tab, polish passes between milestones, and focus rounds for refining one system. R4 now starts with midnight days and a late-night window (decided 12/07/2026). Finishing yesterday's logout moved from R4 to R9, with automatic logout (decided 12/09/2026).  
 > * 12/24/2026: v0.5. Added the quest round between R5 and R6, led by modifying quests. R7 no longer has a second reroll (decided 12/24/2026).  
 > * 12/24/2026: v0.6. R6 also has the Well Rested\! and Forged Weekly\! streaks (decided 12/24/2026).  
-> * 12/25/2026: v0.7. R7 also has a time on every log (B-083), built before Elite quests reach the app (decided 12/25/2026).
+> * 12/25/2026: v0.7. R7 also has a time on every log (B-083), built before Elite quests reach the app (decided 12/25/2026).  
+> * 12/26/2026: v0.8. R7 also has simpler activities (B-084) and logs that remember the last amount (B-085), built before upgrades (decided 12/26/2026).  
+> * 12/27/2026: v0.9. R8 (adaptive questing and hide similar quests) is on hold and out of the MVP, and R9 comes next (decided 12/27/2026). Simpler activities (R7.3b) are built after upgrades instead.  
+> * 12/27/2026: v0.10. Notifications wait for the mobile app, so R9 is automatic logout and finishing yesterday's logout (decided 12/27/2026).

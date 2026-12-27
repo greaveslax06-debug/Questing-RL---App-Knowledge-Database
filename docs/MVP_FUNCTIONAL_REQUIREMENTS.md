@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-27 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.13  
+Version: 0.17  
 Status: Draft  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -139,11 +139,11 @@ The system shall support:
 * Standard quests  
 * Elite quests
 
-Milestone quests are a later phase and are not part of the MVP. From Level 10, the system shall offer quest upgrades (Uncommon, Rare, Epic) on top of these types, using the odds, rules and rewards in the unlock schedule. An upgrade offer shall stay on its quest until it's answered or the quest is completed, and shall step down to the highest rarity allowed by the slot's cap after a drop and by the user's exercise limitation. Modified quests get no upgrade (decided 12/25/2026). See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
+Milestone quests are a later phase and are not part of the MVP. From Level 10, the system shall offer quest upgrades (Uncommon, Rare, Epic) on top of these types, using the odds, rules and rewards in the unlock schedule. An upgrade offer shall be answered as part of accepting the quest, before the quest starts (decided 12/26/2026), and shall step down to the highest rarity allowed by the slot's cap after a drop and by the user's exercise limitation. Modified quests get no upgrade (decided 12/25/2026). See [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit).
 
 ### **REQ-QUEST-003**
 
-The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity, version and target before picking it. A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. On an Elite card, only the activity can be changed, and the version and target come from the catalog (decided 12/25/2026). An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds and a quest that returns after a log edit undoes it.
+The system shall let users pick one quest card from each offer and, from Level 2, modify a card's activity and target before picking it. The target shall decide the version, except for activities whose versions are different actions, where the user picks the action (decided 12/26/2026). A card changed to another category shall show a line from that category's mentor. A target shall not go above the activity's maximum amount per log. On an Elite card, only the activity can be changed, and the version and target come from the catalog (decided 12/25/2026). An activity shall be in only one active quest at a time, apart from the related activities an Elite upgrade adds and a quest that returns after a log edit undoes it.
 
 ### **REQ-QUEST-004**
 
@@ -317,7 +317,7 @@ The system shall prevent currency balances below zero.
 
 ### **REQ-INT-001**
 
-The system shall maintain interest scores on four catalog tiers (category, specialization, skill and activity), as defined in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.
+On hold and not part of the MVP: REQ-INT-001 to 006 (decided 12/27/2026). The system shall maintain interest scores on four catalog tiers (category, specialization, skill and activity), as defined in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.
 
 ### **REQ-INT-002**
 
@@ -345,7 +345,7 @@ The system shall persist interest scores between sessions.
 
 ### **REQ-REC-001**
 
-The system shall recommend quests based on interest scores.
+On hold and not part of the MVP: REQ-REC-001 to 004 (decided 12/27/2026). The system shall recommend quests based on interest scores.
 
 ### **REQ-REC-002**
 
@@ -379,7 +379,7 @@ Streaks shall increase when minimum activity requirements are met.
 
 ### **REQ-STREAK-003**
 
-The system shall notify users when a streak is at risk.
+Waits for the mobile app and not part of the MVP (decided 12/27/2026). The system shall notify users when a streak is at risk.
 
 ### **REQ-STREAK-004**
 
@@ -451,7 +451,7 @@ Time zone and sleep schedule changes shall take effect straight away. A time zon
 
 ### **REQ-LOG-001**
 
-The system shall let users change the activity, version, amount or time of, or delete, logs from the current game day (and, until 3:00 AM, from the day that just ended), and shall recalculate XP, daily limits, quest progress and achievements to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections). Every log shall have the time the activity was done, set to now unless the user picks another time that day (decided 12/25/2026).
+The system shall let users change the activity, version, amount or time of, or delete, logs from the current game day (and, until 3:00 AM, from the day that just ended), and shall recalculate XP, daily limits, quest progress and achievements to match (\[PRODUCT\]ACTIVITY\_CATALOG, Log corrections). Every log shall have the time the activity was done, set to now unless the user picks another time that day (decided 12/25/2026). The system shall list each activity once, without showing its Light, Moderate or Heavy version, and shall start a log at the user's last amount for that activity, or at what the quest still needs when turning in a quest (decided 12/26/2026).
 
 ### **REQ-LOG-002**
 
@@ -486,5 +486,9 @@ The MVP shall be considered functionally complete when a user can:
 * 12/24/2026: v0.10. A card changed to another category gets a line from that category's mentor (REQ-QUEST-003), and cards from an attribute or a skill stay until they're used or replaced (REQ-QUEST-017) (decided 12/24/2026).  
 * 12/24/2026: v0.11. Buffs and debuffs start at Level 2, and Well Rested comes from a daily sleep check-in (REQ-BUFF-001, REQ-BUFF-002). A quest undone by a log edit can return beside another quest for the same activity (REQ-QUEST-003) (decided 12/24/2026).  
 * 12/25/2026: v0.12. Round 7: Elite quests and upgrades have their rules (REQ-QUEST-002, 003, 010, 012, 014, 016 and 017\) (decided 12/25/2026).  
-* 12/25/2026: v0.13. Every log has the time it was done (REQ-LOG-001). It decides when effects start (REQ-BUFF-006) and whether a log counts toward a quest (REQ-QUEST-016) (B-083, decided 12/25/2026).
+* 12/25/2026: v0.13. Every log has the time it was done (REQ-LOG-001). It decides when effects start (REQ-BUFF-006) and whether a log counts toward a quest (REQ-QUEST-016) (B-083, decided 12/25/2026).  
+* 12/26/2026: v0.14. Activities show once with no version tags, and logs start at the last amount (REQ-LOG-001). A modified card's target decides its version (REQ-QUEST-003) (B-084 and B-085, decided 12/26/2026).  
+* 12/26/2026: v0.15. An upgrade offer is answered as part of accepting the quest (REQ-QUEST-002) (decided 12/26/2026).  
+* 12/27/2026: v0.16. Interest scoring and personalized recommendations (REQ-INT-001 to 006 and REQ-REC-001 to 004\) are on hold and not part of the MVP. REQ-DATA-001 doesn't need interest scores until they're built (decided 12/27/2026).  
+* 12/27/2026: v0.17. The streak-at-risk warning (REQ-STREAK-003) waits for the mobile app, with all notifications (decided 12/27/2026).
 

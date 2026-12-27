@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1vXHxAs_Jz2T3jKqQ3BeMmP3dUXyzwAQGkahZMjS_6WU/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1vXHxAs_Jz2T3jKqQ3BeMmP3dUXyzwAQGkahZMjS_6WU/edit | Exported 2026-12-27 -->
 
 # **Buffs & Debuffs System**
 
-Version: 0.5
+Version: 0.6
 
 Status: Draft. Built in Round 6\.
 
-Last Updated: 12/25/2026
+Last Updated: 12/26/2026
 
 Owner: Travis
 
@@ -26,7 +26,7 @@ These are the rules the app follows (decided 12/24/2026). The Effects tab of the
 * Order: diminishing returns first, then buffs and debuffs, then one rounding to a whole number, halves up. The per-activity limit and the 15 XP daily cap come last, so the cap still holds.  
 * All active buffs together add at most 25%. Debuffs come off after that: \+35% in buffs with Overtrained is \+25% \- 10% \= \+15%.  
 * Small numbers round: \+10% turns 5, 10 and 20 mastery XP into 6, 11 and 22\. A 5% buff leaves 5 at 5, and \-10% leaves 5 at 5 too, so the smallest logs don't always change.  
-* Edited logs: editing or deleting the log that earned a buff takes the buff back if nothing else that day earned it, and that day's later logs are worked out again. A completed quest the buff affected is worked out again too, up or down (decided 12/25/2026, replacing the rule that completed quests keep their XP). Changing when a log was done, or adding a log with an earlier time, works the same way. It changes only what buffs and debuffs did: diminishing returns and the daily limits stay in the order things were logged. Extra XP fits in what's left of the daily limits, so adding a log never lowers another log's XP. Moving or deleting a log can lower XP, and the app warns first when a completed quest would lose some (decided 12/25/2026). A debuff is worked out from the day's logs, so an edit can remove it too.  
+* Edited logs: editing or deleting the log that earned a buff takes the buff back if nothing else that day earned it, and that day's later logs are worked out again. A completed quest the buff affected is worked out again too, up or down (decided 12/25/2026, replacing the rule that completed quests keep their XP). Changing when a log was done, or adding a log with an earlier time, works the same way. It changes only what buffs and debuffs did: diminishing returns and the daily limits stay in the order things were logged. Extra XP fits in what's left of the daily limits, so adding a log never lowers another log's XP or a quest's, even when it brings a debuff to logs made after midnight (as built in R7.1b). Quests completed before R7.1b keep the XP they paid. Moving or deleting a log can lower XP, and the app warns first when a completed quest would lose some (decided 12/25/2026). A debuff is worked out from the day's logs, so an edit can remove it too.  
 * Missed Day Entry gives no buffs or debuffs, and isn't changed by any.  
 * Debuffs come from what was logged, not from opening the app, so skipping a day doesn't avoid one.  
 * Display: the Character tab lists active buffs and debuffs with what each one does and the time left. Tapping one shows what earned it. A log's result says when a buff starts, and the day recap lists the ones that day earned. The words describe what happened and never shame the player.
@@ -56,7 +56,8 @@ Burnout Warning counts the Deep work activity only. Overtrained uses strain (\[P
 * 12/24/2026: v0.2. The rules for Round 6: when effects start, how long they last, what they change, the order, the cap, and edits. The effects match the approved Effects tab. Overtrained also takes 25% off the strained attribute's points. The older sections are kept as early ideas (decided 12/24/2026).  
 * 12/25/2026: v0.3. Nourished counts only meals, not snacks. A daily total adds up only the versions of an activity that have the effect's rule (decided 12/25/2026).  
 * 12/25/2026: v0.4. Healthy eating no longer has a Snack version (B-082), so all of its versions count toward Nourished.  
-* 12/25/2026: v0.5. Buffs go by when an activity was done, and completed quests are worked out again when a buff that affected them changes (B-083, decided 12/25/2026).
+* 12/25/2026: v0.5. Buffs go by when an activity was done, and completed quests are worked out again when a buff that affected them changes (B-083, decided 12/25/2026).  
+* 12/26/2026: v0.6. Two details from the R7.1b build: adding a log never lowers what another log or a quest paid, and quests completed before R7.1b keep their XP.
 
 ## **Early Ideas**
 

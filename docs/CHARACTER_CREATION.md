@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-27 -->
 
 # **Character Creation**
 
-Version: 0.10  
+Version: 0.12  
 **Status:** Draft  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -45,7 +45,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 ### **Screen 4: What are you into?**
 
 > * The player picks 1 to 3 interests. Interests are the catalog's specializations (Strength Training, Music, Reading and so on), shown as chips grouped under the five life categories, so the player sees how the categories are organized.  
-> * Each pick gives that specialization a starting interest score, so early quest suggestions lean toward it: \+30 at the specialization and category tiers (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM). Until interest scores are built (Round 8), the picks are saved and only pre-fill the starter skills; they get their scores then (decided 12/12/2026).  
+> * Each pick gives that specialization a starting interest score, so early quest suggestions lean toward it: \+30 at the specialization and category tiers (see \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM). Interest scores are on hold (decided 12/27/2026), so the picks are saved and only pre-fill the starter skills.  
 > * Picks pre-fill the starter skills on the next screen. An interest with one skill pre-fills that skill. An interest with several skills (Music, Art & Crafts, Outdoors, Sports, Games) only suggests them, and the player taps the ones they do (decided 12/12/2026).
 
 ### **Screen 5: Choose your starter skills**
@@ -58,12 +58,12 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 ### **Screen 6: Your day**
 
 > * Time zone, detected from the device and shown as text, not a picker (required). Days, streaks and the daily fresh quests question use it. It follows the device at every visit, so a change applies straight away and there's nothing to set in settings (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES).  
-> * Sleep schedule: usual bedtime and wake time (required), for example 11:00 PM and 8:00 AM. It's a standing target, not logged each night, and can be changed in settings. It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It drives the logout prompt, automatic logout and the login reminder (\[PROGRESSION\]SLEEP\_SYSTEM).
+> * Sleep schedule: usual bedtime and wake time (required), for example 11:00 PM and 8:00 AM. It's a standing target, not logged each night, and can be changed in settings. It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). It drives automatic logout and, once there's a mobile app, the logout prompt and the login reminder (\[PROGRESSION\]SLEEP\_SYSTEM).
 
 ### **Screen 7: Your character**
 
 > * The character sheet appears for the first time: name, avatar, Level 1, the attributes at 1, the starter skills and the first unlock to look forward to ("Level 2: Status effects"). The sheet is split into tabs: Character, Quest log, Skills and Achievements. Avatar, attributes, buffs and debuffs appear only once those systems are built, with no placeholders (decided 12/02/2026).  
-> * The first quest offer is dealt for the Standard quest slot (3 cards), weighted toward the interests picked on Screen 4\.
+> * The first quest offer is dealt for the Standard quest slot (3 cards), from the player's starter skills first. Weighting it toward the interests picked on Screen 4 is on hold with interest scores (decided 12/27/2026).
 
 ## **What Each Answer Is Used For**
 
@@ -78,7 +78,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 | Interests (1 to 3\) | Yes | Starting interest scores and pre-filled starter skills | MVP |
 | Starter skills (1 to 5\) | Yes | Level 1 skill slots | MVP |
 | Time zone | Yes | Day boundaries for streaks, the daily fresh quests question and logs | MVP |
-| Sleep schedule (bedtime and wake time) | Yes | The logout prompt, automatic logout and login reminder | MVP (Round 9\) |
+| Sleep schedule (bedtime and wake time) | Yes | Automatic logout. The logout prompt and login reminder come with the mobile app | MVP (Round 9\) |
 
 ## **Privacy**
 
@@ -112,4 +112,6 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/14/2026: v0.7. Screen 2 asks only the birth year, so a player who turns 18 this year is let in. On Screens 4 and 5, an interest with one skill pre-fills it, and an interest with several skills only suggests them (decided 12/12/2026).  
 > * 12/24/2026: v0.8. The time zone entries name the daily fresh quests question, which replaces the new-day quest choice (decided 12/23/2026).  
 > * 12/24/2026: v0.9. With an exercise limitation, Heavy physical quest cards are dealt but sealed, starting in the quest round (decided 12/24/2026).  
-> * 12/25/2026: v0.10. With an exercise limitation, a quest upgrade that needs a sealed version is offered at the highest rarity the player can do (decided 12/25/2026).
+> * 12/25/2026: v0.10. With an exercise limitation, a quest upgrade that needs a sealed version is offered at the highest rarity the player can do (decided 12/25/2026).  
+> * 12/27/2026: v0.11. Interest scores are on hold, so interests only pre-fill the starter skills (decided 12/27/2026).  
+> * 12/27/2026: v0.12. The logout prompt and login reminder wait for the mobile app (decided 12/27/2026).

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-27 -->
 
 # **Logout Ritual**
 
-Version: 0.11  
+Version: 0.12  
 **Status:** Draft  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -28,7 +28,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 > * The player's sleep schedule (bedtime and wake time) is set at character creation and can be changed in settings. It's a standing target, not something logged each night (\[PROGRESSION\]SLEEP\_SYSTEM).  
 > * Bedtime uses the player's account time zone.  
-> * **Logout prompt:** shortly before bedtime, the app prompts the player to log out. If the day isn't marked for the main streak yet, the prompt says so (\[PROGRESSION\]STREAK\_SYSTEM).
+> * **Logout prompt:** comes with the mobile app, not in Round 9 (decided 12/27/2026). Shortly before bedtime, the app prompts the player to log out. If the day isn't marked for the main streak yet, the prompt says so (\[PROGRESSION\]STREAK\_SYSTEM).
 
 ### **Automatic logout**
 
@@ -42,7 +42,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * **Yes:** the logout log opens for the previous day. Anything logged is dated to that day by the server, and counts toward quests that were active that day.  
 > * **Skip:** the player goes straight into today's login.  
 > * Either way, the normal login for the new day follows.  
-> * **Login reminder:** if notifications are on, a reminder is sent a little after the player's wake time.
+> * **Login reminder:** comes with the mobile app, not in Round 9 (decided 12/27/2026). If notifications are on, a reminder is sent a little after the player's wake time.
 
 ## **Future Phase B (Post-MVP): Bedtime from the Device**
 
@@ -104,4 +104,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/14/2026: v0.8. From the Round 4 build: the day counts as ended at the close, the late-night question is asked once before the logout log, a yes after 3:00 AM is refused, one missed-day entry holds up to 30 activities, and an achievement it earns shows today's date.  
 > * 12/24/2026: v0.9. Missed Day Entry gives mastery XP to every skill logged, whether or not it's in a slot, and it stays hidden until the skill is slotted (decided 12/22/2026).  
 > * 12/24/2026: v0.10. Missed Day Entry gives no buffs or debuffs (decided 12/24/2026).  
-> * 12/25/2026: v0.11. Activities added in the logout log can have the time they were done (B-083, decided 12/25/2026).
+> * 12/25/2026: v0.11. Activities added in the logout log can have the time they were done (B-083, decided 12/25/2026).  
+> * 12/27/2026: v0.12. Notifications wait for the mobile app, so the logout prompt and the login reminder aren't in Round 9\. Automatic logout and finishing yesterday's logout still are (decided 12/27/2026).

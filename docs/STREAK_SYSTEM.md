@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-27 -->
 
 # **Streak System**
 
-Version: 0.6  
+Version: 0.7  
 Status: Draft  
-Last Updated: 12/24/2026  
+Last Updated: 12/27/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -102,7 +102,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 
 ## **Streak at Risk**
 
-Proposed: when the day isn't marked yet, the logout prompt near bedtime doubles as the streak-at-risk reminder. This needs notifications, so it comes after the vertical slice.
+Proposed: when the day isn't marked yet, the logout prompt near bedtime doubles as the streak-at-risk reminder. This needs notifications, which come with the mobile app (decided 12/27/2026).
 
 ## **Replaces Resolve**
 
@@ -127,4 +127,5 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/07/2026: v0.3. Days run from midnight to midnight, with a late-night window to 3:00 AM (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES), so a day is judged once that window closes. A calendar date skipped by a time zone change is passed over.  
 > * 12/24/2026: v0.4. Current streaks are featured at login. There's no separate login streak (decided 12/22/2026).  
 > * 12/24/2026: v0.5. At the first login of the day, streaks show before the sleep check-in. A day with no check-in is a miss for the Well Rested\! streak (decided 12/24/2026).  
-> * 12/24/2026: v0.6. The MVP has two named streaks: Well Rested\!, counted from the first check-in, and Forged Weekly\!, 3 gym sessions a week, which appears after the first week with 3 (decided 12/24/2026).
+> * 12/24/2026: v0.6. The MVP has two named streaks: Well Rested\!, counted from the first check-in, and Forged Weekly\!, 3 gym sessions a week, which appears after the first week with 3 (decided 12/24/2026).  
+> * 12/27/2026: v0.7. The streak-at-risk warning waits for the mobile app (decided 12/27/2026).

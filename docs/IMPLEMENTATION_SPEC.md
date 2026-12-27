@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-27 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.28  
+Version: 0.32  
 Status: Draft  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -167,7 +167,7 @@ Start Round 2 once Round 1 is merged and live. Run each milestone the same way a
 > * Events: the request that judges days returns STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN (with the count it ended at), shown as moments with the streak's messages. When several days are judged at once, one moment sums them up, and the first judging of a character's history shows none. The first log of a game day returns STREAK\_DAY\_MARKED, shown as a short note ("Today counts toward your streak"), not a full moment.  
 > * Character tab: the streak count with a small Grace icon and the number held, and whether today is marked yet. The count goes up when a day is judged, not when it's logged. Opening it shows the count, personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace. GET /api/character returns it.  
 > * Main streak messages, until final text is written: active "You've shown up {count} days running." Broken "Your streak ended at {count} days. Today is a fresh start."  
-> * Not in this round: the streak-at-risk warning (TC-STREAK-004, with notifications in R9), named streaks, and the streak achievements (R3).  
+> * Not in this round: the streak-at-risk warning (TC-STREAK-004, with notifications in the mobile app), named streaks, and the streak achievements (R3).  
 > * **Done when:** TC-STREAK-001, 002, 003, 005 and 006 pass against the running app (dates faked in the database as in M6), a second request on the same day judges nothing, and after deploy the live character's streak matches its logged days since 12/02.
 
 ### **R2.5: Final mentor lines and the Hobbies mentor**
@@ -378,7 +378,7 @@ Run the milestones in order, each on its own branch, starting the session with: 
 ## **Round 6: Buffs, Debuffs and Sleep**
 
 Round 6 covers backlog items B-014 (buffs and debuffs), B-015 (the sleep check-in and the Well Rested\! streak), B-066 (morning water) and B-077 (the Forged Weekly\! streak), decided 12/24/2026, and B-082 (the food trim), decided 12/25/2026. The rules are in \[PROGRESSION\]BUFFS\_DEBUFFS v0.4, \[PROGRESSION\]SLEEP\_SYSTEM v0.6, \[PROGRESSION\]STREAK\_SYSTEM v0.6 and \[PROGRESSION\]ATTRIBUTES v0.10.  
-Not in this round: the Buff Opportunity Board and Wisdom Guides, imported sleep data, notifications (Round 9), the hydration and sleep achievements (a later round), and the look and sound of streaks at login (Round 11).  
+Not in this round: the Buff Opportunity Board and Wisdom Guides, imported sleep data, notifications (with the mobile app), the hydration and sleep achievements (a later round), and the look and sound of streaks at login (Round 11).  
 Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R6.1." R6.1, R6.3, R6.4 and R6.5 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R6.3 also needs npm run db:live:seed. Each milestone updates the rules summary in CLAUDE.md for what it built. Docs that join docs/ in this round lose their old copy in docs/later/.
 
 ### **R6.1: Left from the quest round**
@@ -427,9 +427,9 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ## **Round 7: Elite Quests and Upgrades**
 
-Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card), B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers) and B-083 (a time on every log). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
-Not in this round: interest points, including the cost of a drop (Round 8); the identity title and recap at Level 10 (Round 10); and currency, milestone quests and readiness checks on upgrades (after the MVP).  
-Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.1b, R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 also needs npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
+Round 7 covers backlog items B-016 (Elite quests and slots), B-017 (upgrades and rarity), B-018 (the 4th card), B-019 (the XP pacing check, done 12/25/2026 with no change to the numbers), B-083 (a time on every log), B-084 (one entry per activity, with no version tags) and B-085 (logs remember the last amount). The rules were decided 12/24 and 12/25/2026 and are in \[PROGRESSION\]QUEST\_SYSTEM v0.21, \[PROGRESSION\]LEVEL\_UNLOCKS v0.6 and \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES v0.9.  
+Not in this round: interest points, including the cost of a drop (on hold with Round 8 since 12/27/2026); the identity title and recap at Level 10 (Round 10); and currency, milestone quests and readiness checks on upgrades (after the MVP).  
+Run the milestones in order, each on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R7.1." R7.4 was built before R7.3b, so R7.3b finishes the round. R7.1b, R7.2 and R7.4 change the database, so the live database is migrated after each is merged (npm run db:live:migrate). R7.2 and R7.3b also need npm run db:live:seed. R7.1 and R7.3 need neither. Each milestone updates the rules summary in CLAUDE.md for what it built.
 
 ### **R7.1: Elite and upgrade rules library**
 
@@ -477,15 +477,29 @@ Run the milestones in order, each on its own branch, starting the session with: 
 > * Database: no change expected.  
 > * **Done when:** TC-QUEST-011, 031 and 032 pass, and EX-XP-007, 012 and 017 hold for Elite cards.
 
+### **R7.3b: Simpler activities**
+
+> * Light, Moderate and Heavy leave the player's view and keep working behind the scenes (backlog B-084), and the log form remembers the last amount (B-085). The rules are in \[PRODUCT\]ACTIVITY\_CATALOG v0.17 and \[PROGRESSION\]QUEST\_SYSTEM v0.23.  
+> * R7.4 was built first (merged 12/27/2026), so this milestone also covers its screens: upgrade offers and upgraded quests say what to do and how much, with no version tags. The rarity tag and its color stay.  
+> * Before starting: the catalog changed on 12/26/2026. Home cooking is now 1, 2 or 3 meals, and its Elite quest moves to the 1 meal version. Three tests in src/server/game/logging.test.ts expect the old catalog and need updating: two that say Home cooking asks for the version, and the one that counts the activities where the amount picks it (88 is now 89).  
+> * Search, quick picks and the category lists show each activity once, by its own name. The Light, Moderate and Heavy tags are gone from search, the log form, today's logs, quest cards, Modify and quests.  
+> * Activities whose versions are different actions (KIND) show once too. The form then asks which one was done, by name. It starts on the action the search matched, or else the one logged last.  
+> * The form starts with the amount from the player's last log of the activity, or of the chosen action. The first time, it starts at the Light version's default, or the chosen action's. Turn in still starts with what the quest needs, so a 15-minute quest with 5 minutes logged starts at 10\. Editing a log shows that log's own amount.  
+> * Quests say what to do and how much, on cards and in the quest log: "Run for 30 minutes", "Water: 6 cups", "Golf \- Driving range for 45 minutes". The 0 / 30 counter stays. Elite quests follow the same pattern, such as "Gym for 30 minutes" with 3 sessions.  
+> * Modify on a Standard card: the target picks the version, and the server works it out. The lowest target is the Light version's default. A run raised to 60 minutes becomes Heavy, so it's sealed for a player with an exercise limitation. KIND activities still ask which action, with that action's default as the lowest target. Quests already picked and cards already changed stay as they are.  
+> * Database: no migration. The seed brings in the Home cooking change.  
+> * **Done when:** TC-LOG-006 and 007 and TC-QUEST-034 pass; EX-XP-007, EX-XP-012 and EX-ACT-004 hold; no screen shows Light, Moderate or Heavy as a tag; searching PT shows Physical therapy once; 1, 2 and 3 home-cooked meals log as Light, Moderate and Heavy; and the live database is seeded.
+
 ### **R7.4: Upgrades and rarity**
 
-> * From Level 10, the server rolls once right after a pick and saves the result. Modified quests get no roll. If there's an offer, it shows what the quest would ask and pay, and the player accepts it or keeps the quest.  
-> * An unanswered offer stays on the quest's panel until it's answered or the quest is completed. Accepting checks it again for sealed versions. Accepting an Elite upgrade doesn't restart the timer.  
+> * From Level 10, the server rolls once right after a pick and saves the result. Modified quests get no roll. If there's an offer, it shows what the quest would ask and pay, such as "Run for 30 minutes" instead of 15, with no version tags (R7.3b), and the player accepts it or keeps the quest.  
+> * The offer is answered as part of accepting the quest, and the quest starts only then, so no quest has progress while an offer is open (decided 12/26/2026). An Elite timer starts then too. If the player leaves before answering, the quest log shows the same offer when they come back, and the slot's other cards can't be picked or rerolled until it's answered. Accepting checks it again for sealed versions.  
+> * While an upgraded Elite quest asks for a related activity, no new card for it is dealt, but one already on show can still be picked, and one log then counts toward both (decided 12/26/2026).  
 > * An accepted upgrade changes the quest's objectives and its rarity, and its XP is multiplied by 1.5, 2 or 3 when it's completed. Rarity shows in its color: grey, green, blue or purple.  
 > * Dropping or swapping a quest caps its slot at that quest's rarity until a quest there is completed. Quests dropped before this milestone leave no cap.  
 > * Rare and Epic Standard quests go stale after 7 game days instead of 3\.  
-> * Database: the rarity and the upgrade offer on a quest, and the rarity cap on a slot.  
-> * **Done when:** TC-UPG-001 to 009 pass, apart from the interest score in TC-UPG-004, which comes in Round 8; EX-XP-009, 010, 016 and 021 hold, apart from the interest cost; an undone quest returns with its rarity; the XpLog total still matches the character's XP; and the live database is migrated.
+> * Database: the rarity of a quest, the saved upgrade offer until it's answered, and the rarity cap on a slot.  
+> * **Done when:** TC-UPG-001 to 010 pass, apart from the interest score in TC-UPG-004, which is on hold; EX-XP-009, 010, 016 and 021 hold, apart from the interest cost; an undone quest returns with its rarity; the XpLog total still matches the character's XP; and the live database is migrated.
 
 ## **API Routes**
 
@@ -545,4 +559,8 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/24/2026: v0.25. Added Round 6 (R6.1 to R6.5): two card changes left from the quest round, buffs and debuffs, the sleep check-in, and the named streaks. The card changes move from Q8 to R6.1, because Q8 was built before they reached the repo (decided 12/24/2026).  
 > * 12/25/2026: v0.26. The food trim (B-082) joins Round 6: R6.3 starts by updating the tests to the trimmed catalog, and its seed brings the trim to the live database.  
 > * 12/25/2026: v0.27. Added Round 7 (R7.1 to R7.4): the Elite and upgrade rules library, Elite quests in the app, choosing Elite quests with the 4th card, and upgrades with rarity (decided 12/25/2026).  
-> * 12/25/2026: v0.28. Added R7.1b, between R7.1 and R7.2: every log has the time it was done, and buffs and quest progress go by it (B-083, decided 12/25/2026).
+> * 12/25/2026: v0.28. Added R7.1b, between R7.1 and R7.2: every log has the time it was done, and buffs and quest progress go by it (B-083, decided 12/25/2026).  
+> * 12/26/2026: v0.29. Added R7.3b, between R7.3 and R7.4: one entry per activity with no version tags, a modified card's target picks its version, and logs remember the last amount (B-084 and B-085, decided 12/26/2026).  
+> * 12/26/2026: v0.30. R7.4: an upgrade offer is answered as part of accepting the quest, before it starts, and a related activity can also be its own quest (decided 12/26/2026).  
+> * 12/27/2026: v0.31. Round 8 is on hold (decided 12/27/2026). R7.3b is built after R7.4, so it also covers the upgrade screens.  
+> * 12/27/2026: v0.32. Notifications wait for the mobile app and aren't in Round 9 (decided 12/27/2026).

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-27 -->
 
 # **Level Unlocks**
 
-**Version: 0.6**  
+**Version: 0.8**  
 **Status:** Draft  
-**Last Updated: 12/25/2026**  
+**Last Updated: 12/27/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -31,7 +31,7 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 
 > * A skill slot is a skill the player is actively leveling and tracking.  
 > * **Level 1: 5 skill slots. During onboarding the player fills 1 to 5 of them with skills from any categories, and can fill the rest at any time (decided 12/02/2026).**  
-> * **New skill slots are flexible.** The player chooses which category gets the new slot. The app suggests skills based on what they've been logging (interest scores).  
+> * **New skill slots are flexible.** The player chooses which category gets the new slot. The app suggests skills based on what they've been logging. Interest scores are on hold (decided 12/27/2026), so how it works that out is open for Round 10\.  
 > * From Level 28 on: 12 skill slots.  
 > * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in.
 
@@ -65,7 +65,7 @@ From Level 10, right after the player picks a quest card, the game may offer to 
 ### **Upgrade rules**
 
 * One roll per quest. The server rolls once, right after the player picks a quest card. Upgrades are never shown on the cards, so rerolling cards can't be used to fish for an upgrade.  
-* At most one upgrade is offered per quest, at the tier that was rolled. It steps down to a lower tier when the slot is capped after a drop, or when the rolled tier needs a version that's sealed for the player (decided 12/25/2026). An offer waits on the quest until the player answers it or completes the quest.  
+* At most one upgrade is offered per quest, at the tier that was rolled. It steps down to a lower tier when the slot is capped after a drop, or when the rolled tier needs a version that's sealed for the player (decided 12/25/2026). The player answers the offer as part of accepting the quest, before it starts (decided 12/26/2026).  
 * For Standard quests, harder means a heavier version of the same activity from the Activity Catalog. Uncommon uses the Moderate version, Rare uses the Heavy version and Epic uses the Heavy version with double the target. For example, a short walk (15 minutes) becomes a brisk walk (30 minutes) at Uncommon, a long walk (60 minutes) at Rare and a 120-minute long walk at Epic. For Elite quests, an upgrade adds related activities instead: Uncommon adds 1, Rare adds 2, and Epic adds 2 with every objective one version heavier (see \[PROGRESSION\]QUEST\_SYSTEM).  
 * A bigger reward means character XP is multiplied by 1.5 for Uncommon, 2 for Rare and 3 for Epic, and the heavier activity version gives more skill XP, more attribute points and stronger buffs. Upgrades never multiply currency (currency multipliers were dropped on 11/24/2026). The XP multipliers are also listed in [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit).  
 * Declining an upgrade costs nothing. The quest stays at its normal difficulty, and declining the upgrade doesn't count as declining the quest for interest scores.  
@@ -142,7 +142,7 @@ Slot counts can be calculated from character level, so they don't need their own
 
 > * **Swapping skills:** decided 11/24/2026. See Skill slots above.  
 > * **Quest slot rules:** decided 11/29/2026. Standard and Elite quests have separate slots, and Milestone quests are a later phase. See \[PROGRESSION\]QUEST\_SYSTEM.  
-> * **Identity titles:** decided 11/24/2026. One title per specialization in three tiers (Levels 10, 20 and 30), listed on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The title follows the player's current top specialization, so it changes if their habits change, and it names what the player does, never their personality. Ties to Identity Recognition in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.  
+> * **Identity titles:** decided 11/24/2026. One title per specialization in three tiers (Levels 10, 20 and 30), listed on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The title follows the player's current top specialization, so it changes if their habits change, and it names what the player does, never their personality. Ties to Identity Recognition in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM. Interest scores are on hold (decided 12/27/2026), so how the top specialization is worked out is open for Round 10\.  
 > * **Hobbies mentor:** Level 25 needs a mentor for every category. Hobbies doesn't have one yet.  
 > * **Upgrade rewards:** decided 11/22/2026. Character XP ×1.5 for Uncommon, ×2 for Rare and ×3 for Epic. Skill XP, attribute points and buffs come from the activity version. Currency multipliers were dropped on 11/24/2026, so upgrades never multiply currency.  
 > * **Upgrade difficulty:** decided 11/22/2026. Uncommon uses the activity's Moderate version, Rare uses the Heavy version and Epic uses the Heavy version with double the target, for Standard quests. Elite quest upgrades add related activities instead (decided 11/29/2026). See \[PRODUCT\]ACTIVITY\_CATALOG.  
@@ -160,4 +160,6 @@ Slot counts can be calculated from character level, so they don't need their own
 > * 12/03/2026: Character level never goes down, so unlocks are permanent. Activities for unslotted skills show their real names. In the slice, the next unlock names only slot unlocks.  
 > * 12/24/2026: v0.4. Level 2 also unlocks modifying quests and creating them from an attribute or a skill, and Level 22 becomes writing your own quests. Rerolls are 3 a day for each slot, and Level 20 no longer adds a second reroll (decided 12/24/2026). Logs for unslotted skills earn mastery that shows once the skill is slotted (decided 12/22/2026).  
 > * 12/24/2026: v0.5. Modified quests don't get upgrades (decided 12/24/2026).  
-> * 12/25/2026: v0.6. Round 7 decided: upgrades step down for the rarity cap and the exercise limitation, unmodified skill cards get the roll, and a completed Elite quest's slot waits 3 game days. The level times were checked and stay as they are (B-019, decided 12/25/2026).
+> * 12/25/2026: v0.6. Round 7 decided: upgrades step down for the rarity cap and the exercise limitation, unmodified skill cards get the roll, and a completed Elite quest's slot waits 3 game days. The level times were checked and stay as they are (B-019, decided 12/25/2026).  
+> * 12/26/2026: v0.7. An upgrade offer is answered as part of accepting the quest (decided 12/26/2026).  
+> * 12/27/2026: v0.8. Interest scores are on hold, so skill suggestions and identity titles need another basis by Round 10 (decided 12/27/2026). The better upgrade odds at Levels 20 and 30 are named as unlocks, like upgrades at Level 10 (as built in R7.4).

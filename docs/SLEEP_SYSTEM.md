@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1ndU3gexQ4dQl1cCxYCPHFiJfge6R1KfFtljpXJd01NY/edit | Exported 2026-12-27 -->
 
 # **Sleep System**
 
-Version: 0.7  
+Version: 0.8  
 Status: Draft. Direction decided 11/30/2026. Built in Round 6\.  
-Last Updated: 12/25/2026  
+Last Updated: 12/27/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]STREAK\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]ATTRIBUTES, \[PRODUCT\]ACTIVITY\_CATALOG, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -19,7 +19,7 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 > * It doesn't move the game day, which runs from midnight to midnight (\[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES). What it drives:  
   * A prompt to log out near bedtime.  
   * Automatic logout a little after bedtime (\[PRODUCT\]LOGOUT\_RITUAL, Future Phase A).  
-  * A login reminder a little after wake time, if notifications are on.
+  * A login reminder a little after wake time, if notifications are on. Notifications come with the mobile app (decided 12/27/2026).
 
 ## **Morning Sleep Check-In**
 
@@ -59,4 +59,5 @@ Sleep is its own system, not a regular activity. A player can't sleep on cue dur
 > * 12/15/2026: v0.4. The Sleep activity is retired; sleep comes only from the morning check-in. The check-in is Rough, Decent, Good or Great, gives a buff for Decent or better plus Sleep mastery XP, and no longer gives Vitality. A rough night gives nothing (decided 12/15/2026).  
 > * 12/24/2026: v0.5. Well Rested gives \+5%, \+10% or \+15% XP and the check-in gives 5, 10 or 20 Sleep mastery XP, for Decent, Good and Great. A day with no check-in is a miss for the Well Rested\! streak. Streaks show before the check-in at login (decided 12/24/2026). The sleep schedule no longer moves the game day, as decided 12/07/2026.  
 > * 12/24/2026: v0.6. Details for Round 6: the check-in starts at Level 2, opens at 3:00 AM and stays open until midnight. A changed rating changes the buff from then on and corrects the Sleep mastery XP. The Well Rested\! streak counts from the first check-in (decided 12/24/2026).  
-> * 12/25/2026: v0.7. Two rules built in R6.4 are confirmed: a check-in of Decent or better can start the Sleep skill, and an achievement earned through a rating stays if the rating is lowered (decided 12/25/2026).
+> * 12/25/2026: v0.7. Two rules built in R6.4 are confirmed: a check-in of Decent or better can start the Sleep skill, and an achievement earned through a rating stays if the rating is lowered (decided 12/25/2026).  
+> * 12/27/2026: v0.8. The login reminder waits for the mobile app (decided 12/27/2026).

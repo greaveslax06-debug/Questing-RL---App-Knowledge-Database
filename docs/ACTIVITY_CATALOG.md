@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-27 -->
 
 # **Activity Catalog**
 
-**Version: 0.16**  
+**Version: 0.18**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/25/2026**  
+**Last Updated: 12/27/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -106,12 +106,12 @@ When a player progresses or completes a quest, the system records an activity lo
 
 This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow and the planned automatic logout: [\[PRODUCT\]LOGOUT\_RITUAL](https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit). Before logging out, the player is asked "What else did you do today?" and can add activities that weren't part of a quest.
 
-> * **Quick picks: 8 one-tap buttons. First, activities that count toward one of the player's open quests; then the most logged; then the most recent. Remaining spots are filled from the catalog's default set, which is all a new player sees (decided 12/03/2026).**  
+> * **Quick picks: 8 one-tap buttons. First, activities that count toward one of the player's open quests; then the most logged; then the most recent. Remaining spots are filled from the catalog's default set, which is all a new player sees (decided 12/03/2026). Each activity shows only once (decided 12/26/2026).**  
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
-> * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026).  
-> * The player confirms the amount, which defaults to the activity's default amount.  
+> * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026). Each activity shows once, by its own name, with no Light, Moderate or Heavy tag. When the search matches one of an activity's separate actions, such as "driving range", the form opens on that one (B-084, decided 12/26/2026).  
+> * The player confirms the amount. The form starts with the amount from their last log of that activity, or its smallest usual amount (the Light version's default) the first time. Turn in starts with what the quest still needs instead: a 15-minute run quest starts at 15, and at 10 once 5 minutes are logged (B-085, decided 12/26/2026).  
 > * When it was done: every log has the time the player finished the activity. It starts at Now, and one tap picks This morning, This afternoon or another time. It can be any time in the current game day up to now, and until 3:00 AM also a time in the day that just ended. Earlier days go through Missed Day Entry. The time decides which buffs apply and whether the log came after a quest was picked. This applies everywhere activities are logged, Turn in included, except Missed Day Entry (B-083, decided 12/25/2026).  
-> * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which version was done only when the versions are different actions (KIND), and for Home cooking, where two versions share the same amount. This applies everywhere activities are logged (decided 12/24/2026).  
+> * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which one was done only when the versions are different actions (KIND), such as golf's putting practice, driving range and full round. It lists them by name, with no tags, starts on the one the player logged last, and fills in the last amount logged for the one chosen (decided 12/26/2026). This applies everywhere activities are logged (decided 12/24/2026).  
 > * Skipping is always allowed and costs nothing.
 
 ### **Repeat activities**
@@ -143,7 +143,7 @@ The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https:
 | :---- | :---- | :---- |
 | code | FIT\_GYM\_H | Unique per version and never changes once seeded. Category prefix, activity, then L, M or H. |
 | activity\_group | FIT\_GYM | Links the three versions of one activity. |
-| name | Gym \- Heavy session | Shown to the player. Names start with the activity, so its versions sit together in the list, then a dash and words that fit each version: the amount for activities counted in units ("Push-ups \- 30 reps", "Water \- 2 cups"), a short description for time-based ones ("Run \- Easy jog", "Run \- Long run"), and the action for activities whose versions are different actions ("Golf \- Full round"). The intensity column keeps LIGHT, MODERATE and HEAVY behind the scenes, old names stay as aliases, and a log card shows the amount actually logged ("Run \- 42 min") (decided 12/14/2026, refined 12/15/2026). |
+| name | Gym \- Heavy session | Shown in full only when an activity's versions are different actions. Everywhere else the player sees just the activity and the amount (B-084, decided 12/26/2026). Names start with the activity, so its versions sit together in the list, then a dash and words that fit each version: the amount for activities counted in units ("Push-ups \- 30 reps", "Water \- 2 cups"), a short description for time-based ones ("Run \- Easy jog", "Run \- Long run"), and the action for activities whose versions are different actions ("Golf \- Full round"). The intensity column keeps LIGHT, MODERATE and HEAVY behind the scenes, old names stay as aliases, and a log card shows the amount actually logged ("Run \- 42 min") (decided 12/14/2026, refined 12/15/2026). |
 | intensity | HEAVY | LIGHT, MODERATE or HEAVY. Sets the rewards and which quest rarity uses this version. |
 | category | FITNESS | Must match the SkillCategory enum. |
 | specialization | Strength Training | Groups activities within a category. Shown even when the skill isn't in one of the player's skill slots. |
@@ -183,7 +183,7 @@ To be applied to schema.prisma in a follow-up chunk.
 ## **Open Decisions**
 
 > * **Character attributes:** decided 11/23/2026. Seven attributes are defined in [\[PROGRESSION\]ATTRIBUTES](https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit), and every activity is mapped to one.  
-> * **Interest from logs:** logged activities count toward interest scores, including activities for skills that aren't in a slot (decided 11/22/2026). Points decided 11/24/2026: \+3 per log, and only the first log of each activity per day counts. Scores are kept on four tiers (category, specialization, skill and activity). See \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.  
+> * **Interest from logs:** on hold with interest scores (decided 12/27/2026). Logged activities count toward interest scores, including activities for skills that aren't in a slot (decided 11/22/2026). Points decided 11/24/2026: \+3 per log, and only the first log of each activity per day counts. Scores are kept on four tiers (category, specialization, skill and activity). See \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM.  
 > * **Skill XP values:** depend on the skill XP curve, which is still open.  
 > * Mixed sessions (raised 11/30/2026): each activity trains one skill and one attribute, but a real gym visit can mix lifting and the treadmill, and sports agility training builds Strength, Dexterity and Endurance at once. Options after the MVP: split broad activities like the gym into what was actually done, or let one log credit several attributes and skills.
 
@@ -211,4 +211,6 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/24/2026: v0.13. Buffs and debuffs apply to log XP after diminishing returns and before the daily limits. An undone quest returns to its slot even when another quest for the same activity is active (decided 12/24/2026).  
 > * 12/25/2026: v0.14. Food trim (B-082, decided 12/25/2026): Vegetables, Fruit, Protein, Whole grains and fiber, Cut sugar and Mindful eating are retired, and past logs and XP stay. Healthy eating loses its Snack version and becomes 1, 2 or 3 meals, so the amount picks the version.  
 > * 12/25/2026: v0.15. Elite gaps closed (decided 12/25/2026). Wind-down, Bedtime, Morning light, Sauna, Alcohol-free, Caffeine cutoff, Herbal tea, Lunch break, Quiet rest, Rest day (two days in a row), Massage and Cold exposure are no longer Elite quests. Water can also add Herbal tea. 11 activities have "1 project" as their Elite target. An undone Elite quest returns with its time left and its rarity.  
-> * 12/25/2026: v0.16. Every log has the time it was done, which starts at Now and can be changed while logging or afterward. It decides which buffs apply and whether a log came after a quest was picked (B-083, decided 12/25/2026).
+> * 12/25/2026: v0.16. Every log has the time it was done, which starts at Now and can be changed while logging or afterward. It decides which buffs apply and whether a log came after a quest was picked (B-083, decided 12/25/2026).  
+> * 12/26/2026: v0.17. Each activity shows once, with no Light, Moderate or Heavy tags (B-084), and the log form remembers the last amount (B-085). Home cooking is now 1, 2 or 3 meals, so the amount picks its version too. Its Elite quest stays at one meal on 4 days and moves to the 1 meal version (decided 12/26/2026).  
+> * 12/27/2026: v0.18. Interest from logs is on hold with interest scores (decided 12/27/2026).

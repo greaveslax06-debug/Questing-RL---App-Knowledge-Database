@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-27 -->
 
 # **Adaptive Questing System**
 
-**Version: 0.14**
+**Version: 0.15**
 
 **Status:** Draft
 
-**Last Updated: 12/25/2026**
+**Last Updated: 12/27/2026**
 
 **Owner:** Travis
 
@@ -23,6 +23,8 @@ Players should gradually receive more opportunities related to activities they p
 The system should guide players toward meaningful growth without removing player agency.
 
 This document decides which activities appear on quest cards: interest scores, the draw and eligibility. How quests themselves work (slots, card offers, rerolls, upgrades, timers and rewards) is in \[PROGRESSION\]QUEST\_SYSTEM.
+
+On hold, maybe later (decided 12/27/2026). Players now choose their own quests: they can modify any card, create quests from a skill or an attribute, and reroll 3 times a day for each slot. The app may not need to guess what they like. Interest scores, points, decay, draw groups, the lottery and Hide similar quests aren't built and aren't part of the MVP. The rules in Eligibility first (under Lottery Selection) are in use today: cards come from the player's skill slots first, then the same categories, then the whole catalog. Come back to this if Random cards start to feel irrelevant in real play.
 
 ---
 
@@ -287,4 +289,5 @@ The player should feel discovered.
 * 12/24/2026: v0.11. Mastery earned while a skill isn't in a slot counts toward interest as it's earned (decided 12/24/2026). Skill count corrected to 41\.  
 * 12/24/2026: v0.12. When an attribute or skill has too few activities, heavier versions never come from an activity already in an active quest (decided 12/24/2026).  
 * 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.  
-* 12/25/2026: v0.14. An Elite quest that runs out of time costs no interest, and Elite offers are never filled with heavier versions (decided 12/25/2026).
+* 12/25/2026: v0.14. An Elite quest that runs out of time costs no interest, and Elite offers are never filled with heavier versions (decided 12/25/2026).  
+* 12/27/2026: v0.15. On hold, maybe later (decided 12/27/2026).
