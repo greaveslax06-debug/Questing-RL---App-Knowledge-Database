@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatAmount, formatProgress, nameBesideAmount } from "@/lib/format";
+import { activityBaseName, formatAmount, formatProgress, nameBesideAmount, withRelated } from "@/lib/format";
 import type { OpenDay } from "@/lib/types";
 import { effectIcon } from "./Effects";
 import { Card, ProgressBar } from "./ui";
@@ -33,7 +33,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
       {questsCompleted.length + questsMoved.length > 0 && (
         <RecapGroup title="Quests">
           {questsCompleted.map((q) => (
-            <RecapRow key={q.id} title={q.activityName} value={`+${q.xpPaid} XP`} note="📜 Quest complete" />
+            <RecapRow key={q.id} title={q.activityName} value={`+${q.xpPaid} XP`} note={["📜 Quest complete", withRelated(q.related)].filter(Boolean).join(" ")} />
           ))}
           {questsMoved.map((q) => {
             const reached = formatProgress(q.progress, q.targetAmount, q.unit);
@@ -42,7 +42,14 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
                 key={q.id}
                 title={nameBesideAmount(q.activityName, q.unit)}
                 value={reached}
-                note={q.movedBy < q.progress ? `+${formatAmount(q.movedBy, q.unit)} ${word}` : undefined}
+                note={
+                  [
+                    q.partOf && `For your ${activityBaseName(q.partOf)} quest`,
+                    q.movedBy < q.progress && `+${formatAmount(q.movedBy, q.unit)} ${word}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || undefined
+                }
               >
                 <ProgressBar
                   label={`${q.activityName} quest progress`}

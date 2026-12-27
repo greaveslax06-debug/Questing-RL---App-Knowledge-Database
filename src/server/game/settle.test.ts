@@ -28,6 +28,7 @@ function elite(code: string, overrides: Partial<EliteQuestInput> = {}): EliteQue
     pickedOn: PICKED_ON,
     endsOn: eliteEndsOn(PICKED_ON),
     xpReward: 100,
+    rarity: "COMMON",
     objectives: [{ id: "o-elite", ...eliteObjective(activity(code)) }],
     ...overrides,
   };
@@ -40,6 +41,7 @@ const walk: StandardQuestInput = {
   pickedAt: PICKED_AT,
   pickedOn: PICKED_ON,
   xpReward: 20,
+  rarity: "COMMON",
   objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: 15 },
 };
 
@@ -86,6 +88,20 @@ describe("settleQuests with Elite quests", () => {
       },
     ]);
     expect(settle([elite("FIT_GYM_L")], logs, 1.1).totalXp).toBe(110);
+  });
+
+  it("TC-UPG-003, TC-UPG-008: multiplies the XP by the quest's rarity, before diminishing returns and buffs", () => {
+    const sessions = [log("FIT_GYM_L", 30, 0), log("FIT_GYM_L", 30, 1), log("FIT_GYM_L", 30, 2)];
+    expect(settle([elite("FIT_GYM_L", { rarity: "EPIC" })], sessions).totalXp).toBe(300);
+    expect(settle([elite("FIT_GYM_L", { rarity: "RARE" })], sessions, 1.1).totalXp).toBe(220);
+
+    const walked = [log("FIT_WALK_L", 15, 0)];
+    const rare = settle([{ ...walk, rarity: "RARE" }], walked).completed[0];
+    expect(rare.xpPaid).toBe(2 * settle([walk], walked).completed[0].xpPaid);
+    // Still said to be reduced, though it pays more than the card's 20.
+    expect(settle([{ ...walk, xpReward: 25, rarity: "EPIC" }], walked).completed[0].reducedPool).toBe("PHYSICAL");
+    const rested = settleQuests({ quests: [{ ...walk, rarity: "UNCOMMON" }], logs: walked, poolsOn: () => ({ ...FULL_DAY, logs: [] }) });
+    expect(rested.completed).toMatchObject([{ xpPaid: 30, reducedPool: null }]);
   });
 
   it("settles both kinds from the same log, and only the Standard one is reduced", () => {

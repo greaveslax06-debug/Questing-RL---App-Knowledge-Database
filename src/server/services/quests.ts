@@ -22,14 +22,15 @@ import { changeEliteCard, eliteEndsOn, skillHasEliteQuests } from "@/server/game
 import type { QuestSlot } from "@/server/game/settle";
 import { canModifyQuests, eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
 import { getCharacterSheet, rerollsLeft, type ServiceError } from "@/server/services/character";
+import type { GameDate } from "@/server/game/gameDay";
 import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import {
+  OBJECTIVE_ORDER,
   activeQuestVersions,
   cardIsRetired,
   cardNow,
   dealMissingOffers,
   dealSourceOffer,
-  eliteSessions,
   loadDealContext,
   modifiedGroupsOn,
   mentorLineNow,
@@ -43,14 +44,15 @@ import {
   toQuestActivity,
 } from "@/server/services/offers";
 import { staleQuestIds } from "@/server/services/questProgress";
+import { objectiveColumns, pickedObjective, rollQuestUpgrade, waitingUpgrade } from "@/server/services/upgrades";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { PICK_BLOCK_LINES, type CreateQuestInput } from "@/lib/quests";
 import type { CharacterResponse, GameEvent } from "@/lib/types";
 
-// Picking, rerolling, changing, creating and refreshing quest cards, and dropping, keeping and
-// swapping quests (docs/QUEST_SYSTEM.md, Choosing a Quest, Running a Quest and Server Rules).
+// Picking, rerolling, changing, creating and refreshing quest cards, answering an upgrade, and
+// dropping, keeping and swapping quests (docs/QUEST_SYSTEM.md, Choosing a Quest, Running a Quest and Server Rules).
 // The client sends only choices: a card, what to change it to, an attribute or a skill, a yes or
-// no, or a quest to drop. The server decides the cards, rerolls left and rewards. Each action
+// no, or a quest to drop. The server decides the cards, rerolls left, rarity and rewards. Each action
 // locks the character row so two requests at once can't both use the same reroll or both fill
 // the slot.
 
@@ -102,8 +104,11 @@ function noCard(): never {
  * Picks a card: it becomes the slot's active quest and the slot's other cards are discarded,
  * those from an attribute or a skill included. Only what's done after this moment counts toward
  * it, and nothing for an earlier game date. An Elite quest's 7 days are set now.
+ *
+ * From Level 10 the pick can roll an upgrade. Then the quest holds its slot but hasn't started:
+ * the player's answer starts it (answerUpgrade).
  */
-export function pickCard(userId: string, offerId: string, position: number, now: Date) {
+export function pickCard(userId: string, offerId: string, position: number, now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
     const offer = await openOffer(tx, character, offerId);
@@ -124,7 +129,7 @@ export function pickCard(userId: string, offerId: string, position: number, now:
       activity,
       modified: quest.modified,
       modifiedToday: await modifiedGroupsOn(tx, character.id, today),
-      activeQuests: await activeQuestVersions(tx, character.id),
+      activeQuests: await activeQuestVersions(tx, character.id, true),
       exerciseLimitation,
     });
     if (block) refuse(409, block, PICK_BLOCK_LINES[block]);
@@ -142,7 +147,17 @@ export function pickCard(userId: string, offerId: string, position: number, now:
       where: { characterId: character.id, kind: offer.kind, slotIndex: offer.slotIndex, status: "OPEN" },
       data: { status: "CLOSED", openSlotKey: null, closedAt: now },
     });
-    const isElite = offer.kind === "ELITE";
+    const asked = { activity, targetAmount: quest.targetAmount };
+    const upgrade = await rollQuestUpgrade(tx, {
+      characterId: character.id,
+      level: levelOf(character),
+      slot: offer,
+      asked,
+      modified: quest.modified,
+      exerciseLimitation,
+      now,
+      rng,
+    });
     await tx.quest.create({
       data: {
         characterId: character.id,
@@ -154,16 +169,70 @@ export function pickCard(userId: string, offerId: string, position: number, now:
         xpReward: quest.xpReward,
         flavorText: mentor.line,
         speaker: mentor.speaker,
-        pickedAt: now,
-        pickedOn: gameDateToDb(today),
-        endsOn: isElite ? gameDateToDb(eliteEndsOn(today)) : null,
+        ...startedAt(offer.kind, now, today),
+        // The 7 days start with the answer.
+        ...(upgrade && { ...upgrade, endsOn: null }),
         objectives: {
-          create: {
-            activityId: quest.activity.id,
-            targetAmount: quest.targetAmount,
-            sessions: isElite ? eliteSessions(activity) : null,
-          },
+          create: { activityId: quest.activity.id, ...objectiveColumns(pickedObjective(offer.kind, asked), 0) },
         },
+      },
+    });
+  });
+}
+
+/** When a quest starts, and for an Elite one the last day it runs through. */
+function startedAt(kind: QuestSlot["kind"], now: Date, today: GameDate) {
+  return {
+    pickedAt: now,
+    pickedOn: gameDateToDb(today),
+    endsOn: kind === "ELITE" ? gameDateToDb(eliteEndsOn(today)) : null,
+  };
+}
+
+/**
+ * Answers the upgrade a pick rolled, which starts the quest: with the upgrade, or as it was
+ * picked. Each offer is answered once (EX-XP-021). What the upgrade asks for and its rarity come
+ * from the server, checked again for sealed versions and the slot's cap (EX-XP-010).
+ */
+export function answerUpgrade(userId: string, questId: string, answer: "ACCEPT" | "KEEP", now: Date) {
+  return runQuestAction(userId, now, async (tx) => {
+    const character = await lockCharacter(tx, userId);
+    const quest = await tx.quest.findFirst({
+      where: { id: questId, characterId: character.id, status: "ACTIVE" },
+      include: {
+        objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: CARD_ACTIVITY } },
+        character: { select: { exerciseLimitation: true } },
+      },
+    });
+    if (!quest) refuse(404, "QUEST_NOT_FOUND", "That quest isn't in your quest log any more.");
+    if (quest.upgradeOffer === null) {
+      refuse(409, "NO_QUESTION_WAITING", "That quest has already begun. It carries on as it is.");
+    }
+    const upgrade =
+      answer === "ACCEPT"
+        ? await waitingUpgrade(tx, {
+            characterId: character.id,
+            exerciseLimitation: quest.character.exerciseLimitation,
+            quest,
+          })
+        : null;
+    if (upgrade) {
+      const [own, ...related] = upgrade.objectives.map(({ activityId, position, targetAmount, sessions }) => ({
+        activityId,
+        position,
+        targetAmount,
+        sessions,
+      }));
+      await tx.questObjective.update({ where: { id: quest.objectives[0].id }, data: own });
+      await tx.questObjective.createMany({ data: related.map((o) => ({ questId: quest.id, ...o })) });
+    }
+    await tx.quest.update({
+      where: { id: quest.id },
+      data: {
+        rarity: upgrade?.rarity ?? "COMMON",
+        upgradeOffer: null,
+        upgradeRelated: [],
+        ...startedAt(quest.kind, now, dayState(character, now).gameDate),
       },
     });
   });
@@ -380,15 +449,28 @@ function noOpenSlotLine(kind: QuestSlot["kind"], level: number): string {
 async function activeQuest(tx: Tx, character: LockedCharacter, questId: string) {
   const quest = await tx.quest.findFirst({
     where: { id: questId, characterId: character.id, status: "ACTIVE" },
-    select: { id: true, kind: true, slotIndex: true, pickedOn: true, lastProgressOn: true, lastKeptOn: true },
+    select: {
+      id: true,
+      kind: true,
+      slotIndex: true,
+      rarity: true,
+      upgradeOffer: true,
+      pickedOn: true,
+      lastProgressOn: true,
+      lastKeptOn: true,
+    },
   });
   if (!quest) refuse(404, "QUEST_NOT_FOUND", "That quest isn't in your quest log any more.");
+  if (quest.upgradeOffer !== null) {
+    refuse(409, "UPGRADE_WAITING", "This quest is waiting for your answer. Choose how it begins first.");
+  }
   return quest;
 }
 
 /**
  * Ends an active quest without completing it, and deals its slot fresh Random cards. Only active
- * quests count logs, so its progress is lost. The quest and its progress rows stay for history.
+ * quests count logs, so its progress is lost. The quest and its progress rows stay for history,
+ * and its rarity caps the slot's next upgrades until a quest there is completed (EX-XP-009).
  */
 async function endQuest(
   tx: Tx,
@@ -398,7 +480,7 @@ async function endQuest(
   now: Date,
   rng: Rng,
 ) {
-  await tx.quest.update({ where: { id: quest.id }, data: { status, activeSlotKey: null, droppedAt: now } });
+  await tx.quest.update({ where: { id: quest.id }, data: { status, activeSlotKey: null, droppedAt: now, capsSlot: true } });
   await dealMissingOffers(tx, {
     characterId: character.id,
     level: levelOf(character),

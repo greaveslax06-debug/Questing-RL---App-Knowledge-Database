@@ -5,7 +5,7 @@ export { Card } from "./Card";
 export { Chip } from "./Chip";
 export { Eyebrow } from "./Eyebrow";
 export { Input, Select } from "./Field";
-export { MomentDialog } from "./Moment";
+export { DialogCard, MomentDialog } from "./Moment";
 export type { MomentContent } from "./Moment";
 export { ErrorNotice, Notice } from "./Notice";
 export {
@@ -21,6 +21,7 @@ export {
 export { Panel } from "./Panel";
 export { ParchmentCard } from "./ParchmentCard";
 export { ProgressBar } from "./ProgressBar";
+export { RarityTag } from "./RarityTag";
 export { SafetyNote } from "./SafetyNote";
 export { Tabs } from "./Tabs";
 export { Tag } from "./Tag";

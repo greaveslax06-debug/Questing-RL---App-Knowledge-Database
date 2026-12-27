@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardChangeInput, createQuestHref, createQuestInput, readCreateQuest } from "./quests";
+import { cardChangeInput, createQuestHref, createQuestInput, readCreateQuest, upgradeInput } from "./quests";
 
 describe("Create a quest links", () => {
   const read = (href: string) => readCreateQuest(new URL(href, "http://localhost").searchParams);
@@ -37,6 +37,12 @@ describe("what the app may send", () => {
     for (const targetAmount of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, "60"]) {
       expect(cardChangeInput.safeParse({ position: 0, activityCode: "X", targetAmount }).success).toBe(false);
     }
+  });
+
+  it("EX-XP-010: an upgrade's answer is only accept or keep, never a rarity", () => {
+    expect(upgradeInput.safeParse({ answer: "ACCEPT" }).success).toBe(true);
+    expect(upgradeInput.safeParse({ answer: "ACCEPT", rarity: "EPIC" }).success).toBe(false);
+    expect(upgradeInput.safeParse({ answer: "EPIC" }).success).toBe(false);
   });
 
   it("creates a quest from one attribute or one skill, not both", () => {

@@ -1009,6 +1009,7 @@ describe("settleQuests", () => {
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
     xpReward: 12,
+    rarity: "COMMON" as const,
     objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: 15 },
   };
   const gymQuest = {
@@ -1018,6 +1019,7 @@ describe("settleQuests", () => {
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
     xpReward: 20,
+    rarity: "COMMON" as const,
     objective: { id: "o-gym", activity: activity("FIT_GYM_L"), targetAmount: 30 },
   };
 
@@ -1265,6 +1267,11 @@ describe("Turn in amount (R2.2)", () => {
     expect(amountStillNeeded(10, 12)).toBe(0);
   });
 
+  it("never asks for more than one log can hold", () => {
+    expect(amountStillNeeded(100, 0, 90)).toBe(90);
+    expect(amountStillNeeded(100, 90, 90)).toBe(10);
+  });
+
   it("rounds up uneven decimal sums so turning it in always completes the quest", () => {
     expect(amountStillNeeded(1, 0.3 + 0.3)).toBe(0.4);
     expect(amountStillNeeded(1, 0.1 + 0.2)).toBe(0.7);
@@ -1281,6 +1288,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     pickedAt: PICKED_AT,
     pickedOn: PICKED_ON,
     xpReward: 18,
+    rarity: "COMMON" as const,
     objective: { id: "o-walk", activity: activity("FIT_WALK_L"), targetAmount: target },
     finishedBy: null as string | null,
   });

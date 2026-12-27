@@ -22,6 +22,7 @@ import type {
 import { Effects } from "./Effects";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
+import { upgradesUnlock } from "./Moments";
 import { SheetScreen, type SheetUpdate } from "./SheetScreen";
 import { SkillChooser, useSkillCatalog } from "./SkillChooser";
 import {
@@ -96,6 +97,7 @@ function CharacterTab(props: {
   const { sheet, goTo, onUpdate } = props;
   const openSkillSlots = sheet.skillSlots.empty.length;
   const offersWaiting = [...sheet.questSlots, ...sheet.eliteSlots].filter((s) => s.offer && !s.quest).length;
+  const upgradeWaiting = [...sheet.questSlots, ...sheet.eliteSlots].some((s) => s.upgrade);
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3">
@@ -120,6 +122,9 @@ function CharacterTab(props: {
       <EndDay ended={sheet.dayEnded} />
       {sheet.missedDays.length > 0 && <MissedDayLink days={sheet.missedDays} />}
 
+      {upgradeWaiting && (
+        <Prompt text="A quest you accepted can become a rarer one. Choose how it begins." action="Answer in the quest log" href="/quests" />
+      )}
       {offersWaiting > 0 && (
         <Prompt
           text={offersWaiting === 1 ? "A new quest awaits. Choose your path." : `${offersWaiting} new quests await. Choose your paths.`}
@@ -313,6 +318,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards to choose from in every new quest offer` : null,
+    upgradesUnlock(next.questUpgrades),
   ].filter(Boolean);
   return (
     <p className="text-sm">

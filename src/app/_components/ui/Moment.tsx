@@ -12,6 +12,35 @@ export type MomentContent = {
   big?: boolean;
 };
 
+/** A card over a dimmed screen, for something that comes before anything else. It scrolls when it's tall. */
+export function DialogCard({
+  ref,
+  labelledBy,
+  describedBy,
+  children,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  labelledBy: string;
+  describedBy: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 motion-safe:animate-fade-in">
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl border-2 border-accent bg-surface px-6 py-6 text-center shadow-2xl outline-none motion-safe:animate-moment-pop"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /**
  * One moment: a celebration card over a dimmed screen, with one button to move on.
  * Moments.tsx decides which moments to show and in what order.

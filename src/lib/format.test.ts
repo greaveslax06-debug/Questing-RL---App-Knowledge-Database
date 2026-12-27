@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatQuestTarget, formatTimeLeft, formatTimeOfDay, nameBesideAmount, reducedXpLine, unitName } from "./format";
+import { activityBaseName, amountDone, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatQuestTarget, formatTimeLeft, formatTimeOfDay, nameBesideAmount, questKindName, reducedXpLine, unitName, withRelated } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -19,6 +19,15 @@ describe("display formatting", () => {
     expect(target("ELITE", 120, "MINUTES", null)).toBe("120 minutes in all");
     expect(target("ELITE", 1, "COUNT", 5)).toBe("5 sessions, one a day");
     expect(target("ELITE", 1, "COUNT", 1)).toBe("1 session");
+  });
+
+  it("names a quest by its kind and rarity, and what an upgrade added", () => {
+    expect(questKindName({ kind: "STANDARD", rarity: "COMMON" })).toBe("Quest");
+    expect(questKindName({ kind: "ELITE", rarity: "COMMON" })).toBe("Elite quest");
+    expect(questKindName({ kind: "STANDARD", rarity: "UNCOMMON" })).toBe("Uncommon quest");
+    expect(questKindName({ kind: "ELITE", rarity: "EPIC" })).toBe("Epic Elite quest");
+    expect(withRelated(["Stretching - Quick stretch", "Yoga - Short flow"])).toBe("with Stretching and Yoga");
+    expect(withRelated([])).toBeNull();
   });
 
   it("shows an activity without its version", () => {

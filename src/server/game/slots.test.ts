@@ -36,14 +36,15 @@ describe("level unlocks", () => {
     offerCards: null as number | null,
     modifyQuests: false,
     statusEffects: false,
+    questUpgrades: null as "NEW" | "BETTER" | null,
   });
 
   it("counts what a level-up opens", () => {
-    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true });
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
     expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
     expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
     expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
-    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true });
+    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
   });
 
   it("opens modifying quests at Level 2 and keeps it", () => {
@@ -63,13 +64,19 @@ describe("level unlocks", () => {
     expect(levelUnlocks(11, 30).offerCards).toBeNull();
   });
 
+  it("names quest upgrades at Level 10, and their better odds at Levels 20 and 30", () => {
+    expect(nextLevelUnlock(9, 30)).toEqual({ level: 10, ...slots(0, 0), questUpgrades: "NEW" });
+    expect([19, 20, 29].map((level) => levelUnlocks(level, level + 1).questUpgrades)).toEqual(["BETTER", null, "BETTER"]);
+    expect(levelUnlocks(9, 21).questUpgrades).toBe("NEW");
+  });
+
   it("names the next level that unlocks something", () => {
-    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true });
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
     expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
     expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
     expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });
     // Skill slots stop at 12 (Level 28); the last quest slot comes at Level 30.
-    expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0) });
+    expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0), questUpgrades: "BETTER" });
     expect(nextLevelUnlock(30, 30)).toBeNull();
   });
 });

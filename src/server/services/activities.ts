@@ -35,8 +35,8 @@ export async function listActivities(userId: string): Promise<ActivitiesResponse
           select: { loggedAt: true, activity: { select: { code: true } } },
         }),
         prisma.questObjective.findMany({
-          where: { quest: { characterId: character.id, status: "ACTIVE" } },
-          orderBy: [{ quest: { kind: "asc" } }, { quest: { slotIndex: "asc" } }, { id: "asc" }],
+          where: { quest: { characterId: character.id, status: "ACTIVE", upgradeOffer: null } },
+          orderBy: [{ quest: { kind: "asc" } }, { quest: { slotIndex: "asc" } }, { position: "asc" }],
           select: { activity: { select: { code: true } } },
         }),
       ])

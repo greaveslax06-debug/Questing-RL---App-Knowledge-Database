@@ -4,7 +4,7 @@
 // kind is in quests.ts and elite.ts.
 
 import { poolOf, questMultiplier, type DayPools } from "./attributes";
-import type { LoadPool } from "./config";
+import type { LoadPool, QuestRarity } from "./config";
 import { eliteQuestProgress, nextEliteCardsOn, type EliteObjective } from "./elite";
 import type { GameDate } from "./gameDay";
 import {
@@ -22,7 +22,15 @@ export type QuestSlot = { kind: "STANDARD" | "ELITE"; slotIndex: number };
 
 export const sameSlot = (a: QuestSlot, b: QuestSlot) => a.kind === b.kind && a.slotIndex === b.slotIndex;
 
-type PickedQuest = { id: string; slotIndex: number; pickedAt: Date; pickedOn: GameDate; xpReward: number };
+type PickedQuest = {
+  id: string;
+  slotIndex: number;
+  pickedAt: Date;
+  pickedOn: GameDate;
+  /** What the card showed. The rarity multiplies it when it's paid. */
+  xpReward: number;
+  rarity: QuestRarity;
+};
 
 export type StandardQuestInput = PickedQuest & {
   kind: "STANDARD";
@@ -57,7 +65,7 @@ export type QuestSettlement = {
   /** Quests whose targets are all reached now. */
   completed: (QuestSlot & {
     questId: string;
-    /** The card's XP after diminishing returns and buffs. */
+    /** The card's XP times its rarity, after diminishing returns and buffs. */
     xpPaid: number;
     /** What each left of it. Diminishing returns are settled now; the buffs can still change. */
     poolMultiplier: number;
@@ -101,7 +109,7 @@ export function settleQuests(params: {
     const { id: finishedBy, gameDate: finishedOn } = state.finisher;
     const effect = params.effectFor?.(finishedBy) ?? 1;
     const poolMultiplier = quest.kind === "ELITE" ? 1 : poolShare(quest, state.counted, params.poolsOn(finishedOn));
-    const pay = { type: quest.kind, baseXp: quest.xpReward, poolMultiplier };
+    const pay = { type: quest.kind, baseXp: quest.xpReward, rarity: quest.rarity, poolMultiplier };
     completed.push({
       questId: quest.id,
       kind: quest.kind,
@@ -113,7 +121,9 @@ export function settleQuests(params: {
       finishedOn,
       nextCardsOn: nextCardsOn(quest.kind, finishedOn),
       reducedPool:
-        quest.kind === "STANDARD" && questXp(pay) < quest.xpReward ? poolOf(quest.objective.activity.attribute) : null,
+        quest.kind === "STANDARD" && questXp(pay) < questXp({ ...pay, poolMultiplier: 1 })
+          ? poolOf(quest.objective.activity.attribute)
+          : null,
     });
   }
 

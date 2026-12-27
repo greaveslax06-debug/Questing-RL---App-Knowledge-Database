@@ -734,12 +734,13 @@ export function cardAtPosition<T extends { position: number; active: boolean }>(
 /**
  * The amount a quest still needs, for the Turn in button (R2.2). Rounded up to
  * `turnInDecimals`, so logging it always reaches the target even after uneven sums
- * (0.3 + 0.3 hours of 1 hour leaves 0.4, not 0.39999).
+ * (0.3 + 0.3 hours of 1 hour leaves 0.4, not 0.39999). Never more than one log can hold: an Epic
+ * target can take several.
  */
-export function amountStillNeeded(targetAmount: number, counted: number): number {
+export function amountStillNeeded(targetAmount: number, counted: number, maxAmountPerLog = Infinity): number {
   const scale = 10 ** STANDARD_QUESTS.turnInDecimals;
   const left = targetAmount - counted;
   if (left <= 0) return 0;
   // The small nudge keeps exact values (0.4 stored as 0.4000000001) from rounding up a step.
-  return Math.ceil(left * scale - 1e-6) / scale;
+  return Math.min(maxAmountPerLog, Math.ceil(left * scale - 1e-6) / scale);
 }

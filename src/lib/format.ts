@@ -1,6 +1,7 @@
 // Display helpers. Browser-safe; formatting only, no game rules.
 
-import type { EffortPool, QuestKind } from "./types";
+import { RARITY_LABELS } from "./quests";
+import type { EffortPool, QuestKind, QuestRarity } from "./types";
 
 const UNIT_NAMES: Record<string, [singular: string, plural: string]> = {
   MINUTES: ["minute", "minutes"],
@@ -103,6 +104,18 @@ export function fullPoolLine(pool: EffortPool): string {
 
 /** Follows a log of an activity with a safety note (docs/ACTIVITY_CATALOG.md, safety_note). */
 export const TAKE_CARE_LINE = "Well done, adventurer. Rest up, drink some water and listen to your body.";
+
+/** "Quest", "Elite quest", "Rare quest" or "Epic Elite quest". Common goes without saying. */
+export function questKindName({ kind, rarity }: { kind: QuestKind; rarity: QuestRarity }): string {
+  const words = [rarity === "COMMON" ? null : RARITY_LABELS[rarity], kind === "ELITE" ? "Elite" : null, "quest"];
+  const name = words.filter(Boolean).join(" ");
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+/** The activities an upgrade added: "with Stretching and Yoga". Null without any. */
+export function withRelated(names: readonly string[]): string | null {
+  return names.length === 0 ? null : `with ${names.map(activityBaseName).join(" and ")}`;
+}
 
 /** "1 quest completed", "12 quests completed". */
 export function formatQuestsCompleted(count: number): string {

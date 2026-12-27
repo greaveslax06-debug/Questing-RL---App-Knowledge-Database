@@ -36,7 +36,8 @@ async function loadState(tx: Db, characterId: string) {
     tx.quest.count({ where: { characterId, status: "COMPLETED" } }),
     tx.quest.count({ where: { characterId, status: "COMPLETED", card: { changedActivityId: { not: null } } } }),
     tx.questObjective.findMany({
-      where: { quest: { characterId, status: "COMPLETED" } },
+      // A quest is its own activity's, not that of the ones an upgrade added.
+      where: { position: 0, quest: { characterId, status: "COMPLETED" } },
       select: { activity: { select: { category: true } } },
       distinct: ["activityId"],
     }),

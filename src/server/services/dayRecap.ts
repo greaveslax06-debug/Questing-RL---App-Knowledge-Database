@@ -10,6 +10,7 @@ import {
 import type { GameDate } from "@/server/game/gameDay";
 import { earnedOnDay } from "@/server/services/effects";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { OBJECTIVE_ORDER } from "@/server/services/offers";
 import type { DayRecapView } from "@/lib/types";
 
 // The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what a day has added up to so
@@ -54,8 +55,9 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
         id: true,
         completedAt: true,
         objectives: {
-          orderBy: { id: "asc" },
+          orderBy: OBJECTIVE_ORDER,
           select: {
+            id: true,
             targetAmount: true,
             sessions: true,
             activity: { select: { name: true, unit: true } },
@@ -80,10 +82,10 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
   // What each quest paid, which diminishing returns can make less than its card said.
   const paidByQuest = new Map(questRewards.map((e) => [e.sourceId, e.amount]));
   const questById = new Map(quests.map((q) => [q.id, q]));
-  const recapQuests = quests.map((q) => ({
-    id: q.id,
-    contributions: recapContributions(q.objectives[0]),
-  }));
+  // An upgraded Elite quest asks for several things, and each one moves on its own.
+  const objectives = quests.flatMap((quest) => quest.objectives.map((o, i) => ({ ...o, quest, isOwn: i === 0 })));
+  const objectiveById = new Map(objectives.map((o) => [o.id, o]));
+  const recapObjectives = objectives.map((o) => ({ id: o.id, contributions: recapContributions(o) }));
   const earned = unlocks
     .map((u) => ({ id: u.id, unlockedAt: u.unlockedAt, ...u.achievement }))
     .sort((a, b) => a.unlockedAt.getTime() - b.unlockedAt.getTime() || a.sortOrder - b.sortOrder);
@@ -97,19 +99,20 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
       questsCompleted: completed.map((q) => ({
         id: q.id,
         activityName: q.objectives[0].activity.name,
+        related: q.objectives.slice(1).map((o) => o.activity.name),
         xpPaid: paidByQuest.get(q.id) ?? 0,
       })),
-      questsMoved: questsMovedForward(recapQuests, { gameDate, completedIds: questIds }).flatMap((moved) => {
-        const objective = questById.get(moved.id)?.objectives[0];
-        if (!objective) return [];
-        const { activity, sessions, targetAmount } = objective;
-        return [
-          {
-            ...moved,
-            activityName: activity.name,
-            ...(sessions === null ? { unit: activity.unit, targetAmount } : { unit: "SESSIONS", targetAmount: sessions }),
-          },
-        ];
+      questsMoved: questsMovedForward(recapObjectives, {
+        gameDate,
+        completedIds: completed.flatMap((q) => q.objectives.map((o) => o.id)),
+      }).map((moved) => {
+        const { activity, sessions, targetAmount, quest, isOwn } = objectiveById.get(moved.id)!;
+        return {
+          ...moved,
+          activityName: activity.name,
+          partOf: isOwn ? null : quest.objectives[0].activity.name,
+          ...(sessions === null ? { unit: activity.unit, targetAmount } : { unit: "SESSIONS", targetAmount: sessions }),
+        };
       }),
       achievements: achievementsEarnedOn(earned, {
         paidIds: unlockIds,

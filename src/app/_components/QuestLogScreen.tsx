@@ -10,6 +10,7 @@ import {
   formatQuestTarget,
   formatQuestsCompleted,
   nameBesideAmount,
+  withRelated,
 } from "@/lib/format";
 import { createQuestHref } from "@/lib/quests";
 import { turnInHref } from "@/lib/turnIn";
@@ -29,6 +30,7 @@ import type {
 } from "@/lib/types";
 import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
+import { UpgradeQuestion } from "./UpgradeQuestion";
 import { XpReward } from "./XpReward";
 import {
   Button,
@@ -38,9 +40,11 @@ import {
   Notice,
   Panel,
   ProgressBar,
+  RarityTag,
   SafetyNote,
   Tag,
   buttonClass,
+  cx,
 } from "./ui";
 
 // The quest log: a panel for each quest slot, with its active quest or the cards to choose
@@ -64,10 +68,17 @@ function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterShe
   /** The slot that changed last on this visit: a quest accepted, or one let go for new cards. */
   const [changed, setChanged] = useState<{ kind: QuestKind; slotIndex: number; to: "QUEST" | "CARDS" } | null>(null);
 
-  // What was on show made way for something else, so bring the slot's panel back into view.
+  // An accepted quest that rolled an upgrade. It starts once the player has answered.
+  const waiting =
+    sheet.questSlots.map((s) => ({ kind: "STANDARD" as const, ...s })).find((s) => s.upgrade) ??
+    sheet.eliteSlots.map((s) => ({ kind: "ELITE" as const, ...s })).find((s) => s.upgrade);
+  const isAsking = waiting !== undefined;
+
+  // What was on show made way for something else, so bring the slot's panel back into view,
+  // once any question about it is answered.
   useEffect(() => {
-    if (changed) document.getElementById(slotHeadingId(changed.kind, changed.slotIndex))?.focus();
-  }, [changed]);
+    if (changed && !isAsking) document.getElementById(slotHeadingId(changed.kind, changed.slotIndex))?.focus();
+  }, [changed, isAsking]);
 
   const slotProps = (kind: QuestKind, { slotIndex }: { slotIndex: number }): SlotProps => ({
     sheet,
@@ -85,6 +96,16 @@ function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterShe
         <h1 className="text-2xl font-bold">Quest log</h1>
         <p className="text-sm opacity-70">{formatQuestsCompleted(sheet.questsCompleted)}</p>
       </header>
+
+      {waiting?.upgrade && (
+        <UpgradeQuestion
+          key={waiting.upgrade.questId}
+          offer={waiting.upgrade}
+          onUpdate={onUpdate}
+          onAnswered={() => setChanged({ kind: waiting.kind, slotIndex: waiting.slotIndex, to: "QUEST" })}
+          onGone={props.reload}
+        />
+      )}
 
       {sheet.freshQuestsDue && <FreshQuestsPanel gameDate={sheet.gameDate} onUpdate={onUpdate} onGone={props.reload} />}
 
@@ -178,10 +199,23 @@ function createdFor(sheet: CharacterSheet, kind: QuestKind, slotIndex: number): 
   return sheet.createdOffers.filter((o) => o.kind === kind && o.slotIndex === slotIndex);
 }
 
+/** Behind the question about an upgrade: the slot is taken, and its quest starts with the answer. */
+function WaitingQuest({ name, headingId }: { name: string; headingId: string }) {
+  return (
+    <Panel as="section" tone="accent" aria-labelledby={headingId} className="flex flex-col gap-1">
+      <h2 id={headingId} tabIndex={-1} className="text-lg font-semibold outline-none">
+        {name}
+      </h2>
+      <p className="text-sm opacity-80">This quest begins once you&apos;ve answered its upgrade.</p>
+    </Panel>
+  );
+}
+
 /** One quest slot's panel: its active quest, or the cards to choose from. */
 function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
   const { slot, sheet, headingId } = props;
   const created = createdFor(sheet, "STANDARD", slot.slotIndex);
+  if (slot.upgrade) return <WaitingQuest name={slot.upgrade.picked.asks[0].activityName} headingId={headingId} />;
   if (slot.quest) {
     return (
       <ActiveQuest
@@ -225,6 +259,7 @@ function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
 function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
   const { slot, sheet, headingId } = props;
   const created = createdFor(sheet, "ELITE", slot.slotIndex);
+  if (slot.upgrade) return <WaitingQuest name={slot.upgrade.picked.asks[0].activityName} headingId={headingId} />;
   if (slot.quest) {
     return (
       <ActiveEliteQuest
@@ -392,13 +427,15 @@ function ActiveEliteQuest(
   const { saving, error, send } = useQuestActions(q.id, props);
   const [main] = q.objectives;
   return (
-    <Card as="article" className="flex flex-col gap-3">
+    <Card as="article" rarity={q.rarity} className="flex flex-col gap-3">
       {props.justAccepted && (
         <Notice role="status">Elite quest accepted. Activities you log from now on count toward it.</Notice>
       )}
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-3">
-          <Tag>Elite</Tag>
+          <div className="flex items-center gap-2">
+            <Tag>Elite</Tag> <RarityTag rarity={q.rarity} />
+          </div>
           <p className="text-sm font-semibold">{daysLeftLine(q.daysLeft)}</p>
         </div>
         <div className="flex items-baseline justify-between gap-3">
@@ -413,7 +450,7 @@ function ActiveEliteQuest(
       </div>
       <MentorLine mentor={q.mentor} />
       {q.objectives.map((o) => (
-        <EliteObjective key={o.id} objective={o} />
+        <EliteObjective key={o.id} objective={o} named={q.objectives.length > 1} />
       ))}
       <DropQuest
         name={main.activityName}
@@ -431,11 +468,20 @@ function daysLeftLine(daysLeft: number): string {
   return daysLeft === 0 ? "Last day" : `${formatAmount(daysLeft, "DAYS")} left`;
 }
 
-/** One thing an Elite quest asks for: what it takes, how far it is and, until it's done, Turn in. */
-function EliteObjective({ objective: o }: { objective: EliteObjectiveView }) {
+/**
+ * One thing an Elite quest asks for: what it takes, how far it is and, until it's done, Turn in.
+ * `named` when there are several.
+ */
+function EliteObjective({ objective: o, named }: { objective: EliteObjectiveView; named: boolean }) {
   const progress = formatProgress(o.progress, o.needed, o.sessions === null ? o.unit : "SESSIONS");
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cx("flex flex-col gap-2", named && "border-t border-current/20 pt-3")}>
+      {named && (
+        <h3 className="font-semibold">
+          {o.done && "✓ "}
+          {nameBesideAmount(o.activityName, o.unit)}
+        </h3>
+      )}
       <p className="text-sm">{formatQuestTarget({ kind: "ELITE", targetAmount: o.amount, unit: o.unit, sessions: o.sessions })}</p>
       <div className="flex flex-col gap-1">
         <ProgressBar
@@ -478,7 +524,7 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
 
   const progress = formatProgress(q.progress, q.targetAmount, q.unit);
   return (
-    <Card as="article" className="flex flex-col gap-3">
+    <Card as="article" rarity={q.rarity} className="flex flex-col gap-3">
       {props.justAccepted && <Notice role="status">Quest accepted. Activities you log from now on count toward it.</Notice>}
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
@@ -487,7 +533,10 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
           </h2>
           <XpReward xp={q.xpReward} />
         </div>
-        <p className="text-xs opacity-75">{q.skillName}</p>
+        <div className="flex items-center gap-2">
+          <RarityTag rarity={q.rarity} />
+          <p className="text-xs opacity-75">{q.skillName}</p>
+        </div>
       </div>
       <div className="flex flex-col gap-1">
         <ProgressBar
@@ -572,7 +621,8 @@ function CompletedQuests({ quests, total }: { quests: CompletedQuestView[]; tota
           <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">
             <span>
               ✓ {q.kind === "ELITE" && "Elite: "}
-              {nameBesideAmount(q.activityName, q.unit)} · {formatQuestTarget(q)}
+              {nameBesideAmount(q.activityName, q.unit)} · {formatQuestTarget(q)} {withRelated(q.related)}{" "}
+              {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
             </span>
             <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>
           </li>

@@ -70,7 +70,7 @@ async function dayClose(characterId: string, gameDate: GameDate, today: GameDate
   const { xpEarned, questIds } = daySummary(entries);
   const quests = await prisma.quest.findMany({
     where: { characterId, id: { in: questIds } },
-    select: { id: true, objectives: { orderBy: { id: "asc" }, select: { activity: { select: { name: true } } } } },
+    select: { id: true, objectives: { where: { position: 0 }, select: { activity: { select: { name: true } } } } },
   });
   const names = new Map(quests.map((q) => [q.id, q.objectives[0].activity.name]));
   return {

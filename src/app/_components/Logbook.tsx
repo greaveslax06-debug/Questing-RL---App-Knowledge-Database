@@ -9,6 +9,7 @@ import {
   formatAmount,
   formatClock,
   formatGameDate,
+  questKindName,
   reducedXpLine,
   unitName,
 } from "@/lib/format";
@@ -235,7 +236,7 @@ function eventLines(events: GameEvent[]): string[] {
       case "ATTRIBUTE_LEVEL_UP":
         return [`Attribute up! ${e.name} is now ${e.to}.`];
       case "QUEST_COMPLETED":
-        return [`${e.kind === "ELITE" ? "Elite quest" : "Quest"} complete: ${e.activityName}! +${e.xpPaid} XP`];
+        return [`${questKindName(e)} complete: ${e.activityName}! +${e.xpPaid} XP`];
       case "QUEST_UNDONE":
         return [
           e.outcome === "RETURNS"

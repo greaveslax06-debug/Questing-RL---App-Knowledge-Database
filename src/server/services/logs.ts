@@ -766,7 +766,7 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
   const recaps = await loadDayRecaps(character.id, openDates);
   const views = await logViews(logs, day);
   const activeQuests = await prisma.quest.findMany({
-    where: { characterId: character.id, status: "ACTIVE" },
+    where: { characterId: character.id, status: "ACTIVE", upgradeOffer: null },
     select: { pickedAt: true, objectives: { select: { activity: { select: { activityGroup: true } } } } },
   });
   const openDay = (gameDate: GameDate): OpenDay => ({
