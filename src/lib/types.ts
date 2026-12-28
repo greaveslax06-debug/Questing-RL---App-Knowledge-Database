@@ -1,6 +1,7 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
 import type { SleepRating } from "./sleep";
+import type { ActivityArt } from "./activityArt";
 import type { Category } from "./categories";
 import type { PickBlock } from "./quests";
 import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
@@ -67,7 +68,7 @@ export type FocusView = {
   max: number;
   active: string[];
   choices: string[];
-  finished: { id: string; kind: QuestKind; rarity: QuestRarity; activityName: string }[];
+  finished: { id: string; kind: QuestKind; rarity: QuestRarity; art: ActivityArt; activityName: string }[];
 };
 
 /** How a focus quest went on a day. RESTING has progress, and didn't move that day. */
@@ -338,6 +339,7 @@ export type LogView = {
   activityCode: string;
   activityGroup: string;
   activityName: string;
+  art: ActivityArt;
   skillName: string;
   unit: string;
   amount: number;
@@ -355,8 +357,24 @@ export type LogView = {
   reducedPool: EffortPool | null;
   /** The day's character XP from activities had run out before this log. */
   capReached: boolean;
+  /** What it built, or null for an activity that builds no attribute yet (Vitality is on hold). */
+  attribute: LogAttributeView | null;
+  /** Set when it raised its skill's mastery, for a skill in a slot. `restored`: back to one it had before. */
+  masteryUp: { to: number; restored: boolean } | null;
   /** Whether it can be edited or deleted: its day is still open. */
   canEdit: boolean;
+};
+
+/** What one log added to its attribute, and the attribute's bar right after it. */
+export type LogAttributeView = {
+  name: string;
+  /** Points, after the daily credit rules. 0 when the day had already given all it could. */
+  added: number;
+  pointsIntoLevel: number;
+  /** Null at the top level. */
+  pointsForNextLevel: number | null;
+  /** How much of `pointsIntoLevel` is this log's. */
+  newInLevel: number;
 };
 
 /** What a day has added up to so far, next to its logs: End the day opens with it. */
@@ -398,6 +416,8 @@ export type DayRecapView = {
 export type OpenDay = {
   gameDate: string;
   logs: LogView[];
+  /** Character XP from its logs, after corrections. */
+  logXp: number;
   recap: DayRecapView;
   /** The instants the day starts and This morning and This afternoon mean on it, for the log form. */
   times: { startsAt: string; morningAt: string; afternoonAt: string };
@@ -471,12 +491,13 @@ export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; c
  */
 export type YesterdayResponse = { yesterday: { id: string; day: OpenDay } | null; lastLogs: LastLog[] };
 
-/** POST /api/day/yesterday. `logs` are the ones just added, with the XP each gave. */
+/** POST /api/day/yesterday. `logs` are the ones just added, and `logXp` the character XP they gave together. */
 export type FinishYesterdayResponse = {
   character: CharacterSheet;
   events: GameEvent[];
   close: DayCloseView;
   logs: LogView[];
+  logXp: number;
 };
 
 /** A day the player can fill in (docs/LOGOUT_RITUAL.md, Missed Day Entry). */
@@ -494,8 +515,9 @@ export type MissedDaysResponse = { days: MissedDayView[]; lastLogs: LastLog[] };
 /** What a saved missed-day entry did. */
 export type FilledDayView = {
   gameDate: string;
-  /** The entry's logs, with the XP each one gave. */
+  /** The entry's logs, and the character XP they gave together. */
   logs: LogView[];
+  logXp: number;
   streak: {
     /** The count now. 0 when a later day without a log still ended the streak. */
     count: number;
@@ -545,6 +567,7 @@ export type SkillSlotView = {
 export type QuestCardView = {
   position: number;
   activityCode: string;
+  art: ActivityArt;
   activityName: string;
   skillName: string;
   category: Category;
@@ -585,6 +608,7 @@ export type CreatedOfferView = QuestOfferView & {
 
 /** One thing a quest would ask for, on the upgrade question. */
 export type QuestAskView = {
+  art: ActivityArt;
   activityName: string;
   unit: string;
   targetAmount: number;
@@ -610,6 +634,7 @@ export type ActiveQuestView = {
   id: string;
   rarity: QuestRarity;
   activityCode: string;
+  art: ActivityArt;
   activityName: string;
   skillName: string;
   /** ISO time of the pick. Only logs made after it count. */
@@ -631,6 +656,7 @@ export type ActiveQuestView = {
 export type EliteObjectiveView = {
   id: string;
   activityCode: string;
+  art: ActivityArt;
   activityName: string;
   skillName: string;
   unit: string;
@@ -677,6 +703,7 @@ export type EliteSlotView = {
 
 export type CompletedQuestView = {
   id: string;
+  art: ActivityArt;
   kind: QuestKind;
   rarity: QuestRarity;
   activityName: string;

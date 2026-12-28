@@ -4,7 +4,7 @@ Where the build stands. Claude Code updates this file at the end of every milest
 
 ## Current status
 
-- **Next step:** merge R11.1 (branch `r11-1-design-system`; no migration, no seed). Next is R11.2 (icons and log cards), once the user says so. Round 8 (adaptive questing) is on hold and out of the MVP.
+- **Next step:** merge R11.2 (branch `r11-2-icons-log-cards`; no migration, no seed). Next is R11.3 (avatars, with a migration), once the user says so. Round 8 (adaptive questing) is on hold and out of the MVP.
 - **Live database:** every migration up to R10.5's `20270106000000_codex` is applied (2026-12-28).
 - **Live catalog:** last seeded with R7.5 on 2026-12-27 (41 skills, 411 activities, 387 of them active), with Boxing. Retired placeholder lines stay for cards already dealt.
 - **Local development database:** a Supabase project that pauses when it isn't used ("tenant/user not found" means it's paused). Resume it on supabase.com; it takes a while to answer. It was resumed on 2026-12-24 and has every migration, up to R10.5's. It was last seeded on 2026-12-27, with Boxing (411 activities, 387 active).
@@ -151,8 +151,8 @@ The new look (`docs/IMPLEMENTATION_SPEC.md`, Round 11; the art and its README ar
 
 | Milestone | Status | Notes |
 |---|---|---|
-| R11.1: The design system | Done | On branch `r11-1-design-system`, not merged yet. **No migration, no seed, and no rule, API route or reward changes.** **Theme** (`globals.css`, `fonts.ts`): the Guild Hall at Night, dark only, with Grenze and Barlow. Inside the `parchment` utility the same tokens turn to ink, so every shared component works on both. `theme.test.ts` checks the contrast of every text color on everything it sits on. **Quest log** (`QuestLogScreen.tsx`, `QuestGroup.tsx`, `FocusGroup`): one list with a row per slot, and the chosen row's quest on parchment under it, or its cards. **Every other screen** has the new colors, frames, bars and buttons with its old layout. Links, radio buttons and Google's button grew to 44 pixels. 794 tests pass. |
-| R11.2: Icons and log cards | Not started | |
+| R11.1: The design system | Done | Merged (pull request #65). **No migration, no seed, and no rule, API route or reward changes.** **Theme** (`globals.css`, `fonts.ts`): the Guild Hall at Night, dark only, with Grenze and Barlow. Inside the `parchment` utility the same tokens turn to ink, so every shared component works on both. `theme.test.ts` checks the contrast of every text color on everything it sits on. **Quest log** (`QuestLogScreen.tsx`, `QuestGroup.tsx`, `FocusGroup`): one list with a row per slot, and the chosen row's quest on parchment under it, or its cards. **Every other screen** has the new colors, frames, bars and buttons with its old layout. Links, radio buttons and Google's button grew to 44 pixels. 794 tests pass. |
+| R11.2: Icons and log cards | Done | On branch `r11-2-icons-log-cards`, not merged yet. **No migration, no seed, and no change to XP, limits or rewards.** **Icons** (`lib/activityArt.ts`, `ui/drawings.ts`, `ActivityIcon.tsx`): each activity's own or its specialization's, in its attribute's color, on the picker, log cards, quest log, quest cards, the daily focus and the upgrade question. The attributes have theirs on the character sheet. A test checks every active activity in the catalog, and another that no emoji is left in the code. **Log cards** (`LogCard.tsx`): the server sends what each log added to its attribute and whether it raised a mastery (`logCredits` in `game/attributes.ts`, `masteryRise` in `game/rewards.ts`). The day's XP from logs shows once, by the heading, with why any paid less (`lib/paidLess.ts`). End the day, Missed Day Entry and finishing yesterday use the same cards. **Fixed on the way:** an upgrade's frame now has its rarity's color, which R11.1 lost. 816 tests pass. |
 | R11.3: Avatars | Not started | |
 | R11.4: Reward screens | Not started | |
 | R11.5: Daily login | Not started | |
@@ -177,6 +177,12 @@ Design questions waiting for a decision, and decisions waiting to be written int
 None right now.
 
 **Decided, to write into the docs**
+
+- **IMPLEMENTATION_SPEC (R11.2), ACTIVITY_CATALOG and VISUAL_DIRECTION, icons and log cards (decided by the user 2026-12-28):**
+  - (1) The number after "Dexterity +" is what the log really added to the attribute, and the bar moves by the same amount. A second session that day shows less.
+  - (2) On the log screen, search comes first, then the quick picks, the category lists and Today's logs.
+  - (3) The message after logging leaves out "+2 XP", which the day's total covers. It keeps the mastery XP, because the cards don't show it.
+- **IMPLEMENTATION_SPEC (R11.2) and VISUAL_DIRECTION (R11.2, read from the drawings or chosen by Claude Code, tell it if any is wrong):** (1) A log that added no points says "Dexterity has done enough for the day" instead of "+0". Water and the other Vitality activities have a grey icon, no points and no bar. (2) The points are shared out in the order the logs were made, so changing an earlier log can change a later card. (3) The bar shows where the attribute stood after that log, with the new part in cream, and starts over at a new level. For a day filled in or finished later, it ends where the attribute stands now. (4) "Mastery up" shows only for a skill in a slot, on the log that raised it. One coming back after fading says "Guitar is back to Mastery 5". (5) The lines about a log that paid less stay by the total for the rest of the day, each once, and name the activity. (6) On quest log rows the icon has its attribute's color, not the name's rarity color as drawn. (7) Points show one decimal, or two for a very short log. (8) The art pack has no icons for streaks, moments, check marks and arrows, so Claude Code drew them in the same style.
 
 - **IMPLEMENTATION_SPEC (R11.1), QUEST_SYSTEM and VISUAL_DIRECTION, the quest log (decided by the user 2026-12-28):**
   - (1) "4 / 6" at the top is the quest slots in use out of all of them, Standard and Elite. The total of completed quests stays, under the title.
@@ -220,6 +226,7 @@ None right now.
 
 Newest first. One or two lines per session: what was done, and anything left half-finished.
 
+- 2026-12-28: R11.1 merged (pull request #65; no migration, no seed). R11.2 built on branch `r11-2-icons-log-cards`. TC-ICON-001 and TC-LOG-008 were run in the app with a temporary player, removed afterward, and the logs' points matched what the database credits that day. Also checked: a filled-in day, finishing yesterday, End the day, the quest log, the cards, an upgrade and the pop-ups. A script checked text contrast, tap sizes and cut-off text on the main screens at 320 and 375 pixels, and found nothing.
 - 2026-12-28: R10.5 merged (pull request #64), and the live database migrated. R11.1 built on branch `r11-1-design-system`. TC-LOOK-001 was run in the app with temporary players, removed afterward: every screen, the morning questions, the introductions and the closing screens, at 320 pixels with the device set to light and at phone width with it set to dark (the theme has no light version to switch to). A script measured text contrast, tap sizes and cut-off text on each. It found a sealed card's text too faint and a few narrow buttons, all fixed. The development database refuses connections when more than about two pages load at once.
 
 - 2026-12-28: R10.4 merged (pull request #63), and the live database migrated. R10.5 built on branch `r10-5-krens-codex`, and its migration applied to the development database. TC-CODEX-001 was run there with temporary players, with an existing Level 9 character, two visits at once, and an introduction finished too early. Checked in the app at phone width: the Level 5 screen and the Elite introduction in light, the Codex moment and screen in dark. The temporary players were removed. Next: merge it and migrate the live database.

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "./cx";
+import { DRAWINGS, type GameIconName } from "./drawings";
 
 // The app's own icons, drawn for the theme: plain strokes in the text color, on a 24 by 24
 // grid. They're decoration; the button or link that holds one carries the words.
@@ -21,6 +22,26 @@ function Icon({ className, children }: IconProps & { children: ReactNode }) {
       {children}
     </svg>
   );
+}
+
+/** Any of the drawings, by name. */
+export function GameIcon({ name, className }: IconProps & { name: GameIconName }) {
+  const { paths, circles = [] } = DRAWINGS[name];
+  return (
+    <Icon className={className}>
+      {paths.map((d) => (
+        <path key={d} d={d} />
+      ))}
+      {circles.map(([cx, cy, r]) => (
+        <circle key={`${cx} ${cy} ${r}`} cx={cx} cy={cy} r={r} />
+      ))}
+    </Icon>
+  );
+}
+
+/** A drawing that sits in a line of text, as tall as the words, with a little room after it. */
+export function InlineIcon({ name, className }: IconProps & { name: GameIconName }) {
+  return <GameIcon name={name} className={cx("mr-1.5 inline-block size-text align-text-bottom", className)} />;
 }
 
 /** A shield: a safety note. */
@@ -65,14 +86,7 @@ export function HelmetIcon(props: IconProps) {
 
 /** A scroll with writing on it: the Quest log tab. */
 export function ScrollIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M6 16V5.5A2.5 2.5 0 0 1 8.5 3H19a2.5 2.5 0 0 0-2.5 2.5V18.5A2.5 2.5 0 0 1 14 21" />
-      <path d="M19 3a2.5 2.5 0 0 1 2.5 2.5V7.5h-5" />
-      <path d="M14 21H5a2.5 2.5 0 0 1-2.5-2.5V16h9v2.5A2.5 2.5 0 0 0 14 21Z" />
-      <path d="M9.5 7.5h3.5M9.5 11.5h3.5" />
-    </Icon>
-  );
+  return <GameIcon name="scroll" {...props} />;
 }
 
 /** A quill over its line of ink: the Log activity tab. */

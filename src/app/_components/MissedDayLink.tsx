@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatGameDate } from "@/lib/format";
-import { buttonClass } from "./ui";
+import { InlineIcon, buttonClass } from "./ui";
 
 /**
  * The way into Missed Day Entry, on the character sheet and in the logout log. Shown only
@@ -10,7 +10,8 @@ export function MissedDayLink({ days, from }: { days: readonly string[]; from?: 
   return (
     <div className="flex flex-col gap-1 text-center">
       <Link href={from ? `/missed-day?from=${from}` : "/missed-day"} className={buttonClass("secondary", "md")}>
-        <span aria-hidden="true">🕯️ </span>Fill in a missed day
+        <InlineIcon name="candle" />
+        Fill in a missed day
       </Link>
       <p className="text-sm text-quiet">
         {days.length === 1

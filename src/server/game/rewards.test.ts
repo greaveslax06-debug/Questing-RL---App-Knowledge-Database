@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  masteryRise,
   payOrder,
   progressEvents,
   quickPicks,
@@ -425,5 +426,25 @@ describe("quickPicks", () => {
   it("never shows more than the limit", () => {
     const history = ["A", "B", "C"].map((activityGroup, i) => ({ activityGroup, loggedAt: at(i) }));
     expect(quickPicks({ questGroups: ["Q"], history, defaults: ["D"], count: 2 })).toHaveLength(2);
+  });
+});
+
+describe("TC-LOG-008: a log's mastery up", () => {
+  const rise = (xpBefore: number, xpAfter: number, bestBefore = xpBefore, unlockedBefore = true) =>
+    masteryRise({ xpBefore, xpAfter, bestBefore, unlockedBefore });
+
+  it("the first log starts the skill, and later ones raise it at each step", () => {
+    expect(rise(0, 5, 0, false)).toEqual({ kind: "NEW", from: 0, to: 1 });
+    expect(rise(5, 10)).toBeNull();
+    expect(rise(10, 15)).toEqual({ kind: "UP", from: 1, to: 2 });
+    expect(rise(0, 15, 0, false)).toEqual({ kind: "UP", from: 1, to: 2 });
+  });
+
+  it("a mastery it had before it faded is restored", () => {
+    expect(rise(12, 20, 40)).toEqual({ kind: "RESTORED", from: 1, to: 2 });
+  });
+
+  it("a log that paid nothing raises nothing", () => {
+    expect(rise(20, 20)).toBeNull();
   });
 });

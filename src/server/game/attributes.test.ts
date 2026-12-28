@@ -11,6 +11,8 @@ import {
   dayLoads,
   fillMultiplier,
   fullPools,
+  creditsEndingAt,
+  logCredits,
   logLoad,
   logMultipliers,
   optimalLoad,
@@ -412,5 +414,73 @@ describe("crediting a run of days", () => {
     expect(now.STR).toMatchObject({ best: now.STR.total, recovering: false });
     expect(now.STR.total).toBeCloseTo(24.96);
     expect(now.KNO.total).toBeCloseTo(23.76);
+  });
+});
+
+describe("TC-LOG-008: what each log added", () => {
+  const share = (logs: LoadLog[], over: Partial<Parameters<typeof logCredits>[0]> = {}) => {
+    const params = { logs, levels: ALL_ONE, profile: null, gameDate: DAY, overtrained: [], standing: at(NO_POINTS), ...over };
+    return [...logCredits(params).values()];
+  };
+
+  it("a second session the same day adds less, and the shares are the day's whole credit", () => {
+    const shares = share([log("a", "DEX", 1), log("b", "DEX", 1), log("c", "DEX", 1)]);
+    // The first is well-paced. The second loses that bonus but earns half of its own.
+    expect(shares).toEqual([
+      { added: 1.2, total: 1.2 },
+      { added: 0.3, total: 1.5 },
+      { added: 0.25, total: 1.75 },
+    ]);
+    expect(credit(3).points).toBe(1.75);
+  });
+
+  it("a log that only uses up the Well-Paced bonus adds nothing", () => {
+    expect(share([log("a", "STR", 1.5), log("b", "STR", 0.1)])[1]).toEqual({ added: 0, total: 1.3 });
+  });
+
+  it("past three times the optimal load there's nothing left to add", () => {
+    expect(share([log("a", "STR", 4), log("b", "STR", 1)])[1].added).toBe(0);
+  });
+
+  it("each attribute adds up on its own, and Vitality's activities build none", () => {
+    const logs = [log("a", "DEX", 1), log("water", "VIT", 1), log("b", "END", 1)];
+    const credits = logCredits({ logs, levels: ALL_ONE, profile: null, gameDate: DAY, overtrained: [], standing: at(NO_POINTS) });
+    expect(credits.get("b")).toEqual({ added: 1.2, total: 1.2 });
+    expect(credits.has("water")).toBe(false);
+  });
+
+  it("a past day added to later ends where the attribute stands now", () => {
+    const logs = [log("a", "DEX", 1), log("b", "DEX", 1), log("water", "VIT", 1)];
+    const params = { logs, levels: ALL_ONE, profile: null, gameDate: DAY, overtrained: [], standing: at(NO_POINTS) };
+    const moved = creditsEndingAt(logCredits(params), logs, at({ ...NO_POINTS, DEX: 4 }));
+    expect(moved.get("a")).toEqual({ added: 1.2, total: 3.7 });
+    expect(moved.get("b")).toEqual({ added: 0.3, total: 4 });
+    expect(moved.has("water")).toBe(false);
+  });
+
+  it("starts from where the attribute stood, and Overtrained cuts it", () => {
+    const standing = at({ ...NO_POINTS, STR: 5 });
+    expect(share([log("a", "STR", 1)], { standing, overtrained: ["STR"] })).toEqual([{ added: 0.9, total: 5.9 }]);
+  });
+
+  it("counts double while the attribute is below its best", () => {
+    const standing = at({ ...NO_POINTS, STR: 9 }, { ...NO_POINTS, STR: 10 });
+    const shares = share([log("a", "STR", 0.3), log("b", "STR", 0.3)], { standing });
+    expect(shares).toEqual([
+      { added: 0.6, total: 9.6 },
+      { added: 0.5, total: 10.1 },
+    ]);
+  });
+
+  it("comes to what crediting the day saves", () => {
+    const loads = [0.7, 1.1, 0.4];
+    const shares = share(loads.map((load, i) => log(String(i), "END", load)), { profile: profile({ birthYear: 1970 }) });
+    const { credits } = creditDays({
+      pointsBefore: NO_POINTS,
+      loads: [{ gameDate: DAY, attribute: "END", load: 2.2, strain: 0 }],
+      answers: [{ fromGameDate: "2026-01-01", profile: profile({ birthYear: 1970 })! }],
+      passedOver: [],
+    });
+    expect(shares.at(-1)!.total).toBeCloseTo(credits[0].points);
   });
 });

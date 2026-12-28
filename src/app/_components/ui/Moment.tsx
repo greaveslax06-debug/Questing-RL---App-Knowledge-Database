@@ -1,9 +1,11 @@
 import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { Button, type ButtonVariant } from "./Button";
 import { cx } from "./cx";
+import type { GameIconName } from "./drawings";
+import { GameIcon } from "./icons";
 
 export type MomentContent = {
-  icon: string;
+  icon: GameIconName;
   eyebrow: string;
   title: string;
   detail?: string;
@@ -81,9 +83,7 @@ export function MomentDialog({
         aria-describedby="moment-detail"
         className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame bg-surface px-5 py-8 text-center motion-safe:animate-moment-pop"
       >
-        <span aria-hidden className={cx(moment.big ? "text-6xl" : "text-5xl", "motion-safe:animate-moment-glow")}>
-          {moment.icon}
-        </span>
+        <GameIcon name={moment.icon} className={cx(moment.big ? "size-20" : "size-16", "text-accent motion-safe:animate-moment-glow")} />
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-quiet">{moment.eyebrow}</p>
         <h2 id="moment-title" className={cx("font-display font-bold", moment.big ? "text-5xl" : "text-3xl")}>
           {moment.title}

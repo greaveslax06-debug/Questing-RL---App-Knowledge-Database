@@ -209,6 +209,21 @@ export type SkillChange = {
   unlockedAfter: boolean;
 };
 
+/** How a skill's mastery went up: its first log, a new best, or back to one it had before it faded. */
+export type MasteryRise = { kind: "NEW" | "UP" | "RESTORED"; from: number; to: number };
+
+/** Null when the mastery didn't go up. */
+export function masteryRise(s: Pick<SkillChange, "xpBefore" | "xpAfter" | "bestBefore" | "unlockedBefore">): MasteryRise | null {
+  const to = skillProgress(s.xpAfter, true).level;
+  // Reaching Level 1 is the "New skill" moment; level-ups are counted from there.
+  const from = Math.max(skillProgress(s.xpBefore, s.unlockedBefore).level, 1);
+  // Only a new best is a level-up. One that had faded is back to a level it had before.
+  const best = Math.max(from, skillProgress(s.bestBefore ?? s.xpBefore, s.unlockedBefore).level);
+  if (to > best) return { kind: "UP", from: best, to };
+  if (to > from) return { kind: "RESTORED", from, to };
+  return s.unlockedBefore ? null : { kind: "NEW", from: 0, to };
+}
+
 /** Skill levels (mastery) a correction would take away. The character level never drops. */
 export type MasteryLoss = {
   skills: { skillId: string; skillName: string; from: number; to: number }[];
@@ -244,14 +259,11 @@ export function progressEvents(params: {
     if (!s.unlockedBefore && s.unlockedAfter) {
       events.push({ type: "NEW_SKILL", skillId: s.skillId, skillName: s.skillName });
     }
-    // Reaching Level 1 is the "New skill" moment; level-ups are counted from there.
-    const levelUpFrom = Math.max(before, 1);
-    // Only a new best is a level-up. One that had faded is back to a level it had before.
-    const best = Math.max(levelUpFrom, skillProgress(s.bestBefore ?? s.xpBefore, s.unlockedBefore).level);
-    if (s.unlockedAfter && after > best) {
-      events.push({ type: "SKILL_LEVEL_UP", skillId: s.skillId, skillName: s.skillName, from: best, to: after });
-    } else if (s.unlockedAfter && after > levelUpFrom) {
-      events.push({ type: "MASTERY_RESTORED", skillName: s.skillName, to: after });
+    const rise = s.unlockedAfter ? masteryRise(s) : null;
+    if (rise?.kind === "UP") {
+      events.push({ type: "SKILL_LEVEL_UP", skillId: s.skillId, skillName: s.skillName, from: rise.from, to: rise.to });
+    } else if (rise?.kind === "RESTORED") {
+      events.push({ type: "MASTERY_RESTORED", skillName: s.skillName, to: rise.to });
     }
     if (after < before) loss.skills.push({ skillId: s.skillId, skillName: s.skillName, from: before, to: after });
   }

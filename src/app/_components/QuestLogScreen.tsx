@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ActivityArt } from "@/lib/activityArt";
 import {
   formatAmount,
   formatCounter,
@@ -50,6 +51,9 @@ import {
   RARITY_TEXT,
   RarityTag,
   SafetyNote,
+  ActivityBadge,
+  ActivityIcon,
+  InlineIcon,
   buttonClass,
   cx,
 } from "./ui";
@@ -210,7 +214,7 @@ const DETAILS_HEADING = "quest-details-title";
 
 /** One line of the log: a quest and how far along it is, or what an open slot is waiting for. */
 function SlotRow(props: { slot: LogSlot; created: boolean; selected: boolean; onSelect: () => void }) {
-  const { name, rarity, value, note } = describe(props.slot, props.created);
+  const { name, art, rarity, value, note } = describe(props.slot, props.created);
   return (
     <li>
       <button
@@ -223,9 +227,9 @@ function SlotRow(props: { slot: LogSlot; created: boolean; selected: boolean; on
           props.selected ? "border-accent chosen" : "border-transparent bg-row",
         )}
       >
-        <span className="flex min-w-0 flex-col">
+        {art ? <ActivityIcon art={art} /> : <PlusIcon className="size-6 text-quiet" />}
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {rarity === null && <PlusIcon className="size-5 text-quiet" />}
             <span
               className={cx(
                 "text-lg font-medium leading-snug",
@@ -245,9 +249,13 @@ function SlotRow(props: { slot: LogSlot; created: boolean; selected: boolean; on
 }
 
 /** What a slot's row says. Without a rarity, no quest is in it. */
-function describe(slot: LogSlot, created: boolean): { name: string; rarity: QuestRarity | null; value?: string; note?: string } {
+function describe(
+  slot: LogSlot,
+  created: boolean,
+): { name: string; art?: ActivityArt; rarity: QuestRarity | null; value?: string; note?: string } {
   if (slot.upgrade) {
-    return { name: slot.upgrade.picked.asks[0].activityName, rarity: "COMMON", note: "Begins once you've answered its upgrade" };
+    const { activityName, art } = slot.upgrade.picked.asks[0];
+    return { name: activityName, art, rarity: "COMMON", note: "Begins once you've answered its upgrade" };
   }
   if (slot.kind === "ELITE" && slot.quest) {
     const { objectives, rarity, waitsFor, daysLeft } = slot.quest;
@@ -255,6 +263,7 @@ function describe(slot: LogSlot, created: boolean): { name: string; rarity: Ques
     const single = objectives.length === 1;
     return {
       name: main.activityName,
+      art: main.art,
       rarity,
       value: single
         ? formatCounter(main.progress, main.needed, main.sessions === null ? main.unit : "SESSIONS")
@@ -266,6 +275,7 @@ function describe(slot: LogSlot, created: boolean): { name: string; rarity: Ques
     const q = slot.quest;
     return {
       name: q.activityName,
+      art: q.art,
       rarity: q.rarity,
       value: formatCounter(q.progress, q.targetAmount, q.unit),
       note: q.stale ? "Still on your path?" : undefined,
@@ -509,6 +519,21 @@ function DropQuest(props: { name: string; hasProgress: boolean; dropping: boolea
   );
 }
 
+/** The head of an active quest: its activity's icon, what to do, and its skill. */
+function QuestHeading({ art, title, note }: { art: ActivityArt; title: string; note: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <ActivityBadge art={art} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none">
+          {title}
+        </h2>
+        <p className="text-sm text-quiet">{note}</p>
+      </div>
+    </div>
+  );
+}
+
 /** The foot of a quest: what it pays, and beside it the way to turn it in. */
 function Reward({ xp, children }: { xp: number; children?: ReactNode }) {
   return (
@@ -551,14 +576,11 @@ function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView })
       {props.justAccepted && (
         <Notice role="status">Elite quest accepted. Activities you log from now on count toward it.</Notice>
       )}
-      <div className="flex flex-col gap-1">
-        <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none">
-          {several ? main.activityName : whatToDo({ ...main, targetAmount: main.amount })}
-        </h2>
-        <p className="text-sm text-quiet">
-          {main.skillName} · {q.waitsFor ? "ran" : "runs"} through {formatGameDate(q.endsOn)}
-        </p>
-      </div>
+      <QuestHeading
+        art={main.art}
+        title={several ? main.activityName : whatToDo({ ...main, targetAmount: main.amount })}
+        note={`${main.skillName} · ${q.waitsFor ? "ran" : "runs"} through ${formatGameDate(q.endsOn)}`}
+      />
       <MentorLine mentor={q.mentor} />
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold">{q.waitsFor ? "Time's up" : daysLeftLine(q.daysLeft)}</p>
@@ -606,7 +628,7 @@ function EliteObjective(props: { objective: EliteObjectiveView; named: boolean; 
     <div className={cx("flex flex-col gap-2", named && "border-t border-frame-inner pt-3")}>
       {named && (
         <h3 className="text-lg font-semibold">
-          {o.done && "✓ "}
+          {o.done && <InlineIcon name="check" className="text-good" />}
           {whatToDo({ ...o, targetAmount: o.amount })}
         </h3>
       )}
@@ -646,12 +668,7 @@ function ActiveQuest(props: DetailsProps & { quest: ActiveQuestView }) {
   return (
     <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
       {props.justAccepted && <Notice role="status">Quest accepted. Activities you log from now on count toward it.</Notice>}
-      <div className="flex flex-col gap-1">
-        <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none">
-          {whatToDo(q)}
-        </h2>
-        <p className="text-sm text-quiet">{q.skillName}</p>
-      </div>
+      <QuestHeading art={q.art} title={whatToDo(q)} note={q.skillName} />
       <MentorLine mentor={q.mentor} />
       <div className="flex flex-col gap-1">
         <ProgressBar
@@ -733,8 +750,9 @@ function CompletedQuests({ quests, total }: { quests: CompletedQuestView[]; tota
         </li>
       )}
       {quests.map((q) => (
-        <li key={q.id} className="flex items-baseline justify-between gap-3 rounded-md bg-row px-3 py-2 text-sm">
-          <span>
+        <li key={q.id} className="flex items-center gap-3 rounded-md bg-row px-3 py-2 text-sm">
+          <ActivityIcon art={q.art} />
+          <span className="min-w-0 flex-1">
             {q.kind === "ELITE" && "Elite: "}
             {[whatToDo(q), howOften(q)].filter(Boolean).join(" · ")} {withRelated(q.related)}{" "}
             {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}

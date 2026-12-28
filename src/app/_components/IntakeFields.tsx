@@ -24,7 +24,7 @@ import {
   type WeightUnit,
 } from "@/lib/intake";
 import type { InterestsByCategory, IntakeAnswers, YearRange } from "@/lib/types";
-import { Button, Chip, ErrorNotice, Input, Notice, ToggleButton } from "./ui";
+import { Button, Chip, ErrorNotice, Input, Notice, ToggleButton, InlineIcon } from "./ui";
 
 // The three intake screens (docs/CHARACTER_CREATION.md, screens 2 to 4), shared by character
 // creation, the "Complete your character" card and settings. Every question says why it's
@@ -303,7 +303,7 @@ function InterestFields({
                   disabled={!selected && picked.length >= MAX_INTERESTS}
                   onClick={() => toggle(name)}
                 >
-                  {selected ? "✓ " : ""}
+                  {selected && <InlineIcon name="check" />}
                   {name}
                 </Chip>
               );

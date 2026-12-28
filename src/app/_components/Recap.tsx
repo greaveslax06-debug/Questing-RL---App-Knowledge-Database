@@ -5,7 +5,7 @@ import { formatDate, formatDuration } from "@/lib/format";
 import { streakLength } from "@/lib/streaks";
 import type { RecapView } from "@/lib/types";
 import { useGameState } from "./GameState";
-import { Button, Card, MomentDialog, type MomentContent } from "./ui";
+import { Button, Card, MomentDialog, InlineIcon, type MomentContent } from "./ui";
 
 // The recaps at Levels 10 and 20 (docs/LEVEL_UNLOCKS.md, Level Recaps). Each opens by itself once,
 // after the level-up's other moments (Moments.tsx) or at the next visit, and stays on the
@@ -13,7 +13,7 @@ import { Button, Card, MomentDialog, type MomentContent } from "./ui";
 
 export function recapMoment(recap: RecapView): MomentContent {
   return {
-    icon: "📜",
+    icon: "scroll",
     eyebrow: `Level ${recap.level} recap`,
     title: "Your journey so far",
     lines: [recap.fromStart ? "Everything since your first day." : "Everything since your last recap."],
@@ -100,7 +100,8 @@ export function Recaps({ recaps }: { recaps: readonly RecapView[] }) {
           <Card as="li" key={r.level} padding="sm" className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="font-semibold">
-                <span aria-hidden="true">📜 </span>Level {r.level} recap
+                <InlineIcon name="scroll" className="text-accent" />
+                Level {r.level} recap
               </span>
               <span className="text-xs text-quiet">{formatDate(`${r.reachedOn}T00:00:00Z`, "UTC")}</span>
             </div>

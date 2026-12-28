@@ -1,16 +1,19 @@
 // Shared components. Every screen builds from these and the theme tokens in globals.css.
+export { ActivityBadge, ActivityIcon, AttributeBadge, AttributeIcon, attributeBarTone, toneClass } from "./ActivityIcon";
 export { Button, IconButton, RowButton, ToggleButton, buttonClass } from "./Button";
 export type { ButtonSize, ButtonVariant } from "./Button";
 export { Card } from "./Card";
 export { Chip } from "./Chip";
 export { Eyebrow } from "./Eyebrow";
-export { Input, RadioRow, Select } from "./Field";
+export { Input, RadioRow, SearchField, Select } from "./Field";
 export { DialogCard, MomentDialog } from "./Moment";
 export type { MomentContent } from "./Moment";
 export { ErrorNotice, Notice } from "./Notice";
 export {
   ChevronIcon,
+  GameIcon,
   HelmetIcon,
+  InlineIcon,
   PlusIcon,
   QuillIcon,
   RerollIcon,
@@ -19,6 +22,7 @@ export {
   SettingsIcon,
   ShieldIcon,
 } from "./icons";
+export type { GameIconName } from "./drawings";
 export { Panel } from "./Panel";
 export { ParchmentCard, ParchmentSheet } from "./ParchmentCard";
 export { ProgressBar } from "./ProgressBar";

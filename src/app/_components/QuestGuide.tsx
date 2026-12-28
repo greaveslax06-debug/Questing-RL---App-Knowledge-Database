@@ -12,21 +12,21 @@ import { MomentDialog, type MomentContent } from "./ui";
 function steps(xp: number): MomentContent[] {
   return [
     {
-      icon: "📜",
+      icon: "scroll",
       eyebrow: "A new power",
       title: "Shape your quests",
       detail: "Every quest card now has a Modify button.",
       lines: ["Change its activity or target until it's the quest you want."],
     },
     {
-      icon: "⚖️",
+      icon: "scales",
       eyebrow: "What it pays",
       title: `A flat ${xp} XP`,
       detail: "That's the reward for any quest you've changed.",
       lines: ["Take a card as it was dealt to earn the XP on its ribbon.", "Changed your mind? Reset card brings the original back."],
     },
     {
-      icon: "🧭",
+      icon: "compass",
       eyebrow: "Choose your path",
       title: "Create a quest",
       detail: "Tap an attribute or a skill on your character sheet.",
@@ -38,7 +38,7 @@ function steps(xp: number): MomentContent[] {
 function eliteSteps({ days, waitDays, xpMin, xpMax }: NonNullable<CharacterSheet["eliteGuide"]>): MomentContent[] {
   return [
     {
-      icon: "⚔️",
+      icon: "swords",
       eyebrow: "A greater trial",
       title: "Elite quests",
       detail: "Bigger goals, in a slot of their own above your Standard quests.",
@@ -48,7 +48,7 @@ function eliteSteps({ days, waitDays, xpMin, xpMax }: NonNullable<CharacterSheet
       ],
     },
     {
-      icon: "⏳",
+      icon: "hourglass",
       eyebrow: "Take your time",
       title: `${days} days to finish`,
       detail: "The day you accept it doesn't count.",
