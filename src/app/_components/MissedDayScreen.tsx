@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { shownName } from "@/lib/activities";
-import { TAKE_CARE_LINE, formatAmount, formatGameDate, reducedXpLine } from "@/lib/format";
+import { TAKE_CARE_LINE, formatGameDate } from "@/lib/format";
 import { MISSED_DAY_MAX_ACTIVITIES } from "@/lib/logs";
 import type {
   ActivitiesResponse,
@@ -14,10 +13,10 @@ import type {
   FilledDayView,
   GameEvent,
   LastLog,
-  LogView,
   MissedDayView,
   MissedDaysResponse,
 } from "@/lib/types";
+import { EntryList, LogSummary, type DayEntry as Entry } from "./DayEntries";
 import { ActivityForm, ActivityPicker } from "./Logbook";
 import { MomentOverlay } from "./Moments";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "./ui";
@@ -31,8 +30,6 @@ import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "
 export function MissedDayScreen({ fromEndDay }: { fromEndDay: boolean }) {
   return <MissedDayVisit key={useRouter().bfcacheId} fromEndDay={fromEndDay} />;
 }
-
-type Entry = { key: number; activity: ActivityOption; amount: number };
 
 async function fetchMissedDays(): Promise<MissedDaysResponse> {
   const res = await fetch("/api/missed-days", { cache: "no-store" });
@@ -246,25 +243,11 @@ function DayEntry(props: {
           </p>
         ) : (
           <>
-            <ul className="flex flex-col gap-2">
-              {entries.map((e) => (
-                <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
-                  <span>
-                    <span className="font-semibold">{shownName(e.activity)}</span>{" "}
-                    <span className="text-sm opacity-80">{formatAmount(e.amount, e.activity.unit)}</span>
-                  </span>
-                  <Button
-                    variant="link"
-                    className="shrink-0 text-sm"
-                    disabled={saving}
-                    aria-label={`Remove ${shownName(e.activity)}`}
-                    onClick={() => setEntries(entries.filter((x) => x.key !== e.key))}
-                  >
-                    Remove
-                  </Button>
-                </Card>
-              ))}
-            </ul>
+            <EntryList
+              entries={entries}
+              disabled={saving}
+              onRemove={(key) => setEntries(entries.filter((e) => e.key !== key))}
+            />
             <p className="text-sm opacity-80">
               {full
                 ? "That's as much as one entry can hold."
@@ -300,34 +283,6 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
       <h1 className="text-2xl font-bold">{formatGameDate(day.gameDate)}</h1>
     </header>
   );
-}
-
-/** Logs on a closed day, which can't be changed. */
-function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp?: boolean }) {
-  return (
-    <ul className="flex flex-col gap-2">
-      {logs.map((l) => (
-        <Card as="li" key={l.id} className="flex flex-col gap-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{l.activityName}</span>
-            <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
-          </div>
-          {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
-          {showXp && l.reducedPool && <p className="text-xs opacity-70">{reducedXpLine(l.reducedPool, "log")}</p>}
-        </Card>
-      ))}
-    </ul>
-  );
-}
-
-function xpText(log: LogView): string {
-  const parts = [
-    log.characterXp > 0 && `+${log.characterXp} XP`,
-    log.skillXp > 0 && `+${log.skillXp} ${log.skillName} mastery XP`,
-  ].filter(Boolean);
-  if (parts.length > 0) return parts.join(" · ");
-  if (log.reducedPool) return "No XP";
-  return log.rewarded ? "No XP (that day's limit is reached)" : "No XP (2 logs of this already rewarded that day)";
 }
 
 function streakLine({ count, effect }: FilledDayView["streak"]): string {

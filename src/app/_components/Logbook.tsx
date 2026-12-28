@@ -700,7 +700,7 @@ export function LateNightQuestion(props: {
 // Logs that are still open, with corrections
 // ---------------------------------------------------------------------------
 
-function LogList(props: {
+export function LogList(props: {
   title: string;
   note?: string;
   logs: readonly LogView[];

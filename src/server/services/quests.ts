@@ -23,7 +23,7 @@ import type { QuestSlot } from "@/server/game/settle";
 import { canModifyQuests, eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
 import { getCharacterSheet, rerollsLeft, type ServiceError } from "@/server/services/character";
 import type { GameDate } from "@/server/game/gameDay";
-import { dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { dayState, gameDateFromDb, gameDateToDb, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
   activeQuestVersions,
@@ -503,13 +503,16 @@ export function dropQuest(userId: string, questId: string, now: Date, rng: Rng) 
 /**
  * Answers "Still on your path?" on a stale quest. Keep starts its days again; Swap works like a
  * drop. Refused when the question isn't waiting, so an old screen can't swap a quest that has
- * moved since.
+ * moved since, and while the app asks about finishing yesterday, which could still move it.
  */
 export function answerStaleQuest(userId: string, questId: string, answer: "KEEP" | "SWAP", now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
     const quest = await activeQuest(tx, character, questId);
     const today = dayState(character, now).gameDate;
+    if ((await pastDays(tx, character.id, now)).askAbout !== null) {
+      refuse(409, "NO_QUESTION_WAITING", "Yesterday's page comes first. Settle it, then choose this quest's path.");
+    }
     if (!(await staleQuestIds(tx, character.id, today, [quest])).has(quest.id)) {
       refuse(409, "NO_QUESTION_WAITING", "That quest is already settled. It carries on as it is.");
     }

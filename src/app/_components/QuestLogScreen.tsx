@@ -8,6 +8,7 @@ import {
   formatGameDate,
   formatProgress,
   formatQuestsCompleted,
+  formatWeekday,
   howOften,
   whatToDo,
   withRelated,
@@ -29,6 +30,7 @@ import type {
   QuestSlotView,
 } from "@/lib/types";
 import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
+import { FINISH_YESTERDAY_HREF } from "./FinishYesterday";
 import { SheetScreen } from "./SheetScreen";
 import { UpgradeQuestion } from "./UpgradeQuestion";
 import { XpReward } from "./XpReward";
@@ -58,12 +60,20 @@ export function QuestLogScreen() {
 function QuestLogVisit() {
   return (
     <SheetScreen loading="Unrolling your quest log…" questGuide>
-      {(sheet, onUpdate, reload) => <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} />}
+      {(sheet, onUpdate, reload, settled) => (
+        <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} settled={settled} />
+      )}
     </SheetScreen>
   );
 }
 
-function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterSheet) => void; reload: () => void }) {
+function QuestLog(props: {
+  sheet: CharacterSheet;
+  onUpdate: (sheet: CharacterSheet) => void;
+  reload: () => void;
+  /** No question or moment is up. */
+  settled: boolean;
+}) {
   const { sheet, onUpdate } = props;
   /** The slot that changed last on this visit: a quest accepted, or one let go for new cards. */
   const [changed, setChanged] = useState<{ kind: QuestKind; slotIndex: number; to: "QUEST" | "CARDS" } | null>(null);
@@ -97,7 +107,8 @@ function QuestLog(props: { sheet: CharacterSheet; onUpdate: (sheet: CharacterShe
         <p className="text-sm opacity-70">{formatQuestsCompleted(sheet.questsCompleted)}</p>
       </header>
 
-      {waiting?.upgrade && (
+      {/* It waits for the morning's questions and news. */}
+      {waiting?.upgrade && props.settled && (
         <UpgradeQuestion
           key={waiting.upgrade.questId}
           offer={waiting.upgrade}
@@ -436,7 +447,7 @@ function ActiveEliteQuest(
           <div className="flex items-center gap-2">
             <Tag>Elite</Tag> <RarityTag rarity={q.rarity} />
           </div>
-          <p className="text-sm font-semibold">{daysLeftLine(q.daysLeft)}</p>
+          <p className="text-sm font-semibold">{q.waitsFor ? "Time's up" : daysLeftLine(q.daysLeft)}</p>
         </div>
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
@@ -445,13 +456,24 @@ function ActiveEliteQuest(
           <XpReward xp={q.xpReward} />
         </div>
         <p className="text-xs opacity-75">
-          {main.skillName} · runs through {formatGameDate(q.endsOn)}
+          {main.skillName} · {q.waitsFor ? "ran" : "runs"} through {formatGameDate(q.endsOn)}
         </p>
       </div>
       <MentorLine mentor={q.mentor} />
       {q.objectives.map((o) => (
-        <EliteObjective key={o.id} objective={o} named={q.objectives.length > 1} />
+        <EliteObjective key={o.id} objective={o} named={q.objectives.length > 1} open={q.waitsFor === null} />
       ))}
+      {q.waitsFor && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm">
+            Did more on {formatWeekday(q.waitsFor)} than you logged? Add it before midnight, and it can still complete
+            this quest. What you do today can&apos;t.
+          </p>
+          <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("secondary", "md", "w-full text-center font-semibold")}>
+            Finish yesterday
+          </Link>
+        </div>
+      )}
       <DropQuest
         name={main.activityName}
         hasProgress={q.objectives.some((o) => o.progress > 0 || (o.today !== null && o.today.amount > 0))}
@@ -470,9 +492,10 @@ function daysLeftLine(daysLeft: number): string {
 
 /**
  * One thing an Elite quest asks for: what it takes, how far it is and, until it's done, Turn in.
- * `named` when there are several.
+ * `named` when there are several. `open` until the quest's time is up.
  */
-function EliteObjective({ objective: o, named }: { objective: EliteObjectiveView; named: boolean }) {
+function EliteObjective(props: { objective: EliteObjectiveView; named: boolean; open: boolean }) {
+  const { objective: o, named, open } = props;
   const progress = formatProgress(o.progress, o.needed, o.sessions === null ? o.unit : "SESSIONS");
   return (
     <div className={cx("flex flex-col gap-2", named && "border-t border-current/20 pt-3")}>
@@ -492,15 +515,15 @@ function EliteObjective({ objective: o, named }: { objective: EliteObjectiveView
           valueText={progress}
         />
         <p className="text-sm font-semibold tabular-nums">{progress}</p>
-        {!o.done && o.today?.sessionDone && (
+        {open && !o.done && o.today?.sessionDone && (
           <p className="text-sm opacity-80">Today&apos;s session is done. Each day counts once, so the next one waits for tomorrow.</p>
         )}
-        {!o.done && o.today && !o.today.sessionDone && o.today.amount > 0 && (
+        {open && !o.done && o.today && !o.today.sessionDone && o.today.amount > 0 && (
           <p className="text-sm opacity-80">Today&apos;s session: {formatProgress(o.today.amount, o.amount, o.unit)}</p>
         )}
       </div>
       <SafetyNote note={o.safetyNote} />
-      {!o.done && (
+      {open && !o.done && (
         <Link
           href={turnInHref(o.activityCode, o.remaining)}
           aria-label={`Turn in ${o.activityName}`}

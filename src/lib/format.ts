@@ -148,6 +148,11 @@ export function formatGameDate(gameDate: string): string {
   });
 }
 
+/** "2026-12-02" -> "Wednesday". */
+export function formatWeekday(gameDate: string): string {
+  return formatGameDate(gameDate).split(",")[0];
+}
+
 /** "23:00" -> "11:00 PM". */
 export function formatTimeOfDay(value: string): string {
   const [h, m] = value.split(":").map(Number);

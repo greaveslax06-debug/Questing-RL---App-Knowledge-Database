@@ -1,13 +1,12 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { prisma } from "@/server/db";
 import type { GameDate } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { loadLastLogs } from "@/server/services/activities";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
-import { DAY_CLOCK_SELECT, dayState, fillableDates, gameDateToDb } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayState, gameDateToDb, pastDayId, pastDays } from "@/server/services/day";
 import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
-import { countFilledDay, countFilledWeek, streakRows } from "@/server/services/streaks";
+import { countFilledDay, countFilledWeek, judgingDay, streakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDaysResponse } from "@/lib/types";
 
@@ -21,23 +20,13 @@ import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDaysRespons
 type Result = { ok: true; response: FillMissedDayResponse } | ServiceError;
 
 /**
- * The id the app sends back to pick a day, so it never sends a date (EX-BACKFILL-003). It
- * only ever picks from the server's own list: the server works out the id of each day on
- * the list and looks for a match, so an id for any other day is refused. Unlike a place in
- * the list, it still means the same day if midnight passes while the page is open.
- */
-function missedDayId(characterId: string, gameDate: GameDate): string {
-  return createHash("sha256").update(`missed-day:${characterId}:${gameDate}`).digest("hex").slice(0, 32);
-}
-
-/**
  * The days the player can fill in, newest first, with the logs each already has, and what the log
  * form starts with. Null without a character.
  */
 export async function getMissedDays(userId: string, now: Date): Promise<MissedDaysResponse | null> {
   const character = await prisma.character.findUnique({ where: { userId }, select: { id: true, ...DAY_CLOCK_SELECT } });
   if (!character) return null;
-  const dates = await fillableDates(prisma, character.id, now);
+  const { fillable: dates } = await pastDays(prisma, character.id, now);
   const logs = await prisma.activityLog.findMany({
     where: { characterId: character.id, gameDate: { in: dates.map(gameDateToDb) }, deletedAt: null },
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
@@ -45,7 +34,7 @@ export async function getMissedDays(userId: string, now: Date): Promise<MissedDa
   });
   const views = await logViews(logs, dayState(character, now));
   const days = dates.map((gameDate) => ({
-    id: missedDayId(character.id, gameDate),
+    id: pastDayId("missed-day", character.id, gameDate),
     gameDate,
     logs: views.filter((l) => l.gameDate === gameDate),
   }));
@@ -67,8 +56,8 @@ export async function fillMissedDay(
     saved = await prisma.$transaction(async (tx) => {
       // The lock makes a second request wait, and find the day already filled in (EX-BACKFILL-004).
       const character = await lockCharacter(tx, userId);
-      const dates = await fillableDates(tx, character.id, now);
-      const gameDate = dates.find((date) => missedDayId(character.id, date) === input.dayId);
+      const { fillable } = await pastDays(tx, character.id, now);
+      const gameDate = fillable.find((date) => pastDayId("missed-day", character.id, date) === input.dayId);
       if (gameDate === undefined) {
         refuse(409, "DAY_NOT_OPEN", "That day is already written in your chronicle and can't be filled in now.");
       }
@@ -103,7 +92,7 @@ export async function fillMissedDay(
         streaks,
         gameDate,
         hadLogs: earlierLogs > 0,
-        day: dayState(character, now),
+        day: await judgingDay(tx, character, now),
       });
       const events = await settleDay(tx, {
         character,

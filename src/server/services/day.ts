@@ -1,6 +1,8 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { dayStateAt, type DayClock, type DayState, type GameDate } from "@/server/game/gameDay";
 import { missedDayEntryDates } from "@/server/game/missedDays";
+import { yesterdayToAskAbout, yesterdayToFinish, type YesterdayToFinish } from "@/server/game/finishYesterday";
 import type { Tx } from "@/server/services/tx";
 
 // The player's game day, worked out from their stored time zone and floor date
@@ -53,27 +55,55 @@ export async function isDayEnded(db: Pick<Tx, "endedDay">, characterId: string, 
 }
 
 /**
- * The days the player can fill in through Missed Day Entry at `now`, newest first. The
- * server always works this list out itself; nothing the client sends can add to it.
+ * The id the app sends back to pick a past day, so it never sends a date (EX-BACKFILL-003). It
+ * only ever matches a day the server has worked out itself, so an id for any other day is
+ * refused. It still means the same day if midnight passes while the page is open.
  */
-export async function fillableDates(
-  db: Pick<Tx, "character" | "endedDay" | "filledDay" | "passedOverDate">,
-  characterId: string,
-  now: Date,
-): Promise<GameDate[]> {
-  const [character, ended, filled, passedOver] = await Promise.all([
-    db.character.findUniqueOrThrow({ where: { id: characterId }, select: { ...DAY_CLOCK_SELECT, firstGameDate: true } }),
-    db.endedDay.findMany({ where: { characterId }, select: { gameDate: true } }),
-    db.filledDay.findMany({ where: { characterId }, select: { gameDate: true } }),
-    db.passedOverDate.findMany({ where: { characterId }, select: { gameDate: true } }),
-  ]);
-  const dates = (rows: { gameDate: Date }[]) => rows.map((r) => gameDateFromDb(r.gameDate));
-  return missedDayEntryDates({
+export function pastDayId(use: "missed-day" | "yesterday", characterId: string, gameDate: GameDate): string {
+  return createHash("sha256").update(`${use}:${characterId}:${gameDate}`).digest("hex").slice(0, 32);
+}
+
+const DATE = { select: { gameDate: true } } as const;
+
+export type PastDays = {
+  /** The day that can still be finished, or null. Elite quests on their last day wait for it. */
+  toFinish: YesterdayToFinish | null;
+  /** That day while its question is unanswered, or null. Streak news and stale quests wait for it. */
+  askAbout: GameDate | null;
+  /** The days the player can fill in through Missed Day Entry, newest first. */
+  fillable: GameDate[];
+};
+
+/**
+ * What the player can still do about the days before today, at `now`. The server always works
+ * this out itself; nothing the client sends can add to it. One query, as most requests need it.
+ */
+export async function pastDays(db: Pick<Tx, "character">, characterId: string, now: Date): Promise<PastDays> {
+  const character = await db.character.findUniqueOrThrow({
+    where: { id: characterId },
+    select: {
+      ...DAY_CLOCK_SELECT,
+      firstGameDate: true,
+      endedDays: DATE,
+      filledDays: DATE,
+      passedOver: DATE,
+      lateLogouts: true,
+    },
+  });
+  const dates = (rows: readonly { gameDate: Date }[]) => rows.map((r) => gameDateFromDb(r.gameDate));
+  const records = {
     now,
     clock: dayClock(character),
     createdOn: gameDateFromDb(character.firstGameDate),
-    endedDates: dates(ended),
-    filledDates: dates(filled),
-    passedOverDates: dates(passedOver),
-  });
+    endedDates: dates(character.endedDays),
+    filledDates: dates(character.filledDays),
+    passedOverDates: dates(character.passedOver),
+    finishedDates: dates(character.lateLogouts.filter((l) => l.finishedAt !== null)),
+  };
+  const toFinish = yesterdayToFinish(records);
+  return {
+    toFinish,
+    askAbout: yesterdayToAskAbout(toFinish, dates(character.lateLogouts.filter((l) => l.skippedAt !== null))),
+    fillable: missedDayEntryDates({ ...records, toFinish: toFinish?.gameDate ?? null }),
+  };
 }

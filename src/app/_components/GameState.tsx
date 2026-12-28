@@ -21,6 +21,14 @@ type GameState = {
   applyLoad: (sheet: CharacterSheet, startedAt: number) => void;
   /** Call as a load begins, and hand the result to `applyLoad`. */
   startLoad: () => number;
+  /**
+   * Moments waiting to be shown on a screen drawn from the sheet. The server sends each one once,
+   * so they stay here while the question about yesterday comes first, even if the player leaves
+   * to finish it.
+   */
+  events: GameEvent[];
+  addEvents: (events: readonly GameEvent[]) => void;
+  clearEvents: () => void;
 };
 
 const GameStateContext = createContext<GameState | null>(null);
@@ -28,12 +36,20 @@ const GameStateContext = createContext<GameState | null>(null);
 export function GameStateProvider({ children }: { children: ReactNode }) {
   const [inGame, setInGameFlag] = useState(false);
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
+  const [events, setEvents] = useState<GameEvent[]>([]);
   const changes = useRef(0);
 
   const setInGame = useCallback((next: boolean) => {
     setInGameFlag(next);
-    if (!next) setSheet(null);
+    if (!next) {
+      setSheet(null);
+      setEvents([]);
+    }
   }, []);
+  const addEvents = useCallback((brought: readonly GameEvent[]) => {
+    if (brought.length > 0) setEvents((waiting) => [...waiting, ...brought]);
+  }, []);
+  const clearEvents = useCallback(() => setEvents([]), []);
   const updateSheet = useCallback((next: CharacterSheet) => {
     changes.current += 1;
     setSheet(next);
@@ -44,8 +60,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad }),
-    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad],
+    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents }),
+    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents],
   );
   return <GameStateContext value={value}>{children}</GameStateContext>;
 }
@@ -69,18 +85,15 @@ export function InGame({ value }: { value: boolean }) {
  */
 export function useCharacterSheet() {
   const router = useRouter();
-  const { sheet, updateSheet, applyLoad, startLoad } = useGameState();
+  const { sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents } = useGameState();
   const [error, setError] = useState<string | null>(null);
-  // Moments from loading the sheet: at a new game day, the streak's judged days.
-  const [events, setEvents] = useState<GameEvent[]>([]);
-  const clearEvents = useCallback(() => setEvents([]), []);
   /** Shows the sheet an action returned, and any moments it brought. */
   const applyAction = useCallback(
     (next: CharacterSheet, brought: GameEvent[] = []) => {
       updateSheet(next);
-      if (brought.length > 0) setEvents(brought);
+      addEvents(brought);
     },
-    [updateSheet],
+    [updateSheet, addEvents],
   );
   /** Set when this load moved the character to the device's time zone. */
   const [newTimeZone, setNewTimeZone] = useState<string | null>(null);
@@ -110,7 +123,7 @@ export function useCharacterSheet() {
         // Only the request that judged the streak's days or saved a new time zone carries
         // those events, and it may be one this effect has since replaced (React runs it
         // twice in development), so its events are kept even then.
-        if (body.events.length > 0) setEvents(body.events);
+        addEvents(body.events);
         const moved = body.events.find((e) => e.type === "TIME_ZONE_CHANGED");
         if (moved) setNewTimeZone(moved.timeZone);
         if (!cancelled) {
@@ -126,7 +139,7 @@ export function useCharacterSheet() {
     return () => {
       cancelled = true;
     };
-  }, [router, loads, applyLoad, startLoad]);
+  }, [router, loads, applyLoad, startLoad, addEvents]);
 
   return { sheet, updateSheet: applyAction, reload, error, events, clearEvents, newTimeZone };
 }
