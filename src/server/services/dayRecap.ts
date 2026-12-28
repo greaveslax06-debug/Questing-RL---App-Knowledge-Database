@@ -10,6 +10,7 @@ import {
 import type { GameDate } from "@/server/game/gameDay";
 import { earnedOnDay } from "@/server/services/effects";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import { loadFocusResults } from "@/server/services/focus";
 import { OBJECTIVE_ORDER } from "@/server/services/offers";
 import { shownActivity } from "@/lib/format";
 import type { DayRecapView } from "@/lib/types";
@@ -91,12 +92,15 @@ export async function loadDayRecaps(characterId: string, dates: readonly GameDat
     .map((u) => ({ id: u.id, unlockedAt: u.unlockedAt, ...u.achievement }))
     .sort((a, b) => a.unlockedAt.getTime() - b.unlockedAt.getTime() || a.sortOrder - b.sortOrder);
 
+  const focus = await loadFocusResults(characterId, dates);
+
   return dates.map((gameDate, i) => {
     const { xpEarned, questIds, unlockIds } = daySummary(entries.filter((e) => gameDateFromDb(e.gameDate) === gameDate));
     const completed = questIds.flatMap((id) => questById.get(id) ?? []);
     return {
       xpEarned,
       effects: effects[i],
+      focus: focus[i],
       questsCompleted: completed.map((q) => ({
         id: q.id,
         activityName: shownActivity(q.objectives[0].activity).activityName,

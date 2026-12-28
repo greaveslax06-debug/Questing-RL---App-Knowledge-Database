@@ -54,6 +54,7 @@ import { judgeStreaks, mainStreakView, namedStreakViews } from "@/server/service
 import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
+import { loadFocus } from "@/server/services/focus";
 import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/titles";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
@@ -503,6 +504,7 @@ export async function getCharacterSheet(
     },
     questSlots,
     eliteSlots,
+    focus: await loadFocus(character, { level: summary.progress.level, now, askingAboutYesterday: askAbout !== null }),
     createdOffers,
     modifyQuests: {
       guideDue: modifyUnlocked && character.questGuideSeenAt === null,

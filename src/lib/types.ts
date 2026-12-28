@@ -30,7 +30,26 @@ export type LevelUnlocksView = {
   title: "FIRST" | "HIGHER" | "FINAL" | null;
   /** A recap of the journey so far. */
   recap: boolean;
+  /** Choosing a few quests as the day's focus. */
+  dailyFocus: boolean;
 };
+
+/**
+ * The day's focus (docs/LEVEL_UNLOCKS.md, Daily Focus). `active` and `choices` are ids of quests on the
+ * sheet: the ones in the focus, and every one that can be. `finished` are today's focus quests that
+ * are done, which keep their places among the `max`.
+ */
+export type FocusView = {
+  /** Whether to ask now, after the other morning questions. */
+  askNow: boolean;
+  max: number;
+  active: string[];
+  choices: string[];
+  finished: { id: string; kind: QuestKind; rarity: QuestRarity; activityName: string }[];
+};
+
+/** How a focus quest went on a day. RESTING has progress, and didn't move that day. */
+export type FocusOutcome = "FINISHED" | "MOVED" | "RESTING" | "NOT_STARTED";
 
 /** A skill in a recap, with the mastery it had then. */
 export type RecapSkill = { name: string; mastery: number };
@@ -310,6 +329,17 @@ export type LogView = {
 export type DayRecapView = {
   /** Character XP from that day's logs, quests and achievements. */
   xpEarned: number;
+  /** The day's focus quests, and where that day left each one. */
+  focus: {
+    id: string;
+    activityName: string;
+    outcome: FocusOutcome;
+    progress: number;
+    target: number;
+    unit: string;
+    /** The day's part of an Elite session that wasn't finished. */
+    partOfSession: { amount: number; of: number; unit: string } | null;
+  }[];
   questsCompleted: { id: string; activityName: string; related: string[]; xpPaid: number }[];
   /**
    * What that day's logs moved forward, one entry for each thing a quest asks for. `progress` is
@@ -693,6 +723,8 @@ export type CharacterSheet = {
   questSlots: QuestSlotView[];
   /** The Elite slots, from Level 5. */
   eliteSlots: EliteSlotView[];
+  /** Today's focus. Null below Level 7. */
+  focus: FocusView | null;
   /** Today's cards from an attribute or a skill, beside the Random ones. */
   createdOffers: CreatedOfferView[];
   /**

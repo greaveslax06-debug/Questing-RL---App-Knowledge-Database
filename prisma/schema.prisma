@@ -141,6 +141,10 @@ model Character {
   titleTier           Int?
   titleCheckedOn      DateTime? @db.Date
 
+  // The last game date the morning question about the day's focus was settled on: answered, put
+  // away, or not needed at the day's first visit (docs/LEVEL_UNLOCKS.md, Daily Focus).
+  focusSettledOn DateTime? @db.Date
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -164,6 +168,22 @@ model Character {
   slotRerolls     SlotRerolls[]
   chosenActivities ChosenActivity[]
   recaps          LevelRecap[]
+  focusQuests     FocusQuest[]
+}
+
+// A quest the player chose as part of a game day's focus (docs/LEVEL_UNLOCKS.md, Daily Focus).
+// One that's dropped, swapped or closed since leaves the focus, but its row can stay: read
+// only the ones whose quest is ACTIVE or COMPLETED.
+model FocusQuest {
+  characterId String
+  gameDate    DateTime @db.Date
+  questId     String
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  quest     Quest     @relation(fields: [questId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, gameDate, questId])
+  @@index([questId])
 }
 
 // The recap a character got at Level 10 or 20 (docs/LEVEL_UNLOCKS.md, Level Recaps). Saved once,
@@ -779,6 +799,7 @@ model Quest {
   objectives QuestObjective[]
   undoneBy   CorrectionUndo[]
   finishedBy ActivityLog?     @relation(fields: [finishedById], references: [id])
+  focusDays  FocusQuest[]
 
   @@index([characterId, status])
   @@index([finishedById])

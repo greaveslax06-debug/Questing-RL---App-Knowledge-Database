@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatTimeZone } from "@/lib/format";
 import { withCurrentStreaks } from "@/lib/streaks";
 import type { CharacterSheet, GameEvent } from "@/lib/types";
+import { FocusChooser, useFocusQuestion } from "./DailyFocus";
 import { useCharacterSheet } from "./GameState";
 import { YesterdayQuestion } from "./FinishYesterday";
 import { MomentOverlay } from "./Moments";
@@ -17,7 +18,7 @@ export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
  * them loads the sheet, so any of them can be the one that asks about yesterday, then shows a new
- * day's moments, a recap that hasn't been opened yet, the morning check-in, and the time zone line.
+ * day's moments, a recap that hasn't been opened yet, the morning check-in, the day's focus, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -34,6 +35,7 @@ export function SheetScreen(props: {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
   const morning = useMorningCheckIn(sheet);
   const recap = useWaitingRecap(sheet?.recaps);
+  const focusQuestion = useFocusQuestion(sheet);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">{props.loading}</p>;
@@ -42,7 +44,8 @@ export function SheetScreen(props: {
   const asking = sheet.yesterday?.askNow === true;
   const showRecap = !asking && events.length === 0 && recap !== null;
   const quiet = !asking && events.length === 0 && !showRecap;
-  const settled = quiet && !morning.open;
+  const askFocus = quiet && !morning.open && focusQuestion.asking;
+  const settled = quiet && !morning.open && !askFocus;
   return (
     <>
       {asking && <YesterdayQuestion yesterday={sheet.yesterday!} onUpdate={updateSheet} onGone={reload} />}
@@ -60,6 +63,16 @@ export function SheetScreen(props: {
         </Notice>
       )}
       {quiet && <MorningCheckIn sheet={sheet} morning={morning} onUpdate={updateSheet} />}
+      {askFocus && (
+        <FocusChooser
+          sheet={sheet}
+          focus={sheet.focus!}
+          morning
+          onUpdate={updateSheet}
+          onClose={() => focusQuestion.setClosedOn(sheet.gameDate)}
+          onGone={reload}
+        />
+      )}
       {props.questGuide && sheet.modifyQuests.guideDue && settled && (
         <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />
       )}
