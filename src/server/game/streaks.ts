@@ -191,6 +191,17 @@ export function judgingRange(params: {
 }
 
 /**
+ * The last date streaks are judged through while the app asks about finishing `askingAbout`
+ * (`yesterdayToAskAbout`). That day waits for the answer, so there's no news yet that it broke a
+ * streak or used a Grace; the days before it don't wait. With nothing to ask, it's every closed
+ * date. Services judge every closed date until R9.2.
+ */
+export function judgeThrough(closedThrough: GameDate, askingAbout: GameDate | null): GameDate {
+  if (askingAbout === null || askingAbout > closedThrough) return closedThrough;
+  return shiftGameDate(askingAbout, -1);
+}
+
+/**
  * The last date of the latest period that has fully closed: the latest closed date for a daily
  * streak, the latest closed Sunday for a weekly one.
  */
