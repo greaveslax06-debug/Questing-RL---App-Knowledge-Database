@@ -113,7 +113,7 @@ async function trainingHistory(db: Db, characterId: string): Promise<DatedTraini
 }
 
 /** Each attribute's points, from all its days or only those before `before`. */
-async function pointsTotal(db: Db, characterId: string, before?: GameDate): Promise<AttributePoints> {
+export async function pointsTotal(db: Db, characterId: string, before?: GameDate): Promise<AttributePoints> {
   const sums = await db.attributeCredit.groupBy({
     by: ["attribute"],
     where: { characterId, gameDate: before && { lt: gameDateToDb(before) } },

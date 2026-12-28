@@ -54,6 +54,7 @@ import { judgeStreaks, mainStreakView, namedStreakViews } from "@/server/service
 import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
+import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/titles";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
@@ -351,7 +352,7 @@ export async function getCharacterSheet(
   // Achievements unlocked at the day change change XP, level, unlocks and maybe offers:
   // load the sheet again (nothing is left to judge, so this returns straight away).
   if (dayChangeEvents.some((e) => e.type === "ACHIEVEMENT_UNLOCKED" || e.type === "ACHIEVEMENTS_BACKFILLED")) {
-    return getCharacterSheet(userId, now, undefined, rng);
+    return getCharacterSheet(userId, now, events, rng);
   }
   if (character.offers.some((o) => o.cards.some((c) => cardIsRetired(o.kind, cardNow(c).activity)))) {
     const replaced = await underCharacterLock(character.id, (tx) =>
@@ -372,8 +373,12 @@ export async function getCharacterSheet(
   ) {
     const { expired, dealt } = await settleSlots(character.id, now, rng);
     events?.push(...dealt);
-    if (expired + dealt.length > 0) return getCharacterSheet(userId, now, undefined, rng);
+    if (expired + dealt.length > 0) return getCharacterSheet(userId, now, events, rng);
   }
+  // Last, once nothing else can change the level, and only where their moments can be shown. They
+  // wait for the question about yesterday, so what's added there counts.
+  if (events && askAbout === null) events.push(...(await settleTitleAndRecap(character.id, now)));
+  const { title, recaps } = await titleAndRecapsView(character.id);
   const streak = await mainStreakView(character.id, gameDate);
 
   // What's added to yesterday can be progress, so "Still on your path?" waits for that question.
@@ -482,6 +487,7 @@ export async function getCharacterSheet(
 
   return {
     name: character.name,
+    title,
     character: summary.progress,
     gameDate,
     day: { timeZone: character.timeZone, bedtime: character.bedtime, wakeTime: character.wakeTime },
@@ -513,6 +519,7 @@ export async function getCharacterSheet(
     questsCompleted: await prisma.quest.count({ where: { characterId: character.id, status: "COMPLETED" } }),
     completedQuests: await completedQuests(character.id),
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
+    recaps,
     attributes: await loadAttributesView(prisma, character.id, gameDate),
     effects: hasStatusEffects(summary.progress.level)
       ? await loadEffectsView(prisma, { characterId: character.id, gameDate, timeZone: character.timeZone, now })

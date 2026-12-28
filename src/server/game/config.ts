@@ -42,6 +42,56 @@ export const SKILL_SWAPS = {
   maxSuggestions: 3,
 } as const;
 
+/** docs/LEVEL_UNLOCKS.md, Identity Titles (decided 12/28/2026). */
+export const TITLE_RULES = {
+  /** The levels that bring a title's three tiers. */
+  tierLevels: [10, 20, 30],
+  /** A title follows the mastery XP of logs from this many days ago on. */
+  fromDays: 90,
+} as const;
+
+/**
+ * Each specialization's titles at Levels 10, 20 and 30, from the Titles tab of the catalog
+ * spreadsheet. The names are the catalog's (a test compares them).
+ */
+export const TITLES: Readonly<Record<string, readonly [string, string, string]>> = {
+  // Fitness
+  "Strength Training": ["Lifter", "Ironworker", "Ironclad"],
+  Cardio: ["Pathfinder", "Long-Strider", "Tireless Strider"],
+  "Mobility & Flexibility": ["Mover", "Flowing Mover", "Master of Motion"],
+  "Outdoor Training": ["Trekker", "Trailblazer", "Wayfarer"],
+  // Health
+  "Rest & Recovery": ["Rest Keeper", "Night Warden", "Keeper of Rest"],
+  Nutrition: ["Provisioner", "Steward of the Table", "Master Provisioner"],
+  Hydration: ["Waterbearer", "Wellkeeper", "Spring Warden"],
+  Mindfulness: ["Meditant", "Stillwater", "Sage of Stillness"],
+  // Career
+  Productivity: ["Planner", "Strategist", "Grand Strategist"],
+  Leadership: ["Squad Leader", "Captain", "Commander"],
+  Communication: ["Speaker", "Envoy", "Ambassador"],
+  "Technical Craft": ["Tinkerer", "Artificer", "Master Artificer"],
+  "Career Growth": ["Journeyman", "Guild Adept", "Guildmaster"],
+  // Education
+  Reading: ["Reader", "Bookwyrm", "Loremaster"],
+  Writing: ["Scribe", "Chronicler", "Master Scribe"],
+  STEM: ["Apprentice Arcanist", "Arcanist", "Archmage"],
+  "Study & Research": ["Seeker", "Scholar", "Master Scholar"],
+  Languages: ["Linguist", "Interpreter", "Polyglot"],
+  // Hobbies
+  Music: ["Musician", "Bard", "Virtuoso"],
+  "Art & Crafts": ["Artisan", "Craftsman", "Master Artisan"],
+  Outdoors: ["Explorer", "Ranger", "Warden of the Wild"],
+  Sports: ["Competitor", "Athlete", "Champion"],
+  Games: ["Gamer", "Tactician", "Grandmaster"],
+};
+
+/** docs/LEVEL_UNLOCKS.md, Level Recaps (decided 12/28/2026). */
+export const RECAP_RULES = {
+  /** Each of these levels brings a recap of everything since the one before. */
+  levels: [10, 20],
+  topSkills: 3,
+} as const;
+
 /** docs/CHARACTER_CREATION.md, screens 2 to 4. */
 export const INTAKE = {
   /** Players must be 18 or older, or turn 18 this year: only the birth year is asked. */

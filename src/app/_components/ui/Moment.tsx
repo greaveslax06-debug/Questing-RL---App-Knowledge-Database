@@ -70,7 +70,7 @@ export function MomentDialog({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim px-4 motion-safe:animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 motion-safe:animate-fade-in"
       onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && onAction()}
     >
       <div
@@ -79,7 +79,7 @@ export function MomentDialog({
         aria-modal="true"
         aria-labelledby="moment-title"
         aria-describedby="moment-detail"
-        className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border-2 border-accent bg-surface px-6 py-8 text-center shadow-2xl motion-safe:animate-moment-pop"
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl border-2 border-accent bg-surface px-6 py-8 text-center shadow-2xl motion-safe:animate-moment-pop"
       >
         <span aria-hidden className={cx(moment.big ? "text-6xl" : "text-5xl", "motion-safe:animate-moment-glow")}>
           {moment.icon}

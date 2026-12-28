@@ -1,6 +1,6 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { CARDS_PER_OFFER, EFFECT_RULES, SLOTS, STANDARD_QUESTS, UPGRADE_ODDS } from "./config";
+import { CARDS_PER_OFFER, EFFECT_RULES, RECAP_RULES, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -44,7 +44,22 @@ export type LevelUnlocks = {
   statusEffects: boolean;
   /** Quest upgrades: offered from now on (Level 10), offered more often (20 and 30), or null. */
   questUpgrades: "NEW" | "BETTER" | null;
+  /** The identity title: the first one (Level 10), a higher tier (20), the last tier (30), or null. */
+  title: "FIRST" | "HIGHER" | "FINAL" | null;
+  /** A recap of the journey so far (Levels 10 and 20). */
+  recap: boolean;
 };
+
+/** How many of `levels` a level has reached. */
+const reached = (levels: readonly number[], level: number) => levels.filter((from) => level >= from).length;
+
+function titleUnlock(fromLevel: number, toLevel: number): LevelUnlocks["title"] {
+  const { tierLevels } = TITLE_RULES;
+  const tiers = reached(tierLevels, toLevel);
+  if (tiers <= reached(tierLevels, fromLevel)) return null;
+  if (reached(tierLevels, fromLevel) === 0) return "FIRST";
+  return tiers === tierLevels.length ? "FINAL" : "HIGHER";
+}
 
 /** How far along UPGRADE_ODDS a level is. The first step has no upgrades. */
 const upgradeStep = (level: number) => UPGRADE_ODDS.filter((step) => level >= step.fromLevel).length - 1;
@@ -60,6 +75,8 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),
     offerCards: offerCards > cardsPerOffer(fromLevel) ? offerCards : null,
     questUpgrades: upgradeStep(toLevel) <= upgradeStep(fromLevel) ? null : upgradeStep(fromLevel) === 0 ? "NEW" : "BETTER",
+    title: titleUnlock(fromLevel, toLevel),
+    recap: reached(RECAP_RULES.levels, toLevel) > reached(RECAP_RULES.levels, fromLevel),
   };
 }
 
