@@ -23,7 +23,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 7 (built): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.5 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3, built), upgrades and rarity (R7.4, built), simpler activities (R7.3b, built after R7.4) and Boxing in the catalog (R7.5, built).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** automatic logout and finishing yesterday's logout (R9, next); the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency, skill decay and a mobile app with notifications, stay out.
+**Round 9 (in progress): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built; nothing changes in the app yet) and finish yesterday in the app (R9.2, next).
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency, skill decay and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -115,6 +117,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - Achievements follow the day their XP is dated to. Level achievements pay no XP, so they follow the log or quest that earned them.
 - The recap's and the close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
 - **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The recap comes with each open day's logs (`services/dayRecap.ts`, `GET /api/logs/today`). The log screen and the logout log share `Logbook.tsx`.
+
+### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
+Only the rules and the record are built (R9.1). The app doesn't use them until R9.2, so an Elite quest still ends at 3:00 AM and Missed Day Entry still lists yesterday.
+- A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
+- **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
+- **The question** about it comes before anything else that day. Skip puts the question away, but the day can still be finished.
+- **An added activity's time** starts at the last moment of that day, after every quest picked then.
+- **What waits while the day can be finished:** an Elite quest whose last day it was, and its place in Missed Day Entry's list. A finished day is never listed.
+- **What waits while the question isn't answered:** judging that day for streaks, so there's no news of a break or a used Grace. Older days are still judged.
+- **The record:** `LateLogout`, one row per character per game date, with `skippedAt` and `finishedAt`.
+- **In code:** `yesterdayToFinish`, `yesterdayToAskAbout` and `endOfYesterday` (`game/finishYesterday.ts`), `judgeThrough` (`game/streaks.ts`), and the optional `toFinish` of `isEliteTimeUp` and `missedDayEntryDates`.
 
 ### Missed Day Entry (`docs/LOGOUT_RITUAL.md`, Missed Day Entry; `docs/STREAK_SYSTEM.md`, Filled-In Days)
 - "Fill in a missed day" shows on the character sheet and in the logout log when the server lists eligible days. It opens `/missed-day`: pick a day, add that day's activities, save them all in one request. Nothing is saved until then.
@@ -424,6 +437,7 @@ All built (R7.1 to R7.4).
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
 - **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
+- **Late logout:** yesterday's logout, finished the next day. Its record is `LateLogout`.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
 - **Load:** how much work a log was. A load of 1 is one default Light session.

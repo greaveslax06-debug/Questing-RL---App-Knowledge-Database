@@ -150,8 +150,17 @@ export function eliteEndsOn(pickedOn: GameDate): GameDate {
   return shiftGameDate(pickedOn, ELITE_QUESTS.timerDays);
 }
 
-/** Whether an Elite quest's time is up: its last date has closed, at 3:00 AM the next day. */
-export function isEliteTimeUp(endsOn: GameDate, now: Date, clock: DayClock): boolean {
+/**
+ * Whether an Elite quest's time is up: its last date has closed, at 3:00 AM the next day.
+ *
+ * With `toFinish`, the day that can still be finished (`yesterdayToFinish`), a quest whose last day
+ * it was waits: until that day is finished, or midnight. A last date that a time zone change
+ * skipped waits too, because the day to finish is then the last one the quest had. Today's logs
+ * can't complete it, because they're past its last date (EX-BACKFILL-007). Services leave
+ * `toFinish` out until R9.2.
+ */
+export function isEliteTimeUp(endsOn: GameDate, now: Date, clock: DayClock, toFinish: GameDate | null = null): boolean {
+  if (toFinish !== null && endsOn >= toFinish) return false;
   return isDateClosed(endsOn, now, clock);
 }
 

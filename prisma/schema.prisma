@@ -149,6 +149,7 @@ model Character {
   passedOver   PassedOverDate[]
   endedDays    EndedDay[]
   filledDays   FilledDay[]
+  lateLogouts  LateLogout[]
   sleepCheckIns SleepCheckIn[]
   interests    CharacterInterest[]
   trainingAnswers TrainingAnswers[]
@@ -222,6 +223,21 @@ model EndedDay {
   characterId String
   gameDate    DateTime @db.Date
   endedAt     DateTime @default(now())
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, gameDate])
+}
+
+// What the player did about a game date they didn't end, on the day after it (docs/LOGOUT_RITUAL.md,
+// Rules for Finishing Yesterday's Logout). One row per character per game date, made when they
+// first skip the question or finish the day. Skipping leaves the day open to finish until
+// midnight. A finished day is final, and can't be filled in with Missed Day Entry either.
+model LateLogout {
+  characterId String
+  gameDate    DateTime  @db.Date // The day that was skipped or finished, not the day of the answer
+  skippedAt   DateTime?
+  finishedAt  DateTime?
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
