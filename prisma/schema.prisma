@@ -107,6 +107,11 @@ model Character {
   // once, from Level 2 (docs/LEVEL_UNLOCKS.md). Null until then.
   questGuideSeenAt DateTime?
 
+  // When the app showed that Kren's Codex opened, and when the player finished the short
+  // introduction to Elite quests. Each shows once, from Level 5 (docs/LEVEL_UNLOCKS.md).
+  codexShownAt     DateTime?
+  eliteGuideSeenAt DateTime?
+
   // The last game date the player put the morning sleep question away on. The check-in stays on
   // the character sheet (docs/SLEEP_SYSTEM.md).
   sleepSkippedOn DateTime? @db.Date

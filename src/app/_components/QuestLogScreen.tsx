@@ -60,7 +60,7 @@ export function QuestLogScreen() {
 
 function QuestLogVisit() {
   return (
-    <SheetScreen loading="Unrolling your quest log…" questGuide>
+    <SheetScreen loading="Unrolling your quest log…" questGuide eliteGuide>
       {(sheet, onUpdate, reload, settled) => (
         <QuestLog sheet={sheet} onUpdate={onUpdate} reload={reload} settled={settled} />
       )}

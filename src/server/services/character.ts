@@ -20,7 +20,7 @@ import { eliteDaysLeft, isEliteTimeUp, questKindsToCreate, skillHasEliteQuests, 
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSwapOn } from "@/server/game/skillSwaps";
-import { canModifyQuests, eliteQuestSlots, hasSkillUpkeep, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
+import { canModifyQuests, eliteQuestSlots, hasSkillUpkeep, hasStatusEffects, nextLevelUnlock, openCodexEntries } from "@/server/game/slots";
 import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb, isDayEnded, pastDayId, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
@@ -55,6 +55,7 @@ import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
 import { loadFocus } from "@/server/services/focus";
+import { settleCodex } from "@/server/services/codex";
 import { loadMastery, startUpkeep, upkeepMoment, upkeepView } from "@/server/services/upkeep";
 import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/titles";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
@@ -380,7 +381,21 @@ export async function getCharacterSheet(
   }
   // Last, once nothing else can change the level, and only where their moments can be shown. They
   // wait for the question about yesterday, so what's added there counts.
+  if (events) {
+    events.push(
+      ...(await settleCodex({
+        characterId: character.id,
+        level: summary.progress.level,
+        shownAt: character.codexShownAt,
+        askingAboutYesterday: askAbout !== null,
+        events,
+        now,
+      })),
+    );
+  }
+  // The recap opens after every other moment.
   if (events && askAbout === null) events.push(...(await settleTitleAndRecap(character.id, now)));
+  const codex = openCodexEntries(summary.progress.level);
   const { title, recaps } = await titleAndRecapsView(character.id);
   const streak = await mainStreakView(character.id, gameDate);
 
@@ -520,6 +535,16 @@ export async function getCharacterSheet(
       // Every attribute has quests of both kinds.
       attributeKinds: createKinds({ standard: true, elite: true }),
     },
+    eliteGuide:
+      eliteSlotCount > 0 && character.eliteGuideSeenAt === null
+        ? {
+            days: ELITE_QUESTS.timerDays,
+            waitDays: ELITE_QUESTS.waitDays,
+            xpMin: ELITE_QUESTS.xpMin,
+            xpMax: ELITE_QUESTS.xpMax,
+          }
+        : null,
+    codex: codex.length > 0 ? codex : null,
     nextUnlock: nextLevelUnlock(summary.progress.level, CHARACTER_LEVELS.maxLevel),
     freshQuestsDue: freshQuestsDue({
       today: gameDate,

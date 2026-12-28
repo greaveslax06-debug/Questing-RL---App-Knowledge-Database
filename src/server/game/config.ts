@@ -59,6 +59,76 @@ export const SKILL_UPKEEP = {
   warnDays: 3,
 } as const;
 
+/** One entry of Loremancer Kren's Codex, which stays open from its level on. */
+export type CodexEntry = {
+  level: number;
+  /** The one that opens the Codex itself. */
+  first: boolean;
+  title: string;
+  text: string;
+  source: string;
+};
+
+/** docs/LEVEL_UNLOCKS.md, Loremancer Kren's Codex. Approved as written, one a level: don't reword them here. */
+export const CODEX_ENTRIES: readonly CodexEntry[] = [
+  {
+    level: 5,
+    first: true,
+    title: "Why habits take their time",
+    text: "Scholars in London followed 96 people, each building one new habit. It typically took about 66 days to feel automatic, but for some it was 18 and for others about 254. If yours still takes effort, you aren't behind. You're on the road.",
+    source: "Lally and colleagues, 2010",
+  },
+  {
+    level: 6,
+    first: false,
+    title: "Why you choose your quests",
+    text: "Motivation lasts longer when three needs are met: choosing for yourself, feeling capable and feeling connected to others. That's why you pick your cards, change them, and drop what doesn't fit.",
+    source: "Ryan and Deci, 2000",
+  },
+  {
+    level: 7,
+    first: false,
+    title: "If this, then that",
+    text: "In 94 tests, people who planned the moment to act did better at reaching their goals. Try it with today's focus: if it's 7 o'clock, then I stretch.",
+    source: "Gollwitzer and Sheeran, 2006",
+  },
+  {
+    level: 8,
+    first: false,
+    title: "Why we write it down",
+    text: "Across 138 studies, people who were asked to track their progress were more likely to reach their goals, and it helped more when they recorded it. Your logbook is that record.",
+    source: "Harkin and colleagues, 2016",
+  },
+  {
+    level: 9,
+    first: false,
+    title: "One missed day",
+    text: "In that study of 96 people and their habits, missing one day made no real difference. Ilyra grants her Grace for the same reason. What counts is that you came back.",
+    source: "Lally and colleagues, 2010",
+  },
+  {
+    level: 10,
+    first: false,
+    title: "The pull of a nearly full bar",
+    text: "Customers at a cafe bought coffee more often as their free cup drew near. We push harder when the end is in sight, so your quests keep it close.",
+    source: "Kivetz and colleagues, 2006",
+  },
+  {
+    level: 11,
+    first: false,
+    title: "Why rest counts",
+    text: "Training only works when hard effort is matched with recovery. Push without rest for too long and you get worse, not better. That's why a full day pays less, and why your body has a say.",
+    source: "Meeusen and colleagues, 2013",
+  },
+  {
+    level: 12,
+    first: false,
+    title: "Little and often",
+    text: "A review of 317 experiments looked at how study is spread out. Learning split over several days tends to last longer than the same hours crammed into one. Return often, even briefly.",
+    source: "Cepeda and colleagues, 2006",
+  },
+];
+
 /** docs/LEVEL_UNLOCKS.md, Daily Focus (decided 12/28/2026). */
 export const DAILY_FOCUS = {
   fromLevel: 7,

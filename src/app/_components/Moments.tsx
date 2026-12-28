@@ -2,17 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatList, questKindName, reducedXpLine, withRelated } from "@/lib/format";
-import type { GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
+import type { CodexEntryView, GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
+import { CodexText } from "./Codex";
 import { useGameState } from "./GameState";
 import { RecapDetails, recapMoment } from "./Recap";
-import { MomentDialog, type MomentContent } from "./ui";
+import { MomentDialog, Panel, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
 // at a time from the events an API call returns (M7 of docs/IMPLEMENTATION_SPEC.md). The
 // server decides what happened; this only shows it, in the order the server sent it. The
 // card itself is the shared MomentDialog.
 
-type Moment = MomentContent & { key: string; recap?: RecapView };
+type Moment = MomentContent & {
+  key: string;
+  recap?: RecapView;
+  /** The Codex's first entry, shown in full under the lines. `after` comes below it. */
+  codex?: { entry: CodexEntryView; after: string[] };
+};
+
+const CODEX_OPENS = "Loremancer Kren opens the Codex to you: short pages on why all this works.";
+
+/** The titles of the Codex entries that open after the first, which opens the Codex itself. */
+const laterPages = (u: LevelUnlocksView) => (u.codex ?? []).filter((entry) => !entry.first).map((entry) => `“${entry.title}”`);
 
 type CharacterUnlock = ({ level: number } & LevelUnlocksView) | null;
 
@@ -57,6 +68,10 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.title === "FIRST") lines.push("The realm gives you a title, for the path you walk most.");
   if (u.title === "HIGHER") lines.push("Your title grows grander.");
   if (u.title === "FINAL") lines.push("Your title reaches its highest form.");
+  const pages = laterPages(u);
+  if (pages.length > 0) {
+    lines.push(`${pages.length === 1 ? "A new entry opens" : "New entries open"} in Kren's Codex: ${formatList(pages)}.`);
+  }
   if (u.recap) lines.push("The bards have written down your journey so far.");
   return lines;
 }
@@ -73,6 +88,12 @@ export function journeyUnlocks({ title, recap }: LevelUnlocksView): string[] {
   return [...(title ? [titles[title]] : []), ...(recap ? ["a recap of your journey"] : [])];
 }
 
+/** What the next unlock line says about the Codex. */
+export function codexUnlocks(u: LevelUnlocksView): string[] {
+  if (u.codex?.[0]?.first) return ["Loremancer Kren's Codex"];
+  return laterPages(u).map((title) => `${title} in Kren's Codex`);
+}
+
 function nextUnlockLine(next: CharacterUnlock): string | null {
   if (!next) return null;
   const what = [
@@ -86,6 +107,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.skillUpkeep ? "skill upkeep, where unused skills slowly fade" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
+    ...codexUnlocks(next),
   ].flatMap((part) => part ?? []);
   return `Next: Level ${next.level} brings ${formatList(what)}.`;
 }
@@ -307,17 +329,38 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [{ key, icon: "📈", eyebrow: "Welcome back", title: `${e.skillName} is back to Mastery ${e.to}` }];
       case "LEVEL_UP": {
         const next = nextUnlockLine(nextUnlock);
+        const lines = [...unlockLines(e.unlocks), ...(next ? [next] : [])];
+        const first = e.unlocks.codex?.find((entry) => entry.first);
         return [
           {
             key,
             icon: "✨",
             eyebrow: "Level up!",
             title: `Level ${e.to}`,
-            lines: [...unlockLines(e.unlocks), ...(next ? [next] : [])],
+            // The Codex comes before everything else the level brings (docs/LEVEL_UNLOCKS.md).
+            ...(first ? { lines: [CODEX_OPENS], codex: { entry: first, after: lines } } : { lines }),
             big: true,
           },
         ];
       }
+      case "CODEX_OPENED":
+        return [
+          {
+            key,
+            icon: "📖",
+            eyebrow: "A new power",
+            title: "Kren's Codex",
+            lines: [CODEX_OPENS],
+            codex: {
+              entry: e.entry,
+              after: [
+                e.others === 0
+                  ? "Find it on your character sheet."
+                  : `${e.others === 1 ? "1 more entry is" : `${e.others} more entries are`} open already. Find the Codex on your character sheet.`,
+              ],
+            },
+          },
+        ];
       case "NEW_SKILL":
         return [{ key, icon: "🌱", eyebrow: "New skill", title: e.skillName, detail: "Reached Mastery 1. Your training begins." }];
       case "SKILL_LEVEL_UP":
@@ -371,6 +414,19 @@ export function MomentOverlay(props: {
       buttonRef={button}
     >
       {moment.recap && <RecapDetails recap={moment.recap} />}
+      {moment.codex && (
+        <>
+          <Panel className="flex flex-col gap-2 text-left">
+            <h3 className="font-semibold">{moment.codex.entry.title}</h3>
+            <CodexText entry={moment.codex.entry} />
+          </Panel>
+          {moment.codex.after.map((line) => (
+            <p key={line} className="text-sm opacity-85">
+              {line}
+            </p>
+          ))}
+        </>
+      )}
     </MomentDialog>
   );
 }

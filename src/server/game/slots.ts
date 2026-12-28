@@ -1,6 +1,6 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { CARDS_PER_OFFER, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS } from "./config";
+import { CARDS_PER_OFFER, CODEX_ENTRIES, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS, type CodexEntry } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -42,6 +42,11 @@ export function hasSkillUpkeep(level: number): boolean {
   return level >= SKILL_UPKEEP.fromLevel;
 }
 
+/** The Codex entries open at a level. */
+export function openCodexEntries(level: number): CodexEntry[] {
+  return CODEX_ENTRIES.filter((entry) => level >= entry.level);
+}
+
 export type LevelUnlocks = {
   questSlots: number;
   eliteSlots: number;
@@ -62,6 +67,8 @@ export type LevelUnlocks = {
   title: "FIRST" | "HIGHER" | "FINAL" | null;
   /** A recap of the journey so far (Levels 10 and 20). */
   recap: boolean;
+  /** The Codex entries that open, or null. The first one opens the Codex itself. */
+  codex: CodexEntry[] | null;
 };
 
 /** How many of `levels` a level has reached. */
@@ -81,6 +88,7 @@ const upgradeStep = (level: number) => UPGRADE_ODDS.filter((step) => level >= st
 /** What going from one level to a higher one unlocks (shown on the level-up moment). */
 export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
   const offerCards = cardsPerOffer(toLevel);
+  const codex = openCodexEntries(toLevel).filter((entry) => entry.level > fromLevel);
   return {
     modifyQuests: !canModifyQuests(fromLevel) && canModifyQuests(toLevel),
     statusEffects: !hasStatusEffects(fromLevel) && hasStatusEffects(toLevel),
@@ -92,6 +100,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     offerCards: offerCards > cardsPerOffer(fromLevel) ? offerCards : null,
     questUpgrades: upgradeStep(toLevel) <= upgradeStep(fromLevel) ? null : upgradeStep(fromLevel) === 0 ? "NEW" : "BETTER",
     title: titleUnlock(fromLevel, toLevel),
+    codex: codex.length > 0 ? codex : null,
     recap: reached(RECAP_RULES.levels, toLevel) > reached(RECAP_RULES.levels, fromLevel),
   };
 }

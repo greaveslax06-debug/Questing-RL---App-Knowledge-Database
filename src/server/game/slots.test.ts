@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canModifyQuests, cardsPerOffer, eliteQuestSlots, levelUnlocks, nextLevelUnlock, skillSlots, standardQuestSlots } from "./slots";
+import { CODEX_ENTRIES } from "./config";
+import { canModifyQuests, cardsPerOffer, eliteQuestSlots, levelUnlocks, nextLevelUnlock, openCodexEntries, skillSlots, standardQuestSlots } from "./slots";
 
 describe("slots", () => {
   it("matches the LEVEL_UNLOCKS slot table", () => {
@@ -41,13 +42,16 @@ describe("level unlocks", () => {
     recap: false,
     dailyFocus: false,
     skillUpkeep: false,
+    codex: null,
   });
 
+  const entry = (level: number) => CODEX_ENTRIES.filter((e) => e.level === level);
+
   it("counts what a level-up opens", () => {
-    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false });
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false, codex: null });
     expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
     expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
-    expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
+    expect(levelUnlocks(11, 12)).toEqual({ ...slots(1, 1), codex: entry(12) });
     expect(levelUnlocks(1, 9)).toMatchObject({ dailyFocus: true, questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
   });
 
@@ -56,29 +60,29 @@ describe("level unlocks", () => {
   });
 
   it("opens an Elite slot at Level 5 and a second at Level 20", () => {
-    expect(nextLevelUnlock(4, 30)).toEqual({ level: 5, ...slots(0, 0), eliteSlots: 1 });
+    expect(nextLevelUnlock(4, 30)).toEqual({ level: 5, ...slots(0, 0), eliteSlots: 1, codex: entry(5) });
     expect(nextLevelUnlock(19, 30)).toMatchObject({ level: 20, eliteSlots: 1, skillSlots: 1 });
     expect(levelUnlocks(4, 20).eliteSlots).toBe(2);
     expect(levelUnlocks(5, 19).eliteSlots).toBe(0);
   });
 
   it("names the 4th card at Level 11", () => {
-    expect(nextLevelUnlock(10, 30)).toEqual({ level: 11, ...slots(0, 0), offerCards: 4 });
+    expect(nextLevelUnlock(10, 30)).toEqual({ level: 11, ...slots(0, 0), offerCards: 4, codex: entry(11) });
     expect(levelUnlocks(9, 12).offerCards).toBe(4);
     expect(levelUnlocks(11, 30).offerCards).toBeNull();
   });
 
   it("names quest upgrades at Level 10, and their better odds at Levels 20 and 30", () => {
-    expect(nextLevelUnlock(9, 30)).toEqual({ level: 10, ...slots(0, 0), questUpgrades: "NEW", title: "FIRST", recap: true });
+    expect(nextLevelUnlock(9, 30)).toEqual({ level: 10, ...slots(0, 0), questUpgrades: "NEW", title: "FIRST", recap: true, codex: entry(10) });
     expect([19, 20, 29].map((level) => levelUnlocks(level, level + 1).questUpgrades)).toEqual(["BETTER", null, "BETTER"]);
     expect(levelUnlocks(9, 21).questUpgrades).toBe("NEW");
   });
 
   it("names the next level that unlocks something", () => {
-    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false });
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false, codex: null });
     expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
     expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
-    expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });
+    expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1), codex: entry(12) });
     // Skill slots stop at 12 (Level 28); the last quest slot comes at Level 30.
     expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0), questUpgrades: "BETTER", title: "FINAL" });
     expect(nextLevelUnlock(30, 30)).toBeNull();
@@ -93,11 +97,19 @@ describe("level unlocks", () => {
   });
 
   it("brings the daily focus at Level 7", () => {
-    expect(nextLevelUnlock(6, 30)).toEqual({ level: 7, ...slots(0, 0), dailyFocus: true });
+    expect(nextLevelUnlock(6, 30)).toEqual({ level: 7, ...slots(0, 0), dailyFocus: true, codex: entry(7) });
     expect([levelUnlocks(5, 6), levelUnlocks(7, 8)].map((u) => u.dailyFocus)).toEqual([false, false]);
   });
 
   it("brings skill upkeep at Level 13", () => {
     expect(nextLevelUnlock(12, 30)).toEqual({ level: 13, ...slots(0, 0), skillUpkeep: true });
+  });
+
+  it("TC-CODEX-001: opens one Codex entry at each level from 5 to 12, and keeps them", () => {
+    expect([4, 5, 6, 9, 12, 30].map((level) => openCodexEntries(level).length)).toEqual([0, 1, 2, 5, 8, 8]);
+    expect(CODEX_ENTRIES.map((e) => e.level)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(levelUnlocks(5, 6).codex).toEqual(entry(6));
+    expect(levelUnlocks(4, 7).codex).toEqual([...entry(5), ...entry(6), ...entry(7)]);
+    expect(levelUnlocks(12, 30).codex).toBeNull();
   });
 });

@@ -6,7 +6,8 @@ import { MomentDialog, type MomentContent } from "./ui";
 
 // The short walkthrough on modifying and creating quests (docs/LEVEL_UNLOCKS.md, Level 2). It
 // shows once per character, the first time they open the quest log or create a quest from
-// Level 2 on. The server remembers that it was finished.
+// Level 2 on. The introduction to Elite quests works the same way, in the quest log from Level 5
+// on (docs/QUEST_SYSTEM.md). The server remembers that each was finished.
 
 function steps(xp: number): MomentContent[] {
   return [
@@ -34,10 +35,44 @@ function steps(xp: number): MomentContent[] {
   ];
 }
 
-export function QuestGuide({ xp, onDone }: { xp: number; onDone: (sheet: CharacterSheet) => void }) {
+function eliteSteps({ days, waitDays, xpMin, xpMax }: NonNullable<CharacterSheet["eliteGuide"]>): MomentContent[] {
+  return [
+    {
+      icon: "⚔️",
+      eyebrow: "A greater trial",
+      title: "Elite quests",
+      detail: "Bigger goals, in a slot of their own below your Standard quests.",
+      lines: [
+        "Some ask for sessions, one a day. Others are one big project you build up over days.",
+        `Take one as it was dealt to earn ${xpMin} to ${xpMax} XP.`,
+      ],
+    },
+    {
+      icon: "⏳",
+      eyebrow: "Take your time",
+      title: `${days} days to finish`,
+      detail: "The day you accept it doesn't count.",
+      lines: [
+        "If time runs out, there's no penalty. New cards come straight away.",
+        `Finish one, and its slot rests. New cards come ${waitDays} days later.`,
+      ],
+    },
+  ];
+}
+
+type OnDone = (sheet: CharacterSheet) => void;
+
+export function QuestGuide({ xp, onDone }: { xp: number; onDone: OnDone }) {
+  return <Guide steps={steps(xp)} finishUrl="/api/quests/guide" onDone={onDone} />;
+}
+
+export function EliteGuide({ guide, onDone }: { guide: NonNullable<CharacterSheet["eliteGuide"]>; onDone: OnDone }) {
+  return <Guide steps={eliteSteps(guide)} finishUrl="/api/quests/guide/elite" onDone={onDone} />;
+}
+
+function Guide({ steps: all, finishUrl, onDone }: { steps: MomentContent[]; finishUrl: string; onDone: OnDone }) {
   const [index, setIndex] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
-  const all = steps(xp);
 
   useEffect(() => {
     button.current?.focus();
@@ -46,7 +81,7 @@ export function QuestGuide({ xp, onDone }: { xp: number; onDone: (sheet: Charact
   async function finish() {
     setIndex(all.length);
     try {
-      const res = await fetch("/api/quests/guide", { method: "POST" });
+      const res = await fetch(finishUrl, { method: "POST" });
       if (res.ok) onDone(((await res.json()) as CharacterResponse).character);
     } catch {
       // Not saved, so it shows again next time.
