@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.24  
+Version: 0.25  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis
@@ -525,7 +525,11 @@ A finished quest and a level-up shall each open a full screen that shows what wa
 
 ### **REQ-LOOK-004**
 
-The system shall play an opening song on the first visit of each game day, quiet background sound that suits the screen, and sound effects for finished quests, level-ups, achievements and log gains. The user shall be able to stop the song and turn each kind of sound off (decided 12/28/2026).  
+The system shall play an opening song on the first visit of each game day, quiet background sound that suits the screen, and sound effects for finished quests, level-ups, achievements and log gains. The user shall be able to stop the song and turn each kind of sound off (decided 12/28/2026).
+
+### **REQ-LOOK-005**
+
+Text on ordinary screens shall be one short line per spot, with reasons behind a tap. Health and safety, privacy, and warnings before something is deleted or taken back shall keep their full wording (decided 12/28/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -567,5 +571,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/28/2026: v0.21. REQ-CHAR-004, REQ-STREAK-006, REQ-LOG-004 and REQ-LOOK-001 to 003 are new, for Round 11: avatars, the daily login, log cards that show gains, the new look, icons and reward screens (decided 12/28/2026).  
 * 12/28/2026: v0.22. REQ-STREAK-006 covers the login with no streak running (decided 12/28/2026).  
 * 12/28/2026: v0.23. REQ-STREAK-007, REQ-UNLOCK-012 and 013 and REQ-LOG-005 are new, for Round 12: the fitness streak, faster skill swaps, monthly reports and your own activities (decided 12/28/2026).  
-* 12/28/2026: v0.24. REQ-LOOK-004 is new, for music and sound in Round 12 (decided 12/28/2026).
+* 12/28/2026: v0.24. REQ-LOOK-004 is new, for music and sound in Round 12 (decided 12/28/2026).  
+* 12/28/2026: v0.25. REQ-LOOK-005 is new, for shorter text (R11.6, decided 12/28/2026).
 

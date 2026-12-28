@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit | Exported 2026-12-01 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit | Exported 2026-12-28 -->
 
 # **Core Design Principle \#1**
 
@@ -77,3 +77,14 @@ The full unlock schedule lives in [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.g
 
 Progress should be tied to meaningful actions that benefit the user's real life.
 
+# **Core Design Principle \#5**
+
+## **Say Less**
+
+The app should read like a game, not a manual. Short text keeps the player moving, and lets the art and the bars do the talking (decided 12/28/2026).
+
+* Show it, don't write it: an icon, a bar or a small \+10 in place of a sentence.  
+* Put the reason behind a tap: the screen says what happened, and a tap says why.  
+* Explain once: in full the first time, and short after that.  
+* One short line per spot on ordinary screens. The mentors' longer voice is for big moments, such as level-ups.  
+* Leave some text alone: health and safety, privacy, and warnings before something is deleted or taken back.

@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.41  
+Version: 0.42  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis  
@@ -643,6 +643,17 @@ Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Ro
 > * Database: the game date the login screen last showed. A migration, no seed.  
 > * **Done when:** TC-STREAK-013 passes, EX-STREAK-007 holds, and the live database is migrated.
 
+### **R11.6: Say less**
+
+> * The app's text gets shorter on every screen, following Core Design Principle \#5 in \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES (B-096, decided 12/28/2026).  
+> * Don't start until the approved list is in this spec. It sets each current line beside its shorter version, and Travis approves it first. It's written after R11.5, so it covers the screens as they are then.  
+> * Most reasons move behind a tap on the line they explain, using one shared component. It works with a keyboard and a screen reader, and it's at least 44 pixels to touch.  
+> * Lines that explain how something works show in full the first time and short after that, on each device (proposed).  
+> * Health and safety lines, privacy lines and warnings before something is deleted or taken back keep their full wording.  
+> * Tests that check exact text are updated to match. From then on, every new screen follows the same rules.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-LOOK-002 passes, and every line on the approved list is in the app.
+
 ## **Round 12: Your Own Activities and New Unlocks**
 
 Round 12 covers backlog items B-088 (create your own activity), B-089 (the fitness streak and weight training), B-090 (new unlocks for Levels 14 and 17\) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities), \[PROGRESSION\]STREAK\_SYSTEM v0.15 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.12. It comes after Round 11\. Run the milestones in order, each on its own branch.  
@@ -762,4 +773,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/28/2026: v0.38. R11.5: with no streak running, the login screen shows an unlit brazier (decided 12/28/2026).  
 > * 12/28/2026: v0.39. The Round 11 art is in the repo's round-11-art folder.  
 > * 12/28/2026: v0.40. Added Round 12: R12.1 (weight training and the fitness streak), R12.2 (your own activities) and R12.3 (Levels 14 and 17). R12.4 (music and sound) isn't designed yet (decided 12/28/2026).  
-> * 12/28/2026: v0.41. R12.4's rules: the guild doors, the opening song, background sound and four sound effects. It waits for its art and audio files (decided 12/28/2026).
+> * 12/28/2026: v0.41. R12.4's rules: the guild doors, the opening song, background sound and four sound effects. It waits for its art and audio files (decided 12/28/2026).  
+> * 12/28/2026: v0.42. Added R11.6 (say less): shorter text on every screen, once Travis approves the list of lines (B-096, decided 12/28/2026).

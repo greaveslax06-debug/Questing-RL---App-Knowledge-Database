@@ -2,7 +2,7 @@
 
 # **MVP Test Plan**
 
-**Version: 0.24**  
+**Version: 0.25**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -37,6 +37,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-AVATAR-001 | REQ-CHAR-004 | Create a character. Then open the app with a character made before avatars. | Creation needs an avatar before it continues, and the character sheet shows it. The existing character is asked once, at its next visit, after any moments and morning questions. | Not Run |
 | TC-AVATAR-002 | REQ-CHAR-004 | Reach Levels 10, 20 and 30\. At Level 20, switch avatars in Settings twice, then correct a log so the character owes XP. | The look changes at Levels 10, 20 and 30, along with the title. A switched avatar shows the look for the character's level. A correction that leaves XP owed doesn't change it. Quests, XP and the title are the same with every avatar. | Not Run |
 | TC-LOOK-001 | REQ-LOOK-001 | With the device set to light mode, then to dark, open every screen on a phone and in a window 320 pixels wide. | Every screen has the same dark look in both settings. All text has a contrast of at least 4.5 to 1, and nothing is cut off. | Not Run |
+| TC-LOOK-002 | REQ-LOOK-005 | Compare every screen with the approved list. Log guitar three times in a day and tap the line on the third log. Visit the same screens a second time. Delete a log that finished a quest. Repeat with a screen reader. | Every line matches the approved list. The third guitar log says in a few words that it only counts toward quests, and a tap says why. The second visit shows the short version of anything explained on the first. The warning before the delete and the health lines show in full. A screen reader can open and read each reason. | Not Run |
 
 ## **Phase 3: Quest Log, XP Engine and Interest Scoring**
 
@@ -255,4 +256,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/28/2026: v0.21. TC-AVATAR-001 and 002, TC-LOOK-001, TC-ICON-001, TC-LOG-008, TC-REWARD-001 and 002 and TC-STREAK-013 are new, for Round 11 (decided 12/28/2026).  
 > * 12/28/2026: v0.22. TC-STREAK-013 covers the unlit brazier (decided 12/28/2026).  
 > * 12/28/2026: v0.23. TC-OWN-001 to 004, TC-UNLOCK-004, TC-RECAP-002 and TC-STREAK-014 are new, for Round 12\. TC-STREAK-014 replaces TC-STREAK-012 once R12.1 is built (decided 12/28/2026).  
-> * 12/28/2026: v0.24. TC-SOUND-001 and 002 are new, for the guild doors, music and sound in Round 12 (decided 12/28/2026).
+> * 12/28/2026: v0.24. TC-SOUND-001 and 002 are new, for the guild doors, music and sound in Round 12 (decided 12/28/2026).  
+> * 12/28/2026: v0.25. TC-LOOK-002 is new, for shorter text (R11.6, decided 12/28/2026).
