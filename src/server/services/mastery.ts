@@ -44,9 +44,10 @@ export async function firstTrainedAt(
 }
 
 /**
- * Marks a skill as slotted, inside the caller's lock and after its slot is saved. The first
- * time, everything it earned out of sight comes back as one moment, with the mastery
- * achievements it already qualifies for. A skill with no logs has nothing to show.
+ * Marks a skill as slotted, inside the caller's lock and after its slot is saved. Everything it
+ * earned out of sight comes back as one moment, with the mastery achievements it already
+ * qualifies for: all of it the first time, and what it earned since it left when it returns to a
+ * slot. A skill with no logs has nothing to show.
  */
 export async function revealMastery(
   tx: Tx,
@@ -54,18 +55,37 @@ export async function revealMastery(
 ): Promise<GameEvent[]> {
   const { characterId, skillId, now } = params;
   const key = { characterId_skillId: { characterId, skillId } };
-  const before = await tx.characterSkill.findUnique({ where: key, select: { firstSlottedAt: true } });
+  const before = await tx.characterSkill.findUnique({ where: key, select: { firstSlottedAt: true, xpWhenItLeft: true } });
+  const returning = before != null && before.xpWhenItLeft !== null;
   const skill = await tx.characterSkill.upsert({
     where: key,
     create: { characterId, skillId, firstSlottedAt: now },
-    update: before?.firstSlottedAt ? {} : { firstSlottedAt: now },
+    // What it left with no longer matters: all of it counts again.
+    update: { firstSlottedAt: before?.firstSlottedAt ?? now, xpWhenItLeft: null },
     include: { skill: { select: { name: true } } },
   });
-  if (before?.firstSlottedAt || skill.firstLoggedAt === null) return [];
+  if ((before?.firstSlottedAt && !returning) || skill.firstLoggedAt === null) return [];
   return awardWithMastery(tx, {
     ...params,
-    skills: [{ skillName: skill.skill.name, mastery: skillProgress(skill.totalXp, true).level, xpGained: skill.totalXp }],
+    skills: [
+      {
+        skillName: skill.skill.name,
+        mastery: skillProgress(skill.totalXp, true).level,
+        xpGained: skill.totalXp - (before?.xpWhenItLeft ?? 0),
+      },
+    ],
+    returning,
   });
+}
+
+/**
+ * Puts a skill's mastery out of sight as it leaves its slot. It keeps every point, and counts
+ * toward achievements with what it has now until it's back (countedMastery).
+ */
+export async function hideMastery(tx: Tx, params: { characterId: string; skillId: string }): Promise<void> {
+  const key = { characterId_skillId: params };
+  const { id, totalXp } = await tx.characterSkill.upsert({ where: key, create: params, update: {} });
+  await tx.characterSkill.update({ where: { id }, data: { xpWhenItLeft: totalXp } });
 }
 
 /**

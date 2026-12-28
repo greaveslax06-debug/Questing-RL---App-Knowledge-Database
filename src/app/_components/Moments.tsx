@@ -165,8 +165,15 @@ function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key:
       icon: "🌟",
       eyebrow: "Mastery revealed",
       title: `${skill.skillName}, Mastery ${skill.mastery}`,
-      detail: "You were training this all along. Everything you've logged for it counts.",
-      lines: [...(skill.xpGained > 0 ? [gained(skill.xpGained)] : []), ...achievements],
+      detail: !e.returning
+        ? "You were training this all along. Everything you've logged for it counts."
+        : skill.xpGained > 0
+          ? "Back in your hands, and sharper than you left it."
+          : "Back in your hands, just as you left it.",
+      lines: [
+        ...(skill.xpGained > 0 ? [e.returning ? `${gained(skill.xpGained)} while it was away` : gained(skill.xpGained)] : []),
+        ...achievements,
+      ],
     };
   }
   return {

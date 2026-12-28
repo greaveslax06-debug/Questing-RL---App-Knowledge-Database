@@ -2,6 +2,9 @@ import "server-only";
 import { prisma } from "@/server/db";
 import { CATEGORIES } from "@/lib/categories";
 import type { InterestsByCategory, SkillsByCategory } from "@/lib/types";
+import type { GameDate } from "@/server/game/gameDay";
+import { suggestSkills, suggestionsFrom } from "@/server/game/skillSwaps";
+import { gameDateToDb } from "@/server/services/day";
 import type { Tx } from "@/server/services/tx";
 
 /** The skill catalog grouped by life category, for choosing starter skills. */
@@ -39,6 +42,33 @@ export async function listInterests(): Promise<InterestsByCategory> {
     else options.push({ name: row.specialization, skills: [row.skill] });
   }
   return grouped;
+}
+
+/** The skills to suggest for an empty slot or a swap, from the player's recent logs, best first. */
+export async function suggestedSkills(
+  db: Pick<Tx, "activityLog" | "activity" | "skill">,
+  characterId: string,
+  today: GameDate,
+  slottedSkillIds: ReadonlySet<string>,
+): Promise<{ id: string; name: string }[]> {
+  const logged = await db.activityLog.groupBy({
+    by: ["activityId"],
+    where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(suggestionsFrom(today)) } },
+    _count: true,
+    _max: { loggedAt: true },
+  });
+  if (logged.length === 0) return [];
+  const activities = await db.activity.findMany({
+    where: { id: { in: logged.map((l) => l.activityId) } },
+    select: { id: true, skill: { select: { id: true, name: true } } },
+  });
+  const skillOf = new Map(activities.map((a) => [a.id, a.skill]));
+  const suggested = suggestSkills(
+    logged.map((l) => ({ skillId: skillOf.get(l.activityId)!.id, logs: l._count, lastLoggedAt: l._max.loggedAt! })),
+    slottedSkillIds,
+  );
+  const names = new Map(activities.map((a) => [a.skill.id, a.skill.name]));
+  return suggested.map((id) => ({ id, name: names.get(id)! }));
 }
 
 /** Every specialization a player can pick as an interest. */

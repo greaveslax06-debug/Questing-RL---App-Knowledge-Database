@@ -10,9 +10,7 @@ import { streakLength } from "@/lib/streaks";
 import type {
   AchievementProgressKind,
   AchievementsView,
-  ApiError,
   AttributeView,
-  CharacterResponse,
   CharacterSheet,
   LevelView,
   SkillSlotView,
@@ -25,12 +23,11 @@ import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
 import { upgradesUnlock } from "./Moments";
 import { SheetScreen, type SheetUpdate } from "./SheetScreen";
-import { SkillChooser, useSkillCatalog } from "./SkillChooser";
+import { FillSlot, SwapOption, SwapSlot } from "./SkillSlotForm";
 import {
   Button,
   Card,
   ChevronIcon,
-  ErrorNotice,
   Eyebrow,
   Panel,
   ProgressBar,
@@ -216,27 +213,29 @@ function Streak({ streak, status }: { streak: StreakView; status: string }) {
 
 /**
  * An attribute or a skill that opens to "Create a quest for ..." when tapped, with a choice when
- * a Standard and an Elite slot are both open. With no kind to create (below Level 2, or Camping
- * without an open Elite slot) it's only shown.
+ * a Standard and an Elite slot are both open, and to `more` under it. With no kind to create
+ * (below Level 2, or Camping without an open Elite slot) and nothing more, it's only shown.
  */
 function QuestSource(props: {
   source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
   createKinds: readonly QuestKind[];
+  more?: ReactNode;
   children: ReactNode;
 }) {
-  const { source, createKinds } = props;
-  if (createKinds.length === 0) return <div className="flex flex-col gap-1">{props.children}</div>;
+  const { source, createKinds, more } = props;
+  if (createKinds.length === 0 && !more) return <div className="flex flex-col gap-1">{props.children}</div>;
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">{props.children}</div>
         <ChevronIcon className="mt-0.5 size-5 opacity-60 group-open:rotate-180" />
       </summary>
-      {createKinds.length === 1 ? (
+      {createKinds.length === 1 && (
         <Link href={createQuestHref(source, createKinds[0])} className={buttonClass("primary", "md", "mt-3 block text-center")}>
           {createKinds[0] === "ELITE" ? "Create an Elite quest" : "Create a quest"} for {source.name}
         </Link>
-      ) : (
+      )}
+      {createKinds.length > 1 && (
         <div role="group" aria-label={`Create a quest for ${source.name}`} className="mt-3 flex flex-col gap-2">
           <p className="text-sm font-semibold">Create a quest for {source.name}</p>
           <div className="grid grid-cols-2 gap-2">
@@ -248,6 +247,7 @@ function QuestSource(props: {
           </div>
         </div>
       )}
+      {more && <div className="mt-3">{more}</div>}
     </details>
   );
 }
@@ -382,7 +382,16 @@ function XpBar({ progress, label, mastery = false }: { progress: LevelView; labe
 // ---------------------------------------------------------------------------
 
 function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: SheetUpdate }) {
-  const [filling, setFilling] = useState<number | null>(null);
+  /** The slot whose form is open: an empty one being filled, or a filled one being swapped. */
+  const [open, setOpen] = useState<number | null>(null);
+  const form = {
+    skillSlots: sheet.skillSlots,
+    onCancel: () => setOpen(null),
+    onSaved: (next: CharacterSheet, events: Parameters<SheetUpdate>[1]) => {
+      setOpen(null);
+      onUpdate(next, events);
+    },
+  };
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">
@@ -390,17 +399,8 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
       </h2>
       {/* Open slots come first and stand out, so they're the first thing seen. */}
       {sheet.skillSlots.empty.map((slotIndex) =>
-        filling === slotIndex ? (
-          <FillSlot
-            key={slotIndex}
-            slotIndex={slotIndex}
-            slotted={new Set(sheet.skillSlots.slots.map((s) => s.skillId))}
-            onCancel={() => setFilling(null)}
-            onFilled={(next, events) => {
-              setFilling(null);
-              onUpdate(next, events);
-            }}
-          />
+        open === slotIndex ? (
+          <FillSlot key={slotIndex} slotIndex={slotIndex} {...form} />
         ) : (
           <Panel key={slotIndex} tone="open" className="flex items-center justify-between gap-3">
             <span className="flex flex-col gap-1">
@@ -410,85 +410,35 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
               </span>
               <span className="text-xs opacity-80">Ready for a skill you want to master.</span>
             </span>
-            <Button size="sm" disabled={filling !== null} onClick={() => setFilling(slotIndex)} className="shrink-0">
+            <Button size="sm" disabled={open !== null} onClick={() => setOpen(slotIndex)} className="shrink-0">
               Choose a skill
             </Button>
           </Panel>
         ),
       )}
       <ul className="flex flex-col gap-2">
-        {sheet.skillSlots.slots.map((s) => (
-          <SkillRow key={s.slotIndex} skill={s} />
-        ))}
+        {sheet.skillSlots.slots.map((s) =>
+          open === s.slotIndex ? (
+            <li key={s.slotIndex}>
+              <SwapSlot skill={s} {...form} />
+            </li>
+          ) : (
+            <SkillRow key={s.slotIndex} skill={s} busy={open !== null} onSwap={() => setOpen(s.slotIndex)} />
+          ),
+        )}
       </ul>
     </section>
   );
 }
 
-function FillSlot(props: {
-  slotIndex: number;
-  slotted: ReadonlySet<string>;
-  onCancel: () => void;
-  onFilled: SheetUpdate;
-}) {
-  const { catalog, error: catalogError } = useSkillCatalog();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    if (!picked) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/skill-slots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slotIndex: props.slotIndex, skillId: picked }),
-      });
-      const body = (await res.json().catch(() => null)) as CharacterResponse | ApiError | null;
-      if (res.ok && body && "character" in body) {
-        props.onFilled(body.character, body.events);
-        return;
-      }
-      setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
-    } catch {
-      setError("Couldn't reach the guild hall. Check your connection and try again.");
-    }
-    setSaving(false);
-  }
-
-  return (
-    <Panel className="flex flex-col gap-3">
-      <p className="font-semibold">Choose a skill for this slot</p>
-      {catalog ? (
-        <SkillChooser
-          catalog={catalog}
-          selected={picked ? [picked] : []}
-          unavailable={props.slotted}
-          max={1}
-          onToggle={(id) => setPicked(picked === id ? null : id)}
-        />
-      ) : (
-        <p className="text-sm opacity-60">{catalogError ?? "Gathering the skill scrolls…"}</p>
-      )}
-      <ErrorNotice>{error}</ErrorNotice>
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={props.onCancel} className="text-sm">
-          Not now
-        </Button>
-        <Button onClick={save} disabled={!picked || saving} className="flex-1 text-sm">
-          {saving ? "Saving…" : "Train this skill"}
-        </Button>
-      </div>
-    </Panel>
-  );
-}
-
-function SkillRow({ skill }: { skill: SkillSlotView }) {
+function SkillRow({ skill, busy, onSwap }: { skill: SkillSlotView; busy: boolean; onSwap: () => void }) {
   return (
     <Card as="li">
-      <QuestSource source={{ kind: "SKILL", id: skill.skillId, name: skill.name }} createKinds={skill.createKinds}>
+      <QuestSource
+        source={{ kind: "SKILL", id: skill.skillId, name: skill.name }}
+        createKinds={skill.createKinds}
+        more={<SwapOption skill={skill} disabled={busy} onSwap={onSwap} />}
+      >
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{skill.name}</span>
           <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>

@@ -33,6 +33,15 @@ export const SLOTS = {
   skillMax: 12,
 } as const;
 
+/** docs/LEVEL_UNLOCKS.md, Skill slots (decided 12/28/2026). */
+export const SKILL_SWAPS = {
+  /** A slot can be swapped again this many game days after its last swap. */
+  everyDays: 14,
+  /** Suggestions count logs from this many days ago on. */
+  suggestFromDays: 90,
+  maxSuggestions: 3,
+} as const;
+
 /** docs/CHARACTER_CREATION.md, screens 2 to 4. */
 export const INTAKE = {
   /** Players must be 18 or older, or turn 18 this year: only the birth year is asked. */

@@ -432,6 +432,9 @@ model CharacterSkill {
   // When it was first put in a skill slot, or null if it never was. Only skills that have been
   // in a slot count toward mastery achievements.
   firstSlottedAt DateTime?
+  // The mastery XP it had when it was swapped out of its slot, or null while it's in one (or never
+  // was). It counts toward achievements with this until it's back in a slot.
+  xpWhenItLeft  Int?
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   skill     Skill     @relation(fields: [skillId], references: [id])
@@ -445,7 +448,10 @@ model SkillSlot {
   characterId String
   slotIndex   Int
   skillId     String
-  assignedAt  DateTime @default(now())
+  assignedAt  DateTime @default(now()) // When its skill was put in
+  // The game date its skill was last swapped on. It can be swapped again 14 days later. Null until
+  // the first swap: filling an empty slot doesn't count.
+  lastSwappedOn DateTime? @db.Date
 
   character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
   skill     Skill     @relation(fields: [skillId], references: [id])
