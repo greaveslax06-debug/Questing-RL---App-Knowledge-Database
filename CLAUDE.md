@@ -13,7 +13,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout moved to Round 9.
+**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout is in Round 9.
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
@@ -23,7 +23,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 7 (built): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.5 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3, built), upgrades and rarity (R7.4, built), simpler activities (R7.3b, built after R7.4) and Boxing in the catalog (R7.5, built).
 
-**Round 9 (in progress): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built; nothing changes in the app yet) and finish yesterday in the app (R9.2, next).
+**Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency, skill decay and a mobile app with notifications, stay out.
 
@@ -119,19 +119,23 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The recap comes with each open day's logs (`services/dayRecap.ts`, `GET /api/logs/today`). The log screen and the logout log share `Logbook.tsx`.
 
 ### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
-Only the rules and the record are built (R9.1). The app doesn't use them until R9.2, so an Elite quest still ends at 3:00 AM and Missed Day Entry still lists yesterday.
 - A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
 - **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
-- **The question** about it comes before anything else that day. Skip puts the question away, but the day can still be finished.
-- **An added activity's time** starts at the last moment of that day, after every quest picked then.
-- **What waits while the day can be finished:** an Elite quest whose last day it was, and its place in Missed Day Entry's list. A finished day is never listed.
-- **What waits while the question isn't answered:** judging that day for streaks, so there's no news of a break or a used Grace. Older days are still judged.
+- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
+- **The screen** (`/finish-yesterday`): that day's recap, up to 30 activities to add, a review, then the close with that day's numbers. Nothing is saved before the review, everything is saved in one request, and none of it can be changed afterward. Adding nothing still finishes the day.
+- **What's added counts as if it was logged on time:** toward the quests that were active that day, streaks, attributes, buffs and debuffs, within that day's limits. Whether it earns effects follows the player's level now, and debuffs from it lower only what's logged later today.
+- **An added activity's time** starts at the last moment of that day, after every quest picked then. The player can pick another time on that day; the server refuses any other.
+- **The app never sends a date.** It sends back the id the server gave the day (`pastDayId`), and an id for a day that can't be finished any more is refused (409 `DAY_NOT_OPEN`).
+- **What waits while the day can be finished:** an Elite quest whose last day it was, and its place in Missed Day Entry's list. The quest log shows that quest as "Time's up" with a link; today's logs can't complete it. A finished day is never listed.
+- **What waits while the question isn't answered:** judging that day for streaks, so there's no news of a break or a used Grace, and "Still on your path?" (an answer to it is refused). Older days are still judged.
+- **After a Skip** that day is judged, so finishing it later judges it again, like Missed Day Entry.
 - **The record:** `LateLogout`, one row per character per game date, with `skippedAt` and `finishedAt`.
-- **In code:** `yesterdayToFinish`, `yesterdayToAskAbout` and `endOfYesterday` (`game/finishYesterday.ts`), `judgeThrough` (`game/streaks.ts`), and the optional `toFinish` of `isEliteTimeUp` and `missedDayEntryDates`.
+- **Known limit:** streak news is sent once. Closing the app while the question is up loses the message about earlier days, never the streak.
+- **In code:** rules are in `game/finishYesterday.ts` and `judgeThrough` (`game/streaks.ts`). `pastDays` (`services/day.ts`) gives the day to finish, the one to ask about and the ones Missed Day Entry lists; `judgingDay` (`services/streaks.ts`) holds back judging. The service is `services/finishYesterday.ts` (`/api/day/yesterday` and `/skip`), and the screens are `FinishYesterday.tsx` and `FinishYesterdayScreen.tsx`. Moments wait in `GameState.tsx`.
 
 ### Missed Day Entry (`docs/LOGOUT_RITUAL.md`, Missed Day Entry; `docs/STREAK_SYSTEM.md`, Filled-In Days)
 - "Fill in a missed day" shows on the character sheet and in the logout log when the server lists eligible days. It opens `/missed-day`: pick a day, add that day's activities, save them all in one request. Nothing is saved until then.
-- **Eligible days:** the 3 days before today that have closed, on or after the character's first game date (`Character.firstGameDate`), not ended with End the day, not already filled in, and not passed over. A day that already has logs is eligible.
+- **Eligible days:** the 3 days before today that have closed, on or after the character's first game date (`Character.firstGameDate`), not ended with End the day, not already filled in or finished, and not passed over. Yesterday isn't listed while it can still be finished (above). A day that already has logs is eligible.
 - The app never sends a date. It sends back the id the server gave the day, and the server matches it against its own list; anything else is refused (409 `DAY_NOT_OPEN`).
 - Each day can be filled in once (`FilledDay`, one row per character per game date). If one activity is refused, nothing is saved and the day stays open.
 - The logs get that day's date and full rewards, with limits shared with the day's other logs. Mastery XP for a skill that isn't in a slot stays hidden, like any log's. They can't be corrected afterward, because the day is closed.
@@ -211,7 +215,7 @@ Well Rested follows the sleep check-in (below).
 - **In code:** `activeEffects`, `effectMultiplier`, `earnedEffects` and `startedBuffs` (`game/effects.ts`), strain rules in `game/attributes.ts`, loading in `services/effects.ts`, and paying in `settleDay` (`services/logs.ts`).
 
 ### Sleep check-in (`docs/SLEEP_SYSTEM.md`)
-- From Level 2, the day's first visit from 3:00 AM on shows the player's streaks and asks how they slept: Rough, Decent, Good or Great. "Not now" puts the question away for the day (`Character.sleepSkippedOn`). The check-in stays on the Character tab until midnight.
+- From Level 2, the day's first visit from 3:00 AM on shows the player's streaks, after the question about yesterday and any news, and asks how they slept: Rough, Decent, Good or Great. "Not now" puts the question away for the day (`Character.sleepSkippedOn`). The check-in stays on the Character tab until midnight.
 - After a move west, it waits for 3:00 AM on the date the player is staying on.
 - The app sends only the rating or a skip (`POST /api/sleep`), and the server sets the day. One check-in per character and game date (`SleepCheckIn`). Refused with `CHECK_IN_LOCKED` (Level 1) or `CHECK_IN_CLOSED` (before 3:00 AM).
 - **Gives:** Well Rested (+5%, +10% or +15% on everything until midnight) and 5, 10 or 20 Sleep mastery XP, always in full. Rough gives nothing. The mastery is hidden until Sleep is in a slot.
@@ -326,12 +330,12 @@ All built (R7.1 to R7.4).
 - **Cards:** Random, attribute and skill offers in the usual order, with no room check. Random and attribute cards roll 50 to 150 XP; skill cards and modified cards pay a flat 50.
   - An offer is never filled with other versions. An attribute or a skill that runs short deals activities that show only on a Standard card (decided 12/25/2026).
   - Modify changes only the activity (`changeEliteCard`). The version and target come from the catalog, and a request for another is refused (`ACTIVITY_NOT_ALLOWED`, `TARGET_FIXED`). One modified quest per activity per game day, Standard and Elite together.
-- **Timer:** 7 days, not counting the day of the pick. It counts from the answer when an upgrade was offered. Picked on a Friday, it ends when the next Friday closes at 3:00 AM (`Quest.endsOn`). The next sheet load ends it (EXPIRED, `expireEliteQuests`) with no penalty and deals new cards.
+- **Timer:** 7 days, not counting the day of the pick. It counts from the answer when an upgrade was offered. Picked on a Friday, it ends when the next Friday closes at 3:00 AM (`Quest.endsOn`), or, while that day can still be finished, when it's finished or at midnight (Finishing yesterday, above). The next sheet load ends it (EXPIRED, `expireEliteQuests`) with no penalty and deals new cards.
 - **Wait:** a completed quest's slot gets new cards 3 game days later (Monday to Thursday). It counts from the game date of the log that finished it (`Quest.nextCardsOn`), and until then the slot shows the date. Dropped and expired quests don't start the wait. Undoing a quest cancels it, and the quest returns with its time left. Neither date moves when a time zone change skips a date (decided 12/25/2026).
 - **Pay** (`questXp`): base XP × rarity × diminishing returns × effects, rounded once. Elite quests skip diminishing returns.
 - **In code:** `game/settle.ts` settles both kinds after a log or an edit. `QuestObjective.sessions` is null for a Standard quest or a project. Progress rows hold only full sessions, so a day that's short comes from the logs (`eliteQuestStates`). Slots are dealt by `dealMissingOffers`, and the sheet sends `eliteSlots`.
 - **Upgrade roll:** once, as a card is picked, from Level 10 (`UPGRADE_ODDS`). Modified quests get none.
-- **The answer is part of accepting (decided 12/26/2026):** the app asks straight away, and the question can't be put away. Closing the app brings it back on the quest log.
+- **The answer is part of accepting (decided 12/26/2026):** the app asks straight away, and the question can't be put away. Closing the app brings it back on the quest log, after the morning's questions and news.
   - While it waits (`Quest.upgradeOffer`), the quest hasn't started: no log counts toward it, it can't be dropped (409 `UPGRADE_WAITING`), and it never goes stale or runs out. Its slot and activity are taken. The sheet sends `upgrade` for the slot instead of `quest`.
   - Accept or keep, the quest starts then: `pickedAt`, `pickedOn` and an Elite quest's `endsOn` are set at the answer. A second answer is refused (409 `NO_QUESTION_WAITING`).
   - The app sends only ACCEPT or KEEP. In code: `rollQuestUpgrade` and `waitingUpgrade` (`services/upgrades.ts`), `answerUpgrade` (`services/quests.ts`), `UpgradeQuestion.tsx`.
@@ -348,7 +352,7 @@ All built (R7.1 to R7.4).
 
 ### Streaks (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
-- **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
+- **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Yesterday waits while the question about finishing it is unanswered. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
 - **Named streaks (R6.5):** they follow the same rules as the main streak, each with its own count, personal best and Grace. Achievements follow only the main streak.
   - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and Missed Day Entry can't change it.
   - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
@@ -437,7 +441,7 @@ All built (R7.1 to R7.4).
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
 - **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
-- **Late logout:** yesterday's logout, finished the next day. Its record is `LateLogout`.
+- **Late logout:** yesterday's logout, finished the next day with "Finish yesterday". Its record is `LateLogout`.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
 - **Load:** how much work a log was. A load of 1 is one default Light session.

@@ -58,7 +58,8 @@ export async function endDay(userId: string, answer: LateNightAnswer | null, now
   return { ok: true, response: { character, events, close } };
 }
 
-async function dayClose(characterId: string, gameDate: GameDate, today: GameDate): Promise<DayCloseView> {
+/** The close: what a day added up to. Load the character sheet first, which judges closed days. */
+export async function dayClose(characterId: string, gameDate: GameDate, today: GameDate): Promise<DayCloseView> {
   const [entries, streak] = await Promise.all([
     prisma.xpLog.findMany({
       where: { characterId, gameDate: gameDateToDb(gameDate) },

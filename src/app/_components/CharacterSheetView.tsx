@@ -20,6 +20,7 @@ import type {
   QuestKind,
 } from "@/lib/types";
 import { Effects } from "./Effects";
+import { FinishYesterdayLink } from "./FinishYesterday";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
 import { upgradesUnlock } from "./Moments";
@@ -120,6 +121,7 @@ function CharacterTab(props: {
       {!sheet.intake.complete && <IntakeCard />}
 
       <EndDay ended={sheet.dayEnded} />
+      {sheet.yesterday && <FinishYesterdayLink yesterday={sheet.yesterday} />}
       {sheet.missedDays.length > 0 && <MissedDayLink days={sheet.missedDays} />}
 
       {upgradeWaiting && (

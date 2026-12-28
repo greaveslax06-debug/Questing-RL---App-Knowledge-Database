@@ -20,7 +20,7 @@ import { eliteDaysLeft, isEliteTimeUp, questKindsToCreate, skillHasEliteQuests, 
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
-import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb, isDayEnded } from "@/server/services/day";
+import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb, isDayEnded, pastDayId, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
   activeQuestVersions,
@@ -360,7 +360,10 @@ export async function getCharacterSheet(
   }
   const eliteSlotCount = eliteQuestSlots(summary.progress.level);
   const eliteWaits = eliteSlotCount > 0 ? await eliteSlotWaits(prisma, character.id, gameDate) : new Map<number, GameDate>();
-  const timeUp = questsOf("ELITE").some((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, dayClock(character)));
+  const { toFinish, askAbout, fillable } = await pastDays(prisma, character.id, now);
+  const timeUp = questsOf("ELITE").some(
+    (q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, dayClock(character), toFinish?.gameDate ?? null),
+  );
   if (
     timeUp ||
     emptyQuestSlots(summary.standardQuestSlots, occupiedSlots("STANDARD")).length > 0 ||
@@ -372,7 +375,9 @@ export async function getCharacterSheet(
   }
   const streak = await mainStreakView(character.id, gameDate);
 
-  const stale = await staleQuestIds(prisma, character.id, gameDate, character.quests);
+  // What's added to yesterday can be progress, so "Still on your path?" waits for that question.
+  const stale =
+    askAbout === null ? await staleQuestIds(prisma, character.id, gameDate, character.quests) : new Set<string>();
 
   // Slots that can take a new quest. An Elite one can also be waiting after a completed quest.
   const openSlots = {
@@ -462,7 +467,7 @@ export async function getCharacterSheet(
       return {
         slotIndex,
         upgrade: (picked && waiting.get(picked.id)) ?? null,
-        quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate) : null,
+        quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate, toFinish?.gameDate ?? null) : null,
         offer: slotOffer("ELITE", slotIndex),
         nextCardsOn: picked ? null : (eliteWaits.get(slotIndex) ?? null),
       };
@@ -510,9 +515,14 @@ export async function getCharacterSheet(
       : null,
     sleepCheckIn: await sleepCheckInView(character, { level: summary.progress.level, gameDate, now }),
     streak,
-    namedStreaks: await namedStreakViews(character, now),
+    namedStreaks: await namedStreakViews(character, now, askAbout),
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
-    missedDays: await fillableDates(prisma, character.id, now),
+    yesterday: toFinish && {
+      id: pastDayId("yesterday", character.id, toFinish.gameDate),
+      gameDate: toFinish.gameDate,
+      askNow: askAbout !== null,
+    },
+    missedDays: fillable,
   };
 }
 
@@ -707,6 +717,8 @@ function eliteQuestView(
   quest: QuestRow,
   states: readonly EliteObjectiveProgress[],
   today: GameDate,
+  /** Yesterday, while it can still be finished. */
+  toFinish: GameDate | null,
 ): ActiveEliteQuestView {
   const endsOn = gameDateFromDb(quest.endsOn!);
   return {
@@ -735,6 +747,7 @@ function eliteQuestView(
     }),
     endsOn,
     daysLeft: eliteDaysLeft(endsOn, today),
+    waitsFor: endsOn < today ? toFinish : null,
     xpReward: fullXp(quest, quest.rarity),
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };

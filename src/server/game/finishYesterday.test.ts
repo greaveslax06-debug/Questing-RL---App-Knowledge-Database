@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseActivities } from "../catalog/catalog";
 import { parseCsv } from "../catalog/csv";
 import { eliteEndsOn, eliteObjective, eliteObjectiveProgress, isEliteTimeUp, nextEliteCardsOn } from "./elite";
-import { endOfYesterday, yesterdayToAskAbout, yesterdayToFinish } from "./finishYesterday";
+import { addedTimeProblem, endOfYesterday, yesterdayToAskAbout, yesterdayToFinish } from "./finishYesterday";
 import { calendarDateIn, changeTimeZone, dayStateAt, shiftGameDate, type DayClock } from "./gameDay";
 import { missedDayEntryDates } from "./missedDays";
 import { logsSincePick, type ProgressLog } from "./quests";
@@ -291,5 +291,30 @@ describe("Missed Day Entry and yesterday", () => {
 
   it("lists yesterday as before while the rule is off", () => {
     expect(missedDayEntryDates(base)).toEqual(["2026-12-07", "2026-12-06", "2026-12-05"]);
+  });
+});
+
+describe("a time the player picks for an added activity", () => {
+  const problem = (doneAt: string, now = TUESDAY_NOON) =>
+    addedTimeProblem({ doneAt: at(doneAt), yesterday: "2026-12-07", now, clock: NY });
+
+  it("TC-FINISH-004: can be any time yesterday", () => {
+    expect(problem("2026-12-07T05:00:00Z")).toBeNull(); // midnight as Monday starts
+    expect(problem("2026-12-07T13:00:00Z")).toBeNull(); // 8:00 AM
+    expect(problem("2026-12-08T04:59:59Z")).toBeNull(); // 11:59 PM
+  });
+
+  it("EX-BACKFILL-003: can't be on any other day", () => {
+    expect(problem("2026-12-07T04:59:59Z")).toBe("OTHER_DAY"); // Sunday
+    expect(problem("2026-12-08T05:00:00Z")).toBe("OTHER_DAY"); // today, even in what was the late-night window
+    expect(problem("2026-12-08T18:00:00Z")).toBe("OTHER_DAY"); // later today
+  });
+
+  it("can't be in the future, after a move west puts yesterday's end ahead", () => {
+    const now = at("2026-12-08T09:00:00Z"); // 11:00 PM Monday in Honolulu
+    const clock = changeTimeZone(now, NY, "Pacific/Honolulu").clock;
+    const check = (doneAt: string) => addedTimeProblem({ doneAt: at(doneAt), yesterday: "2026-12-07", now, clock });
+    expect(check("2026-12-08T08:59:00Z")).toBeNull();
+    expect(check("2026-12-08T09:30:00Z")).toBe("IN_FUTURE");
   });
 });

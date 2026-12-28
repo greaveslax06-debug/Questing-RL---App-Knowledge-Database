@@ -10,6 +10,7 @@ import {
   graceRequirement,
   gymSessionDates,
   judgeDays,
+  judgeThrough,
   judgingRange,
   lastClosedPeriodEnd,
   rejudgeFilledDay,
@@ -20,7 +21,15 @@ import {
   type PeriodDays,
   type StreakState,
 } from "@/server/game/streaks";
-import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb, passedOverDates, type DayClockRow } from "@/server/services/day";
+import {
+  DAY_CLOCK_SELECT,
+  dayState,
+  gameDateFromDb,
+  gameDateToDb,
+  passedOverDates,
+  pastDays,
+  type DayClockRow,
+} from "@/server/services/day";
 import { awardAtDayChange } from "@/server/services/achievements";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { GameEvent, StreakName, StreakView } from "@/lib/types";
@@ -36,6 +45,9 @@ import type { GameEvent, StreakName, StreakView } from "@/lib/types";
 // change passed over are skipped. A streak with no record yet is judged from the game date of the
 // first log, the first check-in, or the first week with 3 gym sessions, and that first judging
 // shows no moments. A week is judged once its Sunday closes.
+//
+// While the app asks about finishing yesterday, that day isn't judged for any streak, so there's
+// no news about it before the answer (`judgingDay`).
 //
 // Achievements are checked in the same transaction once days are judged (R3.3), since a
 // judged day can complete a streak achievement.
@@ -97,6 +109,23 @@ async function gymSessions(db: ReadDb, characterId: string, from: GameDate | nul
   return gymSessionDates(logs.map((l) => ({ gameDate: gameDateFromDb(l.gameDate), amount: l.amount })));
 }
 
+/**
+ * The player's day as the streaks see it: every closed date is ready to judge, except yesterday
+ * while the app asks about finishing it (docs/STREAK_SYSTEM.md).
+ */
+export async function judgingDay(
+  db: Pick<Tx, "character">,
+  character: DayClockRow & { id: string },
+  now: Date,
+): Promise<DayState> {
+  return waitingFor(dayState(character, now), (await pastDays(db, character.id, now)).askAbout);
+}
+
+const waitingFor = (day: DayState, askAbout: GameDate | null): DayState => ({
+  ...day,
+  closedThrough: judgeThrough(day.closedThrough, askAbout),
+});
+
 /** The first period a streak counts from, up to `last`, or null if it hasn't begun. */
 async function firstPeriod(db: ReadDb, code: StreakCode, characterId: string, last: GameDate): Promise<GameDate | null> {
   if (code === "FORGED_WEEKLY") return forgedWeeks(await gymSessions(db, characterId, null, last))[0] ?? null;
@@ -148,15 +177,17 @@ export async function judgeStreaks(characterId: string, now: Date, rng: Rng): Pr
   const before = await prisma.character.findUniqueOrThrow({
     where: { id: characterId },
     select: {
+      id: true,
       ...DAY_CLOCK_SELECT,
       achievementsBackfilledAt: true,
       streaks: { select: { streakId: true, lastJudgedDate: true } },
     },
   });
+  const dayBefore = await judgingDay(prisma, before, now);
   const waiting = await Promise.all(
     Object.values(streaks).map((streak) => {
       const last = before.streaks.find((s) => s.streakId === streak.id)?.lastJudgedDate ?? null;
-      return daysToJudge(prisma, characterId, streak, last, dayState(before, now));
+      return daysToJudge(prisma, characterId, streak, last, dayBefore);
     }),
   );
   if (waiting.every((range) => range === null) && before.achievementsBackfilledAt !== null) return [];
@@ -166,9 +197,9 @@ export async function judgeStreaks(characterId: string, now: Date, rng: Rng): Pr
     // Read again under the lock: another request may have done this already.
     const character = await tx.character.findUniqueOrThrow({
       where: { id: characterId },
-      select: { ...DAY_CLOCK_SELECT, achievementsBackfilledAt: true },
+      select: { id: true, ...DAY_CLOCK_SELECT, achievementsBackfilledAt: true },
     });
-    const day = dayState(character, now);
+    const day = await judgingDay(tx, character, now);
     const judging = await judgeDaysIn(tx, characterId, streaks.MAIN, day);
     // The named streaks' moments join the main streak's. Achievements follow only the main one.
     for (const streak of [streaks.WELL_RESTED, streaks.FORGED_WEEKLY]) {
@@ -247,12 +278,12 @@ async function judgeDaysIn(
 }
 
 /**
- * Puts a day filled in through Missed Day Entry into the main streak (docs/STREAK_SYSTEM.md,
- * Filled-In Days), inside the caller's lock and after the day's logs are saved. A day
- * already judged is judged again, with every judged day after it; then any closed day not
- * judged yet is judged as usual, the filled day included if it was one of them.
- * `hadLogs` is whether the day had a log before the entry. Get `streaks` from
- * `streakRows` before the transaction starts.
+ * Puts a day filled in later, through Missed Day Entry or by finishing yesterday, into the main
+ * streak (docs/STREAK_SYSTEM.md, Filled-In Days), inside the caller's lock and after the day's
+ * logs are saved. A day already judged is judged again, with every judged day after it; then any
+ * closed day not judged yet is judged as usual, the filled day included if it was one of them.
+ * `hadLogs` is whether the day had a log before the entry. `day` comes from `judgingDay`. Get
+ * `streaks` from `streakRows` before the transaction starts.
  */
 export async function countFilledDay(
   tx: Tx,
@@ -269,10 +300,9 @@ export async function countFilledDay(
 }
 
 /**
- * Puts a day filled in through Missed Day Entry into Forged Weekly!, once its logs are saved. If
- * its week was judged as a miss and now has 3 gym sessions, the streak is judged again from that
- * week. A week not judged yet, or a streak that hasn't begun, waits for the usual judging. Well
- * Rested! never changes: Missed Day Entry can't fill in a check-in.
+ * Puts a day filled in later into Forged Weekly!, once its logs are saved. If its week was
+ * judged as a miss and now has 3 gym sessions, the streak is judged again from that week. A week not judged yet, or a streak that hasn't begun, waits for the usual judging. Well
+ * Rested! never changes: a check-in can't be filled in later.
  */
 export async function countFilledWeek(
   tx: Tx,
@@ -380,11 +410,16 @@ function streakView(streak: StreakRow, state: StreakState, now: Pick<StreakView,
  * shows from the first check-in, and Forged Weekly! once a week with 3 gym sessions has been
  * judged.
  */
-export async function namedStreakViews(character: DayClockRow & { id: string }, now: Date): Promise<StreakView[]> {
+export async function namedStreakViews(
+  character: DayClockRow & { id: string },
+  now: Date,
+  /** Yesterday, while the app asks about finishing it (`pastDays`). */
+  askAbout: GameDate | null,
+): Promise<StreakView[]> {
   const { WELL_RESTED, FORGED_WEEKLY } = await streakRows();
   const characterId = character.id;
-  const { gameDate, closedThrough } = dayState(character, now);
-  // Until Sunday closes at 3:00 AM on Monday, the week so far is still the one ending.
+  const { gameDate, closedThrough } = waitingFor(dayState(character, now), askAbout);
+  // Until Sunday closes at 3:00 AM on Monday and is judged, the week so far is still the one ending.
   const week = weekStartOf(shiftGameDate(closedThrough, 1));
   const [records, checkIn, sessions] = await Promise.all([
     prisma.characterStreak.findMany({ where: { characterId, streakId: { in: [WELL_RESTED.id, FORGED_WEEKLY.id] } } }),

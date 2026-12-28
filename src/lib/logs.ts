@@ -47,6 +47,26 @@ export const fillMissedDayInput = z.strictObject({
     .max(MISSED_DAY_MAX_ACTIVITIES, `One entry holds up to ${MISSED_DAY_MAX_ACTIVITIES} activities.`),
 });
 
+/** The most activities that can be added when finishing yesterday (docs/LOGOUT_RITUAL.md). */
+export const FINISH_YESTERDAY_MAX_ACTIVITIES = 30;
+
+/** The day the player was asked about, by the id the server gave it, so an old screen can't finish another. */
+const yesterdayId = z.string().regex(/^[0-9a-f]{32}$/, "Open yesterday from your character sheet.");
+
+/**
+ * POST /api/day/yesterday: everything to add to yesterday, saved together. None is fine: it still
+ * finishes the day. An activity without a time counts at the end of that day.
+ */
+export const finishYesterdayInput = z.strictObject({
+  dayId: yesterdayId,
+  activities: z
+    .array(z.strictObject({ activityCode, amount, doneAt: doneAt.optional() }))
+    .max(FINISH_YESTERDAY_MAX_ACTIVITIES, `You can add up to ${FINISH_YESTERDAY_MAX_ACTIVITIES} activities.`),
+});
+
+/** POST /api/day/yesterday/skip: puts the question about yesterday away. */
+export const skipYesterdayInput = z.strictObject({ dayId: yesterdayId });
+
 /**
  * PATCH /api/logs/[id]: how much it really was, the activity or version it really was, and when
  * it was done. As with a new log, the amount picks the version when the versions add up.

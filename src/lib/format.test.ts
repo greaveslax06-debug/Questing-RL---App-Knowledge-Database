@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
+import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, formatWeekday, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -77,6 +77,7 @@ describe("display formatting", () => {
 
   it("shows a game date as the calendar date, whatever the browser's zone", () => {
     expect(formatGameDate("2026-12-02")).toBe("Wednesday, December 2");
+    expect(formatWeekday("2026-12-02")).toBe("Wednesday");
   });
 
   it("shows times on a 12-hour clock, with noon and midnight told apart", () => {

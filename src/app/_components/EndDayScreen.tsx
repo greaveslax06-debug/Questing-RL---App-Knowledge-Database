@@ -130,11 +130,29 @@ function DayClose({ result }: { result: EndDayResponse }) {
   const { close, character } = result;
   const [events, setEvents] = useState(result.events);
   const closeMoments = useCallback(() => setEvents([]), []);
-  const quests = close.questsCompleted;
 
   return (
     <div className="flex flex-col gap-6">
       {events.length > 0 && <MomentOverlay events={events} nextUnlock={character.nextUnlock} onDone={closeMoments} />}
+      <CloseSummary close={close} streakLine={streakLine(close)} />
+
+      <div className="flex flex-col gap-3 text-center">
+        <p className="text-sm opacity-80">
+          Rest well, {character.name}. If you remember another deed, you can still log it.
+        </p>
+        <Link href="/" className={buttonClass("primary", "lg")}>
+          Back to your character sheet
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** What a day added up to, shared with finishing yesterday. */
+export function CloseSummary({ close, streakLine }: { close: DayCloseView; streakLine: string }) {
+  const quests = close.questsCompleted;
+  return (
+    <>
       <header className="flex flex-col gap-1 text-center">
         <Eyebrow>{formatGameDate(close.gameDate)}</Eyebrow>
         <h1 className="text-2xl font-bold">The day is done</h1>
@@ -146,19 +164,10 @@ function DayClose({ result }: { result: EndDayResponse }) {
           {quests.length > 0 && quests.map((q) => q.activityName).join(", ")}
         </CloseRow>
         <CloseRow icon="🔥" label="Streak" value={close.streak.count === 1 ? "1 day" : `${close.streak.count} days`}>
-          {streakLine(close)}
+          {streakLine}
         </CloseRow>
       </dl>
-
-      <div className="flex flex-col gap-3 text-center">
-        <p className="text-sm opacity-80">
-          Rest well, {character.name}. If you remember another deed, you can still log it.
-        </p>
-        <Link href="/" className={buttonClass("primary", "lg")}>
-          Back to your character sheet
-        </Link>
-      </div>
-    </div>
+    </>
   );
 }
 

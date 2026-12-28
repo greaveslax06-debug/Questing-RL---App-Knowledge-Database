@@ -71,7 +71,8 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
 
 type StreakEvent = Extract<GameEvent, { type: "STREAK_GRACE_USED" | "STREAK_GRACE_EARNED" | "STREAK_BROKEN" }>;
 
-function isStreakEvent(e: GameEvent): e is StreakEvent {
+/** Streak news, which belongs to a new day's login. */
+export function isStreakEvent(e: GameEvent): e is StreakEvent {
   return e.type === "STREAK_GRACE_USED" || e.type === "STREAK_GRACE_EARNED" || e.type === "STREAK_BROKEN";
 }
 
@@ -93,7 +94,8 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
     // A broken streak's message says which one it is. The others are named here.
     lines: names.map((name, i) => {
       const own = events.filter((e) => e.streak.name === name);
-      const said = [moments[i].detail, ...(moments[i].lines ?? []).slice(0, own.length - 1)].filter(Boolean).join(" ");
+      const kinds = new Set(own.map((e) => e.type)).size;
+      const said = [moments[i].detail, ...(moments[i].lines ?? []).slice(0, kinds - 1)].filter(Boolean).join(" ");
       return own.some((e) => e.type === "STREAK_BROKEN") ? said : `${name ?? "Streak:"} ${said}`;
     }),
   };
@@ -103,14 +105,16 @@ const FRESH_START = { day: "Today begins anew", night: "Tonight begins anew", we
 
 function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
   const { name, unit } = events[0].streak;
-  const used = events.find((e) => e.type === "STREAK_GRACE_USED");
-  const earned = events.find((e) => e.type === "STREAK_GRACE_EARNED");
-  const broken = events.find((e) => e.type === "STREAK_BROKEN");
-  const usedLine = used
-    ? used.used === 1
-      ? `Ilyra's Grace covered a missed ${unit}.`
-      : `Ilyra's Grace covered ${used.used} missed ${unit}s.`
-    : null;
+  // Yesterday can be judged after the days before it, so the same news can come twice.
+  const used = events.reduce((sum, e) => sum + (e.type === "STREAK_GRACE_USED" ? e.used : 0), 0);
+  const earned = events.reduce((sum, e) => sum + (e.type === "STREAK_GRACE_EARNED" ? e.earned : 0), 0);
+  const broken = events.findLast((e) => e.type === "STREAK_BROKEN");
+  const usedLine =
+    used === 0
+      ? null
+      : used === 1
+        ? `Ilyra's Grace covered a missed ${unit}.`
+        : `Ilyra's Grace covered ${used} missed ${unit}s.`;
 
   if (broken) {
     return {
@@ -122,13 +126,10 @@ function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
       lines: usedLine ? [usedLine] : [],
     };
   }
-  const after = earned ?? used;
+  const after = events.findLast((e) => e.type !== "STREAK_BROKEN");
   const lines = after ? [heldLine(after.graceHeld), after.message] : [];
-  const earnedLine = earned
-    ? earned.earned === 1
-      ? "Ilyra grants you her Grace."
-      : `Ilyra grants you ${earned.earned} Grace.`
-    : null;
+  const earnedLine =
+    earned === 0 ? null : earned === 1 ? "Ilyra grants you her Grace." : `Ilyra grants you ${earned} Grace.`;
   if (usedLine) {
     // A used Grace can be re-earned at once; say so after the cover.
     return { key, icon: "🌅", eyebrow: name ?? "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };

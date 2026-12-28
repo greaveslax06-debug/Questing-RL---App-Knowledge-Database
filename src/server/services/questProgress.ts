@@ -12,7 +12,14 @@ import {
   type QuestSettlement,
   type UndoneQuestOutcome,
 } from "@/server/game/settle";
-import { DAY_CLOCK_SELECT, dayClock, gameDateFromDb, gameDateToDb, passedOverDates } from "@/server/services/day";
+import {
+  DAY_CLOCK_SELECT,
+  dayClock,
+  gameDateFromDb,
+  gameDateToDb,
+  passedOverDates,
+  pastDays,
+} from "@/server/services/day";
 import { OBJECTIVE_ORDER, openSlotKey, toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 import type { Prisma } from "@prisma/client";
@@ -148,16 +155,20 @@ export async function eliteQuestStates(
 
 /**
  * Ends the active Elite quests whose time is up: their last day has closed, at 3:00 AM
- * (docs/QUEST_SYSTEM.md, Elite quest timer). Nothing is lost but the quest, and its slot is free for
- * new cards. The caller holds the character's lock. Returns how many ended.
+ * (docs/QUEST_SYSTEM.md, Elite quest timer). One whose last day was yesterday waits while that day
+ * can still be finished. Nothing is lost but the quest, and its slot is free for new cards. The
+ * caller holds the character's lock. Returns how many ended.
  */
 export async function expireEliteQuests(tx: Tx, characterId: string, now: Date): Promise<number> {
   const clock = dayClock(await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }));
+  const { toFinish } = await pastDays(tx, characterId, now);
   const active = await tx.quest.findMany({
     where: { characterId, kind: "ELITE", status: "ACTIVE" }, // No end date until its upgrade is answered.
     select: { id: true, endsOn: true },
   });
-  const ended = active.filter((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, clock)).map((q) => q.id);
+  const ended = active
+    .filter((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, clock, toFinish?.gameDate ?? null))
+    .map((q) => q.id);
   if (ended.length === 0) return 0;
   await tx.quest.updateMany({
     where: { id: { in: ended } },

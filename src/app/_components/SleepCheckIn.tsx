@@ -95,14 +95,25 @@ function streakMoment(sheet: CharacterSheet): MomentContent {
   };
 }
 
-/** The day's first visit: the player's streaks, then the check-in, then what it gave. */
-export function MorningCheckIn({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: SheetUpdate }) {
-  const { busy, error, run } = useCheckIn();
+/** Where the morning question stands. The screen keeps it, so its other dialogs can wait for it. */
+export function useMorningCheckIn(sheet: CharacterSheet | null) {
   const [result, setResult] = useState<{ checkIn: SleepCheckInView; events: GameEvent[] } | null>(null);
   /** The day it was put away on, in case that couldn't be saved. */
   const [closedOn, setClosedOn] = useState<string | null>(null);
+  const asking = sheet?.sleepCheckIn?.askNow === true && closedOn !== sheet.gameDate;
+  return { asking, result, setResult, setClosedOn, open: asking || Boolean(result?.checkIn.rating) };
+}
+
+/** The day's first visit: the player's streaks, then the check-in, then what it gave. */
+export function MorningCheckIn(props: {
+  sheet: CharacterSheet;
+  morning: ReturnType<typeof useMorningCheckIn>;
+  onUpdate: SheetUpdate;
+}) {
+  const { sheet, onUpdate } = props;
+  const { asking, result, setResult, setClosedOn } = props.morning;
+  const { busy, error, run } = useCheckIn();
   const button = useRef<HTMLButtonElement>(null);
-  const asking = sheet.sleepCheckIn?.askNow === true && closedOn !== sheet.gameDate;
   useEffect(() => {
     if (asking || result) button.current?.focus();
   }, [asking, result]);

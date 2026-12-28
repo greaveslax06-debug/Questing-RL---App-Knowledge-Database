@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MISSED_DAY_MAX_ACTIVITIES, createLogInput, endDayInput, fillMissedDayInput } from "./logs";
+import {
+  FINISH_YESTERDAY_MAX_ACTIVITIES,
+  MISSED_DAY_MAX_ACTIVITIES,
+  createLogInput,
+  endDayInput,
+  fillMissedDayInput,
+  finishYesterdayInput,
+  skipYesterdayInput,
+} from "./logs";
 
 const LOG = { activityCode: "FIT_WALK_L", amount: 15 };
 
@@ -45,5 +53,26 @@ describe("Missed Day Entry input", () => {
     expect(fillMissedDayInput.safeParse({ dayId: "2026-12-07", activities: [LOG] }).success).toBe(false);
     expect(fillMissedDayInput.safeParse({ dayId, gameDate: "2026-12-07", activities: [LOG] }).success).toBe(false);
     expect(fillMissedDayInput.safeParse({ dayId, activities: [{ ...LOG, gameDate: "2026-12-07" }] }).success).toBe(false);
+  });
+});
+
+describe("Finish yesterday input", () => {
+  const dayId = "0123456789abcdef0123456789abcdef";
+  const ok = (input: unknown) => finishYesterdayInput.safeParse(input).success;
+
+  it("TC-FINISH-006: takes the day's id and up to 30 activities, or none", () => {
+    expect(ok({ dayId, activities: [] })).toBe(true);
+    expect(ok({ dayId, activities: [LOG, { ...LOG, doneAt: "2026-12-07T13:00:00Z" }] })).toBe(true);
+    const many = (n: number) => ({ dayId, activities: Array.from({ length: n }, () => LOG) });
+    expect(ok(many(FINISH_YESTERDAY_MAX_ACTIVITIES))).toBe(true);
+    expect(ok(many(FINISH_YESTERDAY_MAX_ACTIVITIES + 1))).toBe(false);
+  });
+
+  it("EX-BACKFILL-003: refuses a date from the client", () => {
+    expect(ok({ dayId: "2026-12-07", activities: [] })).toBe(false);
+    expect(ok({ dayId, gameDate: "2026-12-07", activities: [] })).toBe(false);
+    expect(ok({ dayId, activities: [{ ...LOG, gameDate: "2026-12-07" }] })).toBe(false);
+    expect(skipYesterdayInput.safeParse({ dayId }).success).toBe(true);
+    expect(skipYesterdayInput.safeParse({ gameDate: "2026-12-07" }).success).toBe(false);
   });
 });

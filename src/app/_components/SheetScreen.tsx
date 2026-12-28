@@ -2,19 +2,21 @@
 
 import type { ReactNode } from "react";
 import { formatTimeZone } from "@/lib/format";
+import { withCurrentStreaks } from "@/lib/streaks";
 import type { CharacterSheet, GameEvent } from "@/lib/types";
 import { useCharacterSheet } from "./GameState";
+import { YesterdayQuestion } from "./FinishYesterday";
 import { MomentOverlay } from "./Moments";
 import { QuestGuide } from "./QuestGuide";
-import { MorningCheckIn } from "./SleepCheckIn";
+import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
 import { ErrorNotice, Notice } from "./ui";
 
 export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
- * them loads the sheet, so any of them can be the one that shows a new day's moments, the
- * morning check-in after them, and the time zone line.
+ * them loads the sheet, so any of them can be the one that asks about yesterday, then shows a new
+ * day's moments, the morning check-in after them, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -24,27 +26,40 @@ export function SheetScreen(props: {
   /**
    * `onUpdate` shows the sheet an action returned, with its moments when given its events.
    * `reload` loads the sheet again, for when it turns out to be out of date.
+   * `settled` is false while a question or moment is up, so a screen's own dialog waits its turn.
    */
-  children: (sheet: CharacterSheet, onUpdate: SheetUpdate, reload: () => void) => ReactNode;
+  children: (sheet: CharacterSheet, onUpdate: SheetUpdate, reload: () => void, settled: boolean) => ReactNode;
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
+  const morning = useMorningCheckIn(sheet);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">{props.loading}</p>;
 
+  // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
+  const asking = sheet.yesterday?.askNow === true;
+  const quiet = !asking && events.length === 0;
+  const settled = quiet && !morning.open;
   return (
     <>
-      {events.length > 0 && <MomentOverlay events={events} nextUnlock={sheet.nextUnlock} onDone={clearEvents} />}
+      {asking && <YesterdayQuestion yesterday={sheet.yesterday!} onUpdate={updateSheet} onGone={reload} />}
+      {!asking && events.length > 0 && (
+        <MomentOverlay
+          events={withCurrentStreaks(events, [sheet.streak, ...sheet.namedStreaks])}
+          nextUnlock={sheet.nextUnlock}
+          onDone={clearEvents}
+        />
+      )}
       {newTimeZone && (
         <Notice role="status" tone="plain">
           Your time zone is now {formatTimeZone(newTimeZone)}.
         </Notice>
       )}
-      {events.length === 0 && <MorningCheckIn sheet={sheet} onUpdate={updateSheet} />}
-      {props.questGuide && sheet.modifyQuests.guideDue && events.length === 0 && !sheet.sleepCheckIn?.askNow && (
+      {quiet && <MorningCheckIn sheet={sheet} morning={morning} onUpdate={updateSheet} />}
+      {props.questGuide && sheet.modifyQuests.guideDue && settled && (
         <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />
       )}
-      {props.children(sheet, updateSheet, reload)}
+      {props.children(sheet, updateSheet, reload, settled)}
     </>
   );
 }

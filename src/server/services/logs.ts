@@ -45,7 +45,15 @@ import {
   splitLevelEvents,
   takeBackAchievements,
 } from "@/server/services/achievements";
-import { DAY_CLOCK_SELECT, dayClock, dayState, fillableDates, gameDateFromDb, gameDateToDb } from "@/server/services/day";
+import {
+  DAY_CLOCK_SELECT,
+  dayClock,
+  dayState,
+  gameDateFromDb,
+  gameDateToDb,
+  pastDays,
+  type DayClockRow,
+} from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
@@ -256,7 +264,10 @@ export async function settleDay(
   params: {
     character: { id: string; totalXp: number; levelReached: number };
     gameDate: GameDate;
-    /** In the late-night window, when `gameDate` is the day that just ended: the new day. */
+    /**
+     * The new day, when `gameDate` is the one before it: in the late-night window, or as yesterday
+     * is finished. Buffs and debuffs the change alters can reach the new day's logs.
+     */
     nextDate: GameDate | null;
     /** The logs just made, or the correction. */
     change: { newLogIds: readonly string[] } | Correction;
@@ -533,7 +544,7 @@ async function runLogAction(
 }
 
 /** Refuses a time an activity can't have been done at. */
-function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", gameDate?: GameDate): never {
+export function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", gameDate?: GameDate): never {
   if (reason === "IN_FUTURE") refuse(400, "TIME_IN_FUTURE", "That time hasn't come yet. Pick one that has passed.");
   if (reason === "DAY_NOT_OPEN") {
     refuse(400, "TIME_NOT_OPEN", "That day is already written in your chronicle. Pick a time from today.");
@@ -755,38 +766,44 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     select: { id: true, ...DAY_CLOCK_SELECT },
   });
   if (!character) return null;
-  const clock = dayClock(character);
   const day = dayState(character, now);
   const openDates = day.lateNightDate === null ? [day.gameDate] : [day.gameDate, day.lateNightDate];
-
-  const logs = await prisma.activityLog.findMany({
-    where: { characterId: character.id, gameDate: { in: openDates.map(gameDateToDb) }, deletedAt: null },
-    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
-    include: LOG_VIEW_INCLUDE,
-  });
-
-  const recaps = await loadDayRecaps(character.id, openDates);
-  const views = await logViews(logs, day);
+  const [today, lateNight = null] = await dayViews(character, openDates, now);
   const activeQuests = await prisma.quest.findMany({
     where: { characterId: character.id, status: "ACTIVE", upgradeOffer: null },
     select: { pickedAt: true, objectives: { select: { activity: { select: { activityGroup: true } } } } },
   });
-  const openDay = (gameDate: GameDate): OpenDay => ({
-    gameDate,
-    times: isoTimes(dayTimes(gameDate, now, clock)),
-    logs: views.filter((l) => l.gameDate === gameDate),
-    recap: recaps[openDates.indexOf(gameDate)],
-  });
 
   return {
-    ...openDay(day.gameDate),
-    lateNight: day.lateNightDate === null ? null : openDay(day.lateNightDate),
-    missedDays: await fillableDates(prisma, character.id, now),
+    ...today,
+    lateNight,
+    missedDays: (await pastDays(prisma, character.id, now)).fillable,
     questPicks: activeQuests.flatMap((q) =>
       q.objectives.map((o) => ({ activityGroup: o.activity.activityGroup, pickedAt: q.pickedAt.toISOString() })),
     ),
     lastLogs: await loadLastLogs(prisma, character.id),
   };
+}
+
+/** Days with their logs, in the order they were done, and their recaps, in the order given. */
+export async function dayViews(
+  character: DayClockRow & { id: string },
+  dates: readonly GameDate[],
+  now: Date,
+): Promise<OpenDay[]> {
+  const logs = await prisma.activityLog.findMany({
+    where: { characterId: character.id, gameDate: { in: dates.map(gameDateToDb) }, deletedAt: null },
+    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
+    include: LOG_VIEW_INCLUDE,
+  });
+  const recaps = await loadDayRecaps(character.id, dates);
+  const views = await logViews(logs, dayState(character, now));
+  return dates.map((gameDate, i) => ({
+    gameDate,
+    times: isoTimes(dayTimes(gameDate, now, dayClock(character))),
+    logs: views.filter((l) => l.gameDate === gameDate),
+    recap: recaps[i],
+  }));
 }
 
 const isoTimes = ({ startsAt, morningAt, afternoonAt }: ReturnType<typeof dayTimes>): OpenDay["times"] => ({

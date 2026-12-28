@@ -8,9 +8,9 @@
 //
 // What waits while yesterday can be finished is with its own rules: an Elite quest on its last
 // day (`isEliteTimeUp`), streak judging (`judgeThrough`) and Missed Day Entry's list
-// (`missedDayEntryDates`). The app doesn't use any of this before R9.2.
+// (`missedDayEntryDates`).
 
-import { dateEndsAt, dayStateAt, previousGameDate, shiftGameDate, type DayClock, type GameDate } from "./gameDay";
+import { calendarDateIn, dateEndsAt, dayStateAt, previousGameDate, shiftGameDate, type DayClock, type GameDate } from "./gameDay";
 
 export type YesterdayToFinish = {
   gameDate: GameDate;
@@ -76,4 +76,19 @@ export function endOfYesterday(params: {
   const afterPicks = params.picks.filter((p) => p.pickedOn <= yesterday).map((p) => p.pickedAt.getTime() + 1);
   const lastMoment = dateEndsAt(yesterday, clock.timeZone).getTime() - 1;
   return new Date(Math.min(now.getTime(), Math.max(lastMoment, ...afterPicks)));
+}
+
+/**
+ * Why an activity added to `yesterday` can't have been done at `doneAt`, or null when it can: the
+ * time has to be on that day, and to have passed (EX-BACKFILL-003).
+ */
+export function addedTimeProblem(params: {
+  doneAt: Date;
+  yesterday: GameDate;
+  now: Date;
+  clock: DayClock;
+}): "IN_FUTURE" | "OTHER_DAY" | null {
+  const { doneAt, yesterday, now, clock } = params;
+  if (calendarDateIn(doneAt, clock.timeZone) !== yesterday) return "OTHER_DAY";
+  return doneAt > now ? "IN_FUTURE" : null;
 }

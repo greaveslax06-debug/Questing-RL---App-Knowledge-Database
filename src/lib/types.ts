@@ -366,6 +366,20 @@ export type DayCloseView = {
 /** POST /api/day/end. */
 export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView };
 
+/**
+ * GET /api/day/yesterday: the day that can still be finished, with its recap and logs, or null.
+ * `id` is what the app sends back to finish or skip it. Never a date.
+ */
+export type YesterdayResponse = { yesterday: { id: string; day: OpenDay } | null; lastLogs: LastLog[] };
+
+/** POST /api/day/yesterday. `logs` are the ones just added, with the XP each gave. */
+export type FinishYesterdayResponse = {
+  character: CharacterSheet;
+  events: GameEvent[];
+  close: DayCloseView;
+  logs: LogView[];
+};
+
 /** A day the player can fill in (docs/LOGOUT_RITUAL.md, Missed Day Entry). */
 export type MissedDayView = {
   /** What the app sends back to pick this day. Never a date. */
@@ -541,6 +555,8 @@ export type ActiveEliteQuestView = {
   endsOn: string;
   /** Days left after today: 0 on the last one. */
   daysLeft: number;
+  /** Its time ended yesterday: the date that can still be finished, whose deeds alone can complete it. */
+  waitsFor: string | null;
   /** Its card's XP times its rarity. */
   xpReward: number;
   mentor: { speaker: string; line: string };
@@ -654,6 +670,12 @@ export type CharacterSheet = {
   namedStreaks: StreakView[];
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;
+  /**
+   * Yesterday, while the player can still finish it (docs/LOGOUT_RITUAL.md): from 3:00 AM until
+   * midnight, if they didn't end it. `askNow` until they finish it or skip the question, which
+   * comes before anything else.
+   */
+  yesterday: { id: string; gameDate: string; askNow: boolean } | null;
   /** The days that can be filled in with Missed Day Entry, newest first. */
   missedDays: string[];
 };
