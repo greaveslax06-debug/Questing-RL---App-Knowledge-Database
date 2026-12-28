@@ -2,7 +2,7 @@
 
 # **MVP Test Plan**
 
-**Version: 0.20**  
+**Version: 0.22**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -31,9 +31,12 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-ACCOUNT-003 | REQ-ACCOUNT-002 | Log out, then sign in with Google again. | User is returned to their Character Sheet. | Not Run |
 | TC-ACCOUNT-004 | REQ-ACCOUNT-002 | Cancel the Google sign-in, or deny permission. | User returns to the sign-in page with a short message. No account is created. | Not Run |
 | TC-ACCOUNT-005 | REQ-ACCOUNT-003, REQ-ACCOUNT-004, REQ-DATA-002 | Earn XP, log out, close the browser, log back in. | Level, XP, skills and streak match the values before logout. | Not Run |
-| TC-CHAR-001 | REQ-CHAR-001 | Open the Character Sheet as a new user. | A character profile exists with name and avatar. (Vertical slice: name only. Avatars come after the slice.) | Not Run |
+| TC-CHAR-001 | REQ-CHAR-001 | Open the Character Sheet as a new user. | A character profile exists with name and avatar. (Name only until avatars arrive in R11.3.) | Not Run |
 | TC-CHAR-002 | REQ-CHAR-002 | View the Character Sheet after earning XP, a buff, and an achievement. | Shows current level, total XP, active buffs, active debuffs and recent achievements. | Not Run |
 | TC-CHAR-003 | REQ-CHAR-003 | Earn XP partway into a level. | Progress bar shows current XP vs. XP required for next level, matching the XP Table. | Not Run |
+| TC-AVATAR-001 | REQ-CHAR-004 | Create a character. Then open the app with a character made before avatars. | Creation needs an avatar before it continues, and the character sheet shows it. The existing character is asked once, at its next visit, after any moments and morning questions. | Not Run |
+| TC-AVATAR-002 | REQ-CHAR-004 | Reach Levels 10, 20 and 30\. At Level 20, switch avatars in Settings twice, then correct a log so the character owes XP. | The look changes at Levels 10, 20 and 30, along with the title. A switched avatar shows the look for the character's level. A correction that leaves XP owed doesn't change it. Quests, XP and the title are the same with every avatar. | Not Run |
+| TC-LOOK-001 | REQ-LOOK-001 | With the device set to light mode, then to dark, open every screen on a phone and in a window 320 pixels wide. | Every screen has the same dark look in both settings. All text has a contrast of at least 4.5 to 1, and nothing is cut off. | Not Run |
 
 ## **Phase 3: Quest Log, XP Engine and Interest Scoring**
 
@@ -80,6 +83,8 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-LOG-005 | REQ-LOG-001, REQ-TIME-001 | At 3:00 PM, open the log form, then send logs with the times 5:00 PM today and 3:00 PM yesterday. At 1:00 AM that night, log one activity with the time 11:00 PM and another left at Now. | The form starts at Now. The server refuses 5:00 PM and yesterday's time. At 1:00 AM, the 11:00 PM log counts for the day that just ended without a question, and the log left at Now asks the late-night question. | Not Run |
 | TC-LOG-006 | REQ-LOG-001 | Search for "PT" and open Physical therapy. Then search for "driving range" and open Golf. | Physical therapy shows once and the form asks only for the time. Golf shows once and the form asks which one was done, with Driving range already chosen. Nothing shows a Light, Moderate or Heavy tag. | Not Run |
 | TC-LOG-007 | REQ-LOG-001 | Pick a 15-minute run quest and tap Turn in. Log 5 minutes, then tap Turn in again and log 10\. Then open a new run log from search, and a first log of another activity. | Turn in starts at 15 the first time and at 10 the second. The new run log starts at 10, the last amount logged. A first log of an activity starts at its smallest usual amount. | Not Run |
+| TC-LOG-008 | REQ-LOG-004 | Log guitar and a run, then log guitar twice more. | The first two cards show the attribute points and any mastery-up they gave, and no XP. The total next to Today's logs is the sum of the day's log XP. The third guitar log adds nothing to it, and the line about it paying less is by the total. | Not Run |
+| TC-ICON-001 | REQ-LOOK-002 | Find Run, Boxing, Chess and Water in the activity picker, then log each one. | Run and Boxing have their own icons, and Chess has the one for Games. Each is in the color of the attribute it trains, and Water is grey. Every active activity in the catalog has an icon. | Not Run |
 | TC-FINISH-001 | REQ-LOG-003 | On Monday, log an activity but don't tap End the day. Open the app on Tuesday after 3:00 AM. Repeat with a Monday that was ended. | The first thing shown says Monday closed before the player ended it, and asks if there's anything to add. Streaks, news of a broken streak or a used Grace, the sleep check-in and the stale quest question come after it. When Monday was ended, it isn't asked. | Not Run |
 | TC-FINISH-002 | REQ-LOG-003 | On Tuesday, tap Skip. Look at the character sheet and Missed Day Entry at 11:00 PM, then again after midnight. | Until midnight, the Finish yesterday link works and Missed Day Entry doesn't list Monday. After midnight the link is gone and Missed Day Entry lists Monday. | Not Run |
 | TC-FINISH-003 | REQ-LOG-003, REQ-STREAK-004 | Pick a quest on Sunday and don't open the app on Monday. On Tuesday, finish Monday with an activity that matches the quest. | The activity counts toward the quest and marks Monday for the streak. A streak that Monday broke is restored, or a Grace it used is given back. The XP counts within Monday's daily limits. | Not Run |
@@ -139,6 +144,8 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-FADE-002 | REQ-UNLOCK-010 | Leave a skill for 6 months, then log it until it's past its old best. | It never drops below 75% of its best mastery XP. Logs earn double until it's back at its best, then the usual amount. Character XP is never doubled, and no achievement is paid twice. | Not Run |
 | TC-FADE-003 | REQ-UNLOCK-010 | Reach Level 13 with a slotted skill not logged for 30 days. With another skill, let it lose 2%, then log it for an earlier day through Missed Day Entry. | Nothing fades on reaching Level 13, because the days start then. The other skill's fading is worked out again from the day it was practiced. | Not Run |
 | TC-CODEX-001 | REQ-UNLOCK-011 | Look for the Codex at Level 4, reach Level 5, then open the quest log. Reach Level 6\. Repeat with a character already at Level 9 when the Codex goes live. | There's no Codex at Level 4\. The Level 5 screen shows the Codex and its first entry, then names Elite quests briefly. Opening the quest log introduces Elite quests once. Level 6 opens a second entry and names it. The Level 9 character has 5 entries open. | Not Run |
+| TC-REWARD-001 | REQ-LOOK-003 | Pick a 30-minute guitar quest. Log 20 minutes, then 10 more. | The first log only fills the bar on its card. The second opens the full screen with character XP, mastery and the attribute, in that order. Each bar goes from its old value to its new one, and the amounts match the log and the quest. | Not Run |
+| TC-REWARD-002 | REQ-LOOK-003, REQ-UNLOCK-008 | Finish a quest that takes the character to Level 10\. Repeat on a device set to reduce motion. | The quest screen comes first, then Level 10 with its tier, the first title, the new unlocks and the avatar's new look. Its button opens the recap. With reduced motion, every bar shows its final value with nothing moving. | Not Run |
 
 ## **Phase 5: Streaks, Check-Ins and Buffs**
 
@@ -156,6 +163,7 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-STREAK-010 | REQ-TIME-002 | Between 12:00 and 3:00 AM, log an activity and answer yes to "It's late. Did this happen on \[date\]?", then log another and answer no. Log once more after 3:00 AM. | The first log counts for the day that just ended (its streak, daily limits and quests), and the second counts for today. After 3:00 AM no question is asked. (Round 4\) | Not Run |
 | TC-STREAK-011 | REQ-STREAK-001 | Check in as Decent, then Good, then Rough, then skip a day. | Well Rested\! shows 2 after the first two days are judged. The Rough day is a miss, and so is the day with no check-in. Days before the first check-in don't count as misses. | Not Run |
 | TC-STREAK-012 | REQ-STREAK-001 | Log 30 minutes of Gym on 3 days in one week. The next week, log it on 2 days and twice on one of them. | Forged Weekly\! is hidden until the first week is judged on Monday, then shows 1 week. The second week has only 2 sessions, so the streak ends, because no Grace is held yet. | Not Run |
+| TC-STREAK-013 | REQ-STREAK-006 | With a 2-day streak and a day not ended, open the app the next morning, then again an hour later and on a second device. Repeat with streaks of 3, 7, 30 and 100 days, and the day after a streak ends. | The question about yesterday comes first, then the login screen, then the other morning questions. It shows once per game day, also on a second device. The fire grows on days 3, 7, 30 and 100, and is small again after a break. Opening the app doesn't mark the day or earn XP. With no streak running, it shows an unlit brazier that invites the player to light it with a log. | Not Run |
 | TC-BUFF-001 | REQ-BUFF-001, REQ-BUFF-003 | Earn Well Rested with a Good check-in, then complete a 20 XP quest. | Reward is 22 XP (+10%). XpLog records the multiplier. | Not Run |
 | TC-BUFF-002 | REQ-BUFF-002, REQ-BUFF-004 | Trigger a debuff (e.g. Burnout Warning) and complete a quest. | Debuff effect is applied as defined. For Burnout Warning, a Moderate Career log the next day gives 9 mastery XP instead of 10 (with no diminishing returns), and quest XP doesn't change. | Not Run |
 | TC-BUFF-003 | REQ-BUFF-005 | View Character Sheet with one buff and one debuff active. | Both are shown with time remaining. | Not Run |
@@ -234,4 +242,6 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/27/2026: v0.17. TC-STREAK-004 waits for the mobile app, with all notifications (decided 12/27/2026).  
 > * 12/27/2026: v0.18. TC-FINISH-001 to 006 are new, for finishing yesterday's logout in Round 9 (decided 12/27/2026).  
 > * 12/28/2026: v0.19. TC-UNLOCK-001 to 003, TC-TITLE-001 and 002, TC-RECAP-001, TC-FOCUS-001 and 002, TC-FADE-001 to 003 and TC-CODEX-001 are new, for Round 10 (decided 12/28/2026).  
-> * 12/28/2026: v0.20. TC-CODEX-001 follows the Codex to Level 5 and covers the order with Elite quests (decided 12/28/2026).
+> * 12/28/2026: v0.20. TC-CODEX-001 follows the Codex to Level 5 and covers the order with Elite quests (decided 12/28/2026).  
+> * 12/28/2026: v0.21. TC-AVATAR-001 and 002, TC-LOOK-001, TC-ICON-001, TC-LOG-008, TC-REWARD-001 and 002 and TC-STREAK-013 are new, for Round 11 (decided 12/28/2026).  
+> * 12/28/2026: v0.22. TC-STREAK-013 covers the unlit brazier (decided 12/28/2026).

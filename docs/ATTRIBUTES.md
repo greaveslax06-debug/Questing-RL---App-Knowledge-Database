@@ -2,7 +2,7 @@
 
 # **Attributes**
 
-**Version: 0.12**  
+**Version: 0.13**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -143,7 +143,8 @@ Character creation asks for age, sex, weight and training experience (see \[PROD
 > * Each attribute shows its level, a trend over the last 30 days and one plain-language line built from real logs. For example: "9 logs in the last 30 days, 4.5 hours in all. Up from 1." An attribute with no logs in the last 30 days says what builds it instead. Attribute text never uses the word "level", since that word means the character's level (decided 12/14/2026).  
 > * Vitality shows its 14-day picture. For example: "Vitality 11: averaging 7.2 hours of sleep and 10 cups of water this week."  
 > * Attributes are visible from Level 1 on the character sheet tab, next to the character's level, XP and current buffs. Quests and skills have their own tabs.  
-> * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change. A correction can lower an attribute with no warning first, because the day is simply credited again, and changing a training answer credits today again with the new answer (decided 12/14/2026).
+> * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change. A correction can lower an attribute with no warning first, because the day is simply credited again, and changing a training answer credits today again with the new answer (decided 12/14/2026).  
+> * Each attribute has its own icon and color, which every activity that trains it also uses. They're in \[ART\]VISUAL\_DIRECTION, and Vitality gets its own when it's no longer on hold (B-058, decided 12/28/2026).
 
 ## **Readiness and Training Load (Post-MVP)**
 
@@ -212,4 +213,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.  
 > * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).  
 > * 12/25/2026: v0.11. Load pools don't lower an Elite quest's XP (decided 12/25/2026).  
-> * 12/28/2026: v0.12. Decay is built in Round 10\. The days start at Level 13, the warning shows 3 days before, and skill mastery follows the same rules (decided 12/28/2026).
+> * 12/28/2026: v0.12. Decay is built in Round 10\. The days start at Level 13, the warning shows 3 days before, and skill mastery follows the same rules (decided 12/28/2026).  
+> * 12/28/2026: v0.13. Each attribute has an icon and a color, from Round 11 (decided 12/28/2026).

@@ -2,7 +2,7 @@
 
 # **Level Unlocks**
 
-**Version: 0.10**  
+**Version: 0.11**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -150,6 +150,7 @@ From Level 10, the player has a title for what they do most, such as Musician. T
 * Only skills in a slot count. The specialization is the activity's own, so Endurance logs can count toward Cardio or Outdoor Training.  
 * On a tie, or with nothing logged in 90 days, the player keeps the title they have.  
 * The app checks once a day, at the first visit. A new title gets its own moment.  
+* From Round 11, the avatar's look also changes at Levels 10, 20 and 30, alongside the title (decided 12/28/2026).  
 * The tier follows the character level: the first at Level 10, the second at 20 and the third at 30\.
 
 ## **Level Recaps**
@@ -213,4 +214,5 @@ At Level 5, the level-up screen shows the Codex first, then names Elite quests b
 > * 12/26/2026: v0.7. An upgrade offer is answered as part of accepting the quest (decided 12/26/2026).  
 > * 12/27/2026: v0.8. Interest scores are on hold, so skill suggestions and identity titles need another basis by Round 10 (decided 12/27/2026). The better upgrade odds at Levels 20 and 30 are named as unlocks, like upgrades at Level 10 (as built in R7.4).  
 > * 12/28/2026: v0.9. Round 10 decided: the daily focus (Level 7), identity titles and recaps (Levels 10, 20 and 30), skill upkeep for attributes and mastery in the MVP (Level 13), Kren's Codex, skill swaps and skill suggestions (decided 12/28/2026).  
-> * 12/28/2026: v0.10. The Codex starts at Level 5, with one entry at each level to 12, and its entries are approved. Level 5 shows the Codex first, then Elite quests. Levels 14, 17 and 19 wait for new unlocks (B-090, decided 12/28/2026).
+> * 12/28/2026: v0.10. The Codex starts at Level 5, with one entry at each level to 12, and its entries are approved. Level 5 shows the Codex first, then Elite quests. Levels 14, 17 and 19 wait for new unlocks (B-090, decided 12/28/2026).  
+> * 12/28/2026: v0.11. The avatar's look changes at Levels 10, 20 and 30, from Round 11 (decided 12/28/2026).

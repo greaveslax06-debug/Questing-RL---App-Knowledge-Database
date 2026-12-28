@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.20  
+Version: 0.22  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis
@@ -54,6 +54,10 @@ The character profile shall display:
 ### **REQ-CHAR-003**
 
 The character profile shall display progression toward the next level.
+
+### **REQ-CHAR-004**
+
+Each character shall have an avatar chosen from six starters. The user shall be able to switch it at any time, for free. Its look shall change at Levels 10, 20 and 30, and shall have no effect on gameplay (decided 12/28/2026).
 
 ---
 
@@ -389,6 +393,10 @@ The system shall support streak preservation through Ilyra's Grace, as defined i
 
 Streak status shall be displayed on the character profile.
 
+### **REQ-STREAK-006**
+
+The first visit of each game day shall show the user's running streaks, with a fire that grows when the main streak reaches 3, 7, 30 and 100 days, or an unlit brazier when no main streak is running. Seeing it shall earn nothing and shall not count as activity (decided 12/28/2026).
+
 ---
 
 # **12\. Data Persistence Requirements**
@@ -479,7 +487,25 @@ A log that counted toward a completed quest shall be editable. If an edit leaves
 
 ### **REQ-LOG-003**
 
-The system shall end a day the user didn't end at 3:00 AM, and shall let the user finish it once, until midnight that day. Activities added shall count as if logged on time, including for quests, streaks, buffs and daily limits. Rules: \[PRODUCT\]LOGOUT\_RITUAL (decided 12/27/2026).  
+The system shall end a day the user didn't end at 3:00 AM, and shall let the user finish it once, until midnight that day. Activities added shall count as if logged on time, including for quests, streaks, buffs and daily limits. Rules: \[PRODUCT\]LOGOUT\_RITUAL (decided 12/27/2026).
+
+### **REQ-LOG-004**
+
+A log card shall show the attribute points and any mastery-up the log gave, and no XP. The day's character XP from logs shall show once, as a total next to the day's logs (decided 12/14/2026).
+
+# 15\. Look and Feel Requirements
+
+### **REQ-LOOK-001**
+
+The app shall have one dark look on every device, as defined in \[ART\]VISUAL\_DIRECTION, with a text contrast of at least 4.5 to 1 (decided 12/28/2026).
+
+### **REQ-LOOK-002**
+
+Every attribute, except Vitality while it's on hold, and every activity shall have an icon. An activity's color shall be the color of the attribute it trains (decided 12/28/2026).
+
+### **REQ-LOOK-003**
+
+A finished quest and a level-up shall each open a full screen that shows what was gained. When the device asks for reduced motion, it shall show without animation (decided 12/28/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -517,5 +543,7 @@ The MVP shall be considered functionally complete when a user can:
 * 12/27/2026: v0.17. The streak-at-risk warning (REQ-STREAK-003) waits for the mobile app, with all notifications (decided 12/27/2026).  
 * 12/27/2026: v0.18. REQ-LOG-003 is new: a day the user didn't end closes at 3:00 AM and can be finished until midnight. An Elite quest on its last day waits for it (REQ-QUEST-010) (decided 12/27/2026).  
 * 12/28/2026: v0.19. REQ-UNLOCK-007 to 011 are new, for Round 10: skill swaps and suggestions, identity titles and recaps, the daily focus, fading and the Codex. Avatars come in Round 11 (decided 12/28/2026).  
-* 12/28/2026: v0.20. The Codex opens from Level 5 to 12 (REQ-UNLOCK-011, decided 12/28/2026).
+* 12/28/2026: v0.20. The Codex opens from Level 5 to 12 (REQ-UNLOCK-011, decided 12/28/2026).  
+* 12/28/2026: v0.21. REQ-CHAR-004, REQ-STREAK-006, REQ-LOG-004 and REQ-LOOK-001 to 003 are new, for Round 11: avatars, the daily login, log cards that show gains, the new look, icons and reward screens (decided 12/28/2026).  
+* 12/28/2026: v0.22. REQ-STREAK-006 covers the login with no streak running (decided 12/28/2026).
 

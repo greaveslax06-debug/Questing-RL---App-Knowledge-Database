@@ -2,7 +2,7 @@
 
 # **Activity Catalog**
 
-**Version: 0.20**  
+**Version: 0.21**  
 **Status:** Draft, light version approved for MVP  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -53,6 +53,7 @@ Players don't track every skill at once. Each player has a limited number of ski
 > * In the MVP, players log only activities from the catalog.  
 > * One real-world action is logged once. It either counts through a quest or through the logout log, never both. Doing the same activity again (a second workout) is a separate action and can be logged.  
 > * Rewards are calculated by the server from the catalog. The client only sends which activity and how much.  
+> * From Round 11, every activity has an icon: its own if it has one, and otherwise its specialization's. Its color is its attribute's (\[ART\]VISUAL\_DIRECTION). The catalog has no icon column, because the app matches icons by activity group and specialization (B-058, decided 12/28/2026).  
 > * Logging runs on the honor system, the same as quests. The server blocks software exploits but doesn't try to verify real life.
 
 ## **What a Logged Activity Gives**
@@ -215,4 +216,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/26/2026: v0.17. Each activity shows once, with no Light, Moderate or Heavy tags (B-084), and the log form remembers the last amount (B-085). Home cooking is now 1, 2 or 3 meals, so the amount picks its version too. Its Elite quest stays at one meal on 4 days and moves to the 1 meal version (decided 12/26/2026).  
 > * 12/27/2026: v0.18. Interest from logs is on hold with interest scores (decided 12/27/2026).  
 > * 12/27/2026: v0.19. Added Boxing (B-087): Endurance, 15, 30 or 45 minutes, a step harder than running. The catalog has 411 rows, 387 of them active (decided 12/27/2026).  
-> * 12/28/2026: v0.20. All identity titles are in Round 10 (decided 12/28/2026), and details from the R7.3b build.
+> * 12/28/2026: v0.20. All identity titles are in Round 10 (decided 12/28/2026), and details from the R7.3b build.  
+> * 12/28/2026: v0.21. Every activity has an icon from Round 11, one for each specialization plus nine single activities (B-058, decided 12/28/2026).

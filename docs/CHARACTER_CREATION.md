@@ -2,7 +2,7 @@
 
 # **Character Creation**
 
-Version: 0.14  
+Version: 0.16  
 **Status:** Draft  
 Last Updated: 12/28/2026  
 **Owner:** Travis  
@@ -26,7 +26,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 ### **Screen 1: Name your character**
 
 > * Character name (required). Up to 30 characters (decided 12/02/2026).  
-> * Avatar, chosen from a starter set (required). Comes in Round 11 with the new look (decided 12/28/2026).
+> * Avatar, chosen from six full-body starters (required). An avatar has no gear yet, and its look changes at Levels 10, 20 and 30, alongside the titles. Comes in Round 11 with the new look (decided 12/28/2026).
 
 ### **Screen 2: About you**
 
@@ -97,7 +97,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * **Minimum age:** decided 11/24/2026. Players must be 18 or older. Screen 2 checks the birth year, and account creation stops with a short message for anyone under 18\.  
 > * **Starting interest score:** decided 11/24/2026. \+30 per picked interest.  
 > * **Default units:** decided 12/12/2026. lb or kg from the device's region, and the player can change it.  
-> * **Avatar set:** how many starter avatars, and whether avatars change as the character levels. To settle in Round 11\.  
+> * **Avatar set:** decided 12/28/2026. Six full-body starters with no gear, whose look changes at Levels 10, 20 and 30\. The player can switch at any time in Settings, for free, and characters made before avatars pick one at their next visit. The art is approved (\[ART\]VISUAL\_DIRECTION).  
 > * **Exercise limitation question:** decided 12/12/2026. Asked from Round 5 with its safety note. Changed 12/24/2026: Heavy physical quest cards are sealed from the quest round, instead of being held back from Round 7\.  
 > * Most common starter skill: resolved 12/03/2026. Starter skills are no longer one per category, so no category needs a default.
 
@@ -116,4 +116,6 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/27/2026: v0.11. Interest scores are on hold, so interests only pre-fill the starter skills (decided 12/27/2026).  
 > * 12/27/2026: v0.12. The logout prompt and login reminder wait for the mobile app (decided 12/27/2026).  
 > * 12/27/2026: v0.13. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app (decided 12/27/2026).  
-> * 12/28/2026: v0.14. Avatars move to Round 11, with the design system (decided 12/28/2026).
+> * 12/28/2026: v0.14. Avatars move to Round 11, with the design system (decided 12/28/2026).  
+> * 12/28/2026: v0.15. Six full-body starter avatars with no gear, and their look changes at Levels 10, 20 and 30 (decided 12/28/2026).  
+> * 12/28/2026: v0.16. Avatars can be switched at any time in Settings, for free, and existing characters pick one at their next visit (decided 12/28/2026).

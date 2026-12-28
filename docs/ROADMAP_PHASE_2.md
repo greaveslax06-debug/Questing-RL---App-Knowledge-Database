@@ -2,7 +2,7 @@
 
 # **MVP Phase 2 Roadmap**
 
-Version: 0.12  
+Version: 0.15  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis  
@@ -40,9 +40,10 @@ The order follows what each system depends on. Small wins can slot into any roun
 | R8 | On hold, maybe later: adaptive questing (interest scores) and hide similar quests. R9 comes next | Players now choose their own quests (Modify, quests from a skill or an attribute, rerolls), so the app may not need to guess what they like (decided 12/27/2026) |
 | R9 | Automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place. Notifications wait for the mobile app (decided 12/27/2026) |
 | R10 | The level journey: skill swaps and suggestions, identity titles and recaps, the daily focus, skill upkeep and Kren's Codex | Fills in the level journey once the systems behind it exist |
-| R11 | Design system, restyle and avatars | Done once every screen exists, before anyone else starts using the app |
+| R11 | Design system, restyle, avatars, icons for attributes and activities, log cards that show gains, reward screens, and the daily login with streaks up front | Done once every screen exists, before anyone else starts using the app |
+| R12 | Create your own activity (B-088), the fitness streak and weight training (B-089), new unlocks for Levels 14, 17 and 19 (B-090), and music and sound (B-091) | New ideas from real play. After the restyle, and not needed for the MVP |
 
-After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complete. Round 8 isn't part of it. Post-MVP items (adaptive questing, sleep import, AI flavor text, currency, milestone quests, readiness, mixed sessions, player customization, a mobile app with notifications) stay in the backlog until then.
+After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complete. Round 8 isn't part of it. Post-MVP items (adaptive questing, sleep import, AI flavor text, currency, milestone quests, readiness, mixed sessions, player customization, daily effort orbs, a timeline of the day's journey, a mobile app with notifications) stay in the backlog until then.
 
 ## **Before Each Round**
 
@@ -68,4 +69,7 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/27/2026: v0.9. R8 (adaptive questing and hide similar quests) is on hold and out of the MVP, and R9 comes next (decided 12/27/2026). Simpler activities (R7.3b) are built after upgrades instead.  
 > * 12/27/2026: v0.10. Notifications wait for the mobile app, so R9 is automatic logout and finishing yesterday's logout (decided 12/27/2026).  
 > * 12/27/2026: v0.11. Boxing joins the catalog as R7.5, which finishes R7 (B-087, decided 12/27/2026).  
-> * 12/28/2026: v0.12. R10 decided. Avatars move to R11, so they match the new look, and skill decay is in R10 instead of after the MVP (decided 12/28/2026).
+> * 12/28/2026: v0.12. R10 decided. Avatars move to R11, so they match the new look, and skill decay is in R10 instead of after the MVP (decided 12/28/2026).  
+> * 12/28/2026: v0.13. Added R12: create your own activity, the fitness streak and new unlocks for Levels 14, 17 and 19 (decided 12/28/2026).  
+> * 12/28/2026: v0.14. R11 also covers icons, log cards that show gains, reward screens and the daily login. Music and sound go in R12 (decided 12/28/2026).  
+> * 12/28/2026: v0.15. Added two post-MVP ideas: daily effort orbs (B-092) and the day's journey (B-093).

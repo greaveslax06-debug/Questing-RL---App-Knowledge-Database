@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.36  
+Version: 0.38  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis  
@@ -587,6 +587,62 @@ Each milestone adds its unlock to the level-up screen and to the next unlock on 
 > * Database: no migration, no seed.  
 > * **Done when:** TC-CODEX-001 passes.
 
+## **Round 11: The New Look**
+
+Round 11 covers backlog items B-002 (design system), B-003 (restyle), B-027 (avatars), B-058 (icons), B-059 (log cards show gains), B-072 (epic login) and B-081 (reward moments). The look was decided 12/28/2026 and is in \[ART\]VISUAL\_DIRECTION v0.3. Only the look changes in this round: no XP, limit or reward does. Run the milestones in order, each on its own branch.  
+The drawings are in the art pack, round-11-art.zip. Travis adds it to the repo as design/round-11 before R11.1. Its README lists every file, the colors, the fonts and which activity uses which icon, and its screens folder has a picture of each screen. The names and numbers on those screens are samples, so where a screen and a rule disagree, the rule wins.  
+Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Round 12, B-091), icons for more single activities, the daily effort orbs (B-092) and the day's journey (B-093).
+
+### **R11.1: The design system**
+
+> * The theme changes to the Guild Hall at Night: the colors, fonts (Grenze for headings, Barlow for text), frames, buttons and bars in the art pack. They stay in globals.css, fonts.ts and the shared components, so no screen names a raw color or font.  
+> * Dark only: the parchment light mode goes away, and the app looks the same whatever the device is set to (decided 12/28/2026). Google's sign-in button keeps Google's own dark style.  
+> * Every screen gets the new look through the shared components, including the Round 9 and 10 screens (finishing yesterday, the daily focus, recaps, skill swaps and the Codex). The quest log follows its drawing, with the picked quest's details on parchment.  
+> * Text has a contrast of at least 4.5 to 1, touch targets are at least 44 pixels, and nothing is cut off on a screen 320 pixels wide.  
+> * CLAUDE.md stops listing avatars, the design system and the restyle as a later round.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-LOOK-001 passes, and the app's tests pass.
+
+### **R11.2: Icons and log cards**
+
+> * Each of the six attributes has an icon and a color. Vitality is on hold, so its activities use a neutral grey.  
+> * Every activity shows an icon: its own if it has one (nine activities do), and otherwise the one for its type, which is the catalog's specialization (23 in all). Its color is the color of the attribute it trains. The app matches icons by activity group and specialization, so the catalog doesn't change.  
+> * Icons show on the activity picker, log cards, quest cards and the quest log. Attribute icons also show on the character sheet.  
+> * The app's own icons replace every emoji. One that isn't in the art pack is drawn in the same style.  
+> * A log card shows the attribute points and any mastery-up it gave, with a bar that fills, and no XP. The day's XP from logs shows once, as a green, gently glowing total next to Today's logs, and the line about a log that paid less moves there (B-059, \[PRODUCT\]ACTIVITY\_CATALOG).  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-ICON-001 and TC-LOG-008 pass, and no emoji is left in the app.
+
+### **R11.3: Avatars**
+
+> * Character creation asks for an avatar on the same screen as the name. There are six full-body starters, and one is required (\[PRODUCT\]CHARACTER\_CREATION v0.16).  
+> * An existing character picks one at its next visit, once, after any moments and morning questions.  
+> * The player can switch avatars in Settings at any time, for free (decided 12/28/2026).  
+> * The look follows the highest level reached: plain cloth from Level 1, leather and a cloak from Level 10, steel and a long cape from Level 20, and gold with a glow from Level 30\. The level never drops, so the look never goes back.  
+> * The avatar stands in an arch in the middle of the character sheet, with three attributes on each side. It changes nothing but looks: it has no effect on quests, XP or the title.  
+> * Database: which avatar the character uses, empty for existing characters until they pick. A migration, no seed.  
+> * **Done when:** TC-AVATAR-001 and 002 pass, EX-LVL-002 holds, and the live database is migrated.
+
+### **R11.4: Reward screens**
+
+> * A finished quest gets a full screen over the summit painting, with the avatar, the quest's name, one bar for each gain, any buff it started and one button. The bars come in this order: character XP, mastery, then the attribute. Each fills from where it was to where it is now. Mastery and attribute gains are the ones from the log that finished the quest.  
+> * A level-up gets its own, bigger screen with the new level, its tier at Levels 10, 20 and 30, what it unlocks, a new title and the avatar's new look. At Levels 10 and 20 its button opens the recap.  
+> * When several things happen at once, they play one after another in today's order. Achievements, streak news and mastery-ups keep their smaller card, in the new look.  
+> * An ordinary log gets only the quick bar fill on its card (decided 12/25/2026).  
+> * When the device asks for reduced motion, bars and screens show their final state with no animation. Sound waits for Round 12\.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-REWARD-001 and 002 pass.
+
+### **R11.5: The daily login**
+
+> * The first visit of each game day opens on the login screen: the streak fire, the main streak's count, how many days until the fire grows, Well Rested\! and Forged Weekly\! when they're running, and a Begin the day button.  
+> * It comes after the question about yesterday and before everything else: streak news, a waiting recap, the sleep check-in and the daily focus. Their order doesn't change.  
+> * The fire grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). The same flame shows beside the streak on the character sheet.  
+> * With no main streak running, the login screen shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). Well Rested\! and Forged Weekly\! still show when they're running.  
+> * It earns nothing and doesn't count as activity: the streak still needs a log (\[PROGRESSION\]STREAK\_SYSTEM, Display).  
+> * Database: the game date the login screen last showed. A migration, no seed.  
+> * **Done when:** TC-STREAK-013 passes, EX-STREAK-007 holds, and the live database is migrated.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -653,4 +709,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/27/2026: v0.33. Added R7.5: Boxing in the catalog (B-087, decided 12/27/2026).  
 > * 12/27/2026: v0.34. Added Round 9: R9.1 (rules and records) and R9.2 (finish yesterday in the app) (decided 12/27/2026).  
 > * 12/28/2026: v0.35. Added Round 10: R10.1 (skill swaps), R10.2 (titles and recaps), R10.3 (daily focus), R10.4 (skill upkeep) and R10.5 (Codex). Avatars move to Round 11 (decided 12/28/2026).  
-> * 12/28/2026: v0.36. R10.5: the Codex opens from Level 5 to 12, its entries are approved, and Elite quests get an introduction in the quest log (decided 12/28/2026).
+> * 12/28/2026: v0.36. R10.5: the Codex opens from Level 5 to 12, its entries are approved, and Elite quests get an introduction in the quest log (decided 12/28/2026).  
+> * 12/28/2026: v0.37. Added Round 11: R11.1 (design system), R11.2 (icons and log cards), R11.3 (avatars), R11.4 (reward screens) and R11.5 (daily login) (decided 12/28/2026).  
+> * 12/28/2026: v0.38. R11.5: with no streak running, the login screen shows an unlit brazier (decided 12/28/2026).
