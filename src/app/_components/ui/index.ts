@@ -29,6 +29,7 @@ export { ParchmentCard, ParchmentSheet } from "./ParchmentCard";
 export { ProgressBar } from "./ProgressBar";
 export type { ProgressTone } from "./ProgressBar";
 export { RARITY_TEXT, RarityTag } from "./RarityTag";
+export { RewardScreen } from "./RewardScreen";
 export { SafetyNote } from "./SafetyNote";
 export { Tabs } from "./Tabs";
 export { Tag } from "./Tag";

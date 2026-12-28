@@ -57,6 +57,7 @@ import {
   type DayClockRow,
 } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
+import { withCharacterGains, withLogGains } from "@/server/services/questGains";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
@@ -392,7 +393,7 @@ export async function settleDay(
       unlockedAfter: firstLoggedAt !== null,
     }));
 
-  const questEvents = await applyQuestProgress(tx, {
+  const completions = await applyQuestProgress(tx, {
     characterId: character.id,
     plan: questPlan,
     now: params.now,
@@ -412,6 +413,10 @@ export async function settleDay(
   const repaidXp = repaidQuests.reduce((sum, q) => sum + q.to - q.from, 0);
   const xpBeforeAchievements =
     character.totalXp + characterXpDelta + questPlan.settlement.totalXp + repaidXp - xpTakenBack;
+  const questEvents = await withCharacterGains(tx, completions, {
+    xpAfter: xpBeforeAchievements,
+    levelReached: characterProgress(character.totalXp, character.levelReached).level,
+  });
   const achievements = await planAchievements(tx, {
     characterId: character.id,
     characterXp: xpBeforeAchievements,
@@ -555,7 +560,7 @@ async function runLogAction(
     response: {
       character,
       today,
-      events: outcome.events,
+      events: await withLogGains(outcome.events, now),
       log: [...today.logs, ...(today.lateNight?.logs ?? [])].find((l) => l.id === outcome.logId) ?? null,
     },
   };
@@ -845,17 +850,39 @@ export const LOG_VIEW_INCLUDE = {
   activity: { include: { skill: { select: { name: true } } } },
 } satisfies Prisma.ActivityLogInclude;
 
-type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
+export type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
+
+/** What a day came to for one log, beside the log itself. */
+type LogContext = {
+  day: DayState;
+  multiplier: number;
+  dayCharacterXp: number;
+  /** Its skill is in a slot, so its mastery shows. */
+  masteryShown: boolean;
+  mastery: SkillMastery;
+  /** Null for an activity that builds no attribute. */
+  credit: LogCredit | null;
+};
+
+type LogTiming = {
+  /** The attributes end where they stand now: the logs were just added to a past day, or finished a quest. */
+  addedLate?: boolean;
+};
 
 /** One character's logs as the screens show them, at the day state `day`. */
-export async function logViews(
+export async function logViews(logs: readonly LogRow[], day: DayState, now: Date, timing: LogTiming = {}): Promise<LogView[]> {
+  const contextOf = await loadLogContexts(logs, day, now, timing);
+  return logs.map((l) => logView(l, contextOf(l)));
+}
+
+/** Works out what the days of one character's logs came to, log by log. */
+export async function loadLogContexts(
   logs: readonly LogRow[],
   day: DayState,
   now: Date,
-  /** The logs were just added to a past day, so their attributes end where they stand now. */
-  { addedLate = false } = {},
-): Promise<LogView[]> {
-  if (logs.length === 0) return [];
+  { addedLate = false }: LogTiming = {},
+): Promise<(log: LogRow) => LogContext> {
+  if (logs.length === 0) return () => { throw new Error("No logs were loaded"); };
   const dates = [...new Set(logs.map((l) => gameDateFromDb(l.gameDate)))].sort();
   const mastery = await masteryNow(prisma, logs[0].characterId, now, dates[0]);
   const credits = new Map<string, LogCredit>();
@@ -882,30 +909,20 @@ export async function logViews(
     });
     dayXp.set(gameDate, _sum.characterXpAwarded ?? 0);
   }
-  return logs.map((l) =>
-    logView(l, {
-      day,
-      multiplier: multipliers.get(l.id) ?? 1,
-      dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
-      masteryShown: slotted.has(l.activity.skillId),
-      mastery: mastery.of(l.activity.skillId),
-      credit: credits.get(l.id) ?? null,
-    }),
-  );
+  return (l) => ({
+    day,
+    multiplier: multipliers.get(l.id) ?? 1,
+    dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
+    masteryShown: slotted.has(l.activity.skillId),
+    mastery: mastery.of(l.activity.skillId),
+    credit: credits.get(l.id) ?? null,
+  });
 }
 
-function logView(
-  l: LogRow,
-  context: {
-    day: DayState;
-    multiplier: number;
-    dayCharacterXp: number;
-    masteryShown: boolean;
-    mastery: SkillMastery;
-    /** Null for an activity that builds no attribute. */
-    credit: LogCredit | null;
-  },
-): LogView {
+/** Whether the log's skill had been trained before it. */
+export const trainedBefore = (l: LogRow, { firstLoggedAt }: SkillMastery) => firstLoggedAt !== null && firstLoggedAt < l.loggedAt;
+
+function logView(l: LogRow, context: LogContext): LogView {
   const { day, multiplier, dayCharacterXp, masteryShown, mastery, credit } = context;
   // With what counted double while the skill was below its best.
   const gain = mastery.gains.get(l.id);
@@ -916,7 +933,7 @@ function logView(
           xpBefore: gain.before.total,
           bestBefore: gain.before.best,
           xpAfter: gain.total,
-          unlockedBefore: mastery.firstLoggedAt !== null && mastery.firstLoggedAt < l.loggedAt,
+          unlockedBefore: trainedBefore(l, mastery),
         })
       : null;
   const gameDate = gameDateFromDb(l.gameDate);

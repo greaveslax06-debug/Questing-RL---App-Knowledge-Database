@@ -103,14 +103,46 @@ export type RecapView = {
 };
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
+/** A bar that just filled: `newInLevel` is how much of `into` is new, and `added` is all that was earned. */
+export type QuestGainBar = {
+  /** The level it's drawn at. One that reached the next level is drawn full, at the level before it. */
+  level: number;
+  added: number;
+  into: number;
+  /** Null at the top level. */
+  forNext: number | null;
+  newInLevel: number;
+};
+
+/** Character XP. While some is still owed after a correction, the bar doesn't move. */
+export type QuestCharacterGain = QuestGainBar & { xpOwed: number };
+
+/**
+ * What finishing a quest brought, for its screen (R11.4). The character's XP is the quest's and that of the log
+ * that finished it. Mastery and the attribute are that log's own. When one log finishes several quests,
+ * its share is in the first.
+ */
+export type QuestGains = {
+  character: QuestCharacterGain;
+  /** Null when the skill isn't in a slot, because its mastery is hidden, or for a later quest. */
+  mastery: (QuestGainBar & { skillName: string; art: ActivityArt }) | null;
+  /** Null for an activity that builds no attribute, or for a later quest. */
+  attribute: (QuestGainBar & { name: string; code: string }) | null;
+};
+
 export type GameEvent =
   | { type: "XP_GAINED"; amount: number }
-  | { type: "LEVEL_UP"; from: number; to: number; unlocks: LevelUnlocksView }
+  /**
+   * `tier` is what the character is called from Level 10, 20 or 30 on, when it reached one. `lookBefore`
+   * is what the avatar wore until now.
+   */
+  | { type: "LEVEL_UP"; from: number; to: number; tier: string | null; lookBefore: AvatarLook; unlocks: LevelUnlocksView }
   | { type: "NEW_SKILL"; skillId: string; skillName: string }
   | { type: "SKILL_LEVEL_UP"; skillId: string; skillName: string; from: number; to: number }
   /**
    * `xpPaid` is after diminishing returns; `reducedPool` is the pool that lowered it, if any.
-   * `related` names the activities an upgrade added to an Elite quest.
+   * `related` names the activities an upgrade added to an Elite quest. `finishedBy` is the log that
+   * reached the last target. The amounts are what the quest asked for.
    */
   | {
       type: "QUEST_COMPLETED";
@@ -118,9 +150,14 @@ export type GameEvent =
       kind: QuestKind;
       rarity: QuestRarity;
       activityName: string;
+      targetAmount: number;
+      unit: string;
+      sessions: number | null;
       related: string[];
+      finishedBy: string;
       xpPaid: number;
       reducedPool: EffortPool | null;
+      gains: QuestGains;
     }
   /** A log edit left a completed quest short of its target. */
   | { type: "QUEST_UNDONE"; questId: string; activityName: string; outcome: UndoneQuestOutcome }
@@ -149,7 +186,7 @@ export type GameEvent =
       achievements: { code: string; title: string; xpReward: number }[];
     }
   /** A new identity title: the first, a higher tier of the same one, or another. */
-  | { type: "TITLE_CHANGED"; title: string; change: "FIRST" | "HIGHER" | "NEW" }
+  | { type: "TITLE_CHANGED"; title: string; specialization: string; change: "FIRST" | "HIGHER" | "NEW" }
   /** A recap was saved. It opens after the other moments. */
   | { type: "RECAP_READY"; recap: RecapView }
   /**

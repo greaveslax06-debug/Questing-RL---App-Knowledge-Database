@@ -179,6 +179,13 @@ export const TITLES: Readonly<Record<string, readonly [string, string, string]>>
   Games: ["Gamer", "Tactician", "Grandmaster"],
 };
 
+/** What a character is called at each major level (docs/LEVEL_UNLOCKS.md). The level-up screen shows it. */
+export const LEVEL_TIERS: readonly { level: number; name: string }[] = [
+  { level: 10, name: "Adventurer" },
+  { level: 20, name: "Veteran" },
+  { level: 30, name: "Legend" },
+];
+
 /** docs/LEVEL_UNLOCKS.md, Level Recaps (decided 12/28/2026). */
 export const RECAP_RULES = {
   /** Each of these levels brings a recap of everything since the one before. */

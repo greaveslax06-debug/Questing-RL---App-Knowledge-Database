@@ -2,81 +2,36 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AttributeTone } from "@/lib/activityArt";
-import { formatList, questKindName, reducedXpLine, withRelated } from "@/lib/format";
-import type { CodexEntryView, GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
-import { CodexText } from "./Codex";
+import { formatList } from "@/lib/format";
+import type { CharacterSheet, CodexEntryView, GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
 import { useGameState } from "./GameState";
 import { RecapDetails, recapMoment } from "./Recap";
-import { MomentDialog, Panel, type MomentContent } from "./ui";
+import { CODEX_OPENS, CodexPanel, LevelUpScreen, QuestCompleteScreen } from "./RewardScreens";
+import { MomentDialog, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
 // at a time from the events an API call returns (M7 of docs/IMPLEMENTATION_SPEC.md). The
-// server decides what happened; this only shows it, in the order the server sent it. The
-// card itself is the shared MomentDialog.
+// server decides what happened; this only shows it, in the order the server sent it. A finished
+// quest and a level-up get a full screen (RewardScreens.tsx), and the rest a card.
 
-type Moment = MomentContent & {
+type EventOf<T extends GameEvent["type"]> = Extract<GameEvent, { type: T }>;
+
+type Moment = CardMoment | QuestMoment | LevelMoment;
+
+type QuestMoment = { key: string; quest: EventOf<"QUEST_COMPLETED">; buffs: EventOf<"BUFF_STARTED">[] };
+type LevelMoment = { key: string; levelUp: EventOf<"LEVEL_UP">; title: EventOf<"TITLE_CHANGED"> | null; next: string | null };
+
+type CardMoment = MomentContent & {
   key: string;
   recap?: RecapView;
   /** The Codex's first entry, shown in full under the lines. `after` comes below it. */
   codex?: { entry: CodexEntryView; after: string[] };
 };
 
-const CODEX_OPENS = "Loremancer Kren opens the Codex to you: short pages on why all this works.";
-
 /** The titles of the Codex entries that open after the first, which opens the Codex itself. */
 const laterPages = (u: LevelUnlocksView) => (u.codex ?? []).filter((entry) => !entry.first).map((entry) => `“${entry.title}”`);
 
 type CharacterUnlock = ({ level: number } & LevelUnlocksView) | null;
-
-function unlockLines(u: LevelUnlocksView): string[] {
-  const lines: string[] = [];
-  if (u.modifyQuests) {
-    lines.push("You can now modify quests. Change any quest card, or create a quest from an attribute or a skill.");
-  }
-  if (u.statusEffects) {
-    lines.push("Status effects awaken. What you do can now earn buffs that boost what you do next, and so can a good night's sleep.");
-  }
-  if (u.questSlots > 0) {
-    lines.push(u.questSlots === 1 ? "A new quest slot opens. Fresh quest cards await." : `${u.questSlots} new quest slots open.`);
-  }
-  if (u.eliteSlots > 0) {
-    lines.push(
-      u.eliteSlots === 1
-        ? "An Elite quest slot opens. Bigger trials, richer rewards, and 7 days to see each one through."
-        : `${u.eliteSlots} Elite quest slots open.`,
-    );
-  }
-  if (u.skillSlots > 0) {
-    lines.push(u.skillSlots === 1 ? "A new skill slot opens. Choose a skill to train." : `${u.skillSlots} new skill slots open.`);
-  }
-  if (u.offerCards !== null) {
-    lines.push(`Your choices widen. New quest offers now deal ${u.offerCards} cards.`);
-  }
-  if (u.dailyFocus) {
-    lines.push("Each morning, you can now name up to 3 of your quests as the day's focus.");
-  }
-  if (u.skillUpkeep) {
-    lines.push(
-      "Skill upkeep begins. A skill in a slot or an attribute left unused for 14 days slowly fades, never below 75% of its best. Practice counts double until it's back.",
-    );
-  }
-  if (u.questUpgrades === "NEW") {
-    lines.push("Quest upgrades begin. A quest you accept as dealt may now offer to become a rarer one, which asks for more and pays more.");
-  }
-  if (u.questUpgrades === "BETTER") {
-    lines.push("Fortune favors you. Rarer quest upgrades now come your way more often.");
-  }
-  if (u.title === "FIRST") lines.push("The realm gives you a title, for the path you walk most.");
-  if (u.title === "HIGHER") lines.push("Your title grows grander.");
-  if (u.title === "FINAL") lines.push("Your title reaches its highest form.");
-  if (u.avatarLook) lines.push("Your avatar wears a new look, earned on the road.");
-  const pages = laterPages(u);
-  if (pages.length > 0) {
-    lines.push(`${pages.length === 1 ? "A new entry opens" : "New entries open"} in Kren's Codex: ${formatList(pages)}.`);
-  }
-  if (u.recap) lines.push("The bards have written down your journey so far.");
-  return lines;
-}
 
 /** What the next unlock line says about quest upgrades. */
 export function upgradesUnlock(upgrades: LevelUnlocksView["questUpgrades"]): string | null {
@@ -127,7 +82,7 @@ function heldLine(held: number): string {
 }
 
 /** One moment that sums up everything judged together, for every streak (R2.4, R6.5). Always gentle. */
-function streakMoment(events: readonly StreakEvent[], key: string): Moment {
+function streakMoment(events: readonly StreakEvent[], key: string): CardMoment {
   const names = [...new Set(events.map((e) => e.streak.name))];
   const moments = names.map((name) => oneStreakMoment(events.filter((e) => e.streak.name === name), key));
   if (moments.length === 1) return moments[0];
@@ -148,7 +103,7 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
 
 const FRESH_START = { day: "Today begins anew", night: "Tonight begins anew", week: "A new week begins" } as const;
 
-function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
+function oneStreakMoment(events: readonly StreakEvent[], key: string): CardMoment {
   const { name, unit } = events[0].streak;
   // Yesterday can be judged after the days before it, so the same news can come twice.
   const used = events.reduce((sum, e) => sum + (e.type === "STREAK_GRACE_USED" ? e.used : 0), 0);
@@ -185,7 +140,7 @@ function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
 const BACKFILL_LINES = 8;
 
 /** Everything a character had already earned as achievements arrived, in one moment (R3.3). */
-function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" }>, key: string): Moment {
+function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" }>, key: string): CardMoment {
   const count = e.achievements.length;
   const shown = e.achievements.slice(0, BACKFILL_LINES).map((a) => (a.xpReward > 0 ? `${a.title} · +${a.xpReward} XP` : a.title));
   const more = count - shown.length;
@@ -200,7 +155,7 @@ function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" 
 }
 
 /** Mastery a skill earned out of sight, shown at once with the achievements it brought (Q7). */
-function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key: string): Moment {
+function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key: string): CardMoment {
   const achievements = e.achievements.map((a) => `Achievement unlocked: ${a.title} · +${a.xpReward} XP`);
   const gained = (xp: number) => `+${xp} mastery XP`;
   if (e.skills.length === 1) {
@@ -235,7 +190,7 @@ function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key:
 }
 
 /** The character's past days, credited to its attributes in one go as they arrived (R5.3). */
-function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" }>, key: string): Moment {
+function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" }>, key: string): CardMoment {
   return {
     key,
     icon: "strength",
@@ -255,8 +210,16 @@ const TITLE_LINES = {
   NEW: "Your deeds have led you down a new path.",
 } as const;
 
-/** The events worth a moment, in the order they arrived. XP and new offers show elsewhere. */
-export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock = null): Moment[] {
+/**
+ * The events worth a moment, in the order they arrived. XP and new offers show elsewhere. A level-up
+ * shows the title that came with it, and its recap follows straight away.
+ */
+function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock): Moment[] {
+  const levelUp = events.find((e) => e.type === "LEVEL_UP");
+  const title = events.find((e) => e.type === "TITLE_CHANGED") ?? null;
+  const recap = events.find((e) => e.type === "RECAP_READY");
+  const firstQuest = events.find((e) => e.type === "QUEST_COMPLETED");
+  const recapCard = (e: EventOf<"RECAP_READY">, key: string): CardMoment => ({ key, ...recapMoment(e.recap), recap: e.recap });
   // The streak's judged days add up to one moment, where the first of them arrived.
   const streakEvents = events.filter(isStreakEvent);
   return events.flatMap((e, i): Moment[] => {
@@ -264,16 +227,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
     if (isStreakEvent(e)) return e === streakEvents[0] ? [streakMoment(streakEvents, key)] : [];
     switch (e.type) {
       case "QUEST_COMPLETED":
-        return [
-          {
-            key,
-            icon: "swords",
-            eyebrow: `${questKindName(e)} complete`,
-            title: e.activityName,
-            detail: `+${e.xpPaid} XP`,
-            lines: [withRelated(e.related), e.reducedPool && reducedXpLine(e.reducedPool, "quest")].flatMap((l) => l ?? []),
-          },
-        ];
+        return [{ key, quest: e, buffs: e === firstQuest ? events.filter((b) => b.type === "BUFF_STARTED") : [] }];
       case "ACHIEVEMENT_UNLOCKED":
         return [
           {
@@ -315,6 +269,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
       case "MASTERY_REVEALED":
         return [masteryMoment(e, key)];
       case "TITLE_CHANGED":
+        if (levelUp) return [];
         return [
           {
             key,
@@ -325,29 +280,18 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           },
         ];
       case "RECAP_READY":
-        return [{ key, ...recapMoment(e.recap), recap: e.recap }];
+        return levelUp ? [] : [recapCard(e, key)];
       case "ATTRIBUTE_LEVEL_UP":
         return [{ key, icon: attributeIcon(e.name), eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
       case "ATTRIBUTE_RESTORED":
         return [{ key, icon: attributeIcon(e.name), eyebrow: "Welcome back", title: `${e.name} is back to\u00a0${e.to}` }];
       case "MASTERY_RESTORED":
         return [{ key, icon: "crown", eyebrow: "Welcome back", title: `${e.skillName} is back to Mastery ${e.to}` }];
-      case "LEVEL_UP": {
-        const next = nextUnlockLine(nextUnlock);
-        const lines = [...unlockLines(e.unlocks), ...(next ? [next] : [])];
-        const first = e.unlocks.codex?.find((entry) => entry.first);
+      case "LEVEL_UP":
         return [
-          {
-            key,
-            icon: "sparkle",
-            eyebrow: "Level up!",
-            title: `Level ${e.to}`,
-            // The Codex comes before everything else the level brings (docs/LEVEL_UNLOCKS.md).
-            ...(first ? { lines: [CODEX_OPENS], codex: { entry: first, after: lines } } : { lines }),
-            big: true,
-          },
+          { key, levelUp: e, title, next: nextUnlockLine(nextUnlock) },
+          ...(recap ? [recapCard(recap, `${key}-recap`)] : []),
         ];
-      }
       case "CODEX_OPENED":
         return [
           {
@@ -382,10 +326,12 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
  */
 export function MomentOverlay(props: {
   events: readonly GameEvent[];
-  nextUnlock?: CharacterUnlock;
+  /** The character as these events left it. */
+  character: Pick<CharacterSheet, "avatar" | "look" | "nextUnlock">;
   onDone: () => void;
 }) {
-  const moments = momentsFrom(props.events, props.nextUnlock ?? null);
+  const { avatar, look, nextUnlock } = props.character;
+  const moments = momentsFrom(props.events, nextUnlock);
   const [index, setIndex] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const moment = moments[index];
@@ -404,11 +350,42 @@ export function MomentOverlay(props: {
   if (!moment) return null;
   const last = index === moments.length - 1;
   const advance = () => {
-    if (moment.recap) closeRecap(moment.recap.level);
+    if ("recap" in moment && moment.recap) closeRecap(moment.recap.level);
     if (last) onDone();
     else setIndex(index + 1);
   };
 
+  if ("quest" in moment) {
+    // The new look waits for the level-up's own screen, which comes after.
+    const worn = props.events.find((e) => e.type === "LEVEL_UP")?.lookBefore ?? look;
+    return (
+      <QuestCompleteScreen
+        quest={moment.quest}
+        buffs={moment.buffs}
+        momentKey={moment.key}
+        avatar={avatar}
+        look={worn}
+        onAction={advance}
+        buttonRef={button}
+      />
+    );
+  }
+  if ("levelUp" in moment) {
+    const after = moments[index + 1];
+    return (
+      <LevelUpScreen
+        levelUp={moment.levelUp}
+        title={moment.title}
+        opensRecap={after !== undefined && "recap" in after}
+        next={moment.next}
+        momentKey={moment.key}
+        avatar={avatar}
+        look={look}
+        onAction={advance}
+        buttonRef={button}
+      />
+    );
+  }
   return (
     <MomentDialog
       moment={moment}
@@ -421,10 +398,7 @@ export function MomentOverlay(props: {
       {moment.recap && <RecapDetails recap={moment.recap} />}
       {moment.codex && (
         <>
-          <Panel className="flex flex-col gap-2 text-left">
-            <h3 className="text-lg font-semibold">{moment.codex.entry.title}</h3>
-            <CodexText entry={moment.codex.entry} />
-          </Panel>
+          <CodexPanel entry={moment.codex.entry} />
           {moment.codex.after.map((line) => (
             <p key={line} className="text-sm text-quiet">
               {line}

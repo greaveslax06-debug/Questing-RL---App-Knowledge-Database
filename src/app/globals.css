@@ -98,6 +98,12 @@
   --arch: #1b3557;
   --arch-light: rgb(143 189 245 / 0.14);
 
+  /* The big moments' screens: the top of the dawn sky, and the words on it with their carved edge. */
+  --dawn: #1a2c5e;
+  --carved: #ffe3a0;
+  --carved-edge: #5a2c0e;
+  --on-dawn: #ffffff;
+
   /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
   --google-button-fill: #131314;
   --google-button-stroke: #8e918f;
@@ -135,6 +141,8 @@
   --color-rarity-epic: var(--rarity-epic);
   --color-arch: var(--arch);
   --color-arch-light: var(--arch-light);
+  --color-dawn: var(--dawn);
+  --color-on-dawn: var(--on-dawn);
   --color-google-button-fill: var(--google-button-fill);
   --color-google-button-stroke: var(--google-button-stroke);
   --color-google-button-text: var(--google-button-text);
@@ -161,6 +169,8 @@
   --spacing-tab-bar: 5rem;
   /* The smallest thing a finger can tap comfortably: 44 pixels. */
   --spacing-touch: 2.75rem;
+  /* The most of the screen a big moment's panel takes. It scrolls past that. */
+  --spacing-reward-panel: 62dvh;
   /* Stone and metal have crisp corners. */
   --radius-sm: 0.125rem;
   --radius-md: 0.1875rem;
@@ -227,6 +237,10 @@
     }
   }
 }
+
+/* How much sky a big moment's panel leaves above it (ui/RewardScreen.tsx): too little to keep its words off the sunrise, or hardly any. */
+@custom-variant low-sky (@container sky (max-height: 26rem));
+@custom-variant short (@container sky (max-height: 18rem));
 
 /* A gold double frame. A border color utility beside it recolors the outer line. */
 @utility frame {
@@ -395,6 +409,35 @@
 @utility text-gain-glow {
   color: var(--gain);
   text-shadow: 0 0 10px color-mix(in srgb, var(--gain) 55%, transparent);
+}
+
+/* Bars shown together fill one after another. */
+@utility fills-second {
+  animation-delay: 700ms;
+}
+@utility fills-third {
+  animation-delay: 1200ms;
+}
+
+/* A big moment's title, with a carved edge below it. */
+@utility text-carved {
+  color: var(--carved);
+  text-shadow:
+    0 3px 0 var(--carved-edge),
+    0 4px 14px rgb(0 0 0 / 0.45);
+}
+
+/*
+ * The painting of the summit (public/scenes/summit-dawn.svg), as wide as its screen. Its lowest part
+ * sits behind the panel and fades out there, and the avatar stands on the peak. Both are shares of
+ * the width, like the painting.
+ */
+@utility summit {
+  translate: 0 16.8%;
+  mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
+}
+@utility on-summit {
+  padding-bottom: 12%;
 }
 
 /* An icon on a round badge in its tone, with a gold ring. */

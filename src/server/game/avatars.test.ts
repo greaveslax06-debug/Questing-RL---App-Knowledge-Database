@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { AVATARS, AVATAR_DESCRIPTIONS, AVATAR_LOOKS, avatarInput, avatarSrc } from "@/lib/avatars";
 import { avatarLook } from "./avatars";
 import { characterSummary } from "./character";
-import { TITLE_RULES } from "./config";
-import { levelUnlocks } from "./slots";
+import { LEVEL_TIERS, TITLE_RULES } from "./config";
+import { levelUnlocks, tierReached } from "./slots";
 
 describe("avatars", () => {
   it("TC-AVATAR-002: the look changes at Levels 10, 20 and 30, along with the title", () => {
@@ -25,6 +25,17 @@ describe("avatars", () => {
     expect(avatarInput.parse({ avatar: "GUARD", look: 30, level: 30 })).toEqual({ avatar: "GUARD" });
     expect(avatarInput.safeParse({ avatar: "DRAGON" }).success).toBe(false);
     expect(avatarInput.safeParse({ look: 30 }).success).toBe(false);
+  });
+
+  it("TC-REWARD-002: Levels 10, 20 and 30 each name a tier, once", () => {
+    expect(LEVEL_TIERS.map((t) => t.level)).toEqual([...TITLE_RULES.tierLevels]);
+    expect([tierReached(9, 10), tierReached(19, 21), tierReached(29, 30)]).toEqual(["Adventurer", "Veteran", "Legend"]);
+    expect([tierReached(8, 9), tierReached(10, 11)]).toEqual([null, null]);
+  });
+
+  it("the summit is the same painting as in the art pack", () => {
+    const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+    expect(read("public/scenes/summit-dawn.svg")).toBe(read("round-11-art/scenes/summit-dawn.svg"));
   });
 
   it("every avatar has a drawing for each look, the same as in the art pack", () => {

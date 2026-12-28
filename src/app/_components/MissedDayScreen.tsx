@@ -306,7 +306,7 @@ function DayFilled(props: { result: FillMissedDayResponse; fromEndDay: boolean; 
 
   return (
     <div className="flex flex-col gap-6">
-      {events.length > 0 && <MomentOverlay events={events} nextUnlock={character.nextUnlock} onDone={closeMoments} />}
+      {events.length > 0 && <MomentOverlay events={events} character={character} onDone={closeMoments} />}
       <header className="flex flex-col gap-1 text-center">
         <Eyebrow>{formatGameDate(filled.gameDate)}</Eyebrow>
         <h1 className="text-4xl font-bold">Your chronicle remembers</h1>

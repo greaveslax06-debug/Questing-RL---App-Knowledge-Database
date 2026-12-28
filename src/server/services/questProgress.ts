@@ -111,12 +111,16 @@ const storedProgress = (quests: readonly QuestRow[]): QuestPlan["stored"] =>
     quests.flatMap((q) => q.objectives).map((o) => [o.id, new Map(o.progress.map((p) => [p.logId, p.amountCounted]))]),
   );
 
+type QuestCompleted = Extract<GameEvent, { type: "QUEST_COMPLETED" }>;
+/** Its bars need the whole action's XP, so they're added once that's known (services/questGains.ts). */
+export type QuestCompletion = Omit<QuestCompleted, "gains">;
+
 export type QuestPlan = {
   settlement: QuestSettlement;
   /** What's stored now, by objective: logId -> amount counted. */
   stored: Map<string, Map<string, number>>;
-  /** Each active quest's activity names, its own first, and its rarity, for the events. */
-  about: Map<string, { names: string[]; rarity: QuestRarity }>;
+  /** What each active quest asked for, its own activity first, for the events. */
+  about: Map<string, Pick<QuestCompleted, "activityName" | "targetAmount" | "unit" | "sessions" | "related" | "rarity">>;
 };
 
 /** What a completed quest is paid by, on the days an action can have changed. */
@@ -138,7 +142,11 @@ export async function planQuestProgress(tx: Tx, characterId: string, pay: QuestP
     effectFor: (logId) => pay.effectFor(logId) ?? 1,
   });
   const about = new Map(
-    quests.map((q) => [q.id, { names: q.objectives.map((o) => shownActivity(o.activity).activityName), rarity: q.rarity }]),
+    quests.map((q) => {
+      const [{ activityName, unit }, ...related] = q.objectives.map((o) => shownActivity(o.activity));
+      const { targetAmount, sessions } = q.objectives[0];
+      return [q.id, { activityName, targetAmount, unit, sessions, related: related.map((r) => r.activityName), rarity: q.rarity }];
+    }),
   );
   return { settlement, stored: storedProgress(quests), about };
 }
@@ -393,13 +401,13 @@ async function saveProgress(tx: Tx, stored: QuestPlan["stored"], p: ObjectiveUpd
 export async function applyQuestProgress(
   tx: Tx,
   params: { characterId: string; plan: QuestPlan; now: Date },
-): Promise<GameEvent[]> {
+): Promise<QuestCompletion[]> {
   const { characterId, plan, now } = params;
   const { settlement } = plan;
 
   for (const p of settlement.progress) await saveProgress(tx, plan.stored, p);
 
-  const events: GameEvent[] = [];
+  const events: QuestCompletion[] = [];
   for (const done of settlement.completed) {
     await tx.quest.update({
       where: { id: done.questId },
@@ -425,14 +433,12 @@ export async function applyQuestProgress(
         gameDate: gameDateToDb(done.finishedOn),
       },
     });
-    const { names, rarity } = plan.about.get(done.questId)!;
     events.push({
       type: "QUEST_COMPLETED",
       questId: done.questId,
       kind: done.kind,
-      rarity,
-      activityName: names[0],
-      related: names.slice(1),
+      ...plan.about.get(done.questId)!,
+      finishedBy: done.finishedBy,
       xpPaid: done.xpPaid,
       reducedPool: effortPool(done.reducedPool),
     });

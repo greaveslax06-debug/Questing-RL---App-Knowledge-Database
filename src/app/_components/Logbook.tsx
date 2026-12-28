@@ -131,12 +131,12 @@ export function Logbook(props: {
   /** The amount a Turn in link filled in, until the player picks something else. */
   const [turnInAmount, setTurnInAmount] = useState<number | null>(props.turnIn?.amount ?? null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [moments, setMoments] = useState<{ events: GameEvent[]; nextUnlock: LogActionResponse["character"]["nextUnlock"] } | null>(null);
+  const [moments, setMoments] = useState<Pick<LogActionResponse, "events" | "character"> | null>(null);
   const closeMoments = useCallback(() => setMoments(null), []);
 
   function applyResult(result: LogActionResponse, extra: string[], first: string[] = []) {
     props.onToday(result.today);
-    setMoments({ events: result.events, nextUnlock: result.character.nextUnlock });
+    setMoments(result);
     // Several new offers (a completed quest plus a newly opened slot) read as one line.
     const lines = [...new Set([...first, ...eventLines(result.events), ...extra])];
     const good = result.events.some((e) => e.type !== "QUEST_UNDONE");
@@ -156,7 +156,7 @@ export function Logbook(props: {
 
   return (
     <>
-      {moments && <MomentOverlay events={moments.events} nextUnlock={moments.nextUnlock} onDone={closeMoments} />}
+      {moments && <MomentOverlay events={moments.events} character={moments.character} onDone={closeMoments} />}
       {feedback && (
         <Notice role="status" tone={feedback.tone === "good" ? "accent" : "plain"} className="flex flex-col gap-1">
           {feedback.lines.map((line) => (

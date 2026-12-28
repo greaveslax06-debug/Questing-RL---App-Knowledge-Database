@@ -1,7 +1,7 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
 import { avatarLook } from "./avatars";
-import { CARDS_PER_OFFER, CODEX_ENTRIES, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS, type CodexEntry } from "./config";
+import { CARDS_PER_OFFER, CODEX_ENTRIES, DAILY_FOCUS, EFFECT_RULES, LEVEL_TIERS, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS, type CodexEntry } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -107,6 +107,11 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     codex: codex.length > 0 ? codex : null,
     recap: reached(RECAP_RULES.levels, toLevel) > reached(RECAP_RULES.levels, fromLevel),
   };
+}
+
+/** What the character is called from a major level on, when it was just reached. Null otherwise. */
+export function tierReached(fromLevel: number, toLevel: number): string | null {
+  return LEVEL_TIERS.findLast(({ level }) => fromLevel < level && level <= toLevel)?.name ?? null;
 }
 
 /**

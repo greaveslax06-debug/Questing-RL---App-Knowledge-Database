@@ -18,6 +18,7 @@ import {
 } from "@/server/services/day";
 import { dayClose } from "@/server/services/endDay";
 import { LOG_VIEW_INCLUDE, activitiesToLog, dayViews, logViews, logsWithXp, refuseTime, settleDay } from "@/server/services/logs";
+import { withLogGains } from "@/server/services/questGains";
 import { countFilledDay, countFilledWeek, judgingDay, streakRows, type StreakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { masteryNow, type Mastery } from "@/server/services/upkeep";
@@ -103,7 +104,7 @@ export async function finishYesterday(
     ok: true,
     response: {
       character,
-      events,
+      events: await withLogGains(events, now),
       close: await dayClose(saved.characterId, saved.gameDate, character.gameDate),
       ...logsWithXp(await logViews(logs, dayState(row, now), now, { addedLate: true })),
     },

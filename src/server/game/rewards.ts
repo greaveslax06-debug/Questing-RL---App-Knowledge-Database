@@ -15,7 +15,8 @@ import { LOGGING } from "./config";
 import { characterProgress, skillProgress } from "./levels";
 import { reducedXp } from "./attributes";
 import { dayLogRewards, type DayLog, type LogReward } from "./logging";
-import { levelUnlocks } from "./slots";
+import { avatarLook } from "./avatars";
+import { levelUnlocks, tierReached } from "./slots";
 
 export type StoredDayLog = DayLog & {
   skillId: string;
@@ -251,7 +252,9 @@ export function progressEvents(params: {
 
   const from = characterProgress(params.characterXpBefore, params.levelReached).level;
   const to = characterProgress(params.characterXpAfter, from).level;
-  if (to > from) events.push({ type: "LEVEL_UP", from, to, unlocks: levelUnlocks(from, to) });
+  if (to > from) {
+    events.push({ type: "LEVEL_UP", from, to, tier: tierReached(from, to), lookBefore: avatarLook(from), unlocks: levelUnlocks(from, to) });
+  }
 
   for (const s of params.skills) {
     const before = skillProgress(s.xpBefore, s.unlockedBefore).level;

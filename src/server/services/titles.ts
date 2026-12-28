@@ -82,7 +82,7 @@ export async function settleTitleAndRecap(characterId: string, now: Date): Promi
       const tier = titleTierLevel(level);
       const next = titleName(specialization, tier);
       const change = titleChange({ specialization: current, title }, { specialization, title: next });
-      if (next !== null && change !== null) events.push({ type: "TITLE_CHANGED", title: next, change });
+      if (next !== null && change !== null) events.push({ type: "TITLE_CHANGED", title: next, specialization: specialization!, change });
       title = next;
       await tx.character.update({
         where: { id: characterId },
