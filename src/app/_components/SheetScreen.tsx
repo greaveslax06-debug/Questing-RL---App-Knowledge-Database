@@ -60,7 +60,7 @@ export function SheetScreen(props: {
       {!asking && events.length > 0 && (
         <MomentOverlay
           events={withCurrentStreaks(events, [sheet.streak, ...sheet.namedStreaks])}
-          nextUnlock={sheet.nextUnlock}
+          character={sheet}
           onDone={clearEvents}
         />
       )}

@@ -27,7 +27,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
+**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5) and say less (R11.6, only once the approved list of lines is in the spec). Build each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -67,7 +67,7 @@ npm run db:live:seed                     # load the catalog into the live databa
 src/app/                  pages, plus API route handlers in src/app/api/
 src/app/globals.css       the theme: every color, size and spacing value, as Tailwind tokens
 src/app/fonts.ts          the theme's fonts
-src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, ParchmentSheet, icons, Tabs, MomentDialog...)
+src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, ParchmentSheet, icons, Tabs, MomentDialog, RewardScreen...)
 src/app/_components/TabBar.tsx     the bottom tab bar, and which screens show it
 src/app/_components/GameState.tsx  the character sheet the screens share, and its loading
 src/server/game/          game rules: pure functions, no database or framework imports
@@ -181,14 +181,24 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - A tap on the streak or an attribute opens its details, one attribute at a time.
 - Something new that waits for the player is a `WaitingRow`. In code: `CharacterTab.tsx`.
 
+### Reward screens (R11.4 in the spec)
+- **A finished quest** gets a full screen: the avatar on the summit, then a bar each for character XP, mastery and the attribute, and any buff the log started. An ordinary log only fills the bar on its card.
+  - Character XP is the quest's plus the finishing log's, before achievements. Mastery and the attribute are that log's own, as its card shows them. When one log finishes several quests, its share is on the first screen.
+  - No mastery bar for a skill that isn't in a slot, and no attribute bar for Vitality's activities.
+  - A bar that reaches the next level stops full at the level it was on, and the new look waits for the level-up screen.
+- **A level-up** gets a bigger one: the level, its tier at 10, 20 and 30 (`LEVEL_TIERS`), a new title, one short row for each unlock, and the avatar's new look. A new unlock needs a row in `unlockRows` and words in `nextUnlockLine`.
+- **Order:** as the events arrive, one at a time. Only the recap moves, to right after its level-up. Everything else keeps its smaller card (`MomentDialog`).
+- Every animation is under `motion-safe:`, so reduced motion shows the final state.
+- **In code:** rules are in `game/questGains.ts`, the service in `services/questGains.ts`, the screens in `RewardScreens.tsx` and `ui/RewardScreen.tsx`, and the order in `Moments.tsx`.
+
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
 - **Title:** from Level 10, shown under the character's name. It follows the specialization with the most mastery XP from logs in the last 90 days, counting only skills in a slot and using each activity's own specialization. The sleep check-in doesn't count.
   - The tier follows the level (10, 20, 30). The titles are `TITLES` in `config.ts`, by the catalog's specialization names. A renamed or new specialization needs its titles there, or a test fails.
   - **Checked** at the first visit of each game day, and when the level brings a new tier. On a tie, or with nothing logged in the 90 days, the title stays. Without a title yet, a tie goes to the one logged last, and with nothing in the 90 days every log counts.
-  - A new title or tier gets a moment (TITLE_CHANGED).
+  - A new title or tier gets a moment (TITLE_CHANGED). With a level-up, it shows on that screen instead.
 - **Recaps:** one at Level 10 (everything since the start) and one at Level 20 (everything since the last recap), with the title, quests completed, time logged, top 3 slotted skills by mastery XP earned, longest main streak and attribute levels gained.
   - Each is saved once (`LevelRecap`) and never changes. `coversThrough` is where the next one starts. A character past Level 20 without one gets a single recap of everything (decided 12/28/2026).
-  - It opens after the level-up's other moments (RECAP_READY), or at the next visit, until the player closes it (`openedAt`, `POST /api/recaps`). It stays on the Achievements tab.
+  - The level-up screen's button opens it (RECAP_READY), before the level-up's smaller cards. Otherwise it opens at the next visit, until the player closes it (`openedAt`, `POST /api/recaps`). It stays on the Achievements tab.
 - Both wait while the app asks about finishing yesterday, so what's added there counts.
 - **In code:** rules are in `game/titles.ts` and `game/recaps.ts`. `settleTitleAndRecap` (`services/titles.ts`) runs at the end of every sheet load that can show moments, so new ways to level up need nothing extra. Screens are in `Recap.tsx`.
 

@@ -303,7 +303,7 @@ function YesterdayClose({ result }: { result: FinishYesterdayResponse }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {events.length > 0 && <MomentOverlay events={events} nextUnlock={character.nextUnlock} onDone={closeMoments} />}
+      {events.length > 0 && <MomentOverlay events={events} character={character} onDone={closeMoments} />}
       <CloseSummary close={close} streakLine={streakLine(close)} />
       {logs.length > 0 && (
         <section className="flex flex-col gap-2">

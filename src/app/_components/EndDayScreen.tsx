@@ -134,7 +134,7 @@ function DayClose({ result }: { result: EndDayResponse }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {events.length > 0 && <MomentOverlay events={events} nextUnlock={character.nextUnlock} onDone={closeMoments} />}
+      {events.length > 0 && <MomentOverlay events={events} character={character} onDone={closeMoments} />}
       <CloseSummary close={close} streakLine={streakLine(close)} />
 
       <div className="flex flex-col gap-3 text-center">

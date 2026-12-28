@@ -82,6 +82,14 @@ describe("TC-LOOK-001: the theme's text can be read", () => {
     expect(tooFaint(hall, ["google-button-text"], ["google-button-fill"])).toEqual([]);
   });
 
+  it("on a big moment's sky, and nothing moves when the device asks for less motion", () => {
+    expect(tooFaint(hall, ["carved", "on-dawn"], ["dawn"])).toEqual([]);
+    const screen = readFileSync(new URL("./_components/ui/RewardScreen.tsx", import.meta.url), "utf8");
+    const bar = readFileSync(new URL("./_components/ui/ProgressBar.tsx", import.meta.url), "utf8");
+    expect(screen + bar).toMatch(/motion-safe:animate-/);
+    expect((screen + bar).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
+  });
+
   it("looks the same whatever the device is set to", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);
   });
