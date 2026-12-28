@@ -2,7 +2,7 @@
 
 # **Quest System**
 
-**Version: 0.28**  
+**Version: 0.29**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -153,6 +153,7 @@ From Level 10, the server rolls once right after the player picks a quest, using
 > * **No daily limit on quests.** A player can complete as many quests in a day as they like. Diminishing returns and the room check keep extra quests pointed at areas with room to grow.  
 > * **Finishing yesterday's logout** (Round 9): activities logged count toward the quests that were active that day. An added activity's time starts at the end of that day, after every quest picked then, and the player can pick an earlier time. A quest dropped since then gets no credit. An Elite quest completed this way counts as finished yesterday, so its slot's 3-day wait starts from yesterday (decided 12/27/2026). Missed Day Entry never counts toward quests. See \[PRODUCT\]LOGOUT\_RITUAL.  
 > * Swapping a skill out of its slot (Round 10): active quests for that skill stay and can be finished. Cards for it that haven't been picked are replaced with fresh Random cards, without using a reroll. The slot's rarity cap stays (decided 12/28/2026).  
+> * Quests for a player's own activity (Round 12): from Level 2, the player can create a Standard quest from it, for a flat 10 XP like any quest they make themselves. It's never dealt as a Random card and never becomes an Elite quest, and only its own logs move the quest (\[PRODUCT\]ACTIVITY\_CATALOG, Your Own Activities, decided 12/28/2026).  
 > * Daily focus (Round 10): from Level 7, up to 3 active quests can be the day's focus. They show at the top of the quest log. Rules: \[PROGRESSION\]LEVEL\_UNLOCKS (decided 12/28/2026).  
 > * Introducing Elite quests (Round 10): the Level 5 level-up screen names them briefly, after Kren's Codex. The next time the player opens the quest log, a short introduction explains them (decided 12/28/2026).
 
@@ -280,4 +281,5 @@ To be applied to schema.prisma and the catalog spreadsheet in a follow-up step.
 > * 12/27/2026: v0.25. Interest scores and Hide similar quests are on hold (decided 12/27/2026). A related activity isn't dealt again while its Elite quest is active, but a card already on show can be picked (decided 12/26/2026), and details from the R7.4 build.  
 > * 12/27/2026: v0.26. An Elite quest whose last day was yesterday waits while yesterday can still be finished, until midnight at the latest. Finishing yesterday's logout is in Round 9, not post-MVP (decided 12/27/2026).  
 > * 12/28/2026: v0.27. What a skill swap does to quests and cards, and the daily focus (Round 10, decided 12/28/2026), plus details from the R7.3b and R9 builds.  
-> * 12/28/2026: v0.28. Elite quests are introduced in the quest log after Level 5 (decided 12/28/2026).
+> * 12/28/2026: v0.28. Elite quests are introduced in the quest log after Level 5 (decided 12/28/2026).  
+> * 12/28/2026: v0.29. Quests for a player's own activity, from Round 12 (B-088, decided 12/28/2026).

@@ -2,7 +2,7 @@
 
 # **Streak System**
 
-Version: 0.14  
+Version: 0.16  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis  
@@ -99,7 +99,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 > * The streak shows its count with a small Grace icon and the number held. There is no explanation unless the player opens the streak.  
 > * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.  
 > * At login: the player's current streaks are front and center when they open the app, and the display grows more epic as a streak grows. Opening the app earns nothing by itself: streaks still count logged activities (decided 12/22/2026). At the first login of the day, the streaks show first and the sleep check-in follows (\[PROGRESSION\]SLEEP\_SYSTEM, decided 12/24/2026). Its look comes with the restyle (Round 11), and its sound and music in Round 12 (decided 12/28/2026).  
-> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026).
+> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). From Round 12, a tap opens heavy guild doors onto the fire, with a door sound and the opening song (B-091, decided 12/28/2026).
 
 ## **Streak at Risk**
 
@@ -119,7 +119,7 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 ## **Open Decisions**
 
 > * Which named streaks ship in the MVP: decided 12/24/2026. Well Rested\! and Forged Weekly\!, both in Round 6\.  
-> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). It's in Round 12, so the Gym rule above stays until then. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026).  
+> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). It's in Round 12, so the Gym rule above stays until then. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026). The goal stays 3 days a week, weeks already judged aren't judged again, and the current streak carries on. The Gym activity is renamed Weight training (decided 12/28/2026). The physical hobbies are every Sports activity, plus camping, gardening and paddling, and a player's own activity counts when the one it copies does (proposed 12/28/2026).  
 > * Streak-at-risk timing.
 
 ## **Change Log**
@@ -137,4 +137,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/28/2026: v0.11. The fitness streak needs at least 5 minutes a day, and comes in Round 12 (B-089, decided 12/28/2026).  
 > * 12/28/2026: v0.12. What counts for the fitness streak when an activity has no minutes. The login's sound and music move to Round 12 (decided 12/28/2026).  
 > * 12/28/2026: v0.13. The login fire grows at 3, 7, 30 and 100 days (decided 12/28/2026).  
-> * 12/28/2026: v0.14. With no streak running, the login shows an unlit brazier (decided 12/28/2026).
+> * 12/28/2026: v0.14. With no streak running, the login shows an unlit brazier (decided 12/28/2026).  
+> * 12/28/2026: v0.15. The rest of the fitness streak: 3 days a week, past weeks aren't judged again, and Gym becomes Weight training (B-089, decided 12/28/2026).  
+> * 12/28/2026: v0.16. From Round 12, guild doors open onto the login fire (decided 12/28/2026).

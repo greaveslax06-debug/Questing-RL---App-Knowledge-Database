@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.38  
+Version: 0.41  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis  
@@ -590,7 +590,7 @@ Each milestone adds its unlock to the level-up screen and to the next unlock on 
 ## **Round 11: The New Look**
 
 Round 11 covers backlog items B-002 (design system), B-003 (restyle), B-027 (avatars), B-058 (icons), B-059 (log cards show gains), B-072 (epic login) and B-081 (reward moments). The look was decided 12/28/2026 and is in \[ART\]VISUAL\_DIRECTION v0.3. Only the look changes in this round: no XP, limit or reward does. Run the milestones in order, each on its own branch.  
-The drawings are in the art pack, round-11-art.zip. Travis adds it to the repo as design/round-11 before R11.1. Its README lists every file, the colors, the fonts and which activity uses which icon, and its screens folder has a picture of each screen. The names and numbers on those screens are samples, so where a screen and a rule disagree, the rule wins.  
+The drawings are in the art pack, which is in the repo's round-11-art folder (added 12/28/2026). Its README lists every file, the colors, the fonts and which activity uses which icon, and its screens folder has a picture of each screen. The names and numbers on those screens are samples, so where a screen and a rule disagree, the rule wins.  
 Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Round 12, B-091), icons for more single activities, the daily effort orbs (B-092) and the day's journey (B-093).
 
 ### **R11.1: The design system**
@@ -642,6 +642,54 @@ Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Ro
 > * It earns nothing and doesn't count as activity: the streak still needs a log (\[PROGRESSION\]STREAK\_SYSTEM, Display).  
 > * Database: the game date the login screen last showed. A migration, no seed.  
 > * **Done when:** TC-STREAK-013 passes, EX-STREAK-007 holds, and the live database is migrated.
+
+## **Round 12: Your Own Activities and New Unlocks**
+
+Round 12 covers backlog items B-088 (create your own activity), B-089 (the fitness streak and weight training), B-090 (new unlocks for Levels 14 and 17\) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities), \[PROGRESSION\]STREAK\_SYSTEM v0.15 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.12. It comes after Round 11\. Run the milestones in order, each on its own branch.  
+Not in this round: quest chains (Level 19, Round 13), Elite quests from a player's own activity, AI matching, and changing past weeks of the fitness streak.
+
+### **R12.1: Weight training and the fitness streak**
+
+> * Before starting: the catalog sheet renames Gym to Weight training, with "gym" and the old names kept as search words, and the sync brings it in. The activity's codes stay FIT\_GYM, so past logs and quests keep their history. The tests that use the old names need updating.  
+> * Forged Weekly\! counts days with physical activity instead of gym sessions. A day counts once its physical logs add up to at least 5 minutes, or once one activity without minutes reaches its smallest version (10 push-ups, 5 pull-ups, 15 squats or one camping trip).  
+> * Physical means every Fitness and Sports activity, plus camping, gardening and paddling (the list of hobbies is proposed).  
+> * The goal stays 3 days a week. Weeks already judged keep their result, and the current streak carries on.  
+> * The streak's messages say active days instead of gym sessions.  
+> * Database: no migration, but the live database needs the new seed.  
+> * **Done when:** TC-STREAK-014 passes in place of TC-STREAK-012, and the live database is seeded.
+
+### **R12.2: Your own activities**
+
+> * When nothing in the catalog fits, the player can create an activity, following Your Own Activities in \[PRODUCT\]ACTIVITY\_CATALOG. Close matches always come first, by name and search words, then by category.  
+> * The app sends only the name, the activity it's like (or the skill, for standard amounts), the changed skill and easier, same or harder. The server works out everything else and ignores any XP or amounts the app sends.  
+> * The new activity works everywhere activities do: search, quick picks, the logout log, Missed Day Entry and log corrections. It shows the icon of the activity it copies, or of the skill's type.  
+> * From Level 2, the player can create a Standard quest from it for a flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
+> * A list in Settings shows the player's activities, up to 10, where they can be renamed, changed or deleted. Where the list goes is proposed.  
+> * Database: the player's activities, and what each log was worth when it was made. A migration, no seed.  
+> * **Done when:** TC-OWN-001 to 004 pass, EX-ACT-006 and 007 hold, the XpLog total still matches the character's XP, and the live database is migrated.
+
+### **R12.3: Levels 14 and 17**
+
+> * From Level 14, a skill slot can be swapped every 7 days instead of every 14, also for a slot swapped before then.  
+> * From Level 17, each calendar month gets a report, following Monthly Reports in \[PROGRESSION\]LEVEL\_UNLOCKS. It uses the same screen as the Level 10 and 20 recaps, and stays on the Achievements tab.  
+> * Both join the level-up screen and the next unlock on the character sheet. A character already past the level gets them at the next visit.  
+> * Database: the saved monthly reports. A migration, no seed.  
+> * **Done when:** TC-UNLOCK-004 and TC-RECAP-002 pass, and the live database is migrated.
+
+### **R12.4: The guild doors, music and sound**
+
+The rules are decided (12/28/2026), but the art and audio files aren't made yet. Don't start until they're in the repo. The rules are in \[ART\]AUDIO\_DIRECTION v0.2, repeated here because that doc isn't in the repo.
+
+> * Login: the first visit of each game day opens on a closed pair of heavy guild doors with "Tap to enter". The tap plays a deep, heavy door sound, swings the doors open onto the login screen from R11.5 (outside the guild hall, with the streak fire) and starts the opening song. The question about yesterday still comes before it.  
+> * Logout: when the player finishes End the day, the doors open the other way, into the guild hall. The first version of the hall shows the character's achievements on a shelf (B-095).  
+> * The opening song plays to its end behind whatever comes next, then stops. A clear button on the screen ends it at any time.  
+> * Quiet background sound plays under the song and after it. The character sheet is outdoors: light wind with a few birds in the morning, and insects at night, by the player's local time. The quest log sounds like a quiet library. It stays subtle, never busy.  
+> * Four moments have a sound effect: a finished quest, a level-up, an achievement, and a soft one when a log's bar fills. Ordinary taps have none.  
+> * Browsers block sound until the player taps, so nothing plays before the first tap of a visit, and the app never shows an error for it.  
+> * Settings has a switch each for music, background sound and sound effects, all on at first (proposed). The app pauses all sound when it's in the background.  
+> * With reduced motion on, the doors are already open after the tap.  
+> * Database: probably none. The switches can stay on the device.  
+> * **Done when:** TC-SOUND-001 and 002 pass, and every audio file's source and license is listed in the repo.
 
 ## **API Routes**
 
@@ -711,4 +759,7 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/28/2026: v0.35. Added Round 10: R10.1 (skill swaps), R10.2 (titles and recaps), R10.3 (daily focus), R10.4 (skill upkeep) and R10.5 (Codex). Avatars move to Round 11 (decided 12/28/2026).  
 > * 12/28/2026: v0.36. R10.5: the Codex opens from Level 5 to 12, its entries are approved, and Elite quests get an introduction in the quest log (decided 12/28/2026).  
 > * 12/28/2026: v0.37. Added Round 11: R11.1 (design system), R11.2 (icons and log cards), R11.3 (avatars), R11.4 (reward screens) and R11.5 (daily login) (decided 12/28/2026).  
-> * 12/28/2026: v0.38. R11.5: with no streak running, the login screen shows an unlit brazier (decided 12/28/2026).
+> * 12/28/2026: v0.38. R11.5: with no streak running, the login screen shows an unlit brazier (decided 12/28/2026).  
+> * 12/28/2026: v0.39. The Round 11 art is in the repo's round-11-art folder.  
+> * 12/28/2026: v0.40. Added Round 12: R12.1 (weight training and the fitness streak), R12.2 (your own activities) and R12.3 (Levels 14 and 17). R12.4 (music and sound) isn't designed yet (decided 12/28/2026).  
+> * 12/28/2026: v0.41. R12.4's rules: the guild doors, the opening song, background sound and four sound effects. It waits for its art and audio files (decided 12/28/2026).

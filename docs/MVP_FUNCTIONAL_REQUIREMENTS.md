@@ -2,7 +2,7 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.22  
+Version: 0.24  
 Status: Draft  
 Last Updated: 12/28/2026  
 Owner: Travis
@@ -397,6 +397,10 @@ Streak status shall be displayed on the character profile.
 
 The first visit of each game day shall show the user's running streaks, with a fire that grows when the main streak reaches 3, 7, 30 and 100 days, or an unlit brazier when no main streak is running. Seeing it shall earn nothing and shall not count as activity (decided 12/28/2026).
 
+### **REQ-STREAK-007**
+
+The weekly fitness streak shall count days with at least 5 minutes of any physical activity, with a goal of 3 days a week (decided 12/28/2026).
+
 ---
 
 # **12\. Data Persistence Requirements**
@@ -467,6 +471,14 @@ From Level 13, attributes and skill mastery shall fade when they go unused, with
 
 The system shall open one Codex entry at each level from 5 to 12 (decided 12/28/2026).
 
+### **REQ-UNLOCK-012**
+
+From Level 14, the system shall let a skill slot be swapped every 7 days instead of every 14 (decided 12/28/2026).
+
+### **REQ-UNLOCK-013**
+
+From Level 17, the system shall show a report on each calendar month that can be opened again (decided 12/28/2026).
+
 # 14\. Day and Logging Requirements
 
 ### **REQ-TIME-001**
@@ -493,6 +505,10 @@ The system shall end a day the user didn't end at 3:00 AM, and shall let the use
 
 A log card shall show the attribute points and any mastery-up the log gave, and no XP. The day's character XP from logs shall show once, as a total next to the day's logs (decided 12/14/2026).
 
+### **REQ-LOG-005**
+
+The system shall let each user create up to 10 activities of their own, after showing close matches from the catalog. The system shall work out their XP, limits and amounts, and shall never let the user set them. Rules: \[PRODUCT\]ACTIVITY\_CATALOG, Your Own Activities (decided 12/28/2026).
+
 # 15\. Look and Feel Requirements
 
 ### **REQ-LOOK-001**
@@ -505,7 +521,11 @@ Every attribute, except Vitality while it's on hold, and every activity shall ha
 
 ### **REQ-LOOK-003**
 
-A finished quest and a level-up shall each open a full screen that shows what was gained. When the device asks for reduced motion, it shall show without animation (decided 12/28/2026).  
+A finished quest and a level-up shall each open a full screen that shows what was gained. When the device asks for reduced motion, it shall show without animation (decided 12/28/2026).
+
+### **REQ-LOOK-004**
+
+The system shall play an opening song on the first visit of each game day, quiet background sound that suits the screen, and sound effects for finished quests, level-ups, achievements and log gains. The user shall be able to stop the song and turn each kind of sound off (decided 12/28/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -545,5 +565,7 @@ The MVP shall be considered functionally complete when a user can:
 * 12/28/2026: v0.19. REQ-UNLOCK-007 to 011 are new, for Round 10: skill swaps and suggestions, identity titles and recaps, the daily focus, fading and the Codex. Avatars come in Round 11 (decided 12/28/2026).  
 * 12/28/2026: v0.20. The Codex opens from Level 5 to 12 (REQ-UNLOCK-011, decided 12/28/2026).  
 * 12/28/2026: v0.21. REQ-CHAR-004, REQ-STREAK-006, REQ-LOG-004 and REQ-LOOK-001 to 003 are new, for Round 11: avatars, the daily login, log cards that show gains, the new look, icons and reward screens (decided 12/28/2026).  
-* 12/28/2026: v0.22. REQ-STREAK-006 covers the login with no streak running (decided 12/28/2026).
+* 12/28/2026: v0.22. REQ-STREAK-006 covers the login with no streak running (decided 12/28/2026).  
+* 12/28/2026: v0.23. REQ-STREAK-007, REQ-UNLOCK-012 and 013 and REQ-LOG-005 are new, for Round 12: the fitness streak, faster skill swaps, monthly reports and your own activities (decided 12/28/2026).  
+* 12/28/2026: v0.24. REQ-LOOK-004 is new, for music and sound in Round 12 (decided 12/28/2026).
 

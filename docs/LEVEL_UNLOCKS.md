@@ -2,7 +2,7 @@
 
 # **Level Unlocks**
 
-**Version: 0.11**  
+**Version: 0.12**  
 **Status:** Draft  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -33,7 +33,7 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 > * **Level 1: 5 skill slots. During onboarding the player fills 1 to 5 of them with skills from any categories, and can fill the rest at any time (decided 12/02/2026).**  
 > * **New skill slots are flexible.** The player chooses which category gets the new slot. An empty slot, or a swap, suggests up to 3 skills the player has logged most in the last 90 days that aren't in a slot (decided 12/28/2026).  
 > * From Level 28 on: 12 skill slots.  
-> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in. The 14 days start after a swap, not when a slot is first filled, so a wrong pick can be fixed right away. Active quests for the old skill stay, and cards for it that haven't been picked are replaced, without using a reroll (decided 12/28/2026).
+> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in. The 14 days start after a swap, not when a slot is first filled, so a wrong pick can be fixed right away. From Level 14, it's 7 days instead of 14, also for a slot swapped before then (Round 12, decided 12/28/2026). Active quests for the old skill stay, and cards for it that haven't been picked are replaced, without using a reroll (decided 12/28/2026).
 
 ### **Quest slots**
 
@@ -90,12 +90,12 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 | 11 | \~5 weeks | **Fourth quest card.** Every quest offer deals 4 cards instead of 3, Standard and Elite. Offers already open keep 3 until new cards are dealt. The shop, where gold buys extras such as cosmetics, opens at this level in a later phase. | System | MVP |
 | 12 | \~6 weeks | **Skill slot** (8 total) and **Standard quest slot** (5 total). The first double unlock. | Both slots | MVP |
 | 13 | \~7 weeks | **Skill upkeep:** attributes and skill mastery start to fade when they go unused, with a warning first and faster recovery (see Skill Upkeep below). Introduced once the player has habits worth keeping. | Rule | MVP |
-| 14 | \~8 weeks | **To be decided:** the Codex moved to Level 5, so this level gets a new unlock in a later pass (B-090, decided 12/28/2026). | Feature | To be decided |
+| 14 | \~8 weeks | **Faster skill swaps:** a skill slot can be swapped every 7 days instead of every 14 (B-090, decided 12/28/2026). | Feature | Round 12 |
 | 15 | \~2.2 months | **Standard quest slot** (6 total). Lands near the point where research suggests many habits become automatic (a median of about 66 days, Lally et al., 2009). | Quest slot | MVP |
 | 16 | \~2.5 months | **Skill slot** (9 total). | Skill slot | MVP |
-| 17 | \~2.9 months | **Monthly reports:** month-by-month progress across categories and skills. | Feature | Post-MVP |
+| 17 | \~2.9 months | **Monthly reports:** month-by-month progress across categories and skills. | Feature | Round 12 |
 | 18 | \~3.4 months | **Standard quest slot** (7 total). | Quest slot | MVP |
-| 19 | \~3.9 months | **Quest chains:** linked quests that build toward a bigger goal. | System | Post-MVP |
+| 19 | \~3.9 months | **Quest chains:** linked quests that build toward a bigger goal. | System | Round 13 |
 | **20** | \~4.4 months | **MAJOR: Veteran.** Skill slot (10 total) and a second Elite quest slot. The identity title advances a tier. Quest upgrade odds improve: 60% Uncommon, 20% Rare and 2% Epic. A recap of everything since Level 10\. | Major | MVP |
 | 21 | \~4.9 months | **Standard quest slot** (8 total). | Quest slot | MVP |
 | 22 | \~5.5 months | **Write your own quests:** goals that aren't in the catalog, with rewards set by type and daily caps. | Feature | Post-MVP |
@@ -161,6 +161,12 @@ One screen at Level 10, covering everything since Level 1, and one at Level 20, 
 * It opens once at the level-up, and stays on the Achievements tab to open again.  
 * A player who is already past the level when this is built gets the title and the recap at their next visit.
 
+## **Monthly Reports**
+
+* From Level 17, the player gets a report on each calendar month, with progress across categories and skills (Round 12, decided 12/28/2026).  
+* It shows the activities and time logged in each category, the skills that grew most, quests completed and attributes gained, each next to the month before (proposed 12/28/2026).  
+* It opens once, at the first visit of the next month, and stays on the Achievements tab with the recaps. The first one covers the month the player reaches Level 17 (proposed 12/28/2026).
+
 ## **Skill Upkeep**
 
 From Level 13, attributes and skill mastery fade when they go unused (decided 12/28/2026). The rules are in \[PROGRESSION\]ATTRIBUTES (Decay and Recovery), and mastery follows the same ones (\[PROGRESSION\]CHARACTER\_AND\_MASTERY).
@@ -184,7 +190,7 @@ At Level 5, the level-up screen shows the Codex first, then names Elite quests b
 
 ## **MVP Coverage**
 
-> * Every level from 1 to 21 has an MVP unlock except Levels 14, 17 and 19, which get something new in a later pass (B-090, decided 12/28/2026). A consistent player reaches Level 21 in about 5 months.  
+> * Every level from 1 to 21 has an MVP unlock except Levels 14 and 17, which come in Round 12, and Level 19, whose quest chains get a round of their own, Round 13 (B-090, decided 12/28/2026). A consistent player reaches Level 21 in about 5 months.  
 > * From Level 22 on, some levels only have post-MVP unlocks. Players won't reach those levels for 5 or more months after launch, so those features can ship after the MVP without leaving early players short.  
 > * Until a post-MVP unlock ships, its level still shows the level-up celebration and the next unlock.
 
@@ -215,4 +221,5 @@ At Level 5, the level-up screen shows the Codex first, then names Elite quests b
 > * 12/27/2026: v0.8. Interest scores are on hold, so skill suggestions and identity titles need another basis by Round 10 (decided 12/27/2026). The better upgrade odds at Levels 20 and 30 are named as unlocks, like upgrades at Level 10 (as built in R7.4).  
 > * 12/28/2026: v0.9. Round 10 decided: the daily focus (Level 7), identity titles and recaps (Levels 10, 20 and 30), skill upkeep for attributes and mastery in the MVP (Level 13), Kren's Codex, skill swaps and skill suggestions (decided 12/28/2026).  
 > * 12/28/2026: v0.10. The Codex starts at Level 5, with one entry at each level to 12, and its entries are approved. Level 5 shows the Codex first, then Elite quests. Levels 14, 17 and 19 wait for new unlocks (B-090, decided 12/28/2026).  
-> * 12/28/2026: v0.11. The avatar's look changes at Levels 10, 20 and 30, from Round 11 (decided 12/28/2026).
+> * 12/28/2026: v0.11. The avatar's look changes at Levels 10, 20 and 30, from Round 11 (decided 12/28/2026).  
+> * 12/28/2026: v0.12. Level 14 unlocks faster skill swaps and Level 17 monthly reports, both in Round 12\. Level 19 keeps quest chains, in Round 13 (decided 12/28/2026).

@@ -2,7 +2,7 @@
 
 # **Activity Catalog**
 
-**Version: 0.21**  
+**Version: 0.22**  
 **Status:** Draft, light version approved for MVP  
 **Last Updated: 12/28/2026**  
 **Owner:** Travis  
@@ -136,6 +136,20 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 > * The Sleep activity (HLT\_SLEEP) is retired (decided 12/15/2026): a night's sleep comes only from the morning check-in, which gives a buff and Sleep mastery XP (\[PROGRESSION\]SLEEP\_SYSTEM). Its rows stay in the catalog, marked inactive, so past logs keep their history. Water on waking (HLT\_MORNINGWATER) is retired the same way (decided 12/15/2026, B-057): a morning glass is logged as Water.  
 > * Sleep and naps are never dealt as quests (decided 12/02/2026), and their quest\_types are empty in the catalog. Activities that support sleep, such as the wind-down routine, being in bed on time and morning light, can be dealt as quests (decided 12/15/2026).
 
+## **Your Own Activities**
+
+> * From Round 12, a player can create an activity the catalog doesn't have (B-088, decided 12/27/2026 and 12/28/2026). The player never sets XP, and only they see the activity.  
+> * Close matches come first. The app asks "Is it one of these?" with activities whose names and search words match, then asks what kind of thing it is and lists what's there. It uses no AI (decided 12/27/2026).  
+> * Copying: if nothing is quite right, the player names the activity, picks the one it's most like, and says whether it's easier, about the same or harder. The copy keeps that activity's category, attribute, unit, XP, buffs, safety note and longest allowed log. Only its skill can be changed, to another in the same category.  
+> * Easier or harder: harder takes 25% off the amount each version needs, and easier adds 25%. Minutes round to the nearest 5, with halves rounded up, and other units to the nearest whole number. A run's 15, 30 and 60 minutes become 10, 25 and 45\. An hour of the harder copy then counts as a third more load, so it fills the day's limit and reaches Overtrained sooner. There's no separate rule for that.  
+> * Standard amounts: if it's like nothing in the catalog, the player picks any skill except Sleep. Light, Moderate and Heavy are 15, 30 and 60 minutes, with the XP every activity pays for those versions. It trains the attribute that most of the skill's activities train, and it gives no buffs. Its intensity scores are the average of the skill's activities, and its longest allowed log is 240 minutes (both proposed 12/28/2026).  
+> * Separate actions: when the closest activity has separate actions, such as golf's putting practice and full round, the new one uses standard amounts with that activity's skill.  
+> * Daily limit: a copy shares the 2 rewarded logs a day of the activity it copies. All of a player's standard-amount activities for one skill share 2 rewarded logs a day.  
+> * It can be created and logged from Level 1\. From Level 2, the player can create Standard quests from it for the usual flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
+> * Its logs count toward streaks, achievements, attributes and the title like any others. They move only quests made for that activity, not quests for the one it copies.  
+> * A player can have up to 10 at a time. Two can't share a name, and none can have the name of a catalog activity.  
+> * Changes: the name can change at any time. A new match, skill or difficulty changes only later logs. Deleting one hides it, keeps its logs and their XP, and frees its place. An active quest for it is dropped, after a warning (proposed 12/28/2026).
+
 ## **Catalog Spreadsheet**
 
 The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit)) with one row per activity version. Its main tabs are Activities (408 rows), Reference (reward values, rarity colors, attributes, specializations and skills) and Effects (buffs and debuffs). A seed script reads it and fills the Activity table. The spreadsheet is the source of truth for activities, the same way LIFE\_CATEGORIES is for categories.
@@ -217,4 +231,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/27/2026: v0.18. Interest from logs is on hold with interest scores (decided 12/27/2026).  
 > * 12/27/2026: v0.19. Added Boxing (B-087): Endurance, 15, 30 or 45 minutes, a step harder than running. The catalog has 411 rows, 387 of them active (decided 12/27/2026).  
 > * 12/28/2026: v0.20. All identity titles are in Round 10 (decided 12/28/2026), and details from the R7.3b build.  
-> * 12/28/2026: v0.21. Every activity has an icon from Round 11, one for each specialization plus nine single activities (B-058, decided 12/28/2026).
+> * 12/28/2026: v0.21. Every activity has an icon from Round 11, one for each specialization plus nine single activities (B-058, decided 12/28/2026).  
+> * 12/28/2026: v0.22. Added Your Own Activities, for Round 12 (B-088). Gym will be renamed Weight training in Round 12, and searching "gym" will still find it (B-089, decided 12/28/2026).
