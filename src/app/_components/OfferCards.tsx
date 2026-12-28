@@ -7,7 +7,17 @@ import { formatAmount, formatFraction, fullPoolLine, howOften, whatToDo } from "
 import { PICK_BLOCK_LINES } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
 import { ModifyCard, type CardChange } from "./ModifyCard";
-import { Button, ErrorNotice, IconButton, ParchmentCard, RerollIcon, SafetyNote, SealIcon, cx } from "./ui";
+import {
+  Button,
+  ErrorNotice,
+  IconButton,
+  ParchmentCard,
+  RerollIcon,
+  SafetyNote,
+  SealIcon,
+  ActivityBadge,
+  cx,
+} from "./ui";
 
 // An offer's cards, with everything a player can do to one: accept, reroll, modify and reset.
 // Used by the quest log for a slot's Random cards and by Create a quest, for Standard and Elite
@@ -130,7 +140,8 @@ function QuestCard(props: {
       }}
     >
       <div className={cx("flex flex-col items-center gap-3", faded)}>
-        <p className="px-9 text-xs text-quiet">
+        <ActivityBadge art={card.art} />
+        <p className="text-xs text-quiet">
           {card.skillName} · {CATEGORY_LABELS[card.category]}
         </p>
         <h3 className="flex flex-col gap-1 text-balance">

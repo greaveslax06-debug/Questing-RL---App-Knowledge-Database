@@ -17,9 +17,10 @@ import type {
   MissedDaysResponse,
 } from "@/lib/types";
 import { EntryList, LogSummary, type DayEntry as Entry } from "./DayEntries";
+import { LogsHeading } from "./LogCard";
 import { ActivityForm, ActivityPicker } from "./Logbook";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "./ui";
+import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, InlineIcon, buttonClass } from "./ui";
 
 // Missed Day Entry (docs/LOGOUT_RITUAL.md): pick one of the days the server lists, add
 // everything done that day, and save it together. Nothing is saved until then, and a saved
@@ -153,7 +154,8 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
 function BackLink({ fromEndDay }: { fromEndDay: boolean }) {
   return (
     <Link href={fromEndDay ? "/end-day" : "/"} className={buttonClass("quietLink", "md", "self-start text-sm")}>
-      {fromEndDay ? "← End the day" : "← Character sheet"}
+      <InlineIcon name="back" />
+      {fromEndDay ? "End the day" : "Character sheet"}
     </Link>
   );
 }
@@ -276,7 +278,8 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
     <header className="flex flex-col gap-1">
       {onBack && (
         <Button variant="quietLink" onClick={onBack} className="self-start text-sm">
-          ← Choose another day
+          <InlineIcon name="back" />
+          Choose another day
         </Button>
       )}
       <Eyebrow>Fill in a missed day</Eyebrow>
@@ -308,12 +311,16 @@ function DayFilled(props: { result: FillMissedDayResponse; fromEndDay: boolean; 
         <Eyebrow>{formatGameDate(filled.gameDate)}</Eyebrow>
         <h1 className="text-4xl font-bold">Your chronicle remembers</h1>
       </header>
-      <LogSummary logs={filled.logs} showXp />
+      <section className="flex flex-col gap-2">
+        <LogsHeading title="What you added" xp={filled.logXp} logs={filled.logs} isToday={false} forQuests={false} />
+        <LogSummary logs={filled.logs} />
+      </section>
       {filled.logs.some((l) => l.safetyNote) && <p className="text-center text-sm">{TAKE_CARE_LINE}</p>}
       <Card className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">
-            <span aria-hidden="true">🔥 </span>Streak
+            <InlineIcon name="flame" className="text-tone tone-streak" />
+            Streak
           </span>
           <span className="shrink-0 font-semibold text-accent">{count === 1 ? "1 day" : `${count} days`}</span>
         </div>

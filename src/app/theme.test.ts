@@ -64,6 +64,11 @@ describe("TC-LOOK-001: the theme's text can be read", () => {
     expect(tooFaint(hall, INKS, grounds)).toEqual([]);
   });
 
+  it("the attributes' names and the day's XP, on the cards that show them", () => {
+    const tones = ["strength", "endurance", "dexterity", "knowledge", "focus", "charisma", "vitality", "gain"];
+    expect(tooFaint(hall, tones, ["background", "backdrop", "surface", "row"])).toEqual([]);
+  });
+
   it("on parchment, its panels and its rows", () => {
     const grounds = ["parchment", "background", "surface", "row", "chosen-from"];
     expect(tooFaint(parchment, INKS, grounds)).toEqual([]);

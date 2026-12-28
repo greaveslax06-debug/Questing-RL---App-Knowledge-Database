@@ -1,8 +1,8 @@
 import "server-only";
 import { SKILL_UPKEEP, SLEEP_CHECK_IN } from "@/server/game/config";
-import type { GameDate } from "@/server/game/gameDay";
+import { shiftGameDate, type GameDate } from "@/server/game/gameDay";
 import { waitingFor } from "@/server/game/streaks";
-import { masteryUpkeep, type Earned, type FadeRules, type Upkeep } from "@/server/game/upkeep";
+import { gainsAsLogged, masteryUpkeep, type Earned, type FadeRules, type Gain, type Upkeep } from "@/server/game/upkeep";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb, pastDays } from "@/server/services/day";
 import type { Tx } from "@/server/services/tx";
 import type { UpkeepView } from "@/lib/types";
@@ -15,8 +15,10 @@ import type { UpkeepView } from "@/lib/types";
 type Db = Pick<Tx, "activityLog" | "character" | "characterSkill" | "sleepCheckIn">;
 
 export type SkillMastery = Upkeep & {
-  /** What each log since fading began came to, doubling included. */
-  gains: ReadonlyMap<string, number>;
+  /** When it was first trained, or null. */
+  firstLoggedAt: Date | null;
+  /** What each log since fading began, or since `gainsFrom`, came to, doubling included. */
+  gains: ReadonlyMap<string, Gain>;
   /** What it had when it left its slot, or null while it's in one or never was. */
   whenItLeft: { total: number; best: number } | null;
 };
@@ -28,16 +30,26 @@ export type Mastery = {
   of: (skillId: string) => SkillMastery;
 };
 
-const NOT_TRAINED: SkillMastery = { total: 0, best: 0, fadesOn: null, recovering: false, gains: new Map(), whenItLeft: null };
+const NOT_TRAINED: SkillMastery = {
+  total: 0,
+  best: 0,
+  fadesOn: null,
+  recovering: false,
+  firstLoggedAt: null,
+  gains: new Map(),
+  whenItLeft: null,
+};
 
 /**
  * Every skill's mastery XP at one moment. With no moment it's by date alone, through the last log:
- * enough for a skill's best, which waiting losses can't change.
+ * enough for a skill's best, which waiting losses can't change. `gainsFrom` also gives what each log
+ * from that date on came to, before fading began.
  */
 export async function loadMastery(
   db: Db,
   characterId: string,
   at: { settledThrough: GameDate | null; today: GameDate | null } = { settledThrough: null, today: null },
+  gainsFrom: GameDate | null = null,
 ): Promise<Mastery> {
   const { upkeepStartsOn, passedOver, skills, skillStays } = await db.character.findUniqueOrThrow({
     where: { id: characterId },
@@ -45,17 +57,20 @@ export async function loadMastery(
       upkeepStartsOn: true,
       passedOver: { select: { gameDate: true } },
       skillStays: true,
-      skills: { select: { skillId: true, totalXp: true, xpWhenItLeft: true, skill: { select: { name: true } } } },
+      skills: { select: { skillId: true, totalXp: true, xpWhenItLeft: true, firstLoggedAt: true, skill: { select: { name: true } } } },
     },
   });
   const entries = new Map<string, (Earned & { at: Date })[]>();
   const add = (skillId: string, entry: Earned & { at: Date }) =>
     entries.set(skillId, [...(entries.get(skillId) ?? []), entry]);
-  if (upkeepStartsOn !== null) {
-    const since = { characterId, gameDate: { gte: upkeepStartsOn } };
+  const from = [upkeepStartsOn && gameDateFromDb(upkeepStartsOn), gainsFrom].flatMap((d) => d ?? []).sort().at(0);
+  if (from !== undefined) {
+    const since = { characterId, gameDate: { gte: gameDateToDb(from) } };
+    // Logs made since then for an earlier day too, such as a filled-in one. The day before covers every time zone.
+    const madeSince = gainsFrom && { loggedAt: { gte: gameDateToDb(shiftGameDate(gainsFrom, -1)) } };
     const [logs, checkIns] = await Promise.all([
       db.activityLog.findMany({
-        where: { ...since, deletedAt: null },
+        where: madeSince ? { characterId, deletedAt: null, OR: [{ gameDate: since.gameDate }, madeSince] } : { ...since, deletedAt: null },
         select: { id: true, gameDate: true, loggedAt: true, skillXpAwarded: true, activity: { select: { skillId: true } } },
       }),
       db.sleepCheckIn.findMany({ where: since }),
@@ -78,7 +93,7 @@ export async function loadMastery(
   }
 
   const bySkill = new Map(
-    skills.map(({ skillId, totalXp, xpWhenItLeft }): [string, SkillMastery] => {
+    skills.map(({ skillId, totalXp, xpWhenItLeft, firstLoggedAt }): [string, SkillMastery] => {
       const rules: FadeRules = {
         startsOn: upkeepStartsOn && gameDateFromDb(upkeepStartsOn),
         passedOver: passedOver.map((p) => gameDateFromDb(p.gameDate)),
@@ -94,7 +109,9 @@ export async function loadMastery(
       );
       const params = { earnedTotal: totalXp, entries: inOrder, rules, today: at.today };
       const left = xpWhenItLeft === null ? null : masteryUpkeep({ ...params, upTo: xpWhenItLeft });
-      return [skillId, { ...masteryUpkeep(params), whenItLeft: left && { total: left.total, best: left.best } }];
+      const mastery = masteryUpkeep(params);
+      const gains = gainsFrom === null ? mastery.gains : gainsAsLogged(inOrder, mastery.gains);
+      return [skillId, { ...mastery, gains, firstLoggedAt, whenItLeft: left && { total: left.total, best: left.best } }];
     }),
   );
   return { ...at, of: (skillId) => bySkill.get(skillId) ?? NOT_TRAINED };
@@ -117,9 +134,9 @@ export async function upkeepMoment(
   return { settledThrough: closedThrough, today: gameDate };
 }
 
-/** Every skill's mastery XP as the player sees it now. */
-export async function masteryNow(db: Db, characterId: string, now: Date): Promise<Mastery> {
-  return loadMastery(db, characterId, await upkeepMoment(db, characterId, now));
+/** Every skill's mastery XP as the player sees it now. See `loadMastery` for `gainsFrom`. */
+export async function masteryNow(db: Db, characterId: string, now: Date, gainsFrom: GameDate | null = null): Promise<Mastery> {
+  return loadMastery(db, characterId, await upkeepMoment(db, characterId, now), gainsFrom);
 }
 
 /** Notes a skill put in a slot on a game date: its days without practice start there. */

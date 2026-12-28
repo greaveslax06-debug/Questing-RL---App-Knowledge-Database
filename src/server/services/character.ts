@@ -61,6 +61,7 @@ import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/title
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
+import { artOf, type ActivityArt } from "@/lib/activityArt";
 import { shownActivity } from "@/lib/format";
 import type {
   ActiveEliteQuestView,
@@ -652,6 +653,7 @@ async function cardViews(
     return {
       position: card.position,
       activityCode: activity.code,
+      art: artOf(activity),
       ...shownActivity(activity),
       skillName: activity.skill.name,
       category: activity.category,
@@ -714,13 +716,23 @@ async function upgradeOfferView(
   const about = upgrade
     ? await prisma.activity.findMany({
         where: { id: { in: upgrade.objectives.map((o) => o.activityId) } },
-        select: { id: true, name: true, unit: true, versionsDifferBy: true, safetyNote: true },
+        select: {
+          id: true,
+          name: true,
+          unit: true,
+          versionsDifferBy: true,
+          safetyNote: true,
+          activityGroup: true,
+          specialization: true,
+          attribute: true,
+        },
       })
     : [];
   const ask = (
-    activity: Parameters<typeof shownActivity>[0] & { safetyNote: string | null },
+    activity: Parameters<typeof shownActivity>[0] & ActivityArt & { safetyNote: string | null },
     { targetAmount, sessions }: { targetAmount: number; sessions: number | null },
   ): QuestAskView => ({
+    art: artOf(activity),
     ...shownActivity(activity),
     targetAmount,
     sessions,
@@ -746,6 +758,7 @@ function questView(quest: QuestRow, stale: boolean): ActiveQuestView {
     id: quest.id,
     rarity: quest.rarity,
     activityCode: objective.activity.code,
+    art: artOf(objective.activity),
     ...shownActivity(objective.activity),
     skillName: objective.activity.skill.name,
     pickedAt: quest.pickedAt.toISOString(),
@@ -779,6 +792,7 @@ function eliteQuestView(
       return {
         id: o.id,
         activityCode: o.activity.code,
+        art: artOf(o.activity),
         ...shownActivity(o.activity),
         skillName: o.activity.skill.name,
         amount: o.targetAmount,
@@ -807,13 +821,14 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     where: { characterId, status: "COMPLETED" },
     orderBy: { completedAt: "desc" },
     take: COMPLETED_QUESTS_SHOWN,
-    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true, versionsDifferBy: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true } } } } },
   });
   const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({
     id: q.id,
     kind: q.kind,
     rarity: q.rarity,
+    art: artOf(q.objectives[0].activity),
     ...shownActivity(q.objectives[0].activity),
     related: q.objectives.slice(1).map((o) => shownActivity(o.activity).activityName),
     targetAmount: q.objectives[0].targetAmount,

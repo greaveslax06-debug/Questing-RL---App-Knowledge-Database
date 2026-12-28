@@ -5,7 +5,7 @@ import { formatGameDate } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet, SkillSlotView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Button, Chip, ErrorNotice, Panel } from "./ui";
+import { Button, Chip, ErrorNotice, Panel, InlineIcon } from "./ui";
 
 // Choosing a skill for a slot: filling an empty one, or swapping the skill in a filled one
 // (docs/LEVEL_UNLOCKS.md, Skill slots). Both suggest what the player has been logging.
@@ -62,7 +62,7 @@ function ChooseSkill(props: {
           <div className="flex flex-wrap gap-2">
             {skillSlots.suggested.map(({ id, name }) => (
               <Chip key={id} selected={picked === id} aria-pressed={picked === id} onClick={() => toggle(id, name)}>
-                {picked === id ? "✓ " : ""}
+                {picked === id && <InlineIcon name="check" />}
                 {name}
               </Chip>
             ))}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { searchSkillsByActivity } from "@/lib/search";
 import type { ActivityOption, InterestsByCategory, SkillOption, SkillsByCategory, SkillsResponse } from "@/lib/types";
-import { Card, Chip, Input } from "./ui";
+import { Card, Chip, Input, InlineIcon } from "./ui";
 
 // Two ways to find a skill: search by what you do ("rock climbing" finds Climbing), or
 // open a category and browse every skill in it. Used at character creation and when
@@ -55,7 +55,7 @@ export function SkillChooser(props: {
     const disabled = !isSelected && (full || unavailable?.has(id) === true);
     return (
       <Chip key={id} selected={isSelected} aria-pressed={isSelected} disabled={disabled} onClick={() => onToggle(id)}>
-        {isSelected ? "✓ " : ""}
+        {isSelected && <InlineIcon name="check" />}
         {name}
       </Chip>
     );

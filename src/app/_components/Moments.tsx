@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AttributeTone } from "@/lib/activityArt";
 import { formatList, questKindName, reducedXpLine, withRelated } from "@/lib/format";
 import type { CodexEntryView, GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
 import { CodexText } from "./Codex";
@@ -131,7 +132,7 @@ function streakMoment(events: readonly StreakEvent[], key: string): Moment {
   if (moments.length === 1) return moments[0];
   return {
     key,
-    icon: "🌅",
+    icon: "sunrise",
     eyebrow: "Your streaks",
     title: "A new dawn",
     // A broken streak's message says which one it is. The others are named here.
@@ -162,7 +163,7 @@ function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
   if (broken) {
     return {
       key,
-      icon: "🌄",
+      icon: "sunrise",
       eyebrow: "A fresh start",
       title: FRESH_START[unit],
       detail: broken.message,
@@ -175,9 +176,9 @@ function oneStreakMoment(events: readonly StreakEvent[], key: string): Moment {
     earned === 0 ? null : earned === 1 ? "Ilyra grants you her Grace." : `Ilyra grants you ${earned} Grace.`;
   if (usedLine) {
     // A used Grace can be re-earned at once; say so after the cover.
-    return { key, icon: "🌅", eyebrow: name ?? "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };
+    return { key, icon: "sunrise", eyebrow: name ?? "Ilyra's Grace", title: "Your streak lives on", detail: usedLine, lines: earnedLine ? [earnedLine, ...lines] : lines };
   }
-  return { key, icon: "🌅", eyebrow: name ? `${name} Grace earned` : "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
+  return { key, icon: "sunrise", eyebrow: name ? `${name} Grace earned` : "Grace earned", title: "Ilyra's Grace", detail: earnedLine ?? undefined, lines };
 }
 
 const BACKFILL_LINES = 8;
@@ -189,7 +190,7 @@ function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" 
   const more = count - shown.length;
   return {
     key,
-    icon: "🏆",
+    icon: "trophy",
     eyebrow: count === 1 ? "Achievement unlocked" : `${count} achievements unlocked`,
     title: "Your deeds are remembered",
     detail: e.xpTotal > 0 ? `For the adventures you've already had. +${e.xpTotal} XP` : "For the adventures you've already had.",
@@ -205,7 +206,7 @@ function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key:
     const [skill] = e.skills;
     return {
       key,
-      icon: "🌟",
+      icon: "star",
       eyebrow: "Mastery revealed",
       title: `${skill.skillName}, Mastery ${skill.mastery}`,
       detail: !e.returning
@@ -221,7 +222,7 @@ function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key:
   }
   return {
     key,
-    icon: "🌟",
+    icon: "star",
     eyebrow: "Mastery revealed",
     title: "Your practice was never lost",
     detail: "Everything you logged before these skills had a slot now counts.",
@@ -236,13 +237,16 @@ function masteryMoment(e: Extract<GameEvent, { type: "MASTERY_REVEALED" }>, key:
 function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" }>, key: string): Moment {
   return {
     key,
-    icon: "💪",
+    icon: "strength",
     eyebrow: "Attributes",
     title: "Your training shows",
     detail: "Everything you've logged so far has built your attributes.",
     lines: e.attributes.map((a) => `${a.name} ${a.level}`),
   };
 }
+
+/** An attribute's own icon goes by its name. */
+const attributeIcon = (name: string) => name.toLowerCase() as AttributeTone;
 
 const TITLE_LINES = {
   FIRST: "For the path you walk most.",
@@ -262,7 +266,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "⚔️",
+            icon: "swords",
             eyebrow: `${questKindName(e)} complete`,
             title: e.activityName,
             detail: `+${e.xpPaid} XP`,
@@ -273,7 +277,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "🏆",
+            icon: "trophy",
             eyebrow: "Achievement unlocked",
             title: e.title,
             detail: e.description,
@@ -285,7 +289,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "🔥",
+            icon: "flame",
             eyebrow: e.streak.name ? `${e.streak.name} Streak restored` : "Streak restored",
             title: "Your streak lives on",
             detail: `That ${e.streak.unit} counts after all.`,
@@ -296,7 +300,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "🌅",
+            icon: "sunrise",
             eyebrow: e.streak.name ? `${e.streak.name} Grace returned` : "Grace returned",
             title: "Ilyra's Grace",
             detail: `You didn't need it that ${e.streak.unit} after all.`,
@@ -313,7 +317,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "🎖️",
+            icon: "medal",
             eyebrow: e.change === "FIRST" ? "Your first title" : "A new title",
             title: e.title,
             detail: TITLE_LINES[e.change],
@@ -322,11 +326,11 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
       case "RECAP_READY":
         return [{ key, ...recapMoment(e.recap), recap: e.recap }];
       case "ATTRIBUTE_LEVEL_UP":
-        return [{ key, icon: "💪", eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
+        return [{ key, icon: attributeIcon(e.name), eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
       case "ATTRIBUTE_RESTORED":
-        return [{ key, icon: "💪", eyebrow: "Welcome back", title: `${e.name} is back to\u00a0${e.to}` }];
+        return [{ key, icon: attributeIcon(e.name), eyebrow: "Welcome back", title: `${e.name} is back to\u00a0${e.to}` }];
       case "MASTERY_RESTORED":
-        return [{ key, icon: "📈", eyebrow: "Welcome back", title: `${e.skillName} is back to Mastery ${e.to}` }];
+        return [{ key, icon: "crown", eyebrow: "Welcome back", title: `${e.skillName} is back to Mastery ${e.to}` }];
       case "LEVEL_UP": {
         const next = nextUnlockLine(nextUnlock);
         const lines = [...unlockLines(e.unlocks), ...(next ? [next] : [])];
@@ -334,7 +338,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "✨",
+            icon: "sparkle",
             eyebrow: "Level up!",
             title: `Level ${e.to}`,
             // The Codex comes before everything else the level brings (docs/LEVEL_UNLOCKS.md).
@@ -347,7 +351,7 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [
           {
             key,
-            icon: "📖",
+            icon: "reading",
             eyebrow: "A new power",
             title: "Kren's Codex",
             lines: [CODEX_OPENS],
@@ -362,9 +366,9 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
           },
         ];
       case "NEW_SKILL":
-        return [{ key, icon: "🌱", eyebrow: "New skill", title: e.skillName, detail: "Reached Mastery 1. Your training begins." }];
+        return [{ key, icon: "sprout", eyebrow: "New skill", title: e.skillName, detail: "Reached Mastery 1. Your training begins." }];
       case "SKILL_LEVEL_UP":
-        return [{ key, icon: "📈", eyebrow: "Mastery up", title: e.skillName, detail: `Reached Mastery ${e.to}.` }];
+        return [{ key, icon: "crown", eyebrow: "Mastery up", title: e.skillName, detail: `Reached Mastery ${e.to}.` }];
       default:
         return [];
     }

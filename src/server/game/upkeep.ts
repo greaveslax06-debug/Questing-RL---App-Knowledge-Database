@@ -48,7 +48,7 @@ function afterLoss(total: number, best: number, { lossPercent, whole }: FadeRule
  * What earning `amount` adds: double until the total is back at its best, then the usual amount.
  * So fading on purpose gains nothing (EX-XP-023).
  */
-function recovered(amount: number, missing: number, whole: boolean): number {
+export function recovered(amount: number, missing: number, whole: boolean): number {
   const toRecover = missing / SKILL_UPKEEP.recoveryRate;
   const gain = amount <= toRecover ? amount * SKILL_UPKEEP.recoveryRate : missing + (amount - toRecover);
   return whole ? Math.floor(gain) : gain;
@@ -113,6 +113,7 @@ export function followUpkeep(start: number, rules: FadeRules) {
       return gain;
     },
     total: () => total,
+    best: () => best,
     /** Where it stands on `today`. */
     on(today: GameDate): Upkeep {
       advance(today);
@@ -135,12 +136,16 @@ export function followUpkeep(start: number, rules: FadeRules) {
   };
 }
 
+/** What one log or check-in came to: where the skill stood before it, what it added and the total after. */
+export type Gain = { before: { total: number; best: number }; added: number; total: number };
+
 /** What one log or check-in earned for a skill. */
 export type Earned = { id: string; gameDate: GameDate; amount: number; practiced: boolean };
 
 /**
  * A skill's mastery with fading. `earnedTotal` is everything it ever earned, and `entries` what it
- * earned since the days started, in order. `gains` is what each entry came to, once doubled.
+ * earned lately, in order: at least since the days started. `gains` is what each entry came to, once
+ * doubled.
  */
 export function masteryUpkeep(params: {
   earnedTotal: number;
@@ -150,20 +155,48 @@ export function masteryUpkeep(params: {
   rules: FadeRules;
   /** Null stops at the last entry, for a total by date alone. */
   today: GameDate | null;
-}): Upkeep & { gains: Map<string, number> } {
+}): Upkeep & { gains: Map<string, Gain> } {
   const { earnedTotal, entries, rules } = params;
   const upTo = params.upTo ?? earnedTotal;
   let left = Math.max(0, earnedTotal - entries.reduce((sum, e) => sum + e.amount, 0));
   const before = Math.min(left, upTo);
   left = upTo - before;
   const mastery = followUpkeep(before, rules);
-  const gains = new Map<string, number>();
+  const gains = new Map<string, Gain>();
   for (const { id, gameDate, amount, practiced } of entries) {
     const counts = Math.min(amount, left);
     left -= counts;
-    gains.set(id, mastery.earn(gameDate, counts, practiced));
+    mastery.advance(gameDate);
+    const standing = { total: mastery.total(), best: mastery.best() };
+    const added = mastery.earn(gameDate, counts, practiced);
+    gains.set(id, { before: standing, added, total: mastery.total() });
   }
   const last = params.today ?? entries.at(-1)?.gameDate ?? rules.startsOn;
   const state = last === null ? { total: before, best: before, fadesOn: null, recovering: false } : mastery.on(last);
   return { ...state, gains };
+}
+
+/**
+ * The same gains in the order they were logged, for what each log's card says it brought. They
+ * differ only when a past day was added to: its logs count on that day, but the player already had
+ * what the later days' logs earned.
+ */
+export function gainsAsLogged(
+  entries: readonly { id: string; gameDate: GameDate; at: Date }[],
+  gains: ReadonlyMap<string, Gain>,
+): Map<string, Gain> {
+  const added = (e: { id: string }) => gains.get(e.id)?.added ?? 0;
+  return new Map(
+    entries.flatMap((entry): [string, Gain][] => {
+      const gain = gains.get(entry.id);
+      if (!gain) return [];
+      const shift = entries.reduce((sum, other) => {
+        if (other.gameDate > entry.gameDate && other.at < entry.at) return sum + added(other);
+        if (other.gameDate < entry.gameDate && other.at > entry.at) return sum - added(other);
+        return sum;
+      }, 0);
+      const { total, best } = gain.before;
+      return [[entry.id, { ...gain, before: { total: total + shift, best: best + shift }, total: gain.total + shift }]];
+    }),
+  );
 }

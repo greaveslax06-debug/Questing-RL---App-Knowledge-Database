@@ -36,7 +36,7 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <Eyebrow>{formatGameDate(props.today.gameDate)}</Eyebrow>
-        <h1 className="text-4xl font-bold">Log an activity</h1>
+        <h1 className="text-4xl font-bold">Log activity</h1>
       </header>
       <Logbook catalog={props.catalog} today={props.today} onToday={props.onToday} turnIn={turnIn} />
     </div>

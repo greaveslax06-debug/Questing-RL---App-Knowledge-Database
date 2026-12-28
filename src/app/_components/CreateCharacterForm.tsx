@@ -19,7 +19,7 @@ import {
   type IntakeScreen,
 } from "./IntakeFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Card, Chip, Eyebrow, Input } from "./ui";
+import { Card, Chip, Eyebrow, Input, GameIcon, InlineIcon } from "./ui";
 
 // Six short steps: name, the three intake screens, starter skills, your day. Every question
 // says why it's asked (docs/CHARACTER_CREATION.md, Design Rules). The server checks
@@ -183,7 +183,8 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
                   <div className="flex flex-wrap gap-2">
                     {skillNames(catalog, picks).map((s) => (
                       <Chip key={s.id} selected onClick={() => togglePick(s.id)} aria-label={`Remove ${s.name}`}>
-                        {s.name} ✕
+                        {s.name}
+                        <GameIcon name="close" className="ml-1.5 inline-block size-text align-text-bottom" />
                       </Chip>
                     ))}
                   </div>
@@ -212,7 +213,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
                               disabled={!selected && picks.length >= MAX_STARTER_SKILLS}
                               onClick={() => togglePick(s.id)}
                             >
-                              {selected ? "✓ " : ""}
+                              {selected && <InlineIcon name="check" />}
                               {s.name}
                             </Chip>
                           );

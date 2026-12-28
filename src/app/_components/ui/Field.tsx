@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { cx } from "./cx";
+import { GameIcon } from "./icons";
 
 const FIELD = "min-h-touch border-2 border-frame bg-row text-foreground disabled:opacity-60";
 
@@ -14,6 +15,16 @@ export function Input({
       className={cx(FIELD, "min-w-0", size === "md" ? "rounded-lg px-3 py-2" : "rounded-md px-2 py-1", className)}
       {...props}
     />
+  );
+}
+
+/** A framed search box with its magnifying glass. The whole box can be tapped. Give it an `aria-label`. */
+export function SearchField({ className, ...props }: Omit<ComponentPropsWithoutRef<"input">, "type">) {
+  return (
+    <label className={cx("flex cursor-text items-center gap-3 rounded-lg frame bg-surface px-4 py-1 focus-within:border-accent", className)}>
+      <GameIcon name="search" className="size-6 text-quiet" />
+      <input type="search" className="min-h-touch w-full min-w-0 bg-transparent text-lg outline-none" {...props} />
+    </label>
   );
 }
 

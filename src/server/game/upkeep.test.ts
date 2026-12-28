@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { shiftGameDate, type GameDate } from "./gameDay";
-import { followUpkeep, masteryUpkeep, type Earned, type FadeRules } from "./upkeep";
+import { followUpkeep, gainsAsLogged, masteryUpkeep, type Earned, type FadeRules } from "./upkeep";
 
 const START = "2027-01-01"; // Level 13
 const on = (days: number): GameDate => shiftGameDate(START, days);
@@ -82,7 +82,7 @@ describe("losing", () => {
 describe("coming back", () => {
   it("TC-FADE-002: counts double up to its best, then the usual amount", () => {
     const back = mastery([log(16, 6), log(16, 6, "b"), log(17, 6)], 17); // 20 to win back
-    expect([...back.gains.values()]).toEqual([12, 10, 6]);
+    expect([...back.gains.values()].map((g) => g.added)).toEqual([12, 10, 6]);
     expect(back).toMatchObject({ total: 1008, best: 1008, recovering: false });
     expect(mastery([log(16, 6)], 16)).toMatchObject({ total: 992, best: 1000, recovering: true });
   });
@@ -124,5 +124,30 @@ describe("attributes", () => {
     const strength = followUpkeep(50, attribute);
     strength.earn(on(16), 0.5, true);
     expect(strength.on(on(16))).toEqual({ total: 50, best: 50, fadesOn: null, recovering: false });
+  });
+});
+
+describe("what each log came to", () => {
+  it("gives where the skill stood before it and after it, even before fading begins", () => {
+    const entries = [
+      { id: "a", gameDate: on(3), amount: 10, practiced: true },
+      { id: "b", gameDate: on(3), amount: 5, practiced: true },
+    ];
+    const { gains } = masteryUpkeep({ earnedTotal: 40, entries, rules: { ...skill, startsOn: null }, today: on(4) });
+    expect(gains.get("a")).toEqual({ before: { total: 25, best: 25 }, added: 10, total: 35 });
+    expect(gains.get("b")).toEqual({ before: { total: 35, best: 35 }, added: 5, total: 40 });
+  });
+
+  it("goes by when it was logged: a day filled in later comes after what the player already had", () => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 11, 28, 12, minute));
+    const entries = [
+      { id: "filled", gameDate: on(1), amount: 10, practiced: true, at: at(5) },
+      { id: "today", gameDate: on(3), amount: 13, practiced: true, at: at(0) },
+    ];
+    const { gains } = masteryUpkeep({ earnedTotal: 23, entries, rules: { ...skill, startsOn: null }, today: on(3) });
+    expect(gains.get("today")).toMatchObject({ before: { total: 10 }, total: 23 });
+    const logged = gainsAsLogged(entries, gains);
+    expect(logged.get("today")).toEqual({ before: { total: 0, best: 0 }, added: 13, total: 13 });
+    expect(logged.get("filled")).toEqual({ before: { total: 13, best: 13 }, added: 10, total: 23 });
   });
 });

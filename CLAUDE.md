@@ -27,7 +27,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2), avatars (R11.3), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
+**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -246,7 +246,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and Missed Day Entry follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
   - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change that band (only the buffs, below), unless one undoes the quest and it's completed again.
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
-  - A log, or a quest's moment, says in one gentle line when its XP was reduced (`reducedPool`).
+  - The day's logs, or a quest's moment, say in one gentle line when XP was reduced (`reducedPool`).
 - **Room check:** no Standard card is dealt or rerolled in for a pool at a fill of 1 or more today, before the usual card order. Cards already dealt stay.
 - **Smaller offers (decided 12/13/2026):** with the Physical and Mental pools both full, only the Recovery activities are left (23, and 16 of them before any waiting one is chosen). When they run short an offer has 1 or 2 cards. With none left, the slot stays empty with a short message, and the next sheet load that finds something to deal fills it (a new day always does).
 - **In code:** rules are in `game/attributes.ts`, the service is `services/attributes.ts` (`creditAttributes` runs inside `settleDay`; `loadDayPools` gives a day's logs and optimal loads; `fullPoolsToday` is the room check). Sums are rounded only for results and when compared with a limit (`settle`), so ten 3-minute logs count as a full 30 minutes.
@@ -300,6 +300,11 @@ Well Rested follows the sleep check-in (below).
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
 - **Names:** the catalog's are "Activity - version". The server sends what the player sees through `shownActivity` (`lib/format.ts`): "Run", or "Golf - Driving range" when versions are different actions, and the unit in the activity's own word (3 "meals"). Never send `activity.name` to a screen. Quests read as `whatToDo`: "Run for 30 minutes", "Water: 6 cups". Elite ones add `howOften`: "3 sessions, one a day".
+- **The log screen (R11.2):** search, quick picks, the category lists, then the day's logs. The message after a log names it with its mastery XP, never its character XP.
+- **Log cards (R11.2):** each log shows what it added to its attribute, a bar with the new part in cream, and any mastery it raised, but no XP. The day's XP from logs shows once, by the heading, with a line for each reason a log paid less.
+  - **What a log added** is the day's credit with it, less the credit without it, in the order logged (`logCredits`, `game/attributes.ts`). The logs' shares add up to the day's credit. A log that added nothing says so in words, and Vitality's show no points.
+  - "Mastery up" shows only for a skill in a slot, on the log that raised it when it was made (`masteryRise`, `gainsAsLogged`).
+  - End the day, Missed Day Entry and finishing yesterday use the same cards. In code: `LogCard.tsx`, `lib/paidLess.ts`, `logViews` (`services/logs.ts`).
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections (Q8):** tapping a log opens it for editing (`EditLog` in `Logbook.tsx`; `correctLog`, `services/logs.ts`).
   - The player can change a log's activity, action, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
@@ -470,6 +475,8 @@ All built (R7.1 to R7.4).
   - **The look (R11.1):** the Guild Hall at Night, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest.
   - Softer text is `text-quiet`, never an opacity. Inside `parchment` the same tokens turn to ink, so a component works on both.
   - Text needs a contrast of 4.5:1 (`theme.test.ts` checks the theme's colors), anything tapped is at least 44 pixels (`min-h-touch`), and nothing is cut off at 320 pixels wide.
+  - **Icons (R11.2):** never an emoji, which a test checks. `GameIcon` draws one by name from `ui/drawings.ts`, and `InlineIcon` one in a line of text. A new one is drawn in the same line style.
+  - An activity's icon is its own or its specialization's, matched by activity group in `lib/activityArt.ts`, in its attribute's color (grey for Vitality). Use `ActivityIcon` on dark and `ActivityBadge` on parchment, and `AttributeIcon` or `AttributeBadge` for an attribute. A new specialization needs an icon there, or a test fails.
   - Rarity always shows its name beside its color. Google's sign-in button keeps Google's own dark style.
 - **Player-facing text:**
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".

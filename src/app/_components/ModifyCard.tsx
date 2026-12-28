@@ -6,8 +6,20 @@ import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { activityBaseName, formatAmount, howOften, unitName, whatToDo } from "@/lib/format";
 import { searchActivities } from "@/lib/search";
 import type { ActivitiesResponse, ActivityOption, AttributeView, QuestCardView, QuestKind } from "@/lib/types";
-import { SearchResult } from "./Logbook";
-import { Button, ErrorNotice, Input, Panel, RadioRow, RowButton, SafetyNote, Select, Tabs, type TabItem } from "./ui";
+import { ActivityName, SearchResult } from "./Logbook";
+import {
+  Button,
+  ErrorNotice,
+  Input,
+  Panel,
+  RadioRow,
+  RowButton,
+  SafetyNote,
+  Select,
+  Tabs,
+  ActivityBadge,
+  type TabItem,
+} from "./ui";
 
 // Modifying a quest card (docs/QUEST_SYSTEM.md, Modifying a card): find an activity by search,
 // by attribute or by skill, then set its target. Where an activity's versions are different actions,
@@ -121,8 +133,9 @@ export function ModifyCard(props: {
         />
       ) : (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <p>
+          <div className="flex items-center gap-3">
+            <ActivityBadge art={activity} />
+            <p className="min-w-0 flex-1">
               <span className="block font-semibold">{isElite ? shownName(activity) : activityBaseName(activity.name)}</span>
               <span className="text-sm text-quiet">
                 {activity.skillName} · {CATEGORY_LABELS[activity.category]}
@@ -276,7 +289,7 @@ function ActivityFinder(props: {
           {groupActivities(listed).sort(byLabel).map((g) => (
             <li key={g.group}>
               <RowButton onClick={() => props.onPick(g.versions)}>
-                <span>{g.label}</span>
+                <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
                 <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
               </RowButton>
             </li>

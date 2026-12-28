@@ -5,7 +5,7 @@ import { SLEEP_RATINGS, SLEEP_RATING_LABELS, type SleepRating } from "@/lib/slee
 import { streakLength } from "@/lib/streaks";
 import type { ApiError, CharacterResponse, CharacterSheet, GameEvent, SleepCheckInView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
-import { ErrorNotice, MomentDialog, Panel, ToggleButton, type MomentContent } from "./ui";
+import { ErrorNotice, MomentDialog, Panel, ToggleButton, InlineIcon, type MomentContent } from "./ui";
 
 // The morning sleep check-in (docs/SLEEP_SYSTEM.md): a one-tap rating. It's asked once on
 // opening the app, under the player's streaks, and stays on the Character tab until midnight.
@@ -68,7 +68,8 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
   return (
     <Panel className="flex flex-col gap-3">
       <h2 className="text-xl font-semibold">
-        <span aria-hidden="true">🌙 </span>How did you sleep last night?
+        <InlineIcon name="moon" />
+        How did you sleep last night?
       </h2>
       <Ratings rating={checkIn.rating} busy={busy} onPick={(rating) => void pick(rating)} />
       <p role="status" className="text-sm text-quiet">
@@ -84,7 +85,7 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
 function streakMoment(sheet: CharacterSheet): MomentContent {
   const { count, unit, message, todayMarked } = sheet.streak;
   return {
-    icon: count > 0 ? "🔥" : "🌅",
+    icon: count > 0 ? "flame" : "sunrise",
     eyebrow: "A new day",
     title: count > 0 ? `Streak: ${streakLength(count, unit)}` : "The dawn is yours",
     lines: [
@@ -139,7 +140,7 @@ export function MorningCheckIn(props: {
     return (
       <MomentDialog
         moment={{
-          icon: does ? "🌟" : "🌙",
+          icon: does ? "star" : "moon",
           eyebrow: "Last night",
           title: does ? "Well Rested" : SLEEP_RATING_LABELS[rating],
           lines: [does ? `${does} until midnight.` : ROUGH_NIGHT],

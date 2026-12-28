@@ -34,11 +34,16 @@ import {
   Eyebrow,
   Panel,
   ProgressBar,
-  type ProgressTone,
   Tabs,
   Tag,
+  AttributeBadge,
+  InlineIcon,
   buttonClass,
   type TabItem,
+  type GameIconName,
+  type ProgressTone,
+  attributeBarTone,
+  cx,
 } from "./ui";
 import { SleepCard } from "./SleepCheckIn";
 import { XpReward } from "./XpReward";
@@ -69,7 +74,8 @@ function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
     <div className="flex flex-col gap-5">
       <Link href="/log" className={buttonClass("hero", "xl", "flex flex-col items-center gap-1 text-center")}>
         <span>
-          <span aria-hidden="true">⚔️ </span>Log an activity
+          <InlineIcon name="swords" />
+          Log an activity
         </span>
         <span className="font-sans text-sm font-semibold">
           Record a deed and earn your XP
@@ -167,7 +173,7 @@ function Streaks({ sheet }: { sheet: CharacterSheet }) {
   );
 }
 
-const STREAK_ICONS: Record<StreakView["unit"], string> = { day: "🔥", night: "🌙", week: "⚒️" };
+const STREAK_ICONS: Record<StreakView["unit"], GameIconName> = { day: "flame", night: "moon", week: "hammer" };
 
 /** Whether the period under way counts yet, and what would make it. */
 function streakStatus({ unit, todayMarked, week }: StreakView, slept: SleepRating | null): string {
@@ -190,11 +196,14 @@ function Streak({ streak, status }: { streak: StreakView; status: string }) {
     <details className="flex flex-col gap-2">
       <summary className="cursor-pointer">
         <span className="font-semibold">
-          <span aria-hidden="true">{STREAK_ICONS[streak.unit]} </span>
+          <InlineIcon name={STREAK_ICONS[streak.unit]} className="text-tone tone-streak" />
           {streak.name ?? "Streak:"} {length}
         </span>
         <span className="ml-3 text-sm text-quiet" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
-          <span aria-hidden="true">🌅 {streak.graceHeld}</span>
+          <span aria-hidden="true">
+            <InlineIcon name="sunrise" className="text-accent" />
+            {streak.graceHeld}
+          </span>
         </span>
         <span className="block text-sm text-quiet">{status}</span>
       </summary>
@@ -236,7 +245,7 @@ function QuestSource(props: {
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">{props.children}</div>
-        <ChevronIcon className="mt-0.5 size-5 text-quiet group-open:rotate-180" />
+        <ChevronIcon className={cx("size-5 text-quiet group-open:rotate-180", source.kind === "ATTRIBUTE" ? "mt-2" : "mt-0.5")} />
       </summary>
       {createKinds.length === 1 && (
         <Link href={createQuestHref(source, createKinds[0])} className={buttonClass("primary", "md", "mt-3 block text-center")}>
@@ -260,16 +269,6 @@ function QuestSource(props: {
   );
 }
 
-/** Each attribute's bar has its own color. */
-const ATTRIBUTE_TONES: Record<string, ProgressTone> = {
-  STR: "strength",
-  END: "endurance",
-  DEX: "dexterity",
-  KNO: "knowledge",
-  FOC: "focus",
-  CHA: "charisma",
-};
-
 /** An achievement's bar takes the color of what it counts. Quests are gold. */
 const ACHIEVEMENT_TONES: Record<AchievementProgressKind, ProgressTone> = {
   level: "xp",
@@ -287,8 +286,9 @@ function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; 
         {attributes.map((a) => (
           <li key={a.code}>
             <QuestSource source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} createKinds={createKinds}>
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-lg font-semibold">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-lg font-semibold">
+                  <AttributeBadge attribute={a.code} />
                   {a.name} {a.level}
                 </h3>
                 <p className="text-right text-xs text-quiet">
@@ -302,7 +302,7 @@ function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; 
                 value={a.pointsIntoLevel}
                 max={a.pointsForNextLevel ?? a.pointsIntoLevel}
                 percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
-                tone={ATTRIBUTE_TONES[a.code]}
+                tone={attributeBarTone(a.code)}
               />
               {a.upkeep && (
                 <p className="text-sm">{upkeepLine({ upkeep: a.upkeep, name: a.name, label: a.name, level: a.level })}</p>
@@ -331,7 +331,8 @@ function EndDay({ ended }: { ended: boolean }) {
   return (
     <div className="flex flex-col gap-1 text-center">
       <Link href="/end-day" className={buttonClass("secondary", "lg")}>
-        <span aria-hidden="true">🌙 </span>End the day
+        <InlineIcon name="moon" />
+        End the day
       </Link>
       <p className="text-sm text-quiet">
         {ended
@@ -647,7 +648,7 @@ function EarnedAchievements(props: { title: string; items: AchievementsView["ear
           <Card as="li" key={a.code} padding="sm" className="flex flex-col gap-0.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-semibold">
-                <span aria-hidden="true">🏆 </span>
+                <InlineIcon name="trophy" className="text-accent" />
                 {a.title}
               </span>
               <span className="shrink-0 text-xs text-quiet">{formatDate(a.unlockedAt, props.timeZone)}</span>

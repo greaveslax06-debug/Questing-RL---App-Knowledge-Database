@@ -17,7 +17,7 @@ import {
   type StrainAttribute,
 } from "./config";
 import { previousGameDate, type GameDate } from "./gameDay";
-import { followUpkeep, type FadeRules, type Upkeep } from "./upkeep";
+import { followUpkeep, recovered, type FadeRules, type Upkeep } from "./upkeep";
 
 /** The intake answers that counted on a game date. Null when the player hadn't answered yet. */
 export type TrainingProfile = {
@@ -228,6 +228,12 @@ export function strainedCredit(points: number): number {
   return settle((points * (100 - OVERTRAINING.creditCutPercent)) / 100);
 }
 
+/** What a day's load earns an attribute, less when the player is Overtrained in it. */
+function creditedPoints(params: { load: number; optimalLoad: number; ageMultiplier: number; overtrained: boolean }): number {
+  const { points } = dayCredit(params);
+  return params.overtrained ? strainedCredit(points) : points;
+}
+
 // ---------------------------------------------------------------------------
 // Crediting a run of days
 // ---------------------------------------------------------------------------
@@ -326,9 +332,8 @@ export function creditDays(params: {
     totals[day.attribute].advance(day.gameDate);
     const optimal = optimalLoad(day.attribute, attributeProgress(totals[day.attribute].total()).level, profile);
     const age = ageMultiplier(day.attribute, profile, day.gameDate);
-    const full = dayCredit({ load: day.load, optimalLoad: optimal, ageMultiplier: age }).points;
     const overtrained = strained.has(`${previousGameDate(day.gameDate, params.passedOver)} ${day.attribute}`);
-    const points = overtrained ? strainedCredit(full) : full;
+    const points = creditedPoints({ load: day.load, optimalLoad: optimal, ageMultiplier: age, overtrained });
     // Mental attributes have no strain, so they never get here.
     if (day.strain > 0 && isStrained(day.strain, strainLimit(optimal, age))) strained.add(`${day.gameDate} ${day.attribute}`);
     totals[day.attribute].earn(day.gameDate, points, true);
@@ -364,6 +369,71 @@ export function attributeUpkeep(
   const totals = followAttributes(params);
   for (const day of params.credits) totals[day.attribute].earn(day.gameDate, day.points, true);
   return forEachAttribute((a) => totals[a].on(params.today));
+}
+
+/** What one log added to its attribute, and the attribute's total points right after it. */
+export type LogCredit = { added: number; total: number };
+
+/**
+ * The credits of a past day that was just added to, moved so each attribute ends where it stands
+ * now (`standing`): the player already had what the days after it built.
+ */
+export function creditsEndingAt(
+  credits: ReadonlyMap<string, LogCredit>,
+  logs: readonly Pick<LoadLog, "id" | "attribute">[],
+  standing: Readonly<Record<BuiltAttribute, Pick<Upkeep, "total">>>,
+): Map<string, LogCredit> {
+  const end = new Map<string, number>();
+  for (const l of logs) {
+    const credit = credits.get(l.id);
+    if (credit) end.set(l.attribute, Math.max(end.get(l.attribute) ?? 0, credit.total));
+  }
+  return new Map(
+    logs.flatMap((l): [string, LogCredit][] => {
+      const credit = credits.get(l.id);
+      if (!credit) return [];
+      const now = standing[l.attribute as BuiltAttribute].total;
+      return [[l.id, { added: credit.added, total: settle(Math.max(credit.added, credit.total + now - end.get(l.attribute)!)) }]];
+    }),
+  );
+}
+
+/**
+ * Splits a day's credit over its logs, in the order they were logged: each log's share is what the
+ * day came to with it, less what it came to without it (R11.2). So a second session adds less, and
+ * the shares are what the attribute really gained, doubling included. A log that only used up the
+ * Well-Paced bonus adds nothing. `standing` is where each attribute stood as the day began.
+ */
+export function logCredits(params: {
+  logs: readonly LoadLog[];
+  levels: AttributeLevels;
+  profile: TrainingProfile;
+  gameDate: GameDate;
+  /** The attributes the day before strained. */
+  overtrained: readonly StrainAttribute[];
+  standing: Readonly<Record<BuiltAttribute, Pick<Upkeep, "total" | "best">>>;
+}): Map<string, LogCredit> {
+  const { levels, profile, gameDate, standing } = params;
+  const loads = new Map<BuiltAttribute, number>();
+  const credits = new Map<string, LogCredit>();
+  for (const { id, attribute, load } of params.logs) {
+    if (attribute === "VIT") continue;
+    const { total, best } = standing[attribute];
+    const totalAt = (dayLoad: number) => {
+      const points = creditedPoints({
+        load: settle(dayLoad),
+        optimalLoad: optimalLoad(attribute, levels[attribute], profile),
+        ageMultiplier: ageMultiplier(attribute, profile, gameDate),
+        overtrained: (params.overtrained as readonly Attribute[]).includes(attribute),
+      });
+      return total + recovered(points, Math.max(0, best - total), false);
+    };
+    const before = loads.get(attribute) ?? 0;
+    loads.set(attribute, before + load);
+    const after = totalAt(before + load);
+    credits.set(id, { added: settle(Math.max(0, after - totalAt(before))), total: settle(after) });
+  }
+  return credits;
 }
 
 export type AttributeChange = { attribute: BuiltAttribute; from: number; to: number; restored: boolean };

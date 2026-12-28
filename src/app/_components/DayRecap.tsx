@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { activityBaseName, formatAmount, formatProgress, withRelated } from "@/lib/format";
 import type { DayRecapView, FocusOutcome, OpenDay } from "@/lib/types";
 import { effectIcon } from "./Effects";
-import { Card, ProgressBar } from "./ui";
+import { Card, ProgressBar, InlineIcon, type GameIconName } from "./ui";
 
 // The day recap (docs/LOGOUT_RITUAL.md, MVP: End the Day): what the day has added up to so
 // far, above "What else did you do today?". Everything in it comes from the server, so it
 // grows as the player logs more.
 
 const FOCUS_NOTES: Record<FocusOutcome, { today: string; before: string }> = {
-  FINISHED: { today: "✓ Finished", before: "✓ Finished" },
+  FINISHED: { today: "Finished", before: "Finished" },
   MOVED: { today: "Moved forward", before: "Moved forward" },
   RESTING: { today: "Resting today", before: "Rested that day" },
   NOT_STARTED: { today: "Not started yet", before: "Not started yet" },
@@ -21,6 +21,7 @@ function FocusRow({ quest: q, isToday }: { quest: DayRecapView["focus"][number];
   return (
     <RecapRow
       title={q.activityName}
+      noteIcon={q.outcome === "FINISHED" ? "check" : undefined}
       value={q.outcome === "MOVED" || q.outcome === "RESTING" ? formatProgress(q.progress, q.target, q.unit) : undefined}
       note={[
         FOCUS_NOTES[q.outcome][isToday ? "today" : "before"],
@@ -65,7 +66,13 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
       {questsCompleted.length + questsMoved.length > 0 && (
         <RecapGroup title="Quests">
           {questsCompleted.map((q) => (
-            <RecapRow key={q.id} title={q.activityName} value={`+${q.xpPaid} XP`} note={["📜 Quest complete", withRelated(q.related)].filter(Boolean).join(" ")} />
+            <RecapRow
+              key={q.id}
+              title={q.activityName}
+              value={`+${q.xpPaid} XP`}
+              noteIcon="scroll"
+              note={["Quest complete", withRelated(q.related)].filter(Boolean).join(" ")}
+            />
           ))}
           {questsMoved.map((q) => {
             const reached = formatProgress(q.progress, q.targetAmount, q.unit);
@@ -104,7 +111,8 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
           {effects.map((e) => (
             <RecapRow
               key={e.name}
-              title={`${effectIcon(e.kind)} ${e.name}`}
+              titleIcon={effectIcon(e.kind)}
+              title={e.name}
               note={e.kind === "BUFF" ? e.does : `${e.does}, all of the next day`}
             />
           ))}
@@ -114,7 +122,13 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
       {achievements.length > 0 && (
         <RecapGroup title="Achievements">
           {achievements.map((a) => (
-            <RecapRow key={a.code} title={a.title} value={a.xpReward > 0 ? `+${a.xpReward} XP` : undefined} note="🏆 Unlocked" />
+            <RecapRow
+              key={a.code}
+              title={a.title}
+              value={a.xpReward > 0 ? `+${a.xpReward} XP` : undefined}
+              noteIcon="trophy"
+              note="Unlocked"
+            />
           ))}
         </RecapGroup>
       )}
@@ -131,15 +145,30 @@ function RecapGroup({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-function RecapRow(props: { title: string; value?: string; note?: string; children?: ReactNode }) {
+function RecapRow(props: {
+  titleIcon?: GameIconName;
+  title: string;
+  value?: string;
+  noteIcon?: GameIconName;
+  note?: string;
+  children?: ReactNode;
+}) {
   return (
     <Card as="li" padding="sm" className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{props.title}</span>
+        <span className="font-semibold">
+          {props.titleIcon && <InlineIcon name={props.titleIcon} className="text-accent" />}
+          {props.title}
+        </span>
         {props.value && <span className="shrink-0 text-sm">{props.value}</span>}
       </div>
       {props.children}
-      {props.note && <p className="text-xs text-quiet">{props.note}</p>}
+      {props.note && (
+        <p className="text-xs text-quiet">
+          {props.noteIcon && <InlineIcon name={props.noteIcon} className="text-accent" />}
+          {props.note}
+        </p>
+      )}
     </Card>
   );
 }

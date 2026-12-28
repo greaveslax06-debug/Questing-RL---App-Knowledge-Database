@@ -64,7 +64,7 @@ describe("display formatting", () => {
   });
 
   it("names what's tired when XP is reduced", () => {
-    expect(reducedXpLine("PHYSICAL", "log")).toMatch(/^Your body .* this log gave less XP/);
+    expect(reducedXpLine("PHYSICAL", "logs")).toMatch(/^Your body .* some of these logs gave less XP/);
     expect(reducedXpLine("MENTAL", "quest")).toMatch(/^Your mind .* this quest gave less XP/);
   });
 

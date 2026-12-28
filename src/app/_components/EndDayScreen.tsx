@@ -8,7 +8,7 @@ import type { ActivitiesResponse, ApiError, DayCloseView, EndDayResponse, LateNi
 import { LateNightQuestion, Logbook, fetchTodayLogs, useLogbook } from "./Logbook";
 import { MissedDayLink } from "./MissedDayLink";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, buttonClass } from "./ui";
+import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, InlineIcon, buttonClass, type GameIconName } from "./ui";
 
 // End the day (docs/LOGOUT_RITUAL.md): the day recap, the logout log, then a short close. The day is
 // recorded as ended when the player moves on to the close, with or without logging more.
@@ -86,7 +86,8 @@ function LogoutLog(props: {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <Link href="/" className={buttonClass("quietLink", "md", "self-start text-sm")}>
-          ← Character sheet
+          <InlineIcon name="back" />
+          Character sheet
         </Link>
         {ending && <Eyebrow>{formatGameDate(ending)}</Eyebrow>}
         <h1 className="text-4xl font-bold">End the day</h1>
@@ -159,11 +160,11 @@ export function CloseSummary({ close, streakLine }: { close: DayCloseView; strea
       </header>
 
       <dl className="flex flex-col gap-3">
-        <CloseRow icon="✨" label="XP earned" value={`${close.xpEarned} XP`} />
-        <CloseRow icon="📜" label="Quests completed" value={String(quests.length)}>
+        <CloseRow icon="sparkle" label="XP earned" value={`${close.xpEarned} XP`} />
+        <CloseRow icon="scroll" label="Quests completed" value={String(quests.length)}>
           {quests.length > 0 && quests.map((q) => q.activityName).join(", ")}
         </CloseRow>
-        <CloseRow icon="🔥" label="Streak" value={close.streak.count === 1 ? "1 day" : `${close.streak.count} days`}>
+        <CloseRow icon="flame" label="Streak" value={close.streak.count === 1 ? "1 day" : `${close.streak.count} days`}>
           {streakLine}
         </CloseRow>
       </dl>
@@ -178,12 +179,12 @@ function streakLine({ today, streak }: DayCloseView): string {
     : `Nothing is logged for ${today ? "today" : "that day"} yet. Any activity you add will count toward your streak.`;
 }
 
-function CloseRow(props: { icon: string; label: string; value: string; children?: React.ReactNode }) {
+function CloseRow(props: { icon: GameIconName; label: string; value: string; children?: React.ReactNode }) {
   return (
     <Card className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
         <dt className="font-semibold">
-          <span aria-hidden="true">{props.icon} </span>
+          <InlineIcon name={props.icon} className="text-accent" />
           {props.label}
         </dt>
         <dd className="shrink-0 font-semibold text-accent">{props.value}</dd>

@@ -5,7 +5,7 @@ import type { Rng } from "@/server/game/quests";
 import { loadLastLogs } from "@/server/services/activities";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { DAY_CLOCK_SELECT, dayState, gameDateToDb, pastDayId, pastDays } from "@/server/services/day";
-import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
+import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, logsWithXp, settleDay } from "@/server/services/logs";
 import { countFilledDay, countFilledWeek, judgingDay, streakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import { masteryNow } from "@/server/services/upkeep";
@@ -131,7 +131,7 @@ export async function fillMissedDay(
       events,
       filled: {
         gameDate: saved.gameDate,
-        logs: await logViews(logs, dayState(row, now), now),
+        ...logsWithXp(await logViews(logs, dayState(row, now), now, { addedLate: true })),
         streak: { count: character.streak.count, effect: saved.effect },
       },
       ...left,

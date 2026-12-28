@@ -14,6 +14,7 @@ import {
   sessionsToNextLevel,
   strainLimits,
   isStrained,
+  logCredits,
   trainingOn,
   type AttributeLevels,
   type AttributePoints,
@@ -23,7 +24,9 @@ import {
   type DayLoad,
   type DayPools,
   type LoadInput,
+  type LogCredit,
   type StrainLimits,
+  type TrainingProfile,
 } from "@/server/game/attributes";
 import { ATTRIBUTE_INFO, ATTRIBUTE_RECENT_DAYS, BUILT_ATTRIBUTES, OVERTRAINING, type BuiltAttribute, type LoadPool, type StrainAttribute } from "@/server/game/config";
 import { previousGameDate, shiftGameDate, type GameDate } from "@/server/game/gameDay";
@@ -202,9 +205,13 @@ export async function strainLimitsOn(db: Db, characterId: string, gameDate: Game
 /**
  * A game date's logs (deleted ones left out) in the order they count, and each load pool's
  * optimal load that day, from the levels the attributes had at its start (docs/ATTRIBUTES.md,
- * Load Pools).
+ * Load Pools), with those levels and the training answers behind it.
  */
-export async function loadDayPools(db: Db, characterId: string, gameDate: GameDate): Promise<DayPools> {
+export async function loadDayPools(
+  db: Db,
+  characterId: string,
+  gameDate: GameDate,
+): Promise<DayPools & { levels: AttributeLevels; profile: TrainingProfile }> {
   const [logs, answers] = await Promise.all([
     db.activityLog.findMany({
       where: { characterId, deletedAt: null, gameDate: gameDateToDb(gameDate) },
@@ -215,14 +222,37 @@ export async function loadDayPools(db: Db, characterId: string, gameDate: GameDa
   ]);
   const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
   const levels = await levelsAtStart(db, characterId, gameDate, answers);
+  const profile = trainingOn(answers, gameDate);
   return {
+    levels,
+    profile,
     logs: logs.map((l) => ({
       id: l.id,
       attribute: l.attribute,
       load: logLoad(loadInput(l)),
     })),
-    optimal: poolOptimalLoads(levels, trainingOn(answers, gameDate), gameDate),
+    optimal: poolOptimalLoads(levels, profile, gameDate),
   };
+}
+
+/**
+ * What each of a game date's logs added to its attribute, from `loadDayPools`. `settledThrough` is
+ * the last day whose losses the player has seen, so the totals match the character sheet.
+ */
+export async function loadLogCredits(
+  db: Db,
+  characterId: string,
+  gameDate: GameDate,
+  day: Pick<Awaited<ReturnType<typeof loadDayPools>>, "logs" | "levels" | "profile">,
+  settledThrough: GameDate | null,
+): Promise<Map<string, LogCredit>> {
+  const saved = await savedCredit(db, characterId, gameDate);
+  return logCredits({
+    ...day,
+    gameDate,
+    overtrained: await strainedOn(db, characterId, previousGameDate(gameDate, saved.passedOver)),
+    standing: attributeUpkeep({ ...saved, today: gameDate, settledThrough }),
+  });
 }
 
 /** The room check: the pools with no room left on the player's current game date. */

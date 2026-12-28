@@ -1,7 +1,8 @@
 import { shownName } from "@/lib/activities";
-import { formatAmount, reducedXpLine } from "@/lib/format";
+import { formatAmount } from "@/lib/format";
 import type { ActivityOption, LogView } from "@/lib/types";
-import { Button, Card } from "./ui";
+import { LogCard } from "./LogCard";
+import { ActivityIcon, Button, Card } from "./ui";
 
 // The lists that Missed Day Entry and finishing yesterday share: the activities added so far,
 // which aren't saved yet, and what the saved ones gave.
@@ -19,8 +20,9 @@ export function EntryList(props: {
   return (
     <ul className="flex flex-col gap-2">
       {props.entries.map((e) => (
-        <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
-          <span>
+        <Card as="li" flat padding="sm" key={e.key} className="flex items-center gap-3">
+          <ActivityIcon art={e.activity} />
+          <span className="min-w-0 flex-1">
             <span className="font-semibold">{shownName(e.activity)}</span>{" "}
             <span className="text-sm text-quiet">{formatAmount(e.amount, e.activity.unit)}</span>
             {e.when && <span className="block text-xs text-quiet">{e.when}</span>}
@@ -42,30 +44,13 @@ export function EntryList(props: {
   );
 }
 
-/** Logs on a closed day, which can't be changed. */
-export function LogSummary({ logs, showXp = false }: { logs: readonly LogView[]; showXp?: boolean }) {
+/** Logs on a closed day, which can't be changed. Not every one of these has a time the player gave. */
+export function LogSummary({ logs }: { logs: readonly LogView[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {logs.map((l) => (
-        <Card as="li" key={l.id} className="flex flex-col gap-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">{l.activityName}</span>
-            <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
-          </div>
-          {showXp && <p className="text-xs text-quiet">{xpText(l)}</p>}
-          {showXp && l.reducedPool && <p className="text-xs text-quiet">{reducedXpLine(l.reducedPool, "log")}</p>}
-        </Card>
+        <LogCard key={l.id} log={l} showTime={false} />
       ))}
     </ul>
   );
-}
-
-function xpText(log: LogView): string {
-  const parts = [
-    log.characterXp > 0 && `+${log.characterXp} XP`,
-    log.skillXp > 0 && `+${log.skillXp} ${log.skillName} mastery XP`,
-  ].filter(Boolean);
-  if (parts.length > 0) return parts.join(" · ");
-  if (log.reducedPool) return "No XP";
-  return log.rewarded ? "No XP (that day's limit is reached)" : "No XP (2 logs of this already rewarded that day)";
 }

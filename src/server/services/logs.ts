@@ -1,13 +1,14 @@
 import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { logMultipliers, poolOf } from "@/server/game/attributes";
+import { attributeProgress, creditsEndingAt, logMultipliers, poolOf, type LogCredit } from "@/server/game/attributes";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
 import { versionForAmount } from "@/server/game/versions";
 import { loadLastLogs } from "@/server/services/activities";
 import { characterProgress } from "@/server/game/levels";
 import {
   logsToPay,
+  masteryRise,
   payOrder,
   progressEvents,
   raisedEffects,
@@ -36,9 +37,9 @@ import {
   startedBuffs,
   type EffectLog,
 } from "@/server/game/effects";
-import { EFFECTS } from "@/server/game/config";
+import { ATTRIBUTE_INFO, EFFECTS } from "@/server/game/config";
 import { effectsAfterLog, effectsForLog, loadEffectDay, loadEffectLog, type EffectDay } from "@/server/services/effects";
-import { creditAttributes, loadDayPools } from "@/server/services/attributes";
+import { creditAttributes, loadAttributeUpkeep, loadDayPools, loadLogCredits } from "@/server/services/attributes";
 import {
   loadAchievementFacts,
   planAchievements,
@@ -59,13 +60,15 @@ import { loadDayRecaps } from "@/server/services/dayRecap";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
-import { loadMastery, masteryNow, type Mastery } from "@/server/services/upkeep";
+import { loadMastery, masteryNow, type Mastery, type SkillMastery } from "@/server/services/upkeep";
+import { artOf } from "@/lib/activityArt";
 import { formatGameDate, shownActivity } from "@/lib/format";
 import type {
   EditWarningDetails,
   GameEvent,
   LateNightDetails,
   LogActionResponse,
+  LogAttributeView,
   LogView,
   OpenDay,
   TodayLogs,
@@ -822,9 +825,14 @@ export async function dayViews(
   return dates.map((gameDate, i) => ({
     gameDate,
     times: isoTimes(dayTimes(gameDate, now, dayClock(character))),
-    logs: views.filter((l) => l.gameDate === gameDate),
+    ...logsWithXp(views.filter((l) => l.gameDate === gameDate)),
     recap: recaps[i],
   }));
+}
+
+/** Logs with the character XP they gave together. */
+export function logsWithXp(logs: LogView[]): { logs: LogView[]; logXp: number } {
+  return { logs, logXp: logs.reduce((sum, l) => sum + l.characterXp, 0) };
 }
 
 const isoTimes = ({ startsAt, morningAt, afternoonAt }: ReturnType<typeof dayTimes>): OpenDay["times"] => ({
@@ -840,9 +848,17 @@ export const LOG_VIEW_INCLUDE = {
 type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
 
 /** One character's logs as the screens show them, at the day state `day`. */
-export async function logViews(logs: readonly LogRow[], day: DayState, now: Date): Promise<LogView[]> {
+export async function logViews(
+  logs: readonly LogRow[],
+  day: DayState,
+  now: Date,
+  /** The logs were just added to a past day, so their attributes end where they stand now. */
+  { addedLate = false } = {},
+): Promise<LogView[]> {
   if (logs.length === 0) return [];
-  const mastery = await masteryNow(prisma, logs[0].characterId, now);
+  const dates = [...new Set(logs.map((l) => gameDateFromDb(l.gameDate)))].sort();
+  const mastery = await masteryNow(prisma, logs[0].characterId, now, dates[0]);
+  const credits = new Map<string, LogCredit>();
   const multipliers = new Map<string, number>();
   const dayXp = new Map<GameDate, number>();
   const slots = await prisma.skillSlot.findMany({
@@ -850,10 +866,16 @@ export async function logViews(logs: readonly LogRow[], day: DayState, now: Date
     select: { skillId: true },
   });
   const slotted = new Set(slots.map((s) => s.skillId));
-  for (const gameDate of new Set(logs.map((l) => gameDateFromDb(l.gameDate)))) {
+  for (const gameDate of dates) {
     const { characterId } = logs[0];
     const pools = await loadDayPools(prisma, characterId, gameDate);
     for (const [id, multiplier] of logMultipliers(pools.logs, pools.optimal)) multipliers.set(id, multiplier);
+    let dayCredits = await loadLogCredits(prisma, characterId, gameDate, pools, mastery.settledThrough);
+    if (addedLate) {
+      const at = { today: day.gameDate, settledThrough: mastery.settledThrough };
+      dayCredits = creditsEndingAt(dayCredits, pools.logs, await loadAttributeUpkeep(prisma, characterId, at));
+    }
+    for (const [id, credit] of dayCredits) credits.set(id, credit);
     const { _sum } = await prisma.activityLog.aggregate({
       where: { characterId, gameDate: gameDateToDb(gameDate), deletedAt: null },
       _sum: { characterXpAwarded: true },
@@ -866,7 +888,8 @@ export async function logViews(logs: readonly LogRow[], day: DayState, now: Date
       multiplier: multipliers.get(l.id) ?? 1,
       dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
       masteryShown: slotted.has(l.activity.skillId),
-      masteryGained: mastery.of(l.activity.skillId).gains.get(l.id) ?? l.skillXpAwarded,
+      mastery: mastery.of(l.activity.skillId),
+      credit: credits.get(l.id) ?? null,
     }),
   );
 }
@@ -878,11 +901,24 @@ function logView(
     multiplier: number;
     dayCharacterXp: number;
     masteryShown: boolean;
-    /** With what counted double while the skill was below its best. */
-    masteryGained: number;
+    mastery: SkillMastery;
+    /** Null for an activity that builds no attribute. */
+    credit: LogCredit | null;
   },
 ): LogView {
-  const { day, multiplier, dayCharacterXp, masteryShown, masteryGained } = context;
+  const { day, multiplier, dayCharacterXp, masteryShown, mastery, credit } = context;
+  // With what counted double while the skill was below its best.
+  const gain = mastery.gains.get(l.id);
+  const masteryGained = gain?.added ?? l.skillXpAwarded;
+  const rise =
+    masteryShown && gain
+      ? masteryRise({
+          xpBefore: gain.before.total,
+          bestBefore: gain.before.best,
+          xpAfter: gain.total,
+          unlockedBefore: mastery.firstLoggedAt !== null && mastery.firstLoggedAt < l.loggedAt,
+        })
+      : null;
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup } = l.activity;
   const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier, masteryShown }, dayCharacterXp);
@@ -892,6 +928,8 @@ function logView(
     gameDate,
     activityCode: l.activity.code,
     activityGroup: l.activity.activityGroup,
+    // The attribute is the log's own, from when it was made.
+    art: artOf({ ...l.activity, attribute: l.attribute }),
     ...shownActivity(l.activity),
     skillName: l.activity.skill.name,
     amount: l.amount,
@@ -903,6 +941,14 @@ function logView(
     skillXpDoubled: masteryShown && masteryGained > l.skillXpAwarded,
     reducedPool: limits.reduced ? effortPool(poolOf(l.attribute)) : null,
     capReached: limits.capReached,
+    attribute: credit && l.attribute !== "VIT" ? attributeView(ATTRIBUTE_INFO[l.attribute].name, credit) : null,
+    masteryUp: rise && { to: rise.to, restored: rise.kind === "RESTORED" },
     canEdit: block === null,
   };
+}
+
+/** The attribute's bar as the log left it. A new level starts it over, so all of it is new. */
+function attributeView(name: string, { added, total }: LogCredit): LogAttributeView {
+  const { pointsIntoLevel, pointsForNextLevel } = attributeProgress(total);
+  return { name, added, pointsIntoLevel, pointsForNextLevel, newInLevel: Math.min(added, pointsIntoLevel) };
 }

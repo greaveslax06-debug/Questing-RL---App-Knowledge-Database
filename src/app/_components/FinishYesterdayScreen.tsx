@@ -21,8 +21,9 @@ import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtFie
 import { CloseSummary } from "./EndDayScreen";
 import { useGameState } from "./GameState";
 import { ActivityForm, ActivityPicker, LogList } from "./Logbook";
+import { LogsHeading } from "./LogCard";
 import { MomentOverlay, isStreakEvent } from "./Moments";
-import { Button, ErrorNotice, Eyebrow, Panel, buttonClass } from "./ui";
+import { Button, ErrorNotice, Eyebrow, Panel, InlineIcon, buttonClass } from "./ui";
 
 // Finishing yesterday's logout (docs/LOGOUT_RITUAL.md): yesterday's recap, then what to add to it,
 // a review, and the close. Nothing is saved until the review, everything is saved together, and
@@ -96,7 +97,8 @@ function FinishYesterdayVisit() {
 function BackLink() {
   return (
     <Link href="/" className={buttonClass("quietLink", "md", "self-start text-sm")}>
-      ← Character sheet
+      <InlineIcon name="back" />
+      Character sheet
     </Link>
   );
 }
@@ -212,7 +214,7 @@ function YesterdayLog(props: {
     <div className="flex flex-col gap-6">
       {header(<BackLink />, "Finish yesterday")}
       <DayRecap day={day} isToday={false}>
-        <LogList title="Activities" inRecap logs={day.logs} onEdit={() => {}} />
+        <LogList title="Activities" inRecap day={day} isToday={false} onEdit={() => {}} />
       </DayRecap>
       <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">What else did you do on {weekday}?</h2>
@@ -292,7 +294,7 @@ function AddForm(props: {
 
 /** The close, with what the added activities gave. Everything in it comes from the server. */
 function YesterdayClose({ result }: { result: FinishYesterdayResponse }) {
-  const { close, character, logs } = result;
+  const { close, character, logs, logXp } = result;
   const [events, setEvents] = useState(result.events);
   const closeMoments = useCallback(() => setEvents([]), []);
   useEffect(() => {
@@ -305,8 +307,8 @@ function YesterdayClose({ result }: { result: FinishYesterdayResponse }) {
       <CloseSummary close={close} streakLine={streakLine(close)} />
       {logs.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">What you added</h2>
-          <LogSummary logs={logs} showXp />
+          <LogsHeading title="What you added" xp={logXp} logs={logs} isToday={false} />
+          <LogSummary logs={logs} />
         </section>
       )}
       {logs.some((l) => l.safetyNote) && <p className="text-center text-sm">{TAKE_CARE_LINE}</p>}

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formatAmount, formatTimeLeft } from "@/lib/format";
 import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
-import { Card, ChevronIcon, cx } from "./ui";
+import { Card, ChevronIcon, InlineIcon, cx, type GameIconName } from "./ui";
 
 // The active buffs and debuffs on the Character tab (docs/BUFFS_DEBUFFS.md, Display). The server
 // decides what's active and when it ends; this only counts down to it.
@@ -39,7 +39,7 @@ export function Effects({ effects }: { effects: EffectView[] }) {
   );
 }
 
-export const effectIcon = (kind: EffectView["kind"]) => (kind === "BUFF" ? "🌟" : "🍂");
+export const effectIcon = (kind: EffectView["kind"]): GameIconName => (kind === "BUFF" ? "star" : "leaf");
 
 function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
   return (
@@ -48,7 +48,7 @@ function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-baseline justify-between gap-3">
             <span className="font-semibold">
-              <span aria-hidden="true">{effectIcon(effect.kind)} </span>
+              <InlineIcon name={effectIcon(effect.kind)} className={effect.kind === "BUFF" ? "text-accent" : "text-quiet"} />
               {effect.name}
             </span>
             <span className="shrink-0 text-xs text-quiet">{formatTimeLeft(Date.parse(effect.endsAt) - now)}</span>

@@ -11,6 +11,7 @@ import { dayClock, dayState, gameDateFromDb, gameDateToDb, type DayClockRow } fr
 import { OBJECTIVE_ORDER } from "@/server/services/offers";
 import { QUEST_INCLUDE, eliteQuestStates } from "@/server/services/questProgress";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
+import { artOf } from "@/lib/activityArt";
 import { shownActivity } from "@/lib/format";
 import type { CharacterResponse, DayRecapView, FocusView, GameEvent } from "@/lib/types";
 import type { Prisma } from "@prisma/client";
@@ -66,7 +67,7 @@ export async function loadFocus(
           objectives: {
             orderBy: OBJECTIVE_ORDER,
             take: 1,
-            select: { activity: { select: { name: true, unit: true, versionsDifferBy: true } } },
+            select: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true } } },
           },
         },
       },
@@ -84,6 +85,7 @@ export async function loadFocus(
         id,
         kind,
         rarity,
+        art: artOf(objectives[0].activity),
         activityName: shownActivity(objectives[0].activity).activityName,
       })),
   };

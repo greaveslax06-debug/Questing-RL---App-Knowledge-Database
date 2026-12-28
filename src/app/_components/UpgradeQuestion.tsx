@@ -6,7 +6,7 @@ import { RARITY_LABELS } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestAskView, QuestKind, UpgradeOfferView } from "@/lib/types";
 import { COULD_NOT_REACH } from "./OfferCards";
 import { XpReward } from "./XpReward";
-import { Button, Card, DialogCard, ErrorNotice, RarityTag, SafetyNote } from "./ui";
+import { Button, Card, DialogCard, ErrorNotice, RarityTag, SafetyNote, ActivityIcon } from "./ui";
 
 /**
  * The upgrade a pick rolled, answered as the last step of accepting the quest. It can't be put
@@ -104,7 +104,10 @@ function Asks({ asks, kind }: { asks: QuestAskView[]; kind: QuestKind }) {
     <ul className="flex flex-col gap-2">
       {asks.map((a) => (
         <li key={a.activityName} className="flex flex-col gap-1">
-          <span className="font-semibold">{whatToDo(a)}</span>
+          <span className="flex items-center gap-2 font-semibold">
+            <ActivityIcon art={a.art} />
+            {whatToDo(a)}
+          </span>
           {kind === "ELITE" && <span className="text-sm text-quiet">{howOften({ kind, sessions: a.sessions })}</span>}
           <SafetyNote note={a.safetyNote} />
         </li>

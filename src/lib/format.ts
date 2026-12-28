@@ -30,6 +30,16 @@ export function formatAmount(amount: number, unit: string): string {
   return `${formatNumber(amount)} ${amount === 1 ? one : many}`;
 }
 
+/** "Guitar, 30 minutes". */
+export function logLine(log: { activityName: string; amount: number; unit: string }): string {
+  return `${log.activityName}, ${formatAmount(log.amount, log.unit)}`;
+}
+
+/** Attribute points: 1.75 -> "1.8", and a very short log's 0.033 -> "0.03". Never "0" for something. */
+export function formatPoints(points: number): string {
+  return String(points >= 0.1 ? Number(points.toFixed(1)) : Math.max(0.01, Number(points.toFixed(2))));
+}
+
 /** "Gym - Light session" -> "Gym": the activity without its version. */
 export function activityBaseName(name: string): string {
   return name.split(" - ")[0];
@@ -95,10 +105,10 @@ export function howOften(quest: { kind: QuestKind; sessions: number | null }): s
   return quest.sessions === 1 ? "In one day" : `${quest.sessions} sessions, one a day`;
 }
 
-/** The gentle line for XP that diminishing returns lowered. `what` is "log" or "quest". */
-export function reducedXpLine(pool: EffortPool, what: "log" | "quest"): string {
+/** The gentle line for XP that diminishing returns lowered, for a quest or for some of a day's logs. */
+export function reducedXpLine(pool: EffortPool, what: "logs" | "quest"): string {
   const tired = pool === "PHYSICAL" ? "body" : "mind";
-  return `Your ${tired} has done more than a full day's work, so this ${what} gave less XP. Rest is part of the journey too.`;
+  return `Your ${tired} has done more than a full day's work, so ${what === "quest" ? "this quest" : "some of these logs"} gave less XP. Rest is part of the journey too.`;
 }
 
 /** On a quest card whose load pool is already full today. */

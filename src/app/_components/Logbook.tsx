@@ -12,6 +12,7 @@ import {
   versionAtAmount,
   versionsOf,
 } from "@/lib/activities";
+import type { ActivityArt } from "@/lib/activityArt";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import {
   TAKE_CARE_LINE,
@@ -19,8 +20,8 @@ import {
   formatAmount,
   formatClock,
   formatGameDate,
+  logLine,
   questKindName,
-  reducedXpLine,
   unitName,
 } from "@/lib/format";
 import { EDIT_CONFIRM_PARAM } from "@/lib/logs";
@@ -44,10 +45,25 @@ import { DOUBLED_NOTE } from "@/lib/upkeep";
 import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RadioRow, RowButton, SafetyNote } from "./ui";
-import { ChevronIcon } from "./ui/icons";
+import { LogCard, LogsHeading } from "./LogCard";
+import {
+  ActivityBadge,
+  ActivityIcon,
+  Button,
+  Card,
+  Chip,
+  ErrorNotice,
+  Eyebrow,
+  Input,
+  Notice,
+  Panel,
+  RadioRow,
+  RowButton,
+  SafetyNote,
+  SearchField,
+} from "./ui";
 
-// The logbook: quick picks first, then search ("Help me find it") and the category lists,
+// The logbook: search first ("What did you do?"), then quick picks and the category lists,
 // with the open days' logs below. Shared by the log screen and End the day's logout log.
 // The server decides the date, XP and limits; this shows what comes back.
 
@@ -118,11 +134,11 @@ export function Logbook(props: {
   const [moments, setMoments] = useState<{ events: GameEvent[]; nextUnlock: LogActionResponse["character"]["nextUnlock"] } | null>(null);
   const closeMoments = useCallback(() => setMoments(null), []);
 
-  function applyResult(result: LogActionResponse, extra: string[] = []) {
+  function applyResult(result: LogActionResponse, extra: string[], first: string[] = []) {
     props.onToday(result.today);
     setMoments({ events: result.events, nextUnlock: result.character.nextUnlock });
     // Several new offers (a completed quest plus a newly opened slot) read as one line.
-    const lines = [...new Set([...eventLines(result.events), ...extra])];
+    const lines = [...new Set([...first, ...eventLines(result.events), ...extra])];
     const good = result.events.some((e) => e.type !== "QUEST_UNDONE");
     setFeedback(lines.length > 0 ? { lines, tone: good ? "good" : "info" } : null);
   }
@@ -179,14 +195,14 @@ export function Logbook(props: {
           onLogged={(result, given) => {
             setChosen(null);
             setTurnInAmount(null);
-            applyResult(result, result.log ? logNotes(result.log, result.today.gameDate, given) : []);
+            applyResult(result, [], result.log ? logNotes(result.log, result.today.gameDate, given) : []);
           }}
         />
       ) : (
         <>
           {props.recapOf && (
             <DayRecap day={recapDay} isToday={recapDay === today}>
-              <LogList title="Activities" inRecap logs={recapDay.logs} onEdit={edit} />
+              <LogList title="Activities" inRecap day={recapDay} isToday={recapDay === today} onEdit={edit} />
             </DayRecap>
           )}
           {props.children}
@@ -201,7 +217,8 @@ export function Logbook(props: {
       {!props.recapOf && (
         <LogList
           title="Today's logs"
-          logs={today.logs}
+          day={today}
+          isToday
           empty="Nothing logged yet today. Every step counts."
           onEdit={edit}
         />
@@ -210,7 +227,8 @@ export function Logbook(props: {
         <LogList
           title={formatGameDate(today.lateNight.gameDate)}
           note="This day is still open for a little while, so you can change its logs."
-          logs={today.lateNight.logs}
+          day={today.lateNight}
+          isToday={false}
           onEdit={edit}
         />
       )}
@@ -232,11 +250,10 @@ function buffLine(e: Extract<GameEvent, { type: "BUFF_STARTED" }>): string {
   return `${e.name} ${e.again ? "started over" : "began"} at ${formatClock(e.since)}: ${e.does} ${lasts}.`;
 }
 
+/** What happened, for the message after logging. The XP shows beside the day's logs. */
 function eventLines(events: GameEvent[]): string[] {
   return events.flatMap((e) => {
     switch (e.type) {
-      case "XP_GAINED":
-        return [`+${e.amount} XP`];
       case "LEVEL_UP":
         return [`Level up! You reached Level ${e.to}.`];
       case "NEW_SKILL":
@@ -274,34 +291,18 @@ function eventLines(events: GameEvent[]): string[] {
 }
 
 /**
- * Which day a late-night log counts for, gentle notes on why a log gave less than usual, and
- * the take-care line after an activity with a safety note.
+ * What was logged, which day a late-night log counts for, its mastery XP, and the take-care line after
+ * an activity with a safety note.
  */
 function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
-  return [...rewardNotes(log, today, answer), ...(log.safetyNote ? [TAKE_CARE_LINE] : [])];
-}
-
-function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null): string[] {
-  const notes: string[] = [];
-  const forToday = log.gameDate === today;
-  if (!forToday) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
+  const notes = [`Logged: ${logLine(log)}.`];
+  if (log.gameDate !== today) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
   // The late-night window ended between the question and the answer.
   else if (answer === "YES") notes.push("That day has now closed, so this counts for today.");
-  if (!log.rewarded) {
-    notes.push(
-      `Logged. You've already earned XP from this activity twice ${forToday ? "today" : "that day"}, so this one goes toward quests only.`,
-    );
-    return notes;
-  }
-  if (log.capReached) {
-    notes.push(
-      `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
-    );
-  }
   if (log.skillXp > 0) {
     notes.push(`+${log.skillXp} ${log.skillName} mastery XP${log.skillXpDoubled ? ` (${DOUBLED_NOTE})` : ""}`);
   }
-  if (log.reducedPool) notes.push(reducedXpLine(log.reducedPool, "log"));
+  if (log.safetyNote) notes.push(TAKE_CARE_LINE);
   return notes;
 }
 
@@ -334,29 +335,12 @@ export function ActivityPicker(props: {
 
   return (
     <section className="flex flex-col gap-4">
-      {picks.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">Quick picks</h2>
-          <div className="flex flex-wrap gap-2">
-            {picks.map((g) => (
-              <Chip key={g.group} size="md" onClick={() => pick(g.versions)}>
-                {g.label}
-              </Chip>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className="flex flex-col gap-2">
-        <label htmlFor="activity-search" className="text-sm font-semibold">
-          Help me find it
-        </label>
-        <Input
-          id="activity-search"
-          type="search"
+        <SearchField
+          aria-label="What did you do?"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Try “lifting”, “yoga” or “budget”"
+          placeholder="What did you do?"
         />
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-1">
@@ -374,6 +358,19 @@ export function ActivityPicker(props: {
         )}
       </div>
 
+      {picks.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">Quick picks</h2>
+          <div className="flex flex-wrap gap-2">
+            {picks.map((g) => (
+              <Chip key={g.group} size="md" onClick={() => pick(g.versions)}>
+                <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold">Or browse by category</p>
         {CATEGORIES.map((category) => (
@@ -386,7 +383,7 @@ export function ActivityPicker(props: {
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
                   <RowButton onClick={() => pick(g.versions)}>
-                    <span>{g.label}</span>
+                    <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
                     <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
                   </RowButton>
                 </li>
@@ -396,6 +393,16 @@ export function ActivityPicker(props: {
         ))}
       </div>
     </section>
+  );
+}
+
+/** An activity's icon and name, for a chip or a row. */
+export function ActivityName({ art, children }: { art: ActivityArt; children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <ActivityIcon art={art} />
+      <span className="min-w-0">{children}</span>
+    </span>
   );
 }
 
@@ -409,10 +416,10 @@ export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: 
   return (
     <li>
       <RowButton onClick={() => onPick(versions)}>
-        <span>
+        <ActivityName art={first}>
           {activity.label}
           {showFoundBy && <span className="text-quiet"> ({foundBy})</span>}
-        </span>
+        </ActivityName>
         <span className="shrink-0 text-xs text-quiet">{activity.skillName}</span>
       </RowButton>
     </li>
@@ -593,12 +600,15 @@ export function ActivityForm(props: {
 
   return (
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
-      <div>
-        {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
-        <h2 className="text-xl font-semibold">{shownName(activity)}</h2>
-        <p className="text-sm text-quiet">
-          {activity.skillName} · {CATEGORY_LABELS[activity.category]}
-        </p>
+      <div className="flex items-center gap-3">
+        <ActivityBadge art={activity} />
+        <div className="min-w-0">
+          {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
+          <h2 className="text-xl font-semibold">{shownName(activity)}</h2>
+          <p className="text-sm text-quiet">
+            {activity.skillName} · {CATEGORY_LABELS[activity.category]}
+          </p>
+        </div>
       </div>
 
       <SafetyNote note={version.safetyNote} />
@@ -709,68 +719,29 @@ export function LateNightQuestion(props: {
 export function LogList(props: {
   title: string;
   note?: string;
-  logs: readonly LogView[];
+  day: Pick<OpenDay, "logs" | "logXp">;
+  isToday: boolean;
   empty?: string;
   /** Inside the day recap, where the title is a smaller heading. */
   inRecap?: boolean;
   onEdit: (log: LogView) => void;
 }) {
+  const { logs, logXp } = props.day;
   return (
     <section className="flex flex-col gap-2">
-      {props.inRecap ? (
-        <h3 className="text-lg font-semibold">{props.title}</h3>
-      ) : (
-        <h2 className="text-xl font-semibold">{props.title}</h2>
-      )}
+      <LogsHeading title={props.title} xp={logXp} logs={logs} isToday={props.isToday} inRecap={props.inRecap} />
       {props.note && <p className="text-sm text-quiet">{props.note}</p>}
-      {props.logs.some((l) => l.canEdit) && <p className="text-sm text-quiet">Tap a log to change or delete it.</p>}
-      {props.logs.length === 0 ? (
+      {logs.some((l) => l.canEdit) && <p className="text-sm text-quiet">Tap a log to change or delete it.</p>}
+      {logs.length === 0 ? (
         <p className="text-sm text-quiet">{props.empty}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {[...props.logs].reverse().map((log) => (
-            <LogRow key={log.id} log={log} onEdit={props.onEdit} />
+          {[...logs].reverse().map((log) => (
+            <LogCard key={log.id} log={log} onEdit={log.canEdit ? () => props.onEdit(log) : undefined} />
           ))}
         </ul>
       )}
     </section>
-  );
-}
-
-/** One log. While its day is open, a tap opens it for editing. */
-function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void }) {
-  const xpText = log.rewarded
-    ? [log.characterXp > 0 ? `+${log.characterXp} XP` : null, log.skillXp > 0 ? `+${log.skillXp} ${log.skillName} mastery XP` : null]
-        .filter(Boolean)
-        .join(" · ") || (log.reducedPool ? "No XP (past a full day's work)" : "No XP (daily limit reached)")
-    : "Counts toward quests (no XP: 2 logs already rewarded that day)";
-  const content = (
-    <span className="flex min-w-0 flex-1 flex-col gap-2">
-      <span className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{log.activityName}</span>
-        <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
-      </span>
-      <span className="text-xs text-quiet">
-        {formatClock(log.doneAt)} · {xpText}
-      </span>
-    </span>
-  );
-  return (
-    <Card as="li">
-      {log.canEdit ? (
-        <button
-          type="button"
-          aria-label={`Edit ${logLine(log)}`}
-          onClick={() => onEdit(log)}
-          className="flex w-full items-center gap-2 text-left"
-        >
-          {content}
-          <ChevronIcon className="size-5 shrink-0 -rotate-90 text-quiet" />
-        </button>
-      ) : (
-        content
-      )}
-    </Card>
   );
 }
 
@@ -956,11 +927,6 @@ function EditQuestion(props: {
       </div>
     </Notice>
   );
-}
-
-/** "Gym, 30 minutes". */
-function logLine(log: LogView): string {
-  return `${log.activityName}, ${formatAmount(log.amount, log.unit)}`;
 }
 
 const listOf = (parts: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(parts);

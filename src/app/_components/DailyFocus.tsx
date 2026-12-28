@@ -6,7 +6,19 @@ import type { ApiError, CharacterResponse, CharacterSheet, FocusView, QuestKind,
 import { COULD_NOT_REACH } from "./OfferCards";
 import type { SheetUpdate } from "./SheetScreen";
 import { QuestGroup } from "./QuestGroup";
-import { Button, DialogCard, ErrorNotice, Eyebrow, RARITY_TEXT, RarityTag, RowButton, Tag, cx } from "./ui";
+import {
+  Button,
+  DialogCard,
+  ErrorNotice,
+  Eyebrow,
+  RARITY_TEXT,
+  RarityTag,
+  RowButton,
+  Tag,
+  ActivityIcon,
+  GameIcon,
+  cx,
+} from "./ui";
 
 // The daily focus (docs/LEVEL_UNLOCKS.md): up to 3 quests chosen for the day. It's asked as the last
 // of the morning's questions, and can be set or changed from the quest log until midnight.
@@ -122,9 +134,7 @@ export function FocusChooser(props: {
                     isChosen ? "border-accent chosen" : "border-frame-inner bg-row",
                   )}
                 >
-                  <span aria-hidden="true" className={cx("text-xl", !isChosen && "opacity-30 grayscale")}>
-                    🎯
-                  </span>
+                  <GameIcon name="target" className={cx("size-6", isChosen ? "text-accent" : "text-quiet")} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-semibold">{q.name}</span>
                     <span className="text-xs text-quiet">{q.progress}</span>
@@ -186,8 +196,9 @@ export function FocusGroup(props: {
       >
         {props.children}
         {focus.finished.map((q) => (
-          <li key={q.id} className="flex min-h-touch items-center justify-between gap-3 rounded-md border-2 border-transparent bg-row px-3 py-2">
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <li key={q.id} className="flex min-h-touch items-center gap-3 rounded-md border-2 border-transparent bg-row px-3 py-2">
+            <ActivityIcon art={q.art} />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
               <span className={cx("text-lg font-medium leading-snug", q.rarity !== "COMMON" && RARITY_TEXT[q.rarity])}>
                 {q.activityName}
               </span>
