@@ -7,7 +7,7 @@ import { activityBaseName, formatAmount, howOften, unitName, whatToDo } from "@/
 import { searchActivities } from "@/lib/search";
 import type { ActivitiesResponse, ActivityOption, AttributeView, QuestCardView, QuestKind } from "@/lib/types";
 import { SearchResult } from "./Logbook";
-import { Button, ErrorNotice, Input, Panel, RowButton, SafetyNote, Select, Tabs, type TabItem } from "./ui";
+import { Button, ErrorNotice, Input, Panel, RadioRow, RowButton, SafetyNote, Select, Tabs, type TabItem } from "./ui";
 
 // Modifying a quest card (docs/QUEST_SYSTEM.md, Modifying a card): find an activity by search,
 // by attribute or by skill, then set its target. Where an activity's versions are different actions,
@@ -92,13 +92,13 @@ export function ModifyCard(props: {
   }
 
   return (
-    <Panel as="section" padding="lg" aria-label="Modify this card" className="my-3 flex flex-col gap-4 bg-surface">
+    <Panel as="section" padding="lg" aria-label="Modify this card" className="my-3 flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+        <h3 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
           {finding ? "Find an activity" : "Modify this card"}
         </h3>
         {!finding && (
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-quiet">
             {isElite && "You can change an Elite quest's activity, but not its target. "}
             Any change makes it a flat {props.xp} XP. Reset card brings back the quest you were dealt.
           </p>
@@ -107,7 +107,7 @@ export function ModifyCard(props: {
 
       {!activities ? (
         <>
-          {loadError ? <ErrorNotice>{loadError}</ErrorNotice> : <p className="text-sm opacity-60">Opening the quest book…</p>}
+          {loadError ? <ErrorNotice>{loadError}</ErrorNotice> : <p className="text-sm text-quiet">Opening the quest book…</p>}
           <Button variant="secondary" onClick={props.onCancel}>
             Back
           </Button>
@@ -124,7 +124,7 @@ export function ModifyCard(props: {
           <div className="flex items-center justify-between gap-3">
             <p>
               <span className="block font-semibold">{isElite ? shownName(activity) : activityBaseName(activity.name)}</span>
-              <span className="text-sm opacity-70">
+              <span className="text-sm text-quiet">
                 {activity.skillName} · {CATEGORY_LABELS[activity.category]}
               </span>
             </p>
@@ -137,7 +137,7 @@ export function ModifyCard(props: {
             <p>
               <span className="block text-sm font-semibold">It asks for</span>
               {whatToDo({ activityName: shownName(activity), targetAmount: activity.defaultAmount, unit: activity.unit })}
-              <span className="block text-sm opacity-80">{howOften({ kind: "ELITE", sessions: activity.elite.sessions })}</span>
+              <span className="block text-sm text-quiet">{howOften({ kind: "ELITE", sessions: activity.elite.sessions })}</span>
             </p>
           )}
 
@@ -145,16 +145,15 @@ export function ModifyCard(props: {
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-semibold">Which one?</legend>
               {versions.map((v) => (
-                <label key={v.code} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name={`version-${card.position}`}
-                    checked={v.code === activity.code}
-                    disabled={props.saving}
-                    onChange={() => choose([v])}
-                  />
-                  <span>{actionName(v)}</span>
-                </label>
+                <RadioRow
+                  key={v.code}
+                  name={`version-${card.position}`}
+                  checked={v.code === activity.code}
+                  disabled={props.saving}
+                  onChange={() => choose([v])}
+                >
+                  {actionName(v)}
+                </RadioRow>
               ))}
             </fieldset>
           )}
@@ -162,7 +161,7 @@ export function ModifyCard(props: {
           {!isElite && (
             <div className="flex flex-col gap-1">
               <label htmlFor={`target-${card.position}`} className="text-sm font-semibold">
-                Target <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
+                Target <span className="font-normal text-quiet">({unitName(activity.unit)})</span>
               </label>
               <Input
                 id={`target-${card.position}`}
@@ -175,7 +174,7 @@ export function ModifyCard(props: {
                 disabled={props.saving}
                 onChange={(e) => setTarget(e.target.value)}
               />
-              <p className="text-xs opacity-60">
+              <p className="text-xs text-quiet">
                 From {formatAmount(lowest.defaultAmount, activity.unit)} to{" "}
                 {formatAmount(activity.maxAmountPerLog, activity.unit)}.
               </p>
@@ -240,7 +239,7 @@ function ActivityFinder(props: {
             aria-label="Search activities"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Try “tennis”, “yoga” or “budget”"
+            placeholder="Try “tennis” or “yoga”"
           />
         )}
         {tab === "attribute" && (
@@ -271,14 +270,14 @@ function ActivityFinder(props: {
         )}
         <ul className="flex flex-col gap-1">
           {tab === "search" && query.trim() !== "" && results.length === 0 && (
-            <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or look by attribute or skill.</li>
+            <li className="text-sm text-quiet">Nothing matches that yet. Try another word, or look by attribute or skill.</li>
           )}
           {tab === "search" && results.map((m) => <SearchResult key={m.activity.group} match={m} onPick={props.onPick} />)}
           {groupActivities(listed).sort(byLabel).map((g) => (
             <li key={g.group}>
               <RowButton onClick={() => props.onPick(g.versions)}>
                 <span>{g.label}</span>
-                <span className="shrink-0 text-xs opacity-60">{g.skillName}</span>
+                <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
               </RowButton>
             </li>
           ))}

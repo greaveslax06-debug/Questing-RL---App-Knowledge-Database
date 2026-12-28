@@ -22,8 +22,8 @@ export function EntryList(props: {
         <Card as="li" flat padding="sm" key={e.key} className="flex items-baseline justify-between gap-3">
           <span>
             <span className="font-semibold">{shownName(e.activity)}</span>{" "}
-            <span className="text-sm opacity-80">{formatAmount(e.amount, e.activity.unit)}</span>
-            {e.when && <span className="block text-xs opacity-70">{e.when}</span>}
+            <span className="text-sm text-quiet">{formatAmount(e.amount, e.activity.unit)}</span>
+            {e.when && <span className="block text-xs text-quiet">{e.when}</span>}
           </span>
           {onRemove && (
             <Button
@@ -52,8 +52,8 @@ export function LogSummary({ logs, showXp = false }: { logs: readonly LogView[];
             <span className="font-semibold">{l.activityName}</span>
             <span className="shrink-0 text-sm">{formatAmount(l.amount, l.unit)}</span>
           </div>
-          {showXp && <p className="text-xs opacity-70">{xpText(l)}</p>}
-          {showXp && l.reducedPool && <p className="text-xs opacity-70">{reducedXpLine(l.reducedPool, "log")}</p>}
+          {showXp && <p className="text-xs text-quiet">{xpText(l)}</p>}
+          {showXp && l.reducedPool && <p className="text-xs text-quiet">{reducedXpLine(l.reducedPool, "log")}</p>}
         </Card>
       ))}
     </ul>

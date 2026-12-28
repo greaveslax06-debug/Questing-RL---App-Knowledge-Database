@@ -10,7 +10,7 @@ import { QuestLogScreen } from "../_components/QuestLogScreen";
 export default function QuestsPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Unrolling your quest log…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Unrolling your quest log…</p>}>
         <Gate />
       </Suspense>
     </main>

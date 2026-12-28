@@ -41,7 +41,7 @@ function eliteSteps({ days, waitDays, xpMin, xpMax }: NonNullable<CharacterSheet
       icon: "⚔️",
       eyebrow: "A greater trial",
       title: "Elite quests",
-      detail: "Bigger goals, in a slot of their own below your Standard quests.",
+      detail: "Bigger goals, in a slot of their own above your Standard quests.",
       lines: [
         "Some ask for sessions, one a day. Others are one big project you build up over days.",
         `Take one as it was dealt to earn ${xpMin} to ${xpMax} XP.`,

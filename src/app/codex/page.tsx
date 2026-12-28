@@ -9,8 +9,8 @@ import { CodexScreen } from "../_components/CodexScreen";
 export default function CodexPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
-      <h1 className="text-2xl font-bold">Kren&apos;s Codex</h1>
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Opening the Codex…</p>}>
+      <h1 className="text-4xl font-bold">Kren&apos;s Codex</h1>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Opening the Codex…</p>}>
         <Gate />
       </Suspense>
     </main>

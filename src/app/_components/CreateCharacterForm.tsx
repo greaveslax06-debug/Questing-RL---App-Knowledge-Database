@@ -137,7 +137,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
         <Eyebrow strong>
           Step {stepIndex + 1} of {STEPS.length}: {STEP_TITLES[step]}
         </Eyebrow>
-        <h1 className="text-2xl font-bold">Create your character</h1>
+        <h1 className="text-4xl font-bold">Create your character</h1>
       </header>
 
       {step === "name" && (
@@ -145,7 +145,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
           <label htmlFor="name" className="font-semibold">
             What do they call you, adventurer?
           </label>
-          <p className="text-sm opacity-70">Your character&apos;s name appears on your character sheet.</p>
+          <p className="text-sm text-quiet">Your character&apos;s name appears on your character sheet.</p>
           <Input
             id="name"
             value={name}
@@ -164,8 +164,8 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
       {step === "skills" && (
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="font-semibold">Choose your starter skills</h2>
-            <p className="text-sm opacity-70">
+            <h2 className="text-xl font-semibold">Choose your starter skills</h2>
+            <p className="text-sm text-quiet">
               Pick 1 to {MAX_STARTER_SKILLS} skills you want to master, from any part of life. Your quests
               are drawn from them first. Any slots you leave open can be filled later, whenever
               you&apos;re ready.
@@ -178,7 +178,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
                   Your skills ({picks.length} of {MAX_STARTER_SKILLS})
                 </p>
                 {picks.length === 0 ? (
-                  <p className="text-sm opacity-70">None chosen yet.</p>
+                  <p className="text-sm text-quiet">None chosen yet.</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {skillNames(catalog, picks).map((s) => (
@@ -189,18 +189,18 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
                   </div>
                 )}
                 {picks.some((id) => prefilled.includes(id)) && (
-                  <p className="text-sm opacity-70">We started you off from your interests. Tap any to remove it.</p>
+                  <p className="text-sm text-quiet">We started you off from your interests. Tap any to remove it.</p>
                 )}
               </Card>
               {toChoose.length > 0 && (
                 <Card className="flex flex-col gap-3">
                   <div>
                     <p className="text-sm font-semibold">From your interests</p>
-                    <p className="text-sm opacity-70">Tap the ones you do, or want to start.</p>
+                    <p className="text-sm text-quiet">Tap the ones you do, or want to start.</p>
                   </div>
                   {toChoose.map((interest) => (
                     <div key={interest.name} className="flex flex-col gap-2">
-                      <p className="text-sm opacity-80">{interest.name}</p>
+                      <p className="text-sm text-quiet">{interest.name}</p>
                       <div className="flex flex-wrap gap-2">
                         {interest.skills.map((s) => {
                           const selected = picks.includes(s.id);
@@ -225,7 +225,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
               <SkillChooser catalog={catalog} selected={picks} max={MAX_STARTER_SKILLS} onToggle={togglePick} />
             </>
           )}
-          {!catalog && !error && <p className="opacity-60">Gathering the skill scrolls…</p>}
+          {!catalog && !error && <p className="text-quiet">Gathering the skill scrolls…</p>}
         </section>
       )}
 
@@ -234,14 +234,14 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your time zone</p>
             <p>{formatTimeZone(timeZone)}</p>
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-quiet">
               Each day of your adventure runs from midnight to midnight, local time. This comes from
               your device and keeps up with you when you travel.
             </p>
           </div>
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your usual sleep</p>
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-quiet">
               Your standing target for rest. It doesn&apos;t change when your day begins, and you can
               change it later.
             </p>

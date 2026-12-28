@@ -171,7 +171,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
         <label htmlFor="birthYear" className="font-semibold">
           What year were you born?
         </label>
-        <p className="text-sm opacity-70">Your age helps us pace workouts so you recover well.</p>
+        <p className="text-sm text-quiet">Your age helps us pace workouts so you recover well.</p>
         <Input
           id="birthYear"
           inputMode="numeric"
@@ -197,7 +197,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
         <label htmlFor="weight" className="font-semibold">
           What do you weigh? (optional)
         </label>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-quiet">
           Saved for hydration and nutrition targets later on. It doesn&apos;t change your training.
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +220,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
         </div>
       </div>
 
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         Only you can see these answers. You can change them, or delete the optional ones, in Settings.
       </p>
     </div>
@@ -230,7 +230,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
 function ActiveFields({ draft, onChange }: FieldsProps) {
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         Answer for how things are now. It tells us how much training is right for you, so your usual workout never
         counts as too much.
       </p>
@@ -272,7 +272,7 @@ function InterestFields({
   onChange,
   interests,
 }: FieldsProps & { interests: InterestsByCategory | null }) {
-  if (!interests) return <p className="opacity-60">Gathering the skill scrolls…</p>;
+  if (!interests) return <p className="text-quiet">Gathering the skill scrolls…</p>;
   // An interest the catalog has since dropped can't be shown, so it doesn't take up a pick.
   const picked = draft.interests.filter((name) => CATEGORIES.some((c) => interests[c].some((o) => o.name === name)));
   const toggle = (name: string) =>
@@ -281,7 +281,7 @@ function InterestFields({
     <div className="flex flex-col gap-5">
       <div>
         <p className="font-semibold">What are you into?</p>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-quiet">
           Pick 1 to {MAX_INTERESTS}. They help us suggest skills and quests you&apos;ll enjoy.
         </p>
         <p role="status" className="pt-2 text-sm font-semibold">
@@ -290,7 +290,7 @@ function InterestFields({
       </div>
       {CATEGORIES.map((category) => (
         <div key={category} className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">{CATEGORY_LABELS[category]}</h3>
+          <h3 className="text-lg font-semibold">{CATEGORY_LABELS[category]}</h3>
           <div className="flex flex-wrap gap-2">
             {interests[category].map(({ name }) => {
               const selected = picked.includes(name);
@@ -327,7 +327,7 @@ function Choice<T extends string>(props: {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="font-semibold">{props.title}</legend>
-      <p className="text-sm opacity-70">{props.reason}</p>
+      <p className="text-sm text-quiet">{props.reason}</p>
       <div className="flex flex-wrap gap-2">
         {props.options.map((option) => (
           <ToggleButton key={option} selected={props.value === option} onClick={() => props.onPick(option)}>

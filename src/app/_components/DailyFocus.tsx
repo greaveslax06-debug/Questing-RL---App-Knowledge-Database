@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatProgress, whatToDo } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet, FocusView, QuestKind, QuestRarity } from "@/lib/types";
 import { COULD_NOT_REACH } from "./OfferCards";
 import type { SheetUpdate } from "./SheetScreen";
-import { Button, Card, DialogCard, ErrorNotice, Eyebrow, Panel, RarityTag, Tag, cx } from "./ui";
+import { QuestGroup } from "./QuestGroup";
+import { Button, DialogCard, ErrorNotice, Eyebrow, RARITY_TEXT, RarityTag, RowButton, Tag, cx } from "./ui";
 
 // The daily focus (docs/LEVEL_UNLOCKS.md): up to 3 quests chosen for the day. It's asked as the last
 // of the morning's questions, and can be set or changed from the quest log until midnight.
@@ -32,7 +33,7 @@ function choicesOn(sheet: CharacterSheet, focus: FocusView): Choice[] {
       },
     ];
   });
-  return [...standard, ...elite].filter((q) => focus.choices.includes(q.id));
+  return [...elite, ...standard].filter((q) => focus.choices.includes(q.id));
 }
 
 /** Whether to ask now. The screen keeps it, so its other dialogs can wait for it. */
@@ -94,13 +95,13 @@ export function FocusChooser(props: {
   }
 
   return (
-    <div onKeyDown={(e) => e.key === "Escape" && !saving && putAway()}>
+    <div className="contents" onKeyDown={(e) => e.key === "Escape" && !saving && putAway()}>
       <DialogCard ref={card} labelledBy="focus-chooser-title" describedBy="focus-chooser-detail">
         <Eyebrow>Daily focus</Eyebrow>
         <h2 id="focus-chooser-title" className="font-display text-2xl font-bold">
           What matters most today?
         </h2>
-        <p id="focus-chooser-detail" className="text-sm opacity-85">
+        <p id="focus-chooser-detail" className="text-sm text-quiet">
           {focus.finished.length === 0
             ? `Choose up to ${focus.max} quests to keep in sight.`
             : `You've already finished ${focus.finished.length}. Choose up to ${places} more.`}
@@ -117,8 +118,8 @@ export function FocusChooser(props: {
                   disabled={saving || (!isChosen && isFull)}
                   onClick={() => toggle(q.id)}
                   className={cx(
-                    "flex w-full items-center gap-3 rounded-lg border-2 px-3 py-2 text-left disabled:opacity-50",
-                    isChosen ? "border-accent bg-accent/10" : "border-current/20",
+                    "flex w-full items-center gap-3 rounded-lg border-2 px-3 py-2 text-left disabled:opacity-60",
+                    isChosen ? "border-accent chosen" : "border-frame-inner bg-row",
                   )}
                 >
                   <span aria-hidden="true" className={cx("text-xl", !isChosen && "opacity-30 grayscale")}>
@@ -126,7 +127,7 @@ export function FocusChooser(props: {
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-semibold">{q.name}</span>
-                    <span className="text-xs opacity-75">{q.progress}</span>
+                    <span className="text-xs text-quiet">{q.progress}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     {q.kind === "ELITE" && <Tag>Elite</Tag>}
@@ -154,52 +155,68 @@ export function FocusChooser(props: {
   );
 }
 
-/** The top of the quest log: today's focus, its finished quests, and the way to choose or change it. */
-export function FocusHeader(props: { sheet: CharacterSheet; focus: FocusView; onUpdate: SheetUpdate; onGone: () => void }) {
+/**
+ * The first group in the quest log: today's focus, with its finished quests marked, and the way to
+ * choose or change it. `children` are the rows of the quests still under way.
+ */
+export function FocusGroup(props: {
+  sheet: CharacterSheet;
+  focus: FocusView;
+  onUpdate: SheetUpdate;
+  onGone: () => void;
+  children: ReactNode;
+}) {
   const { focus } = props;
   const [choosing, setChoosing] = useState(false);
   const isSet = focus.active.length + focus.finished.length > 0;
   const canChoose = focus.choices.length > 0 && focus.finished.length < focus.max;
   if (!isSet && !canChoose) return null;
-  const chooser = choosing && (
-    <FocusChooser {...props} morning={false} onClose={() => setChoosing(false)} />
-  );
-  if (!isSet) {
-    return (
-      <Panel className="flex flex-col gap-2">
-        <p className="text-sm opacity-80">Choose up to {focus.max} quests to keep at the top of your log until midnight.</p>
-        <Button variant="secondary" onClick={() => setChoosing(true)}>
-          <span aria-hidden="true">🎯 </span>Choose today&apos;s focus
-        </Button>
-        {chooser}
-      </Panel>
-    );
-  }
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">
-          <span aria-hidden="true">🎯 </span>Today&apos;s focus
-        </h2>
-        {canChoose && (
-          <Button variant="link" className="text-sm" onClick={() => setChoosing(true)} aria-label="Change today's focus">
-            Change
-          </Button>
-        )}
-      </div>
-      {focus.finished.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {focus.finished.map((q) => (
-            <Card as="li" key={q.id} padding="sm" rarity={q.rarity} className="flex items-center justify-between gap-3">
-              <span className="font-semibold">{q.activityName}</span>
-              <span className="shrink-0 text-sm font-semibold text-accent">
-                <span aria-hidden="true">✓ </span>Done
+    <>
+      <QuestGroup
+        title="Today's focus"
+        action={
+          isSet &&
+          canChoose && (
+            <Button variant="link" onClick={() => setChoosing(true)} aria-label="Change today's focus">
+              Change
+            </Button>
+          )
+        }
+      >
+        {props.children}
+        {focus.finished.map((q) => (
+          <li key={q.id} className="flex min-h-touch items-center justify-between gap-3 rounded-md border-2 border-transparent bg-row px-3 py-2">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={cx("text-lg font-medium leading-snug", q.rarity !== "COMMON" && RARITY_TEXT[q.rarity])}>
+                {q.activityName}
               </span>
-            </Card>
-          ))}
-        </ul>
+              {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
+            </span>
+            <span className="shrink-0 font-semibold text-good">Complete</span>
+          </li>
+        ))}
+        {!isSet && (
+          <li>
+            <RowButton onClick={() => setChoosing(true)}>
+              <span className="flex flex-col">
+                <span className="text-lg font-medium leading-snug">Choose today&apos;s focus</span>
+                <span className="text-sm text-quiet">Keep up to {focus.max} quests here until midnight</span>
+              </span>
+            </RowButton>
+          </li>
+        )}
+      </QuestGroup>
+      {choosing && (
+        <FocusChooser
+          sheet={props.sheet}
+          focus={focus}
+          onUpdate={props.onUpdate}
+          onGone={props.onGone}
+          morning={false}
+          onClose={() => setChoosing(false)}
+        />
       )}
-      {chooser}
-    </div>
+    </>
   );
 }

@@ -65,7 +65,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
   }, []);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !missed) return <p className="py-12 text-center opacity-60">Turning back the pages…</p>;
+  if (!catalog || !missed) return <p className="py-12 text-center text-quiet">Turning back the pages…</p>;
   const { days, lastLogs } = missed;
 
   if (result) {
@@ -110,7 +110,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <BackLink fromEndDay={fromEndDay} />
-        <h1 className="text-2xl font-bold">Fill in a missed day</h1>
+        <h1 className="text-4xl font-bold">Fill in a missed day</h1>
       </header>
       {notice && (
         <Notice role="status" tone="plain">
@@ -121,7 +121,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         <p>Every recent day is already written in your chronicle. Nothing is missing.</p>
       ) : (
         <section className="flex flex-col gap-3">
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-quiet">
             Your deeds still happened, even if they weren&apos;t written down. Which day do you want to fill in?
           </p>
           <ul className="flex flex-col gap-3">
@@ -137,7 +137,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
                   }}
                 >
                   <span>{formatGameDate(day.gameDate)}</span>
-                  <span className="shrink-0 text-sm font-normal opacity-70">
+                  <span className="shrink-0 text-sm font-normal text-quiet">
                     {day.logs.length === 0 ? "Nothing logged" : `${day.logs.length} logged`}
                   </span>
                 </Button>
@@ -152,7 +152,7 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
 
 function BackLink({ fromEndDay }: { fromEndDay: boolean }) {
   return (
-    <Link href={fromEndDay ? "/end-day" : "/"} className={buttonClass("quietLink", "md", "text-sm")}>
+    <Link href={fromEndDay ? "/end-day" : "/"} className={buttonClass("quietLink", "md", "self-start text-sm")}>
       {fromEndDay ? "← End the day" : "← Character sheet"}
     </Link>
   );
@@ -235,9 +235,9 @@ function DayEntry(props: {
     <div className="flex flex-col gap-6">
       <DayHeader day={day} onBack={saving ? undefined : props.onBack} />
       <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">What did you do that day?</h2>
+        <h2 className="text-xl font-semibold">What did you do that day?</h2>
         {entries.length === 0 ? (
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-quiet">
             Add everything you remember, then save it all together. These deeds earn XP and count toward your streak, but
             not toward quests.
           </p>
@@ -248,7 +248,7 @@ function DayEntry(props: {
               disabled={saving}
               onRemove={(key) => setEntries(entries.filter((e) => e.key !== key))}
             />
-            <p className="text-sm opacity-80">
+            <p className="text-sm text-quiet">
               {full
                 ? "That's as much as one entry can hold."
                 : "Anything else? Each day can be filled in only once, so add it all before you save."}
@@ -263,7 +263,7 @@ function DayEntry(props: {
       {!full && !saving && <ActivityPicker catalog={catalog} lastLogs={props.lastLogs} onPick={setPicked} />}
       {day.logs.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Already logged that day</h2>
+          <h2 className="text-xl font-semibold">Already logged that day</h2>
           <LogSummary logs={day.logs} />
         </section>
       )}
@@ -280,7 +280,7 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
         </Button>
       )}
       <Eyebrow>Fill in a missed day</Eyebrow>
-      <h1 className="text-2xl font-bold">{formatGameDate(day.gameDate)}</h1>
+      <h1 className="text-4xl font-bold">{formatGameDate(day.gameDate)}</h1>
     </header>
   );
 }
@@ -306,7 +306,7 @@ function DayFilled(props: { result: FillMissedDayResponse; fromEndDay: boolean; 
       {events.length > 0 && <MomentOverlay events={events} nextUnlock={character.nextUnlock} onDone={closeMoments} />}
       <header className="flex flex-col gap-1 text-center">
         <Eyebrow>{formatGameDate(filled.gameDate)}</Eyebrow>
-        <h1 className="text-2xl font-bold">Your chronicle remembers</h1>
+        <h1 className="text-4xl font-bold">Your chronicle remembers</h1>
       </header>
       <LogSummary logs={filled.logs} showXp />
       {filled.logs.some((l) => l.safetyNote) && <p className="text-center text-sm">{TAKE_CARE_LINE}</p>}
@@ -317,7 +317,7 @@ function DayFilled(props: { result: FillMissedDayResponse; fromEndDay: boolean; 
           </span>
           <span className="shrink-0 font-semibold text-accent">{count === 1 ? "1 day" : `${count} days`}</span>
         </div>
-        <p className="text-sm opacity-80">{streakLine(filled.streak)}</p>
+        <p className="text-sm text-quiet">{streakLine(filled.streak)}</p>
       </Card>
       <div className="flex flex-col gap-3 text-center">
         <Link href={props.fromEndDay ? "/end-day" : "/"} className={buttonClass("primary", "lg")}>

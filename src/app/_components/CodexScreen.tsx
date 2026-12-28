@@ -16,11 +16,11 @@ export function CodexScreen() {
             <Panel>The Codex is still sealed. Keep leveling up, and Kren will open it to you.</Panel>
           ) : (
             <>
-              <p className="text-sm opacity-80">Loremancer Kren studies why people keep going. These pages are yours to keep.</p>
+              <p className="text-sm text-quiet">Loremancer Kren studies why people keep going. These pages are yours to keep.</p>
               <ul className="flex flex-col gap-3">
                 {sheet.codex.map((entry) => (
                   <Card key={entry.level} as="li" className="flex flex-col gap-2">
-                    <h2 className="font-semibold">{entry.title}</h2>
+                    <h2 className="text-xl font-semibold">{entry.title}</h2>
                     <CodexText entry={entry} />
                   </Card>
                 ))}

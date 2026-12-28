@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, formatAmount, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, formatWeekday, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
+import { activityBaseName, formatAmount, formatCounter, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, formatWeekday, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -19,6 +19,14 @@ describe("display formatting", () => {
     expect(does("Networking - Send a message", 1, "COUNT")).toBe("Networking - Send a message");
     expect(does("Networking - Send a message", 2, "COUNT")).toBe("Networking - Send a message: 2 times");
     expect(does("Priorities - Finish three top priorities", 3, "COUNT")).toBe("Priorities - Finish three top priorities");
+  });
+
+  it("counts a quest's progress for its row in the quest log", () => {
+    expect(formatCounter(20, 30, "MINUTES")).toBe("20 / 30 min");
+    expect(formatCounter(0.5, 1, "HOURS")).toBe("0.5 / 1 h");
+    expect(formatCounter(2, 6, "CUPS")).toBe("2 / 6 cups");
+    expect(formatCounter(2, 3, "SESSIONS")).toBe("2 / 3");
+    expect(formatCounter(0, 1, "COUNT")).toBe("0 / 1");
   });
 
   it("says how often an Elite quest asks for it", () => {

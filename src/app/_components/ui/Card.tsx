@@ -4,17 +4,18 @@ import { cx } from "./cx";
 
 type CardTag = "div" | "article" | "li" | "fieldset" | "details";
 
-/** A Common quest keeps the plain edge. */
+/** A Common quest keeps the gold frame. */
 const EDGES: Record<QuestRarity, string> = {
-  COMMON: "border border-current/20",
-  UNCOMMON: "border-2 border-rarity-uncommon",
-  RARE: "border-2 border-rarity-rare",
-  EPIC: "border-2 border-rarity-epic",
+  COMMON: "",
+  UNCOMMON: "border-rarity-uncommon",
+  RARE: "border-rarity-rare",
+  EPIC: "border-rarity-epic",
 };
 
 /**
- * A raised parchment card: quests, quest cards, skills, logs. `flat` drops the shadow;
- * `padding="sm"` is the tighter padding for lists and notes. `rarity` gives a quest its color's edge.
+ * A panel in a gold frame: skills, streaks, logs. `flat` is a plain dark row, for a long list or
+ * inside another panel; `padding="sm"` is the tighter padding for lists and notes. `rarity`
+ * gives a quest its color's edge.
  */
 export function Card({
   as = "div",
@@ -28,10 +29,10 @@ export function Card({
   return (
     <Tag
       className={cx(
-        "rounded-lg bg-surface",
+        "rounded-lg",
+        flat ? "border border-frame-inner bg-row" : "frame bg-surface",
         EDGES[rarity],
-        padding === "md" ? "p-3" : "px-3 py-2",
-        !flat && "shadow-sm",
+        padding === "md" ? "p-4" : "px-3 py-2",
         className,
       )}
       {...props}

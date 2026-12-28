@@ -10,7 +10,7 @@ import { EndDayScreen } from "../_components/EndDayScreen";
 export default function EndDayPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Lighting the evening lantern…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Lighting the evening lantern…</p>}>
         <Gate />
       </Suspense>
     </main>

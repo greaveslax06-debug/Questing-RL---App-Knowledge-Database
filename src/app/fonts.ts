@@ -1,21 +1,19 @@
-import { Cinzel, Geist, Geist_Mono, Roboto } from "next/font/google";
+import { Barlow, Grenze, Roboto } from "next/font/google";
 
-// The theme's fonts (see globals.css, which maps them to font-sans, font-mono and
-// font-display). Swap a font here and every screen follows.
+// The theme's fonts (see globals.css, which maps them to font-sans and font-display).
+// Swap a font here and every screen follows.
 
-const sans = Geist({
-  variable: "--font-geist-sans",
+// Text and labels.
+const sans = Barlow({
+  variable: "--font-barlow",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
-const mono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Headings and moments: a carved-stone serif for the RPG feel.
-const display = Cinzel({
-  variable: "--font-cinzel",
+// Headings, big numbers and main buttons.
+const display = Grenze({
+  variable: "--font-grenze",
   subsets: ["latin"],
   weight: ["600", "700"],
 });
@@ -28,4 +26,4 @@ const google = Roboto({
 });
 
 /** Class names that define the font variables; put them on <html>. */
-export const fontVariables = `${sans.variable} ${mono.variable} ${display.variable} ${google.variable}`;
+export const fontVariables = `${sans.variable} ${display.variable} ${google.variable}`;

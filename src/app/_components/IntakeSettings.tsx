@@ -116,7 +116,7 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
     <Card as="details" className="text-sm">
       <summary className="cursor-pointer font-semibold">Your answers</summary>
       <div className="mt-3 flex flex-col gap-5">
-        <p className="opacity-70">
+        <p className="text-quiet">
           Only you can see these. A changed answer counts from today on, and past days stay as they were.
         </p>
         {notice && <p role="status">{notice}</p>}
@@ -124,7 +124,7 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
         {INTAKE_SCREENS.map((screen) => (
           <section key={screen} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="font-semibold">{INTAKE_SCREEN_TITLES[screen]}</h3>
+              <h3 className="text-lg font-semibold">{INTAKE_SCREEN_TITLES[screen]}</h3>
               {editing === null && (
                 <Button
                   variant="secondary"
@@ -146,7 +146,7 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
               <dl className="flex flex-col gap-1">
                 {rows[screen].map((row) => (
                   <div key={row.label} className="flex items-baseline justify-between gap-3">
-                    <dt className="opacity-70">{row.label}</dt>
+                    <dt className="text-quiet">{row.label}</dt>
                     <dd className="flex items-baseline gap-3 text-right">
                       {row.value || NOT_ANSWERED}
                       {row.value && row.onDelete && (
@@ -165,7 +165,7 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
               </dl>
             )}
             {editing !== screen && screen === "active" && a.exerciseLimitation === "YES" && (
-              <p className="opacity-80">{LIMITATION_NOTE}</p>
+              <p className="text-quiet">{LIMITATION_NOTE}</p>
             )}
           </section>
         ))}

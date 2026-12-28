@@ -67,11 +67,11 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
   }
   return (
     <Panel className="flex flex-col gap-3">
-      <h2 className="font-semibold">
+      <h2 className="text-xl font-semibold">
         <span aria-hidden="true">🌙 </span>How did you sleep last night?
       </h2>
       <Ratings rating={checkIn.rating} busy={busy} onPick={(rating) => void pick(rating)} />
-      <p role="status" className="text-sm opacity-80">
+      <p role="status" className="text-sm text-quiet">
         {checkIn.rating === null
           ? "One tap is all it takes, any time before midnight."
           : `${checkIn.does ? `Well Rested: ${checkIn.does}.` : ROUGH_NIGHT} Change it any time before midnight, and it counts from your next deed.`}
@@ -164,8 +164,8 @@ export function MorningCheckIn(props: {
       onAction={() => void skip()}
       buttonRef={button}
     >
-      <div className="flex w-full flex-col gap-3 border-t border-current/20 pt-4">
-        <p className="text-lg font-semibold">How did you sleep last night?</p>
+      <div className="flex w-full flex-col gap-3 border-t border-frame-inner pt-4">
+        <p className="text-xl font-semibold">How did you sleep last night?</p>
         <Ratings rating={null} busy={busy} onPick={(rating) => void pick(rating)} />
         {error && <ErrorNotice>{error}</ErrorNotice>}
       </div>

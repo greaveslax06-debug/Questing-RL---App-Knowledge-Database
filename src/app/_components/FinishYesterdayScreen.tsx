@@ -63,14 +63,14 @@ function FinishYesterdayVisit() {
   }, []);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !loaded) return <p className="py-12 text-center opacity-60">Turning back the page…</p>;
+  if (!catalog || !loaded) return <p className="py-12 text-center text-quiet">Turning back the page…</p>;
   if (result) return <YesterdayClose result={result} />;
   if (gone !== null || loaded.yesterday === null) {
     return (
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <BackLink />
-          <h1 className="text-2xl font-bold">Finish yesterday</h1>
+          <h1 className="text-4xl font-bold">Finish yesterday</h1>
         </header>
         <p role="status">{gone ?? "Yesterday is already written in your chronicle. There's nothing left to finish."}</p>
       </div>
@@ -95,7 +95,7 @@ function FinishYesterdayVisit() {
 
 function BackLink() {
   return (
-    <Link href="/" className={buttonClass("quietLink", "md", "text-sm")}>
+    <Link href="/" className={buttonClass("quietLink", "md", "self-start text-sm")}>
       ← Character sheet
     </Link>
   );
@@ -156,7 +156,7 @@ function YesterdayLog(props: {
     <header className="flex flex-col gap-1">
       {back}
       <Eyebrow>{formatGameDate(day.gameDate)}</Eyebrow>
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-4xl font-bold">{title}</h1>
     </header>
   );
 
@@ -193,7 +193,7 @@ function YesterdayLog(props: {
           ) : (
             <p>You&apos;re adding nothing more to {weekday}. That&apos;s fine too.</p>
           )}
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-quiet">
             Once {weekday} is finished, it&apos;s written in your chronicle and can&apos;t be changed.
           </p>
           <ErrorNotice>{error}</ErrorNotice>
@@ -215,11 +215,11 @@ function YesterdayLog(props: {
         <LogList title="Activities" inRecap logs={day.logs} onEdit={() => {}} />
       </DayRecap>
       <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">What else did you do on {weekday}?</h2>
+        <h2 className="text-xl font-semibold">What else did you do on {weekday}?</h2>
         {entries.length > 0 && (
           <EntryList entries={entries} onRemove={(key) => setEntries(entries.filter((e) => e.key !== key))} />
         )}
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-quiet">
           {full
             ? "That's as much as one day can take at once."
             : entries.length > 0
@@ -305,13 +305,13 @@ function YesterdayClose({ result }: { result: FinishYesterdayResponse }) {
       <CloseSummary close={close} streakLine={streakLine(close)} />
       {logs.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">What you added</h2>
+          <h2 className="text-xl font-semibold">What you added</h2>
           <LogSummary logs={logs} showXp />
         </section>
       )}
       {logs.some((l) => l.safetyNote) && <p className="text-center text-sm">{TAKE_CARE_LINE}</p>}
       <div className="flex flex-col gap-3 text-center">
-        <p className="text-sm opacity-80">That page is turned, {character.name}. A new day awaits.</p>
+        <p className="text-sm text-quiet">That page is turned, {character.name}. A new day awaits.</p>
         <Link href="/" className={buttonClass("primary", "lg")}>
           Begin today
         </Link>

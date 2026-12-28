@@ -21,9 +21,9 @@ export function Effects({ effects }: { effects: EffectView[] }) {
   const active = effects.filter((e) => Date.parse(e.endsAt) > now);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">Buffs and debuffs</h2>
+      <h2 className="text-xl font-semibold">Buffs and debuffs</h2>
       {active.length === 0 ? (
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-quiet">
           None right now. Meditate, train or spend time outdoors, and what you do next earns more.
         </p>
       ) : (
@@ -51,23 +51,23 @@ function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
               <span aria-hidden="true">{effectIcon(effect.kind)} </span>
               {effect.name}
             </span>
-            <span className="shrink-0 text-xs opacity-70">{formatTimeLeft(Date.parse(effect.endsAt) - now)}</span>
+            <span className="shrink-0 text-xs text-quiet">{formatTimeLeft(Date.parse(effect.endsAt) - now)}</span>
           </span>
           <span className={cx("text-sm", effect.kind === "BUFF" && "text-accent")}>{effect.does}</span>
         </span>
-        <ChevronIcon className="mt-0.5 size-5 opacity-60 group-open:rotate-180" />
+        <ChevronIcon className="mt-0.5 size-5 text-quiet group-open:rotate-180" />
       </summary>
       <div className="mt-2 flex flex-col gap-1 text-sm">
-        {effect.note && <p className="italic opacity-80">{effect.note}</p>}
+        {effect.note && <p className="italic text-quiet">{effect.note}</p>}
         {effect.checkIn && (
           <>
-            <p className="opacity-70">Earned by</p>
+            <p className="text-quiet">Earned by</p>
             <p>Morning check-in · {SLEEP_RATING_LABELS[effect.checkIn]}</p>
           </>
         )}
         {effect.earnedBy.length > 0 && (
           <>
-            <p className="opacity-70">{effect.kind === "BUFF" ? "Earned by" : "From"}</p>
+            <p className="text-quiet">{effect.kind === "BUFF" ? "Earned by" : "From"}</p>
             <ul className="flex flex-col gap-1">
               {effect.earnedBy.map((log) => (
                 <li key={log.id}>

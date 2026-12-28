@@ -33,7 +33,7 @@ export function DialogCard({
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
-        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl border-2 border-accent bg-surface px-6 py-6 text-center shadow-2xl outline-none motion-safe:animate-moment-pop"
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame bg-surface px-5 py-6 text-center outline-none motion-safe:animate-moment-pop"
       >
         {children}
       </div>
@@ -79,25 +79,25 @@ export function MomentDialog({
         aria-modal="true"
         aria-labelledby="moment-title"
         aria-describedby="moment-detail"
-        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl border-2 border-accent bg-surface px-6 py-8 text-center shadow-2xl motion-safe:animate-moment-pop"
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame bg-surface px-5 py-8 text-center motion-safe:animate-moment-pop"
       >
         <span aria-hidden className={cx(moment.big ? "text-6xl" : "text-5xl", "motion-safe:animate-moment-glow")}>
           {moment.icon}
         </span>
-        <p className="text-xs font-semibold uppercase tracking-eyebrow text-accent">{moment.eyebrow}</p>
-        <h2 id="moment-title" className={cx("font-display font-bold", moment.big ? "text-4xl" : "text-2xl")}>
+        <p className="text-xs font-semibold uppercase tracking-eyebrow text-quiet">{moment.eyebrow}</p>
+        <h2 id="moment-title" className={cx("font-display font-bold", moment.big ? "text-5xl" : "text-3xl")}>
           {moment.title}
         </h2>
         <div id="moment-detail" className="flex flex-col gap-1">
           {moment.detail && <p className="text-lg font-semibold">{moment.detail}</p>}
           {moment.lines?.map((line) => (
-            <p key={line} className="text-sm opacity-85">
+            <p key={line} className="text-sm text-quiet">
               {line}
             </p>
           ))}
         </div>
         {children}
-        {counter && <p className="text-xs opacity-60">{counter}</p>}
+        {counter && <p className="text-xs text-quiet">{counter}</p>}
         <Button ref={buttonRef} variant={actionVariant} size="lg" onClick={onAction} className="mt-2 w-full">
           {actionLabel}
         </Button>

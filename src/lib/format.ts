@@ -137,6 +137,17 @@ export function formatFraction(progress: number, target: number): string {
   return `${formatNumber(progress)} / ${formatNumber(target)}`;
 }
 
+/**
+ * 20, 30, "MINUTES" -> "20 / 30 min", for a quest's row in the quest log. Sessions and things done
+ * once or a few times are only counted: "2 / 3".
+ */
+export function formatCounter(progress: number, target: number, unit: string): string {
+  const counter = formatFraction(progress, target);
+  if (unit === "SESSIONS" || unit === "COUNT") return counter;
+  const short = ({ MINUTES: "min", HOURS: "h" } as Record<string, string>)[unit] ?? unitName(unit);
+  return `${counter} ${short}`;
+}
+
 /** "MINUTES" -> "minutes": the unit's plural name, for labels. */
 export function unitName(unit: string): string {
   return (UNIT_NAMES[unit] ?? [unit.toLowerCase(), unit.toLowerCase()])[1];

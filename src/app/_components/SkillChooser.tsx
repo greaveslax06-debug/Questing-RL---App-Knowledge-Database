@@ -72,16 +72,16 @@ export function SkillChooser(props: {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Try “rock climbing”, “yoga” or “budget”"
+          placeholder="Try “rock climbing” or “yoga”"
         />
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-2">
             {matches.length === 0 && (
-              <li className="text-sm opacity-70">No skills match that yet. Try another word, or browse below.</li>
+              <li className="text-sm text-quiet">No skills match that yet. Try another word, or browse below.</li>
             )}
             {matches.map((m) => (
               <li key={m.skillId} className="flex items-center justify-between gap-3">
-                <span className="text-sm opacity-70">{m.activities.join(", ")}</span>
+                <span className="text-sm text-quiet">{m.activities.join(", ")}</span>
                 {chip(m.skillId, m.skillName)}
               </li>
             ))}
@@ -123,14 +123,14 @@ function CategoryList(props: {
     <Card as="details" flat padding="sm">
       <summary className="cursor-pointer font-semibold">
         {props.label}
-        <span className="ml-2 text-sm font-normal opacity-60">
+        <span className="ml-2 text-sm font-normal text-quiet">
           {props.skills.length} skills{props.selectedCount > 0 ? ` · ${props.selectedCount} chosen` : ""}
         </span>
       </summary>
       <div className="flex flex-col gap-2 pt-2">
         {groups.map(([specialization, skills]) => (
           <div key={specialization} className="flex flex-col gap-1">
-            {groups.length > 1 && <p className="text-xs uppercase tracking-wide opacity-60">{specialization}</p>}
+            {groups.length > 1 && <p className="text-xs uppercase tracking-wide text-quiet">{specialization}</p>}
             <div className="flex flex-wrap gap-2">{skills.map((s) => props.chip(s.id, s.name))}</div>
           </div>
         ))}

@@ -83,7 +83,7 @@ export function FinishYesterdayLink({ yesterday }: { yesterday: Yesterday }) {
       <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("secondary", "md")}>
         <span aria-hidden="true">📖 </span>Finish yesterday
       </Link>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         {formatWeekday(yesterday.gameDate)} is open until midnight, and what you add still counts toward your quests.
       </p>
     </div>

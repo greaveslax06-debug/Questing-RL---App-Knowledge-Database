@@ -113,3 +113,12 @@ export function RerollIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** A plus: something new can go here. */
+export function PlusIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}

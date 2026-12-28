@@ -5,13 +5,13 @@ import { usePathname } from "next/navigation";
 import { useGameState } from "./GameState";
 import { HelmetIcon, QuillIcon, ScrollIcon, SettingsIcon, cx } from "./ui";
 
-// The tab bar fixed along the bottom of every signed-in screen (backlog B-047). Log activity
-// stands out as a raised medallion. Moments (ui/Moment.tsx) sit above the bar.
+// The tab bar fixed along the bottom of every signed-in screen (backlog B-047). Log stands
+// out as a raised gold medallion. Moments (ui/Moment.tsx) sit above the bar.
 
 const TABS = [
   { href: "/", label: "Character", Icon: HelmetIcon },
-  { href: "/quests", label: "Quest log", Icon: ScrollIcon },
-  { href: "/log", label: "Log activity", Icon: QuillIcon, prominent: true },
+  { href: "/quests", label: "Quests", Icon: ScrollIcon },
+  { href: "/log", label: "Log", Icon: QuillIcon, prominent: true },
   { href: "/settings", label: "Settings", Icon: SettingsIcon },
 ] as const;
 
@@ -42,7 +42,7 @@ export function TabBar() {
       <div aria-hidden="true" className="shrink-0 pb-safe">
         <div className="h-tab-bar" />
       </div>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-accent/40 bg-surface pb-safe shadow-tab-bar">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-frame bg-bar pb-safe">
         <ul className="mx-auto grid h-tab-bar max-w-md grid-cols-4">
           {TABS.map(({ href, label, Icon, ...tab }) => {
             const selected = href === current;
@@ -53,15 +53,15 @@ export function TabBar() {
                   href={href}
                   aria-current={selected ? (href === pathname ? "page" : "true") : undefined}
                   className={cx(
-                    "relative flex h-full flex-col items-center justify-end gap-1 pb-2 text-xs",
-                    selected || prominent ? "font-bold" : "font-medium",
-                    selected ? "text-accent" : !prominent && "opacity-75 hover:opacity-100",
+                    "relative flex h-full flex-col items-center justify-end gap-1 pb-3 text-sm",
+                    selected ? "font-bold" : "font-medium",
+                    selected ? "text-accent" : "text-quiet hover:text-foreground",
                   )}
                 >
-                  {selected && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-1 rounded-full bg-accent" />}
+                  {selected && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-1 bg-accent" />}
                   {prominent ? (
-                    <span className="flex size-12 items-center justify-center rounded-full bg-accent text-surface shadow-lg ring-4 ring-surface">
-                      <Icon className="size-7" />
+                    <span className="flex -mt-6 size-16 items-center justify-center rounded-full border-2 border-button-edge medallion glow">
+                      <Icon className="size-8" />
                     </span>
                   ) : (
                     <Icon className="size-6" />
