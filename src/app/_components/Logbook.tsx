@@ -44,7 +44,7 @@ import { DOUBLED_NOTE } from "@/lib/upkeep";
 import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { MomentOverlay } from "./Moments";
-import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RowButton, SafetyNote } from "./ui";
+import { Button, Card, Chip, ErrorNotice, Eyebrow, Input, Notice, Panel, RadioRow, RowButton, SafetyNote } from "./ui";
 import { ChevronIcon } from "./ui/icons";
 
 // The logbook: quick picks first, then search ("Help me find it") and the category lists,
@@ -336,7 +336,7 @@ export function ActivityPicker(props: {
     <section className="flex flex-col gap-4">
       {picks.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">Quick picks</h2>
+          <h2 className="text-xl font-semibold">Quick picks</h2>
           <div className="flex flex-wrap gap-2">
             {picks.map((g) => (
               <Chip key={g.group} size="md" onClick={() => pick(g.versions)}>
@@ -361,7 +361,7 @@ export function ActivityPicker(props: {
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-1">
             {results.length === 0 && (
-              <li className="text-sm opacity-70">Nothing matches that yet. Try another word, or browse below.</li>
+              <li className="text-sm text-quiet">Nothing matches that yet. Try another word, or browse below.</li>
             )}
             {found.map((m) => (
               <SearchResult key={m.activity.group} match={m} onPick={pick} />
@@ -380,14 +380,14 @@ export function ActivityPicker(props: {
           <Card as="details" flat padding="sm" key={category}>
             <summary className="cursor-pointer font-semibold">
               {CATEGORY_LABELS[category]}
-              <span className="ml-2 text-sm font-normal opacity-60">{groupsByCategory[category].length} activities</span>
+              <span className="ml-2 text-sm font-normal text-quiet">{groupsByCategory[category].length} activities</span>
             </summary>
             <ul className="flex flex-col pt-2">
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
                   <RowButton onClick={() => pick(g.versions)}>
                     <span>{g.label}</span>
-                    <span className="shrink-0 text-xs opacity-60">{g.skillName}</span>
+                    <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
                   </RowButton>
                 </li>
               ))}
@@ -411,9 +411,9 @@ export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: 
       <RowButton onClick={() => onPick(versions)}>
         <span>
           {activity.label}
-          {showFoundBy && <span className="opacity-60"> ({foundBy})</span>}
+          {showFoundBy && <span className="text-quiet"> ({foundBy})</span>}
         </span>
-        <span className="shrink-0 text-xs opacity-60">{activity.skillName}</span>
+        <span className="shrink-0 text-xs text-quiet">{activity.skillName}</span>
       </RowButton>
     </li>
   );
@@ -595,8 +595,8 @@ export function ActivityForm(props: {
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div>
         {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
-        <h2 className="text-lg font-semibold">{shownName(activity)}</h2>
-        <p className="text-sm opacity-70">
+        <h2 className="text-xl font-semibold">{shownName(activity)}</h2>
+        <p className="text-sm text-quiet">
           {activity.skillName} · {CATEGORY_LABELS[activity.category]}
         </p>
       </div>
@@ -607,27 +607,26 @@ export function ActivityForm(props: {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">Which one did you do?</legend>
           {versions.map((v) => (
-            <label key={v.code} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="version"
-                checked={v.code === activity.code}
-                disabled={held}
-                onChange={() => {
-                  props.onChange(v);
-                  if (props.loggedAmount === undefined) setAmount(String(startingAmount(v, versions, props.lastLogs)));
-                  setFilledFromQuest(false);
-                }}
-              />
-              <span>{actionName(v)}</span>
-            </label>
+            <RadioRow
+              key={v.code}
+              name="version"
+              checked={v.code === activity.code}
+              disabled={held}
+              onChange={() => {
+                props.onChange(v);
+                if (props.loggedAmount === undefined) setAmount(String(startingAmount(v, versions, props.lastLogs)));
+                setFilledFromQuest(false);
+              }}
+            >
+              {actionName(v)}
+            </RadioRow>
           ))}
         </fieldset>
       )}
 
       <div className="flex flex-col gap-1">
         <label htmlFor="amount" className="text-sm font-semibold">
-          How much? <span className="font-normal opacity-70">({unitName(activity.unit)})</span>
+          How much? <span className="font-normal text-quiet">({unitName(activity.unit)})</span>
         </label>
         <Input
           id="amount"
@@ -643,7 +642,7 @@ export function ActivityForm(props: {
         {filledFromQuest && (
           <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
         )}
-        <p className="text-xs opacity-60">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
+        <p className="text-xs text-quiet">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
       </div>
 
       {props.when}
@@ -719,14 +718,14 @@ export function LogList(props: {
   return (
     <section className="flex flex-col gap-2">
       {props.inRecap ? (
-        <h3 className="text-sm font-semibold">{props.title}</h3>
+        <h3 className="text-lg font-semibold">{props.title}</h3>
       ) : (
-        <h2 className="text-lg font-semibold">{props.title}</h2>
+        <h2 className="text-xl font-semibold">{props.title}</h2>
       )}
-      {props.note && <p className="text-sm opacity-70">{props.note}</p>}
-      {props.logs.some((l) => l.canEdit) && <p className="text-sm opacity-70">Tap a log to change or delete it.</p>}
+      {props.note && <p className="text-sm text-quiet">{props.note}</p>}
+      {props.logs.some((l) => l.canEdit) && <p className="text-sm text-quiet">Tap a log to change or delete it.</p>}
       {props.logs.length === 0 ? (
-        <p className="text-sm opacity-70">{props.empty}</p>
+        <p className="text-sm text-quiet">{props.empty}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {[...props.logs].reverse().map((log) => (
@@ -751,7 +750,7 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
         <span className="font-semibold">{log.activityName}</span>
         <span className="shrink-0 text-sm">{formatAmount(log.amount, log.unit)}</span>
       </span>
-      <span className="text-xs opacity-70">
+      <span className="text-xs text-quiet">
         {formatClock(log.doneAt)} · {xpText}
       </span>
     </span>
@@ -766,7 +765,7 @@ function LogRow({ log, onEdit }: { log: LogView; onEdit: (log: LogView) => void 
           className="flex w-full items-center gap-2 text-left"
         >
           {content}
-          <ChevronIcon className="size-5 shrink-0 -rotate-90 opacity-60" />
+          <ChevronIcon className="size-5 shrink-0 -rotate-90 text-quiet" />
         </button>
       ) : (
         content
@@ -840,8 +839,8 @@ function EditLog(props: {
       <div ref={top} className="flex flex-col gap-4">
         <div>
           <Eyebrow>Edit log</Eyebrow>
-          <h2 className="text-lg font-semibold">What was it really?</h2>
-          <p className="text-sm opacity-70">Logged as {logLine(log)}.</p>
+          <h2 className="text-xl font-semibold">What was it really?</h2>
+          <p className="text-sm text-quiet">Logged as {logLine(log)}.</p>
         </div>
         <Button variant="secondary" onClick={() => (activity ? setChoosing(false) : props.onCancel())} className="self-start">
           Back

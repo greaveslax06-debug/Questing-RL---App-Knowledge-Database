@@ -11,8 +11,8 @@ import { Button, Card } from "../_components/ui";
 export default function SettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
-      <h1 className="text-2xl font-bold">Settings</h1>
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Finding your settings…</p>}>
+      <h1 className="text-4xl font-bold">Settings</h1>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Finding your settings…</p>}>
         <Gate />
       </Suspense>
     </main>
@@ -36,8 +36,8 @@ async function Gate() {
 function Account() {
   return (
     <Card className="flex flex-col gap-3 text-sm">
-      <h2 className="font-semibold">Your account</h2>
-      <p className="opacity-80">
+      <h2 className="text-xl font-semibold">Your account</h2>
+      <p className="text-quiet">
         You&apos;re signed in with Google. Your character and quests will be here when you return.
       </p>
       <form

@@ -13,7 +13,7 @@ import { Eyebrow, Notice, Panel } from "./_components/ui";
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Opening the gates…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Opening the gates…</p>}>
         <Gate searchParams={searchParams} />
       </Suspense>
     </main>
@@ -48,16 +48,16 @@ function SignIn({ failed }: { failed: boolean }) {
       <InGame value={false} />
       <div className="flex flex-col items-center gap-2">
         <Eyebrow>A new legend awaits</Eyebrow>
-        <h1 className="text-3xl font-bold">Questing RL</h1>
+        <h1 className="text-5xl font-bold">Questing RL</h1>
       </div>
-      <p className="text-base opacity-80">
+      <p className="text-base text-quiet">
         Your real life is the game world. Every walk, study block and gym session moves your
         adventurer forward.
       </p>
       <Panel tone="accent" padding="lg" className="flex w-full flex-col items-center gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-bold">Begin your adventure</h2>
-          <p className="text-sm opacity-80">
+          <h2 className="text-2xl font-bold">Begin your adventure</h2>
+          <p className="text-sm text-quiet">
             New here? Your character awaits. Returning? Your quest log is right where you left it.
           </p>
         </div>

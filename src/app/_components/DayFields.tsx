@@ -30,7 +30,7 @@ export function SleepLength({ bedtime, wakeTime }: { bedtime: string; wakeTime: 
   const rest = minutes % 60;
   const length = rest === 0 ? `${hours} hours` : `${hours} hours ${rest} minutes`;
   return (
-    <p className="text-sm opacity-80">
+    <p className="text-sm text-quiet">
       Asleep from {formatTimeOfDay(bedtime)} to {formatTimeOfDay(wakeTime)}: about {length} of rest.
     </p>
   );

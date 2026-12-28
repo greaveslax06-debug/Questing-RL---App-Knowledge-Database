@@ -27,7 +27,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** avatars, the design system and the restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
+**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2), avatars (R11.3), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -65,7 +67,7 @@ npm run db:live:seed                     # load the catalog into the live databa
 src/app/                  pages, plus API route handlers in src/app/api/
 src/app/globals.css       the theme: every color, size and spacing value, as Tailwind tokens
 src/app/fonts.ts          the theme's fonts
-src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, icons, Tabs, MomentDialog...)
+src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, ParchmentSheet, icons, Tabs, MomentDialog...)
 src/app/_components/TabBar.tsx     the bottom tab bar, and which screens show it
 src/app/_components/GameState.tsx  the character sheet the screens share, and its loading
 src/server/game/          game rules: pure functions, no database or framework imports
@@ -328,7 +330,8 @@ Well Rested follows the sleep check-in (below).
   - In code: `freshQuestsDue` and `dealFreshCards` (`game/quests.ts`), `answerFreshQuests` (`services/quests.ts`, `POST /api/quests/fresh`).
 - **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
 - **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time (apart from a quest that returns after a log edit), so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
-- **The quest log screen:** one panel per slot, in slot order: an active quest with its progress bar, or an open slot's cards and rerolls left. The total of completed quests shows there and on the character sheet (`questsCompleted`).
+- **The quest log screen (R11.1):** a list with one row per slot, in groups that fold: Today's focus, Elite, Standard, then Completed (folded at first). A quest in the focus shows only there. A tapped row opens under the list: its quest on parchment, or an open slot's cards and rerolls left ("Choose a new quest"). "4 / 6" is the slots in use of all quest slots. The total of completed quests shows there and on the character sheet (`questsCompleted`).
+  - In code: `QuestLogScreen.tsx`, `QuestGroup.tsx` and `FocusGroup` (`DailyFocus.tsx`).
 - **Which logs count:** only logs done after the pick (`doneAt`). The Turn in form says when a picked time is too early.
   - Same activity:
     - If `versions_differ_by` is AMOUNT, any version counts and adds its full amount.
@@ -373,7 +376,7 @@ From Level 2 (`canModifyQuests`). A walkthrough shows once, the first time the p
 
 ### Elite quests and upgrades (`docs/QUEST_SYSTEM.md`; `docs/LEVEL_UNLOCKS.md`, Quest Upgrades)
 All built (R7.1 to R7.4).
-- **Slots:** 1 Elite slot from Level 5 and 2 from Level 20 (`eliteQuestSlots`), after the Standard ones on the quest log. They're numbered apart, so a slot is always a kind and a number. From Level 11, every offer deals 4 cards, Standard and Elite (`cardsPerOffer`).
+- **Slots:** 1 Elite slot from Level 5 and 2 from Level 20 (`eliteQuestSlots`), before the Standard ones on the quest log. They're numbered apart, so a slot is always a kind and a number. From Level 11, every offer deals 4 cards, Standard and Elite (`cardsPerOffer`).
 - **Like Standard slots:** 3 rerolls a day, the fresh quests question, sealed cards and dropping. An activity can be in only one active quest across both kinds. Elite quests never go stale.
 - **What an Elite quest asks for** comes from the catalog's `elite_target`: a number of sessions, or one project. Each activity has one Elite version, and the amount is that version's default.
   - **Sessions:** a session is a day whose qualifying logs reach the amount, and a day counts once. Which logs qualify is the same as for a Standard quest.
@@ -459,11 +462,15 @@ All built (R7.1 to R7.4).
   - Every game rule gets unit tests.
   - Name tests after the test plan ID when one exists, for example `TC-QUEST-014: logs add up across activities`.
   - Use `docs/EXPLOIT_AND_ABUSE_CHECKLIST.md` for server-side checks.
-- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quest log (`/quests`), Log activity (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the quest walkthrough.
+- **Screens and the tab bar:** Character (`/`, with Skills and Achievements), Quests (`/quests`), Log (`/log`) and Settings (`/settings`) are the four tabs. A new signed-in screen needs a line in `TAB_OF_SCREEN` (`TabBar.tsx`) to show the bar. A screen drawn from the character sheet uses `SheetScreen`, which loads it and shows its moments and, when asked, the quest walkthrough.
 - **Pages keep their state:** Next.js keeps a visited page alive in the background, so `useState` values survive leaving and coming back. A screen that should start fresh each visit is keyed by `useRouter().bfcacheId` (see `LogScreen.tsx`).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
+  - **The look (R11.1):** the Guild Hall at Night, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest.
+  - Softer text is `text-quiet`, never an opacity. Inside `parchment` the same tokens turn to ink, so a component works on both.
+  - Text needs a contrast of 4.5:1 (`theme.test.ts` checks the theme's colors), anything tapped is at least 44 pixels (`min-h-touch`), and nothing is cut off at 320 pixels wide.
+  - Rarity always shows its name beside its color. Google's sign-in button keeps Google's own dark style.
 - **Player-facing text:**
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".
   - Be encouraging and never shame the player. Misses are always handled gently.

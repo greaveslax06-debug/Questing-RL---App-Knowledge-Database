@@ -10,7 +10,7 @@ import { LogScreen } from "../_components/LogScreen";
 export default function LogPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Opening your quest journal…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Opening your quest journal…</p>}>
         <Gate />
       </Suspense>
     </main>

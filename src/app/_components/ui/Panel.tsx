@@ -5,12 +5,15 @@ export type PanelTone = "accent" | "open" | "plain";
 
 const TONES: Record<PanelTone, string> = {
   // Something waiting for the player: the fresh quests question, a quest or skill prompt.
-  accent: "border border-accent/40 bg-accent/10",
-  // An open slot to fill: a bold dashed accent edge that stands out from filled ones.
-  open: "border-2 border-dashed border-accent bg-accent/15 shadow-md",
+  accent: "frame-lit bg-surface",
+  // An open slot to fill: a bold dashed gold edge that stands out from filled ones.
+  open: "border-2 border-dashed border-accent bg-surface",
   // A form opened in place: settings, filling a skill slot, logging an activity.
-  plain: "border border-current/30",
+  plain: "frame bg-surface",
 };
+
+/** `sm` is for a panel of rows, which bring their own padding. */
+const PADDING = { sm: "p-3", md: "p-4", lg: "p-5" };
 
 /** An outlined area that groups a form or a prompt. */
 export function Panel({
@@ -19,7 +22,7 @@ export function Panel({
   padding = "md",
   className,
   ...props
-}: ComponentPropsWithoutRef<"div"> & { as?: "div" | "section"; tone?: PanelTone; padding?: "md" | "lg" }) {
+}: ComponentPropsWithoutRef<"div"> & { as?: "div" | "section"; tone?: PanelTone; padding?: "sm" | "md" | "lg" }) {
   const Tag = as as ElementType;
-  return <Tag className={cx("rounded-lg", TONES[tone], padding === "md" ? "p-3" : "p-4", className)} {...props} />;
+  return <Tag className={cx("rounded-lg", TONES[tone], PADDING[padding], className)} {...props} />;
 }

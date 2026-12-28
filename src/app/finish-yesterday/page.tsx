@@ -10,7 +10,7 @@ import { FinishYesterdayScreen } from "../_components/FinishYesterdayScreen";
 export default function FinishYesterdayPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Turning back the page…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Turning back the page…</p>}>
         <Gate />
       </Suspense>
     </main>

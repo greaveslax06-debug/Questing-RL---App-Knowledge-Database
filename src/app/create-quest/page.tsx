@@ -10,7 +10,7 @@ import { CreateQuestScreen } from "../_components/CreateQuestScreen";
 export default function CreateQuestPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<p className="py-12 text-center opacity-60">Shuffling the quest cards…</p>}>
+      <Suspense fallback={<p className="py-12 text-center text-quiet">Shuffling the quest cards…</p>}>
         <Gate />
       </Suspense>
     </main>

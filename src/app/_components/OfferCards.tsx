@@ -56,7 +56,7 @@ export function OfferCards(props: {
 
   return (
     <>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-quiet">
         Rerolls left today: {rerolls.left} of {rerolls.perDay}
       </p>
       {offer.cards.map((card) => {
@@ -109,7 +109,7 @@ function QuestCard(props: {
   const pillMax = card.sessions ?? card.targetAmount;
   const often = howOften({ kind: offer.kind, sessions: card.sessions });
   const sealed = card.blocked === "SEALED";
-  const faded = card.blocked !== null && "opacity-55";
+  const faded = card.blocked !== null && "opacity-90 grayscale";
   return (
     <ParchmentCard
       badge={<CardXp card={card} />}
@@ -130,7 +130,7 @@ function QuestCard(props: {
       }}
     >
       <div className={cx("flex flex-col items-center gap-3", faded)}>
-        <p className="px-9 text-xs opacity-75">
+        <p className="px-9 text-xs text-quiet">
           {card.skillName} · {CATEGORY_LABELS[card.category]}
         </p>
         <h3 className="flex flex-col gap-1 text-balance">
@@ -149,7 +149,7 @@ function QuestCard(props: {
           <span>
             {PICK_BLOCK_LINES[card.blocked]}{" "}
             {sealed && (
-              <Link href="/settings" className="underline">
+              <Link href="/settings" className="inline-flex min-h-touch items-center underline">
                 Open Settings
               </Link>
             )}
@@ -161,7 +161,7 @@ function QuestCard(props: {
         <Button
           onClick={() => props.onAct("pick")}
           disabled={busy !== null || card.blocked !== null}
-          className="w-full font-semibold"
+          className="w-full"
         >
           {sealed ? "Sealed" : busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
         </Button>
@@ -200,7 +200,7 @@ function CardXp({ card }: { card: QuestCardView }) {
   return (
     <>
       <span className="sr-only">Was </span>
-      <s className="text-sm opacity-80">{card.dealt.xpReward} XP</s>
+      <s className="text-sm">{card.dealt.xpReward} XP</s>
       <span className="sr-only">, now</span> {card.xpReward} XP
     </>
   );
@@ -208,8 +208,8 @@ function CardXp({ card }: { card: QuestCardView }) {
 
 export function MentorLine({ mentor }: { mentor: { line: string; speaker: string } }) {
   return (
-    <p className="text-sm italic opacity-85">
-      “{mentor.line}” <span className="whitespace-nowrap not-italic opacity-80">— {mentor.speaker}</span>
+    <p>
+      “{mentor.line}” <span className="whitespace-nowrap font-bold">{mentor.speaker}</span>
     </p>
   );
 }

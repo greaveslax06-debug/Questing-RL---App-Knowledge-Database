@@ -42,14 +42,14 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
   return (
     <section aria-labelledby="day-recap" className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="day-recap" className="text-lg font-semibold">
+        <h2 id="day-recap" className="text-xl font-semibold">
           {isToday ? "Today so far" : "The day so far"}
         </h2>
         {!isEmpty && <span className="shrink-0 font-semibold text-accent">{xpEarned} XP earned</span>}
       </div>
 
       {isEmpty && (
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-quiet">
           Nothing is written for {word} yet. Anything you add below joins your chronicle.
         </p>
       )}
@@ -125,7 +125,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
 function RecapGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h3 className="text-lg font-semibold">{title}</h3>
       <ul className="flex flex-col gap-2">{children}</ul>
     </div>
   );
@@ -139,7 +139,7 @@ function RecapRow(props: { title: string; value?: string; note?: string; childre
         {props.value && <span className="shrink-0 text-sm">{props.value}</span>}
       </div>
       {props.children}
-      {props.note && <p className="text-xs opacity-70">{props.note}</p>}
+      {props.note && <p className="text-xs text-quiet">{props.note}</p>}
     </Card>
   );
 }

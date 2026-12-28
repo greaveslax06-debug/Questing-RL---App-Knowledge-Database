@@ -1,21 +1,38 @@
 import { cx } from "./cx";
 
-/** Bar colors: the accent, or one per kind of achievement progress (R3.4). */
-export type ProgressTone = "accent" | "level" | "streak" | "quests" | "mastery";
+/** What a bar measures, which decides its color. The attributes go by their own names. */
+export type ProgressTone =
+  | "gold"
+  | "xp"
+  | "mastery"
+  | "quest"
+  | "streak"
+  | "strength"
+  | "endurance"
+  | "dexterity"
+  | "knowledge"
+  | "focus"
+  | "charisma";
 
 const TONE_CLASS: Record<ProgressTone, string> = {
-  accent: "bg-accent",
-  level: "bg-progress-level",
-  streak: "bg-progress-streak",
-  quests: "bg-progress-quests",
-  mastery: "bg-progress-mastery",
+  gold: "tone-gold",
+  xp: "tone-xp",
+  mastery: "tone-mastery",
+  quest: "tone-quest",
+  streak: "tone-streak",
+  strength: "tone-strength",
+  endurance: "tone-endurance",
+  dexterity: "tone-dexterity",
+  knowledge: "tone-knowledge",
+  focus: "tone-focus",
+  charisma: "tone-charisma",
 };
 
 /**
- * A progress bar: quest progress, character XP, mastery XP and achievements. `percent` is
- * how full it is (0 to 100); the aria values say what it measures. `striped` draws XP
- * owed; `tone` picks the fill color (the accent unless given). `slim` draws a thin bar and
- * `muted` softens its color, for achievements not yet earned.
+ * A glowing bar: quest progress, character XP, mastery XP, attributes and achievements.
+ * `percent` is how full it is (0 to 100); the aria values say what it measures. `striped`
+ * draws XP owed. `slim` draws a thin bar and `muted` softens its color, for achievements not
+ * yet earned.
  */
 export function ProgressBar(props: {
   label: string;
@@ -37,14 +54,10 @@ export function ProgressBar(props: {
       aria-valuemax={props.max}
       aria-valuenow={props.value}
       aria-valuetext={props.valueText}
-      className={cx("overflow-hidden rounded-full", props.slim ? "h-1.5 bg-current/10" : "h-3 bg-current/15")}
+      className={cx("rounded-sm border border-frame-inner bg-well", props.slim ? "h-2" : "h-3.5", TONE_CLASS[props.tone ?? "quest"])}
     >
       <div
-        className={cx(
-          "h-full rounded-full",
-          props.striped ? "border border-accent bg-owed opacity-60" : TONE_CLASS[props.tone ?? "accent"],
-          props.muted && "opacity-50 saturate-50",
-        )}
+        className={cx("h-full rounded-sm", props.striped ? "bar-owed" : "bar-fill", props.muted && "opacity-60 saturate-50")}
         style={{ width }}
       />
     </div>

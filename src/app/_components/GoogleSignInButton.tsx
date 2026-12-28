@@ -1,12 +1,12 @@
 // Google's own "Sign in with Google" button, drawn the way Google's branding guidelines set
-// it (the standard G mark, Roboto Medium, Google's light and dark colors from the theme).
+// it (the standard G mark, Roboto Medium, Google's dark colors from the theme).
 // It's the only place the sign-in screen names Google, so keep its look as Google's.
 
 export function GoogleSignInButton() {
   return (
     <button
       type="submit"
-      className="inline-flex h-10 items-center gap-3 rounded border border-google-button-stroke bg-google-button-fill px-3 font-google text-sm text-google-button-text hover:shadow-md"
+      className="inline-flex min-h-touch items-center gap-3 rounded border border-google-button-stroke bg-google-button-fill px-3 font-google text-sm text-google-button-text hover:brightness-125"
     >
       <GoogleMark />
       <span>Sign in with Google</span>

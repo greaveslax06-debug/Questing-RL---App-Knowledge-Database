@@ -23,7 +23,7 @@ export function recapMoment(recap: RecapView): MomentContent {
 function Row({ name, value }: { name: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt className="opacity-80">{name}</dt>
+      <dt className="text-quiet">{name}</dt>
       <dd className="text-right font-semibold">{value}</dd>
     </div>
   );
@@ -32,8 +32,8 @@ function Row({ name, value }: { name: string; value: string }) {
 function RowGroup({ title, rows }: { title: string; rows: { name: string; value: string }[] }) {
   if (rows.length === 0) return null;
   return (
-    <section className="flex flex-col gap-1 border-t border-current/15 pt-3">
-      <h3 className="font-semibold text-accent">{title}</h3>
+    <section className="flex flex-col gap-1 border-t border-frame-inner pt-3">
+      <h3 className="text-lg font-semibold">{title}</h3>
       <dl className="flex flex-col gap-1">
         {rows.map((r) => (
           <Row key={r.name} {...r} />
@@ -94,7 +94,7 @@ export function Recaps({ recaps }: { recaps: readonly RecapView[] }) {
   if (recaps.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold">Your journey</h3>
+      <h3 className="text-lg font-semibold">Your journey</h3>
       <ul className="flex flex-col gap-2">
         {recaps.map((r) => (
           <Card as="li" key={r.level} padding="sm" className="flex items-center justify-between gap-3">
@@ -102,7 +102,7 @@ export function Recaps({ recaps }: { recaps: readonly RecapView[] }) {
               <span className="font-semibold">
                 <span aria-hidden="true">📜 </span>Level {r.level} recap
               </span>
-              <span className="text-xs opacity-70">{formatDate(`${r.reachedOn}T00:00:00Z`, "UTC")}</span>
+              <span className="text-xs text-quiet">{formatDate(`${r.reachedOn}T00:00:00Z`, "UTC")}</span>
             </div>
             <Button variant="secondary" size="sm" onClick={() => setOpen(r)} aria-label={`Open the Level ${r.level} recap`}>
               Open

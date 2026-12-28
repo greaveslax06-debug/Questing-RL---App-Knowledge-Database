@@ -78,7 +78,7 @@ function ChooseSkill(props: {
           onToggle={(id) => toggle(id, skillNames(catalog, [id])[0].name)}
         />
       ) : (
-        <p className="text-sm opacity-60">{error ?? "Gathering the skill scrolls…"}</p>
+        <p className="text-sm text-quiet">{error ?? "Gathering the skill scrolls…"}</p>
       )}
       {props.children}
     </Panel>
@@ -152,7 +152,7 @@ export function SwapSlot({ skill, skillSlots, onCancel, onSaved }: FormProps & {
 /** The way into a swap, or when the slot's next one opens. */
 export function SwapOption({ skill, disabled, onSwap }: { skill: SkillSlotView; disabled: boolean; onSwap: () => void }) {
   if (skill.nextSwapOn !== null) {
-    return <p className="text-center text-sm text-balance opacity-70">You can swap this slot again on {formatGameDate(skill.nextSwapOn)}.</p>;
+    return <p className="text-center text-sm text-balance text-quiet">You can swap this slot again on {formatGameDate(skill.nextSwapOn)}.</p>;
   }
   return (
     <Button variant="secondary" onClick={onSwap} disabled={disabled} className="w-full text-sm">

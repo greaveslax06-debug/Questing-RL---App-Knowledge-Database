@@ -40,7 +40,7 @@ export function SheetScreen(props: {
   const focusQuestion = useFocusQuestion(sheet);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!sheet) return <p className="py-12 text-center opacity-60">{props.loading}</p>;
+  if (!sheet) return <p className="py-12 text-center text-quiet">{props.loading}</p>;
 
   // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
   const asking = sheet.yesterday?.askNow === true;

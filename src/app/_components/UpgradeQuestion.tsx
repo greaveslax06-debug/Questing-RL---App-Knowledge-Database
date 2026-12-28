@@ -53,13 +53,13 @@ export function UpgradeQuestion(props: {
 
   return (
     <DialogCard ref={card} labelledBy="upgrade-title" describedBy="upgrade-detail">
-      <p className="text-xs font-semibold uppercase tracking-eyebrow text-accent">
+      <p className="text-xs font-semibold uppercase tracking-eyebrow text-quiet">
         {upgrade ? "Fortune smiles on you" : "One last step"}
       </p>
-      <h2 id="upgrade-title" tabIndex={-1} className="font-display text-2xl font-bold">
+      <h2 id="upgrade-title" tabIndex={-1} className="text-3xl font-bold">
         {upgrade ? `${RARITY_LABELS[upgrade.rarity]} upgrade` : "Your quest is ready"}
       </h2>
-      <p id="upgrade-detail" className="text-sm opacity-85">
+      <p id="upgrade-detail" className="text-sm text-quiet">
         {upgrade
           ? "This quest can become a greater one. It asks for more and pays more. Choose how it begins."
           : "The upgrade it was offered isn't open to you right now, so it begins as you picked it."}
@@ -105,7 +105,7 @@ function Asks({ asks, kind }: { asks: QuestAskView[]; kind: QuestKind }) {
       {asks.map((a) => (
         <li key={a.activityName} className="flex flex-col gap-1">
           <span className="font-semibold">{whatToDo(a)}</span>
-          {kind === "ELITE" && <span className="text-sm opacity-85">{howOften({ kind, sessions: a.sessions })}</span>}
+          {kind === "ELITE" && <span className="text-sm text-quiet">{howOften({ kind, sessions: a.sessions })}</span>}
           <SafetyNote note={a.safetyNote} />
         </li>
       ))}

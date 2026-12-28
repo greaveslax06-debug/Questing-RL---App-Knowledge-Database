@@ -11,7 +11,7 @@ export function CodexText({ entry }: { entry: CodexEntryView }) {
   return (
     <>
       <blockquote className="text-sm">“{entry.text}”</blockquote>
-      <p className="text-xs opacity-70">{entry.source}</p>
+      <p className="text-xs text-quiet">{entry.source}</p>
     </>
   );
 }
@@ -23,7 +23,7 @@ export function CodexLink({ entries }: { entries: readonly CodexEntryView[] }) {
       <Link href="/codex" className={buttonClass("secondary", "md")}>
         <span aria-hidden="true">📖 </span>Kren&apos;s Codex
       </Link>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         {entries.length === 1 ? "1 entry" : `${entries.length} entries`} on why your quests, streaks and rest work.
       </p>
     </div>

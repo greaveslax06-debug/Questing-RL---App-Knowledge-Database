@@ -1,80 +1,122 @@
 @import "tailwindcss";
 
 /*
- * The Questing RL theme: parchment by day, a lantern-lit tavern by night.
+ * The Questing RL theme: the Guild Hall at Night. Dark blue stone, gold frames and glowing
+ * bars, with quest details on parchment (round-11-art/README.md has the approved colors).
  *
  * Every color, font, size and spacing value the app uses lives here (fonts are loaded in
  * fonts.ts). Components use the Tailwind tokens below (bg-surface, text-accent,
  * font-display, animate-moment-pop and so on), never a raw color or font name, so a
  * restyle is mostly a change to this file. Shared components: src/app/_components/ui/.
+ *
+ * The app is dark only: it looks the same whatever the device is set to. theme.test.ts
+ * checks that every text color here can be read on what it sits on.
  */
 
-/* Colors, by time of day. */
 :root {
-  --background: #f4ecdc;
-  --foreground: #2a1f14;
-  --surface: #fbf6ec;
-  --accent: #a35d0b;
-  --scrim: rgb(0 0 0 / 0.6);
-  /* Quest cards: a sheet of parchment, and the ink of its frame. */
-  --parchment: radial-gradient(ellipse at center, #fdf7e6 35%, #ecd9b0 100%);
-  --parchment-edge: #8c6027;
-  /* Achievement bars, one per kind of progress (docs/ACHIEVEMENT_SYSTEM.md, Display). */
-  --progress-level: #a35d0b;
-  --progress-streak: #b4462a;
-  --progress-quests: #3f7a3a;
-  --progress-mastery: #4b5ea6;
+  color-scheme: dark;
+
+  --background: #0c1524;
+  --backdrop: radial-gradient(ellipse 90% 60% at 50% 38%, #213c62 0%, #13233c 55%, #0a1220 100%);
+  /* A panel, a row inside a panel, and the empty part of a bar. */
+  --surface: #13233a;
+  --row: #101d31;
+  --well: #070d17;
+  --scrim: rgb(4 8 15 / 0.8);
+  /* The tab bar, a shade darker than the page. */
+  --bar: #0a1220;
+
+  --foreground: #e8edf5;
+  --quiet: #cdd8e8;
+  /* Headings, links and the current tab. */
+  --accent: #ffd77a;
+  --heading: var(--accent);
+  /* Something finished or under way that's going well. */
+  --good: #8fe08a;
+
+  /* A gold frame: its outer line, the gap, and its thin inner line. */
+  --frame: #c1903c;
+  --frame-gap: var(--background);
+  --frame-inner: #6d5426;
+  /* The gold around a sheet of parchment, where the frame itself turns to ink. */
+  --gilding: #c1903c;
+
+  /* The main button. */
+  --button-top: #f0c766;
+  --button-bottom: #c98f2c;
+  --button-edge: #ffe3a0;
+  --button-shadow: #7a5316;
+  --button-text: #2a1a05;
+
+  /* The chosen row in a list. */
+  --chosen-from: #5f4316;
+  --chosen-to: #3a2d1c;
+
+  /* A sheet of parchment, and the wax red of its ribbon and button. */
+  --parchment: radial-gradient(ellipse at center, #f0dcb0 0%, #dcc08a 70%, #cdae76 100%);
+  --parchment-edge: #3a2412;
+  --seal-top: #a8322a;
+  --seal-bottom: #6f1a16;
+  --seal-text: #fff0d6;
+
+  /* Bars and icons: a light shade for text and the top of a bar, a deep one for its bottom. */
+  --strength: #ff8f78;
+  --strength-deep: #c93a2a;
+  --endurance: #8fe08a;
+  --endurance-deep: #2f9446;
+  --dexterity: #ffc26b;
+  --dexterity-deep: #d57a1c;
+  --knowledge: #8cc4ff;
+  --knowledge-deep: #2b74d0;
+  --focus: #d0a6ff;
+  --focus-deep: #8446cf;
+  --charisma: #ffd77a;
+  --charisma-deep: #cf9327;
+  --xp: #c9a8ff;
+  --xp-deep: #7a45d6;
+  --mastery: #8fe08a;
+  --mastery-deep: #2f9446;
+  --quest: #8fe08a;
+  --quest-deep: #2f9446;
+  --streak: #ffb066;
+  --streak-deep: #dc4a1e;
+
   /* How rare a quest is: grey, green, blue and purple (docs/LEVEL_UNLOCKS.md, Quest Upgrades). */
-  --rarity-common: #6b6359;
-  --rarity-uncommon: #3a7434;
-  --rarity-rare: #2c5fa3;
-  --rarity-epic: #7a3da3;
-  /* Google's own sign-in button, as Google's branding guidelines set it. Don't restyle. */
-  --google-button-fill: #ffffff;
-  --google-button-stroke: #747775;
-  --google-button-text: #1f1f1f;
+  --rarity-common: #c5cedb;
+  --rarity-uncommon: #8fe08a;
+  --rarity-rare: #8cc4ff;
+  --rarity-epic: #d0a6ff;
+
+  /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
+  --google-button-fill: #131314;
+  --google-button-stroke: #8e918f;
+  --google-button-text: #e3e3e3;
   --google-blue: #4285f4;
   --google-green: #34a853;
   --google-yellow: #fbbc05;
   --google-red: #ea4335;
-  --backdrop: radial-gradient(ellipse at top, #fbf3e2 0%, #efe3cb 70%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #15110c;
-    --foreground: #efe5d2;
-    --surface: #211a12;
-    --accent: #e5a54a;
-    --parchment: radial-gradient(ellipse at center, #3a2c1b 35%, #271c10 100%);
-    --parchment-edge: #a87a3a;
-    --progress-level: #e5a54a;
-    --progress-streak: #eb8059;
-    --progress-quests: #85c072;
-    --progress-mastery: #95a8ec;
-    --rarity-common: #b5ac9d;
-    --rarity-uncommon: #85c072;
-    --rarity-rare: #7fb2f0;
-    --rarity-epic: #cb9bee;
-    --google-button-fill: #131314;
-    --google-button-stroke: #8e918f;
-    --google-button-text: #e3e3e3;
-    --backdrop: radial-gradient(ellipse at top, #241b11 0%, #110d09 70%);
-  }
 }
 
 /* Tailwind tokens. Colors, fonts and motion point at the values above. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-quiet: var(--quiet);
   --color-surface: var(--surface);
+  --color-row: var(--row);
+  --color-well: var(--well);
+  --color-bar: var(--bar);
   --color-accent: var(--accent);
+  --color-heading: var(--heading);
+  --color-good: var(--good);
   --color-scrim: var(--scrim);
+  --color-frame: var(--frame);
+  --color-frame-inner: var(--frame-inner);
+  --color-button-edge: var(--button-edge);
+  --color-button-text: var(--button-text);
   --color-parchment-edge: var(--parchment-edge);
-  --color-progress-level: var(--progress-level);
-  --color-progress-streak: var(--progress-streak);
-  --color-progress-quests: var(--progress-quests);
-  --color-progress-mastery: var(--progress-mastery);
+  --color-seal-text: var(--seal-text);
+  --color-xp: var(--xp);
   --color-rarity-common: var(--rarity-common);
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
@@ -87,10 +129,9 @@
   --color-google-yellow: var(--google-yellow);
   --color-google-red: var(--google-red);
 
-  /* Body text, numbers and headings (Cinzel: a carved-stone serif for the RPG feel). */
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-cinzel), Georgia, serif;
+  /* Barlow for text, and Grenze for headings, big numbers and main buttons. */
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-display: var(--font-grenze), Georgia, serif;
   /* Only Google's own sign-in button, which Google sets in Roboto. */
   --font-google: var(--font-roboto), Arial, sans-serif;
 }
@@ -103,13 +144,16 @@
 @theme {
   --spacing: 0.25rem;
   /* The bottom tab bar's height (TabBar.tsx), without the phone's own safe area. */
-  --spacing-tab-bar: 4.5rem;
-  --shadow-tab-bar: 0 -4px 12px rgb(0 0 0 / 0.12);
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-2xl: 1rem;
-  --tracking-heading: 0.02em;
-  --tracking-eyebrow: 0.25em;
+  --spacing-tab-bar: 5rem;
+  /* The smallest thing a finger can tap comfortably: 44 pixels. */
+  --spacing-touch: 2.75rem;
+  /* Stone and metal have crisp corners. */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-2xl: 0.375rem;
+  --tracking-heading: 0;
+  --tracking-eyebrow: 0.16em;
 
   /* Moments (ui/Moment.tsx). Only used under motion-safe. */
   --animate-fade-in: fade-in 200ms ease-out;
@@ -149,13 +193,155 @@
   }
 }
 
-/* XP owed on a progress bar: accent stripes the next XP fills first. */
-@utility bg-owed {
-  background-image: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px);
+/* A gold double frame. A border color utility beside it recolors the outer line. */
+@utility frame {
+  border: 2px solid var(--frame);
+  box-shadow:
+    inset 0 0 0 3px var(--frame-gap),
+    inset 0 0 0 4px var(--frame-inner),
+    0 4px 12px rgb(0 0 0 / 0.35);
 }
 
-@utility bg-parchment {
+/* The same frame, lit up: something waits for the player here. */
+@utility frame-lit {
+  border: 2px solid var(--accent);
+  box-shadow:
+    inset 0 0 0 3px var(--frame-gap),
+    inset 0 0 0 4px var(--frame),
+    0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/*
+ * A sheet of parchment. Everything on it is written in ink: the same tokens (text-quiet,
+ * text-accent, bg-surface, the main button) take shades that can be read on parchment.
+ */
+@utility parchment {
+  --background: #e6cd99;
+  --surface: #ecd8ab;
+  --row: #e3ca96;
+  --well: #a5854e;
+  --foreground: #2b1b0c;
+  --quiet: #3f2a0d;
+  --accent: #6b2410;
+  --heading: #2b1b0c;
+  --good: #1f4d22;
+  --xp: #4b1f91;
+  --frame: #5a3c18;
+  --frame-gap: #ecd8ab;
+  --frame-inner: #8c6a38;
+  --button-top: var(--seal-top);
+  --button-bottom: var(--seal-bottom);
+  --button-edge: var(--parchment-edge);
+  --button-shadow: transparent;
+  --button-text: var(--seal-text);
+  --chosen-from: #f2e0b6;
+  --chosen-to: #f2e0b6;
+  --rarity-common: #453c31;
+  --rarity-uncommon: #1c4a20;
+  --rarity-rare: #173f7a;
+  --rarity-epic: #54208c;
+  color-scheme: light;
+  color: var(--foreground);
   background-image: var(--parchment);
+}
+
+/* Parchment's own frame: a dark edge inside a line of gold. */
+@utility parchment-frame {
+  border: 4px solid var(--parchment-edge);
+  box-shadow:
+    0 0 0 2px var(--gilding),
+    0 6px 16px rgb(0 0 0 / 0.35);
+}
+
+/* The main button: gold on stone, wax red on parchment. */
+@utility button-main {
+  border: 2px solid var(--button-edge);
+  background-image: linear-gradient(var(--button-top), var(--button-bottom));
+  box-shadow:
+    0 3px 0 var(--button-shadow),
+    0 6px 14px rgb(0 0 0 / 0.3);
+  color: var(--button-text);
+}
+
+/* The Log medallion on the tab bar, and small gold tags. */
+@utility medallion {
+  background-image: linear-gradient(var(--button-top), var(--button-bottom));
+  color: var(--button-text);
+}
+
+@utility glow {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+@utility chosen {
+  background-image: linear-gradient(90deg, var(--chosen-from), var(--chosen-to));
+}
+
+/* The wax red of a quest card's ribbon. */
+@utility seal {
+  background-image: linear-gradient(var(--seal-top), var(--seal-bottom));
+  color: var(--seal-text);
+}
+
+/* What a bar measures (ui/ProgressBar.tsx): its light shade on top and its deep one below. */
+@utility tone-gold {
+  --tone: var(--charisma);
+  --tone-deep: var(--charisma-deep);
+}
+@utility tone-strength {
+  --tone: var(--strength);
+  --tone-deep: var(--strength-deep);
+}
+@utility tone-endurance {
+  --tone: var(--endurance);
+  --tone-deep: var(--endurance-deep);
+}
+@utility tone-dexterity {
+  --tone: var(--dexterity);
+  --tone-deep: var(--dexterity-deep);
+}
+@utility tone-knowledge {
+  --tone: var(--knowledge);
+  --tone-deep: var(--knowledge-deep);
+}
+@utility tone-focus {
+  --tone: var(--focus);
+  --tone-deep: var(--focus-deep);
+}
+@utility tone-charisma {
+  --tone: var(--charisma);
+  --tone-deep: var(--charisma-deep);
+}
+@utility tone-xp {
+  --tone: var(--xp);
+  --tone-deep: var(--xp-deep);
+}
+@utility tone-mastery {
+  --tone: var(--mastery);
+  --tone-deep: var(--mastery-deep);
+}
+@utility tone-quest {
+  --tone: var(--quest);
+  --tone-deep: var(--quest-deep);
+}
+@utility tone-streak {
+  --tone: var(--streak);
+  --tone-deep: var(--streak-deep);
+}
+
+/* The filled part of a bar, glowing in its tone. */
+@utility bar-fill {
+  background-image: linear-gradient(var(--tone), var(--tone-deep) 80%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tone-deep) 70%, transparent);
+}
+
+/* XP owed on a progress bar: stripes the next XP fills first. */
+@utility bar-owed {
+  background-image: repeating-linear-gradient(135deg, var(--tone) 0 4px, transparent 4px 8px);
+}
+
+@utility text-tone {
+  color: var(--tone);
 }
 
 /* The notched ends of a ribbon (ui/ParchmentCard.tsx). */
@@ -168,20 +354,50 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Keyboard focus and links to a spot on the page stop above the tab bar. */
-html {
-  scroll-padding-bottom: calc(var(--spacing-tab-bar) + 1.5rem);
-}
+@layer base {
+  /* Keyboard focus and links to a spot on the page stop above the tab bar. */
+  html {
+    scroll-padding-top: 1rem;
+    scroll-padding-bottom: calc(var(--spacing-tab-bar) + 1.5rem);
+    background: var(--background);
+  }
 
-body {
-  background: var(--background);
-  background-image: var(--backdrop);
-  background-attachment: fixed;
-  color: var(--foreground);
-  @apply font-sans;
-}
+  body {
+    color: var(--foreground);
+    accent-color: var(--accent);
+    overflow-wrap: break-word;
+    @apply font-sans;
+  }
 
-h1,
-h2 {
-  @apply font-display tracking-heading;
+  /* The hall's lamplight stays still while the page scrolls over it. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--backdrop);
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--heading);
+    @apply font-display tracking-heading;
+  }
+
+  /* What opens when it's tapped is as tall as a button. */
+  summary {
+    min-height: var(--spacing-touch);
+    align-content: center;
+  }
+
+  ::placeholder {
+    color: var(--quiet);
+    opacity: 0.75;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

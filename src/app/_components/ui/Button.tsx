@@ -2,32 +2,35 @@ import type { ComponentProps, ComponentPropsWithoutRef } from "react";
 import { cx } from "./cx";
 
 // Buttons. `className` is for layout only (flex-1, w-full, self-start, text size on link
-// buttons); the look comes from the variant and size.
+// buttons); the look comes from the variant and size. On parchment they take its colors, so the
+// main button is wax red there. Each is at least 44 pixels tall, whatever its size.
 
 export type ButtonVariant = "hero" | "primary" | "secondary" | "link" | "quietLink";
 export type ButtonSize = "xl" | "lg" | "md" | "sm" | "xs";
 
+const LINK = "inline-flex min-h-touch min-w-touch items-center justify-center underline underline-offset-4 transition hover:brightness-125 disabled:opacity-40";
+
 const VARIANTS: Record<ButtonVariant, string> = {
-  // The one main action on a screen (Log an activity): accent-filled, raised, glowing on hover.
-  hero: "bg-accent font-display font-bold tracking-heading text-background shadow-lg ring-2 ring-accent/30 ring-offset-2 ring-offset-background transition hover:shadow-xl hover:brightness-110 active:translate-y-px disabled:opacity-40",
-  primary: "bg-foreground font-semibold text-background disabled:opacity-40",
-  secondary: "border border-current/40 disabled:opacity-40",
-  link: "underline opacity-80 hover:opacity-100 disabled:opacity-40",
-  quietLink: "underline opacity-70 hover:opacity-100 disabled:opacity-40",
+  // The one main action on a screen (Log an activity).
+  hero: "button-main font-display font-bold transition hover:brightness-110 active:translate-y-px disabled:opacity-40",
+  primary: "button-main font-display font-bold transition hover:brightness-110 active:translate-y-px disabled:opacity-40",
+  secondary: "frame bg-surface font-display font-bold text-accent transition hover:brightness-125 disabled:opacity-40",
+  link: cx(LINK, "font-semibold text-accent"),
+  quietLink: cx(LINK, "text-quiet"),
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  xl: "rounded-2xl px-6 py-5 text-xl",
-  lg: "rounded-lg px-5 py-3 font-semibold",
-  md: "rounded-md px-4 py-2",
-  sm: "rounded-md px-3 py-1.5 text-sm",
-  xs: "rounded-md px-3 py-1 text-sm",
+  xl: "rounded-lg px-6 py-4 text-2xl",
+  lg: "rounded-lg px-5 py-3 text-xl",
+  md: "rounded-lg px-4 py-2 text-lg",
+  sm: "rounded-lg px-3 py-1.5 text-base",
+  xs: "rounded-lg px-3 py-1.5 text-base",
 };
 
 /** The classes for a button look, for links styled as buttons. Link variants have no size. */
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string {
   const isLink = variant === "link" || variant === "quietLink";
-  return cx(!isLink && SIZES[size], VARIANTS[variant], className);
+  return cx(!isLink && "min-h-touch content-center leading-tight", !isLink && SIZES[size], VARIANTS[variant], className);
 }
 
 export function Button({
@@ -52,7 +55,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "flex size-11 items-center justify-center rounded-full text-accent hover:bg-accent/15 disabled:text-current disabled:opacity-30",
+        "flex size-touch items-center justify-center rounded-full text-accent hover:bg-accent/15 disabled:text-current disabled:opacity-30",
         className,
       )}
       {...props}
@@ -66,7 +69,7 @@ export function RowButton({ className, ...props }: Omit<ComponentPropsWithoutRef
     <button
       type="button"
       className={cx(
-        "flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left hover:bg-current/5",
+        "flex min-h-touch w-full items-center justify-between gap-3 rounded-md bg-row px-3 py-2 text-left transition hover:brightness-125",
         className,
       )}
       {...props}
@@ -74,7 +77,7 @@ export function RowButton({ className, ...props }: Omit<ComponentPropsWithoutRef
   );
 }
 
-/** One of a set of choices (Keep or Swap): filled when chosen. */
+/** One of a set of choices (Keep or Swap): gold when chosen. */
 export function ToggleButton({
   selected,
   className,
@@ -85,8 +88,8 @@ export function ToggleButton({
       type="button"
       aria-pressed={selected}
       className={cx(
-        "rounded-md border px-3 py-1.5 text-sm font-semibold",
-        selected ? "border-foreground bg-foreground text-background" : "border-current/40",
+        "min-h-touch min-w-touch rounded-lg border-2 px-3 py-1.5 font-semibold disabled:opacity-40",
+        selected ? "border-accent text-accent chosen" : "border-frame-inner bg-row hover:border-frame",
         className,
       )}
       {...props}

@@ -13,8 +13,8 @@ export function Notice({
   return (
     <div
       className={cx(
-        "rounded-lg border px-4 py-3 text-sm",
-        tone === "accent" ? "border-accent/50 bg-accent/10" : "border-current/20 bg-surface",
+        "rounded-lg border-2 px-4 py-3 text-sm",
+        tone === "accent" ? "border-frame chosen" : "border-frame-inner bg-row",
         className,
       )}
       {...props}

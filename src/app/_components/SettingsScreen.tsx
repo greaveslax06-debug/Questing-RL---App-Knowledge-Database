@@ -49,7 +49,7 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
   return (
     <Card className="flex flex-col gap-2 text-sm">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold">Your day</h2>
+        <h2 className="text-xl font-semibold">Your day</h2>
         {!editing && (
           <Button
             variant="secondary"
@@ -63,10 +63,10 @@ function YourDay({ day, onUpdate }: { day: DayView; onUpdate: (sheet: CharacterS
           </Button>
         )}
       </div>
-      <p className="opacity-80">
+      <p className="text-quiet">
         Sleep {formatTimeOfDay(day.bedtime)} to {formatTimeOfDay(day.wakeTime)}, {formatTimeZone(day.timeZone)}
       </p>
-      {notice && <p role="status" className="opacity-80">{notice}</p>}
+      {notice && <p role="status" className="text-quiet">{notice}</p>}
       {editing && <SleepEditor day={day} onCancel={() => setEditing(false)} onSaved={saved} />}
     </Card>
   );
@@ -110,7 +110,7 @@ function SleepEditor(props: {
 
   return (
     <Panel className="flex flex-col gap-3">
-      <p className="opacity-80">
+      <p className="text-quiet">
         Your usual sleep. It applies straight away and doesn&apos;t change when your day begins: that&apos;s always
         midnight, in the time zone of your device.
       </p>

@@ -25,7 +25,7 @@ function EndDayVisit() {
   const [ended, setEnded] = useState<EndDayResponse | null>(null);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !today) return <p className="py-12 text-center opacity-60">Lighting the evening lantern…</p>;
+  if (!catalog || !today) return <p className="py-12 text-center text-quiet">Lighting the evening lantern…</p>;
   if (ended) return <DayClose result={ended} />;
   return <LogoutLog catalog={catalog} today={today} onToday={setToday} onEnded={setEnded} />;
 }
@@ -85,11 +85,11 @@ function LogoutLog(props: {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <Link href="/" className={buttonClass("quietLink", "md", "text-sm")}>
+        <Link href="/" className={buttonClass("quietLink", "md", "self-start text-sm")}>
           ← Character sheet
         </Link>
         {ending && <Eyebrow>{formatGameDate(ending)}</Eyebrow>}
-        <h1 className="text-2xl font-bold">End the day</h1>
+        <h1 className="text-4xl font-bold">End the day</h1>
       </header>
       {notice && (
         <Notice role="status" tone="plain">
@@ -109,8 +109,8 @@ function LogoutLog(props: {
       ) : (
         <Logbook catalog={props.catalog} today={today} onToday={props.onToday} answer={answer} recapOf={ending ?? today.gameDate}>
           <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
-            <p className="text-sm opacity-80">
+            <h2 className="text-xl font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
+            <p className="text-sm text-quiet">
               Add anything you haven&apos;t logged yet. Nothing more to add? That&apos;s fine too.
             </p>
             <ErrorNotice>{error}</ErrorNotice>
@@ -137,7 +137,7 @@ function DayClose({ result }: { result: EndDayResponse }) {
       <CloseSummary close={close} streakLine={streakLine(close)} />
 
       <div className="flex flex-col gap-3 text-center">
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-quiet">
           Rest well, {character.name}. If you remember another deed, you can still log it.
         </p>
         <Link href="/" className={buttonClass("primary", "lg")}>
@@ -155,7 +155,7 @@ export function CloseSummary({ close, streakLine }: { close: DayCloseView; strea
     <>
       <header className="flex flex-col gap-1 text-center">
         <Eyebrow>{formatGameDate(close.gameDate)}</Eyebrow>
-        <h1 className="text-2xl font-bold">The day is done</h1>
+        <h1 className="text-4xl font-bold">The day is done</h1>
       </header>
 
       <dl className="flex flex-col gap-3">
@@ -188,7 +188,7 @@ function CloseRow(props: { icon: string; label: string; value: string; children?
         </dt>
         <dd className="shrink-0 font-semibold text-accent">{props.value}</dd>
       </div>
-      {props.children && <dd className="text-sm opacity-80">{props.children}</dd>}
+      {props.children && <dd className="text-sm text-quiet">{props.children}</dd>}
     </Card>
   );
 }

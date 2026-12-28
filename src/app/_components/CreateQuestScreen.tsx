@@ -23,7 +23,7 @@ export function CreateQuestScreen() {
           <CreateQuest key={JSON.stringify(wanted)} wanted={wanted} sheet={sheet} onUpdate={onUpdate} />
         ) : (
           <Panel as="section" padding="lg" className="flex flex-col gap-3">
-            <h1 className="text-2xl font-bold">Create a quest</h1>
+            <h1 className="text-4xl font-bold">Create a quest</h1>
             <p>Tap an attribute or a skill on your character sheet to create a quest for it.</p>
             <SheetLink />
           </Panel>
@@ -88,7 +88,7 @@ function CreateQuest(props: {
   const what = isElite ? "Create an Elite quest" : "Create a quest";
   const title = name ? `${what} for ${name}` : what;
 
-  if (asking) return <p className="py-12 text-center opacity-60">Shuffling the quest cards…</p>;
+  if (asking) return <p className="py-12 text-center text-quiet">Shuffling the quest cards…</p>;
 
   if (problem) {
     const full = problem.code === "QUEST_LOG_FULL";
@@ -96,7 +96,7 @@ function CreateQuest(props: {
     const retry = problem.code === "FAILED" || problem.code === "UNREACHABLE";
     return (
       <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">{full ? (isElite ? "No open Elite slot" : "Quest log full") : title}</h1>
+        <h1 className="text-4xl font-bold">{full ? (isElite ? "No open Elite slot" : "Quest log full") : title}</h1>
         <p role="status">{problem.message}</p>
         {toQuestLog && (
           <Link href="/quests" className={buttonClass("primary", "md", "text-center")}>
@@ -112,7 +112,7 @@ function CreateQuest(props: {
   if (!offer) {
     return (
       <Panel as="section" padding="lg" className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="text-4xl font-bold">{title}</h1>
         <Notice role="status">Those cards are no longer on the table. New ones are ready when you are.</Notice>
         <Button onClick={askAgain}>Deal new cards</Button>
       </Panel>
@@ -124,7 +124,7 @@ function CreateQuest(props: {
       <h1 id="create-quest-title" className="text-xl font-bold">
         <Tag>{isElite ? "Elite" : "Open"}</Tag> {title}
       </h1>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-quiet">
         The one you accept fills your first open {isElite ? "Elite" : "quest"} slot. These cards wait here until you&apos;re ready.
       </p>
       <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />

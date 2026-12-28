@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { cx } from "./cx";
 
-/** A rounded pill button: quick picks and skill choices. Filled when selected. */
+/** A small button in a group: quick picks and skill choices. Gold when selected. */
 export function Chip({
   selected = false,
   size = "sm",
@@ -12,9 +12,9 @@ export function Chip({
     <button
       type="button"
       className={cx(
-        "rounded-full border px-3 text-sm disabled:opacity-40",
-        size === "sm" ? "py-1" : "py-1.5",
-        selected ? "border-foreground bg-foreground text-background" : "border-current/30 hover:border-current/70",
+        "min-h-touch min-w-touch rounded-lg border-2 px-3 font-medium disabled:opacity-40",
+        size === "sm" ? "py-1 text-sm" : "py-1.5",
+        selected ? "border-accent text-accent chosen" : "border-frame-inner bg-row hover:border-frame",
         className,
       )}
       {...props}

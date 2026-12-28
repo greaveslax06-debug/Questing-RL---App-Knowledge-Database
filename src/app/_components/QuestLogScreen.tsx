@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   formatAmount,
+  formatCounter,
+  formatFraction,
   formatGameDate,
   formatProgress,
   formatQuestsCompleted,
@@ -27,31 +29,34 @@ import type {
   EliteSlotView,
   QuestKind,
   QuestOfferView,
+  QuestRarity,
   QuestSlotView,
 } from "@/lib/types";
 import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
-import { FocusHeader } from "./DailyFocus";
+import { FocusGroup } from "./DailyFocus";
 import { FINISH_YESTERDAY_HREF } from "./FinishYesterday";
 import { SheetScreen } from "./SheetScreen";
 import { UpgradeQuestion } from "./UpgradeQuestion";
-import { XpReward } from "./XpReward";
+import { QuestGroup } from "./QuestGroup";
 import {
   Button,
-  Card,
   ErrorNotice,
   Eyebrow,
   Notice,
   Panel,
+  ParchmentSheet,
+  PlusIcon,
   ProgressBar,
+  RARITY_TEXT,
   RarityTag,
   SafetyNote,
-  Tag,
   buttonClass,
   cx,
 } from "./ui";
 
-// The quest log: the day's focus first, then a panel for each quest slot, with its active quest or the cards to choose
-// from, the Elite slots after the Standard ones, then the completed quests. Renders what the API returns; it works nothing out.
+// The quest log: a list with a row for each quest slot (the day's focus, then the Elite slots, then
+// the Standard ones) and the completed quests, and under it the chosen row's quest on parchment,
+// or its cards to choose from. Renders what the API returns; it works nothing out.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
 export function QuestLogScreen() {
@@ -68,6 +73,13 @@ function QuestLogVisit() {
   );
 }
 
+/** A quest slot of either kind. Its key says which row is chosen. */
+type LogSlot =
+  | ({ kind: "STANDARD"; key: string } & QuestSlotView)
+  | ({ kind: "ELITE"; key: string } & EliteSlotView);
+
+const slotKey = (kind: QuestKind, slotIndex: number) => `${kind}-${slotIndex}`;
+
 function QuestLog(props: {
   sheet: CharacterSheet;
   onUpdate: (sheet: CharacterSheet) => void;
@@ -76,50 +88,71 @@ function QuestLog(props: {
   settled: boolean;
 }) {
   const { sheet, onUpdate } = props;
-  /** The slot that changed last on this visit: a quest accepted, or one let go for new cards. */
-  const [changed, setChanged] = useState<{ kind: QuestKind; slotIndex: number; to: "QUEST" | "CARDS" } | null>(null);
+  /** The row the player tapped. Until then, the first quest is open. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  /** The slot whose quest was accepted last on this visit. */
+  const [accepted, setAccepted] = useState<string | null>(null);
+  /** Counts the times the details should come into view: a tapped row, a quest accepted or let go. */
+  const [shown, setShown] = useState(0);
+
+  const elite: LogSlot[] = sheet.eliteSlots.map((s) => ({ kind: "ELITE", key: slotKey("ELITE", s.slotIndex), ...s }));
+  const standard: LogSlot[] = sheet.questSlots.map((s) => ({ kind: "STANDARD", key: slotKey("STANDARD", s.slotIndex), ...s }));
+  const slots = [...elite, ...standard];
 
   // An accepted quest that rolled an upgrade. It starts once the player has answered.
-  const waiting =
-    sheet.questSlots.map((s) => ({ kind: "STANDARD" as const, ...s })).find((s) => s.upgrade) ??
-    sheet.eliteSlots.map((s) => ({ kind: "ELITE" as const, ...s })).find((s) => s.upgrade);
+  const waiting = [...standard, ...elite].find((s) => s.upgrade);
   const isAsking = waiting !== undefined;
 
-  // What was on show made way for something else, so bring the slot's panel back into view,
-  // once any question about it is answered.
+  const inFocus = (s: LogSlot) => s.quest !== null && sheet.focus?.active.includes(s.quest.id) === true;
+  const focusSlots = slots.filter(inFocus);
+  const inOrder = [...focusSlots, ...slots.filter((s) => !inFocus(s))];
+  const open = inOrder.find((s) => s.key === chosen) ?? inOrder.find((s) => s.quest) ?? inOrder.at(0);
+  const active = slots.filter((s) => s.quest || s.upgrade).length;
+
+  // Brings the details into view once any question about them is answered.
   useEffect(() => {
-    if (changed && !isAsking) document.getElementById(slotHeadingId(changed.kind, changed.slotIndex))?.focus();
-  }, [changed, isAsking]);
+    if (shown === 0 || isAsking) return;
+    const heading = document.getElementById(DETAILS_HEADING);
+    heading?.focus({ preventScroll: true });
+    // What's already on screen stays where it is, so the list doesn't jump.
+    const details = document.getElementById(DETAILS);
+    if (details && details.getBoundingClientRect().top > window.innerHeight / 2) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      details.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    }
+  }, [shown, isAsking]);
 
-  const slotProps = (kind: QuestKind, { slotIndex }: { slotIndex: number }): SlotProps => ({
-    sheet,
-    headingId: slotHeadingId(kind, slotIndex),
-    justAccepted: changed?.to === "QUEST" && changed.kind === kind && changed.slotIndex === slotIndex,
-    onUpdate,
-    onAccepted: () => setChanged({ kind, slotIndex, to: "QUEST" }),
-    onLetGo: () => setChanged({ kind, slotIndex, to: "CARDS" }),
-    onGone: props.reload,
-  });
-
-  const isFocus = (quest: { id: string } | null) => quest !== null && sheet.focus?.active.includes(quest.id) === true;
-  const panels = [
-    ...sheet.questSlots.map((slot) => ({
-      inFocus: isFocus(slot.quest),
-      panel: <QuestSlot key={`standard-${slot.slotIndex}`} slot={slot} {...slotProps("STANDARD", slot)} />,
-    })),
-    ...sheet.eliteSlots.map((slot) => ({
-      inFocus: isFocus(slot.quest),
-      panel: <EliteSlot key={`elite-${slot.slotIndex}`} slot={slot} {...slotProps("ELITE", slot)} />,
-    })),
-  ];
-
-  const hasFocus = sheet.focus !== null && sheet.focus.active.length + sheet.focus.finished.length > 0;
+  function show(key: string) {
+    setChosen(key);
+    setShown((n) => n + 1);
+  }
+  const row = (slot: LogSlot) => (
+    <SlotRow
+      key={slot.key}
+      slot={slot}
+      created={createdFor(sheet, slot.kind, slot.slotIndex).length > 0}
+      selected={slot.key === open?.key}
+      onSelect={() => {
+        setAccepted(null);
+        show(slot.key);
+      }}
+    />
+  );
+  const rest = (group: LogSlot[]) => group.filter((s) => !inFocus(s));
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Quest log</h1>
-        <p className="text-sm opacity-70">{formatQuestsCompleted(sheet.questsCompleted)}</p>
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="text-4xl font-bold">Quest log</h1>
+          <p className="shrink-0 text-lg font-semibold text-quiet">
+            <span aria-hidden="true">{formatFraction(active, slots.length)}</span>
+            <span className="sr-only">
+              {active} of {slots.length} quest slots in use
+            </span>
+          </p>
+        </div>
+        <p className="text-sm text-quiet">{formatQuestsCompleted(sheet.questsCompleted)}</p>
       </header>
 
       {/* It waits for the morning's questions and news. */}
@@ -128,21 +161,121 @@ function QuestLog(props: {
           key={waiting.upgrade.questId}
           offer={waiting.upgrade}
           onUpdate={onUpdate}
-          onAnswered={() => setChanged({ kind: waiting.kind, slotIndex: waiting.slotIndex, to: "QUEST" })}
+          onAnswered={() => {
+            setAccepted(waiting.key);
+            show(waiting.key);
+          }}
           onGone={props.reload}
         />
       )}
 
-      {sheet.focus && <FocusHeader sheet={sheet} focus={sheet.focus} onUpdate={onUpdate} onGone={props.reload} />}
-      {panels.filter((p) => p.inFocus).map((p) => p.panel)}
-
-      {hasFocus && panels.some((p) => !p.inFocus) && <h2 className="text-lg font-semibold">The rest of your log</h2>}
       {sheet.freshQuestsDue && <FreshQuestsPanel gameDate={sheet.gameDate} onUpdate={onUpdate} onGone={props.reload} />}
 
-      {panels.filter((p) => !p.inFocus).map((p) => p.panel)}
-      <CompletedQuests quests={sheet.completedQuests} total={sheet.questsCompleted} />
+      <Panel as="section" aria-label="Your quests" padding="sm" className="flex flex-col gap-2">
+        {sheet.focus && (
+          <FocusGroup sheet={sheet} focus={sheet.focus} onUpdate={onUpdate} onGone={props.reload}>
+            {focusSlots.map(row)}
+          </FocusGroup>
+        )}
+        {rest(elite).length > 0 && <QuestGroup title="Elite">{rest(elite).map(row)}</QuestGroup>}
+        {rest(standard).length > 0 && <QuestGroup title="Standard">{rest(standard).map(row)}</QuestGroup>}
+        <CompletedQuests quests={sheet.completedQuests} total={sheet.questsCompleted} />
+      </Panel>
+
+      {open && (
+        <div id={DETAILS} className="scroll-mt-4">
+          <SlotDetails
+            slot={open}
+            sheet={sheet}
+            justAccepted={accepted === open.key}
+            onUpdate={onUpdate}
+            onAccepted={() => {
+              setAccepted(open.key);
+              show(open.key);
+            }}
+            onLetGo={() => {
+              setAccepted(null);
+              show(open.key);
+            }}
+            onGone={props.reload}
+          />
+        </div>
+      )}
     </div>
   );
+}
+
+const DETAILS = "quest-details";
+const DETAILS_HEADING = "quest-details-title";
+
+/** One line of the log: a quest and how far along it is, or what an open slot is waiting for. */
+function SlotRow(props: { slot: LogSlot; created: boolean; selected: boolean; onSelect: () => void }) {
+  const { name, rarity, value, note } = describe(props.slot, props.created);
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={props.selected}
+        aria-controls={DETAILS}
+        onClick={props.onSelect}
+        className={cx(
+          "flex min-h-touch w-full items-center justify-between gap-3 rounded-md border-2 px-3 py-2 text-left transition hover:brightness-125",
+          props.selected ? "border-accent chosen" : "border-transparent bg-row",
+        )}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {rarity === null && <PlusIcon className="size-5 text-quiet" />}
+            <span
+              className={cx(
+                "text-lg font-medium leading-snug",
+                rarity === null ? "text-quiet" : rarity !== "COMMON" && RARITY_TEXT[rarity],
+              )}
+            >
+              {name}
+            </span>
+            {rarity !== null && rarity !== "COMMON" && <RarityTag rarity={rarity} />}
+          </span>
+          {note && <span className="text-sm text-quiet">{note}</span>}
+        </span>
+        {value && <span className="shrink-0 font-medium tabular-nums text-quiet">{value}</span>}
+      </button>
+    </li>
+  );
+}
+
+/** What a slot's row says. Without a rarity, no quest is in it. */
+function describe(slot: LogSlot, created: boolean): { name: string; rarity: QuestRarity | null; value?: string; note?: string } {
+  if (slot.upgrade) {
+    return { name: slot.upgrade.picked.asks[0].activityName, rarity: "COMMON", note: "Begins once you've answered its upgrade" };
+  }
+  if (slot.kind === "ELITE" && slot.quest) {
+    const { objectives, rarity, waitsFor, daysLeft } = slot.quest;
+    const [main] = objectives;
+    const single = objectives.length === 1;
+    return {
+      name: main.activityName,
+      rarity,
+      value: single
+        ? formatCounter(main.progress, main.needed, main.sessions === null ? main.unit : "SESSIONS")
+        : formatFraction(objectives.filter((o) => o.done).length, objectives.length),
+      note: [single ? null : `${objectives.length} parts`, waitsFor ? "Time's up" : daysLeftLine(daysLeft)].filter(Boolean).join(" · "),
+    };
+  }
+  if (slot.kind === "STANDARD" && slot.quest) {
+    const q = slot.quest;
+    return {
+      name: q.activityName,
+      rarity: q.rarity,
+      value: formatCounter(q.progress, q.targetAmount, q.unit),
+      note: q.stale ? "Still on your path?" : undefined,
+    };
+  }
+  if (slot.offer || created) return { name: slot.kind === "ELITE" ? "Choose an Elite quest" : "Choose a new quest", rarity: null };
+  if (slot.kind === "ELITE" && slot.nextCardsOn) {
+    return { name: "Rest after your trial", rarity: null, note: `New cards on ${formatGameDate(slot.nextCardsOn)}` };
+  }
+  return { name: "Resting quest slot", rarity: null };
 }
 
 /** "Want fresh quests for today?", once per game day. Everything else works while it waits. */
@@ -184,15 +317,15 @@ function FreshQuestsPanel(props: {
     <Panel as="section" tone="accent" padding="lg" aria-labelledby="fresh-quests-title" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <Eyebrow>{formatGameDate(props.gameDate)}</Eyebrow>
-        <h2 id="fresh-quests-title" className="text-lg font-semibold">
+        <h2 id="fresh-quests-title" className="text-xl font-semibold">
           Want fresh quests for today?
         </h2>
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-quiet">
           Some of your cards are from an earlier day. Trade them for new ones, or keep them. Quests you&apos;ve accepted
           stay either way.
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => answer("YES")} disabled={saving !== null}>
           {saving === "YES" ? "Dealing…" : "Yes, new cards"}
         </Button>
@@ -205,11 +338,27 @@ function FreshQuestsPanel(props: {
   );
 }
 
-const slotHeadingId = (kind: QuestKind, slotIndex: number) => `${kind.toLowerCase()}-quest-slot-${slotIndex}`;
+/** The cards made with Create a quest that would fill a slot. */
+function createdFor(sheet: CharacterSheet, kind: QuestKind, slotIndex: number): CreatedOfferView[] {
+  return sheet.createdOffers.filter((o) => o.kind === kind && o.slotIndex === slotIndex);
+}
 
-type SlotProps = {
+/** Behind the question about an upgrade: the slot is taken, and its quest starts with the answer. */
+function WaitingQuest({ name }: { name: string }) {
+  return (
+    <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-1">
+      <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold outline-none">
+        {name}
+      </h2>
+      <p>This quest begins once you&apos;ve answered its upgrade.</p>
+    </ParchmentSheet>
+  );
+}
+
+/** Under the list, what the chosen row is about: its quest, its cards, or why it has none. */
+function SlotDetails(props: {
+  slot: LogSlot;
   sheet: CharacterSheet;
-  headingId: string;
   justAccepted: boolean;
   onUpdate: (sheet: CharacterSheet) => void;
   onAccepted: () => void;
@@ -217,43 +366,13 @@ type SlotProps = {
   onLetGo: () => void;
   /** The quest or its question changed elsewhere: load the sheet again. */
   onGone: () => void;
-};
-
-/** The cards made with Create a quest that would fill a slot. */
-function createdFor(sheet: CharacterSheet, kind: QuestKind, slotIndex: number): CreatedOfferView[] {
-  return sheet.createdOffers.filter((o) => o.kind === kind && o.slotIndex === slotIndex);
-}
-
-/** Behind the question about an upgrade: the slot is taken, and its quest starts with the answer. */
-function WaitingQuest({ name, headingId }: { name: string; headingId: string }) {
-  return (
-    <Panel as="section" tone="accent" aria-labelledby={headingId} className="flex flex-col gap-1">
-      <h2 id={headingId} tabIndex={-1} className="text-lg font-semibold outline-none">
-        {name}
-      </h2>
-      <p className="text-sm opacity-80">This quest begins once you&apos;ve answered its upgrade.</p>
-    </Panel>
-  );
-}
-
-/** One quest slot's panel: its active quest, or the cards to choose from. */
-function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
-  const { slot, sheet, headingId } = props;
-  const created = createdFor(sheet, "STANDARD", slot.slotIndex);
-  if (slot.upgrade) return <WaitingQuest name={slot.upgrade.picked.asks[0].activityName} headingId={headingId} />;
-  if (slot.quest) {
-    return (
-      <ActiveQuest
-        key={slot.quest.id}
-        quest={slot.quest}
-        headingId={headingId}
-        justAccepted={props.justAccepted}
-        onUpdate={props.onUpdate}
-        onLetGo={props.onLetGo}
-        onGone={props.onGone}
-      />
-    );
-  }
+}) {
+  const { slot, sheet, justAccepted, onUpdate, onLetGo, onGone } = props;
+  const created = createdFor(sheet, slot.kind, slot.slotIndex);
+  if (slot.upgrade) return <WaitingQuest name={slot.upgrade.picked.asks[0].activityName} />;
+  const actions = { justAccepted, onUpdate, onLetGo, onGone };
+  if (slot.kind === "ELITE" && slot.quest) return <ActiveEliteQuest key={slot.quest.id} quest={slot.quest} {...actions} />;
+  if (slot.kind === "STANDARD" && slot.quest) return <ActiveQuest key={slot.quest.id} quest={slot.quest} {...actions} />;
   if (slot.offer) {
     return (
       <QuestOffer
@@ -261,65 +380,23 @@ function QuestSlot(props: SlotProps & { slot: QuestSlotView }) {
         offer={slot.offer}
         created={created}
         sheet={sheet}
-        headingId={headingId}
-        onUpdate={props.onUpdate}
+        onUpdate={onUpdate}
         onAccepted={props.onAccepted}
       />
     );
   }
+  const nextCardsOn = slot.kind === "ELITE" ? slot.nextCardsOn : null;
   return (
-    <Panel as="section" aria-labelledby={headingId} className="flex flex-col gap-1">
-      <h2 id={headingId} tabIndex={-1} className="text-lg font-semibold outline-none">
-        Resting quest slot
+    <Panel as="section" aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-1">
+      <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold outline-none">
+        {nextCardsOn ? "Rest after your trial" : "Resting quest slot"}
       </h2>
-      <p className="text-sm opacity-70">
-        You&apos;ve done so much today that no new quests are left to offer. Fresh ones arrive with the new day.
-      </p>
-      <CreatedOffers offers={created} />
-    </Panel>
-  );
-}
-
-/** One Elite slot's panel: its active quest, its cards, or when its next cards arrive. */
-function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
-  const { slot, sheet, headingId } = props;
-  const created = createdFor(sheet, "ELITE", slot.slotIndex);
-  if (slot.upgrade) return <WaitingQuest name={slot.upgrade.picked.asks[0].activityName} headingId={headingId} />;
-  if (slot.quest) {
-    return (
-      <ActiveEliteQuest
-        key={slot.quest.id}
-        quest={slot.quest}
-        headingId={headingId}
-        justAccepted={props.justAccepted}
-        onUpdate={props.onUpdate}
-        onLetGo={props.onLetGo}
-        onGone={props.onGone}
-      />
-    );
-  }
-  if (slot.offer) {
-    return (
-      <QuestOffer
-        key={slot.offer.id}
-        offer={slot.offer}
-        created={created}
-        sheet={sheet}
-        headingId={headingId}
-        onUpdate={props.onUpdate}
-        onAccepted={props.onAccepted}
-      />
-    );
-  }
-  return (
-    <Panel as="section" aria-labelledby={headingId} className="flex flex-col gap-1">
-      <h2 id={headingId} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold outline-none">
-        <Tag>Elite</Tag> {slot.nextCardsOn ? "Rest after your trial" : "Resting quest slot"}
-      </h2>
-      <p className="text-sm opacity-70">
-        {slot.nextCardsOn
-          ? `You've earned a breather. New Elite quest cards arrive on ${formatGameDate(slot.nextCardsOn)}.`
-          : "No Elite quests are left to offer right now. New ones arrive as your other quests move on."}
+      <p className="text-quiet">
+        {nextCardsOn
+          ? `You've earned a breather. New Elite quest cards arrive on ${formatGameDate(nextCardsOn)}.`
+          : slot.kind === "ELITE"
+            ? "No Elite quests are left to offer right now. New ones arrive as your other quests move on."
+            : "You've done so much today that no new quests are left to offer. Fresh ones arrive with the new day."}
       </p>
       <CreatedOffers offers={created} />
     </Panel>
@@ -330,27 +407,18 @@ function EliteSlot(props: SlotProps & { slot: EliteSlotView }) {
 function QuestOffer(props: {
   offer: QuestOfferView;
   created: CreatedOfferView[];
-  headingId: string;
   sheet: CharacterSheet;
   onUpdate: (sheet: CharacterSheet) => void;
   onAccepted: () => void;
 }) {
   return (
-    <Panel as="section" tone="open" aria-labelledby={props.headingId} className="flex flex-col gap-2">
-      <h2 id={props.headingId} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold outline-none">
-        {props.offer.kind === "ELITE" ? (
-          <>
-            <Tag>Elite</Tag> Choose your Elite quest
-          </>
-        ) : (
-          <>
-            <Tag>Open</Tag> Choose your quest
-          </>
-        )}
+    <section aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-2">
+      <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold outline-none">
+        {props.offer.kind === "ELITE" ? "Choose your Elite quest" : "Choose your quest"}
       </h2>
       <CreatedOffers offers={props.created} />
       <OfferCards offer={props.offer} sheet={props.sheet} onUpdate={props.onUpdate} onAccepted={props.onAccepted} />
-    </Panel>
+    </section>
   );
 }
 
@@ -359,7 +427,7 @@ function CreatedOffers({ offers }: { offers: CreatedOfferView[] }) {
   if (offers.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <p className="opacity-80">Also dealt for you:</p>
+      <p className="text-quiet">Also dealt for you:</p>
       {offers.map((o) => (
         <Link key={o.id} href={createQuestHref(o.source, o.kind)} className={buttonClass("secondary", "sm")}>
           {o.source.name} cards
@@ -441,53 +509,76 @@ function DropQuest(props: { name: string; hasProgress: boolean; dropping: boolea
   );
 }
 
+/** The foot of a quest: what it pays, and beside it the way to turn it in. */
+function Reward({ xp, children }: { xp: number; children?: ReactNode }) {
+  return (
+    <div className="mt-2 flex items-end justify-between gap-4">
+      <p className="flex shrink-0 flex-col leading-none">
+        <span className="font-medium">Reward</span>
+        <span className="font-display text-3xl font-bold text-xp">{xp} XP</span>
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function TurnIn({ activityCode, activityName, remaining }: { activityCode: string; activityName: string; remaining: number }) {
+  return (
+    <Link
+      href={turnInHref(activityCode, remaining)}
+      aria-label={`Turn in ${activityName}`}
+      className={buttonClass("primary", "lg", "min-w-0 flex-1 text-center")}
+    >
+      Turn in
+    </Link>
+  );
+}
+
+type DetailsProps = QuestActionProps & { justAccepted: boolean };
+
 /**
  * An Elite quest under way: the days left, then each thing it asks for with its own bar and Turn
  * in button.
  */
-function ActiveEliteQuest(
-  props: QuestActionProps & { quest: ActiveEliteQuestView; headingId: string; justAccepted: boolean },
-) {
+function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView }) {
   const { quest: q } = props;
   const { saving, error, send } = useQuestActions(q.id, props);
   const [main] = q.objectives;
+  const several = q.objectives.length > 1;
+  const turnInMain = !several && !main.done && q.waitsFor === null;
   return (
-    <Card as="article" rarity={q.rarity} className="flex flex-col gap-3">
+    <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
       {props.justAccepted && (
         <Notice role="status">Elite quest accepted. Activities you log from now on count toward it.</Notice>
       )}
       <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Tag>Elite</Tag> <RarityTag rarity={q.rarity} />
-          </div>
-          <p className="text-sm font-semibold">{q.waitsFor ? "Time's up" : daysLeftLine(q.daysLeft)}</p>
-        </div>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
-            {q.objectives.length > 1 ? main.activityName : whatToDo({ ...main, targetAmount: main.amount })}
-          </h2>
-          <XpReward xp={q.xpReward} />
-        </div>
-        <p className="text-xs opacity-75">
+        <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none">
+          {several ? main.activityName : whatToDo({ ...main, targetAmount: main.amount })}
+        </h2>
+        <p className="text-sm text-quiet">
           {main.skillName} · {q.waitsFor ? "ran" : "runs"} through {formatGameDate(q.endsOn)}
         </p>
       </div>
       <MentorLine mentor={q.mentor} />
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-semibold">{q.waitsFor ? "Time's up" : daysLeftLine(q.daysLeft)}</p>
+        <RarityTag rarity={q.rarity} />
+      </div>
       {q.objectives.map((o) => (
-        <EliteObjective key={o.id} objective={o} named={q.objectives.length > 1} open={q.waitsFor === null} />
+        <EliteObjective key={o.id} objective={o} named={several} open={q.waitsFor === null} />
       ))}
       {q.waitsFor && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm">
+          <p>
             Did more on {formatWeekday(q.waitsFor)} than you logged? Add it before midnight, and it can still complete
             this quest. What you do today can&apos;t.
           </p>
-          <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("secondary", "md", "w-full text-center font-semibold")}>
+          <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("primary", "md", "w-full text-center")}>
             Finish yesterday
           </Link>
         </div>
       )}
+      <Reward xp={q.xpReward}>{turnInMain && <TurnIn {...main} />}</Reward>
       <DropQuest
         name={main.activityName}
         hasProgress={q.objectives.some((o) => o.progress > 0 || (o.today !== null && o.today.amount > 0))}
@@ -496,7 +587,7 @@ function ActiveEliteQuest(
         onDrop={() => send("DROP")}
       />
       <ErrorNotice>{error}</ErrorNotice>
-    </Card>
+    </ParchmentSheet>
   );
 }
 
@@ -506,15 +597,15 @@ function daysLeftLine(daysLeft: number): string {
 
 /**
  * One thing an Elite quest asks for: what it takes, how far it is and, until it's done, Turn in.
- * `named` when there are several. `open` until the quest's time is up.
+ * `named` when there are several, each with its own Turn in. `open` until the quest's time is up.
  */
 function EliteObjective(props: { objective: EliteObjectiveView; named: boolean; open: boolean }) {
   const { objective: o, named, open } = props;
   const progress = formatProgress(o.progress, o.needed, o.sessions === null ? o.unit : "SESSIONS");
   return (
-    <div className={cx("flex flex-col gap-2", named && "border-t border-current/20 pt-3")}>
+    <div className={cx("flex flex-col gap-2", named && "border-t border-frame-inner pt-3")}>
       {named && (
-        <h3 className="font-semibold">
+        <h3 className="text-lg font-semibold">
           {o.done && "✓ "}
           {whatToDo({ ...o, targetAmount: o.amount })}
         </h3>
@@ -530,51 +621,38 @@ function EliteObjective(props: { objective: EliteObjectiveView; named: boolean; 
         />
         <p className="text-sm font-semibold tabular-nums">{progress}</p>
         {open && !o.done && o.today?.sessionDone && (
-          <p className="text-sm opacity-80">Today&apos;s session is done. Each day counts once, so the next one waits for tomorrow.</p>
+          <p className="text-sm text-quiet">Today&apos;s session is done. Each day counts once, so the next one waits for tomorrow.</p>
         )}
         {open && !o.done && o.today && !o.today.sessionDone && o.today.amount > 0 && (
-          <p className="text-sm opacity-80">Today&apos;s session: {formatProgress(o.today.amount, o.amount, o.unit)}</p>
+          <p className="text-sm text-quiet">Today&apos;s session: {formatProgress(o.today.amount, o.amount, o.unit)}</p>
         )}
       </div>
       <SafetyNote note={o.safetyNote} />
-      {open && !o.done && (
-        <Link
-          href={turnInHref(o.activityCode, o.remaining)}
-          aria-label={`Turn in ${o.activityName}`}
-          className={buttonClass("secondary", "md", "w-full text-center font-semibold")}
-        >
-          Turn in
-        </Link>
-      )}
+      {named && open && !o.done && <TurnIn {...o} />}
     </div>
   );
 }
 
 /**
- * A quest under way: its name, a wide progress bar with its numbers, and the ways to turn it in
- * or drop it. One that hasn't moved for a while asks "Still on your path?"; everything else
- * works while the question waits.
+ * A quest under way: what to do, its mentor's words, a progress bar with its numbers, the reward,
+ * and the ways to turn it in or drop it. One that hasn't moved for a while asks "Still on your
+ * path?"; everything else works while the question waits.
  */
-function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; headingId: string; justAccepted: boolean }) {
+function ActiveQuest(props: DetailsProps & { quest: ActiveQuestView }) {
   const { quest: q } = props;
   const { saving, error, send } = useQuestActions(q.id, props);
 
   const progress = formatProgress(q.progress, q.targetAmount, q.unit);
   return (
-    <Card as="article" rarity={q.rarity} className="flex flex-col gap-3">
+    <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
       {props.justAccepted && <Notice role="status">Quest accepted. Activities you log from now on count toward it.</Notice>}
       <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id={props.headingId} tabIndex={-1} className="text-xl font-bold outline-none">
-            {whatToDo(q)}
-          </h2>
-          <XpReward xp={q.xpReward} />
-        </div>
-        <div className="flex items-center gap-2">
-          <RarityTag rarity={q.rarity} />
-          <p className="text-xs opacity-75">{q.skillName}</p>
-        </div>
+        <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold leading-tight outline-none">
+          {whatToDo(q)}
+        </h2>
+        <p className="text-sm text-quiet">{q.skillName}</p>
       </div>
+      <MentorLine mentor={q.mentor} />
       <div className="flex flex-col gap-1">
         <ProgressBar
           label={`${q.activityName} quest progress`}
@@ -583,9 +661,11 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
           percent={(q.progress / q.targetAmount) * 100}
           valueText={progress}
         />
-        <p className="text-sm font-semibold tabular-nums">{progress}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-semibold tabular-nums">{progress}</p>
+          <RarityTag rarity={q.rarity} />
+        </div>
       </div>
-      <MentorLine mentor={q.mentor} />
       <SafetyNote note={q.safetyNote} />
       {q.stale && (
         <LetGoQuestion
@@ -598,13 +678,9 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
           disabled={saving !== null}
         />
       )}
-      <Link
-        href={turnInHref(q.activityCode, q.remaining)}
-        aria-label={`Turn in ${q.activityName}`}
-        className={buttonClass("secondary", "md", "w-full text-center font-semibold")}
-      >
-        Turn in
-      </Link>
+      <Reward xp={q.xpReward}>
+        <TurnIn {...q} />
+      </Reward>
       {/* The question above already offers to let a stale quest go. */}
       {!q.stale && (
         <DropQuest
@@ -616,7 +692,7 @@ function ActiveQuest(props: QuestActionProps & { quest: ActiveQuestView; heading
         />
       )}
       <ErrorNotice>{error}</ErrorNotice>
-    </Card>
+    </ParchmentSheet>
   );
 }
 
@@ -631,8 +707,8 @@ function LetGoQuestion(props: {
   return (
     <Panel tone="accent" role="group" aria-label={props.title} className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
-        <h3 className="font-semibold">{props.title}</h3>
-        <p className="text-sm opacity-80">{props.text}</p>
+        <h3 className="text-lg font-semibold">{props.title}</h3>
+        <p className="text-sm text-quiet">{props.text}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={props.keep.onClick} disabled={props.disabled}>
@@ -646,25 +722,26 @@ function LetGoQuestion(props: {
   );
 }
 
-/** The most recent completed quests. `total` counts every one. */
+/** The most recent completed quests, folded away. `total` counts every one. */
 function CompletedQuests({ quests, total }: { quests: CompletedQuestView[]; total: number }) {
   if (quests.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Completed quests</h2>
-      {total > quests.length && <p className="text-sm opacity-70">Your latest {quests.length} of {total}.</p>}
-      <ul className="flex flex-col gap-1">
-        {quests.map((q) => (
-          <li key={q.id} className="flex items-baseline justify-between gap-3 text-sm">
-            <span>
-              ✓ {q.kind === "ELITE" && "Elite: "}
-              {[whatToDo(q), howOften(q)].filter(Boolean).join(" · ")} {withRelated(q.related)}{" "}
-              {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
-            </span>
-            <span className="shrink-0 opacity-70">+{q.xpPaid} XP</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <QuestGroup title="Completed" folded>
+      {total > quests.length && (
+        <li className="px-3 text-sm text-quiet">
+          Your latest {quests.length} of {total}.
+        </li>
+      )}
+      {quests.map((q) => (
+        <li key={q.id} className="flex items-baseline justify-between gap-3 rounded-md bg-row px-3 py-2 text-sm">
+          <span>
+            {q.kind === "ELITE" && "Elite: "}
+            {[whatToDo(q), howOften(q)].filter(Boolean).join(" · ")} {withRelated(q.related)}{" "}
+            {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
+          </span>
+          <span className="shrink-0 font-semibold text-good">+{q.xpPaid} XP</span>
+        </li>
+      ))}
+    </QuestGroup>
   );
 }

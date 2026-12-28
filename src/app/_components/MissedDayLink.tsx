@@ -12,7 +12,7 @@ export function MissedDayLink({ days, from }: { days: readonly string[]; from?: 
       <Link href={from ? `/missed-day?from=${from}` : "/missed-day"} className={buttonClass("secondary", "md")}>
         <span aria-hidden="true">🕯️ </span>Fill in a missed day
       </Link>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         {days.length === 1
           ? `Did something on ${formatGameDate(days[0])} that isn't here yet? It still counts.`
           : "Did something in the last few days that isn't here yet? It still counts."}

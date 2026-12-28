@@ -18,7 +18,7 @@ export function LogScreen() {
 function LogVisit() {
   const { catalog, today, setToday, error } = useLogbook();
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !today) return <p className="py-12 text-center opacity-60">Opening your quest journal…</p>;
+  if (!catalog || !today) return <p className="py-12 text-center text-quiet">Opening your quest journal…</p>;
   return <OpenLogScreen catalog={catalog} today={today} onToday={setToday} />;
 }
 
@@ -36,7 +36,7 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <Eyebrow>{formatGameDate(props.today.gameDate)}</Eyebrow>
-        <h1 className="text-2xl font-bold">Log an activity</h1>
+        <h1 className="text-4xl font-bold">Log an activity</h1>
       </header>
       <Logbook catalog={props.catalog} today={props.today} onToday={props.onToday} turnIn={turnIn} />
     </div>

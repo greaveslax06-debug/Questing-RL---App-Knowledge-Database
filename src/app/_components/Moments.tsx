@@ -417,11 +417,11 @@ export function MomentOverlay(props: {
       {moment.codex && (
         <>
           <Panel className="flex flex-col gap-2 text-left">
-            <h3 className="font-semibold">{moment.codex.entry.title}</h3>
+            <h3 className="text-lg font-semibold">{moment.codex.entry.title}</h3>
             <CodexText entry={moment.codex.entry} />
           </Panel>
           {moment.codex.after.map((line) => (
-            <p key={line} className="text-sm opacity-85">
+            <p key={line} className="text-sm text-quiet">
               {line}
             </p>
           ))}

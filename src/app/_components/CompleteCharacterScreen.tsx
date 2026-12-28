@@ -16,7 +16,7 @@ import {
 } from "./IntakeFields";
 import { saveIntake } from "./IntakeSettings";
 import { useSkillCatalog } from "./SkillChooser";
-import { Eyebrow } from "./ui";
+import { Eyebrow, buttonClass } from "./ui";
 
 // The intake for a character made before it: the same three screens as character creation,
 // saved together at the end.
@@ -73,7 +73,7 @@ function CompleteCharacterVisit({ birthYears }: { birthYears: YearRange }) {
         <Eyebrow strong>
           Step {index + 1} of {INTAKE_SCREENS.length}: {INTAKE_SCREEN_TITLES[screen]}
         </Eyebrow>
-        <h1 className="text-2xl font-bold">Complete your character</h1>
+        <h1 className="text-4xl font-bold">Complete your character</h1>
       </header>
       <IntakeFields screen={screen} draft={draft} onChange={setDraft} interests={catalog?.interests ?? null} />
       <StepButtons
@@ -83,7 +83,7 @@ function CompleteCharacterVisit({ birthYears }: { birthYears: YearRange }) {
         onNext={next}
         busy={saving}
       />
-      <Link href="/" className="self-center text-sm underline opacity-70 hover:opacity-100">
+      <Link href="/" className={buttonClass("quietLink", "md", "self-center")}>
         Not now, back to my character sheet
       </Link>
     </div>

@@ -18,7 +18,7 @@ export function Tabs<Id extends string>(props: {
     <nav
       role="tablist"
       aria-label={props.label}
-      className="grid gap-1 rounded-lg bg-current/5 p-1"
+      className="grid gap-1 rounded-lg border border-frame-inner bg-row p-1"
       style={{ gridTemplateColumns: `repeat(${props.items.length}, minmax(0, 1fr))` }}
     >
       {props.items.map((t) => (
@@ -29,8 +29,8 @@ export function Tabs<Id extends string>(props: {
           aria-selected={props.selected === t.id}
           onClick={() => props.onSelect(t.id)}
           className={cx(
-            "relative rounded-md px-1 py-2 text-xs font-semibold sm:text-sm",
-            props.selected === t.id ? "bg-background shadow-sm" : "opacity-70 hover:opacity-100",
+            "relative min-h-touch rounded-md px-1 py-2 text-sm font-semibold",
+            props.selected === t.id ? "text-accent chosen" : "text-quiet hover:text-foreground",
           )}
         >
           {t.label}

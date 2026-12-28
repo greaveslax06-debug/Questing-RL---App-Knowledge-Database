@@ -34,6 +34,7 @@ import {
   Eyebrow,
   Panel,
   ProgressBar,
+  type ProgressTone,
   Tabs,
   Tag,
   buttonClass,
@@ -70,7 +71,7 @@ function SheetTabs({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
         <span>
           <span aria-hidden="true">⚔️ </span>Log an activity
         </span>
-        <span className="font-sans text-sm font-semibold tracking-normal opacity-90">
+        <span className="font-sans text-sm font-semibold">
           Record a deed and earn your XP
         </span>
       </Link>
@@ -105,13 +106,13 @@ function CharacterTab(props: {
         <Eyebrow>{formatGameDate(sheet.gameDate)}</Eyebrow>
         <div className="flex items-baseline justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="break-words text-2xl font-bold">{sheet.name}</h1>
+            <h1 className="break-words text-4xl font-bold">{sheet.name}</h1>
             {sheet.title && <p className="font-display text-lg text-accent">{sheet.title}</p>}
           </div>
-          <p className="shrink-0 text-lg font-semibold">Level {sheet.character.level}</p>
+          <p className="shrink-0 font-display text-2xl font-bold text-accent">Level {sheet.character.level}</p>
         </div>
         <XpBar progress={sheet.character} label="Character XP" />
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-quiet">
           {sheet.character.totalXp} XP earned in total · {formatQuestsCompleted(sheet.questsCompleted)}
         </p>
         {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
@@ -192,25 +193,25 @@ function Streak({ streak, status }: { streak: StreakView; status: string }) {
           <span aria-hidden="true">{STREAK_ICONS[streak.unit]} </span>
           {streak.name ?? "Streak:"} {length}
         </span>
-        <span className="ml-3 text-sm opacity-80" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
+        <span className="ml-3 text-sm text-quiet" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
           <span aria-hidden="true">🌅 {streak.graceHeld}</span>
         </span>
-        <span className="block text-sm opacity-70">{status}</span>
+        <span className="block text-sm text-quiet">{status}</span>
       </summary>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-        <dt className="opacity-70">Current streak</dt>
+        <dt className="text-quiet">Current streak</dt>
         <dd>{length}</dd>
-        <dt className="opacity-70">Personal best</dt>
+        <dt className="text-quiet">Personal best</dt>
         <dd>{streakLength(streak.best, streak.unit)}</dd>
-        <dt className="opacity-70">Ilyra&apos;s Grace held</dt>
+        <dt className="text-quiet">Ilyra&apos;s Grace held</dt>
         <dd>{streak.graceHeld}</dd>
-        <dt className="opacity-70">Next Grace</dt>
+        <dt className="text-quiet">Next Grace</dt>
         <dd>
           {streak.graceProgress} of {streakLength(streak.graceNeeded, streak.unit)}
         </dd>
       </dl>
       {streak.message && <p className="mt-2 text-sm">{streak.message}</p>}
-      <p className="mt-2 text-sm italic opacity-80">
+      <p className="mt-2 text-sm italic text-quiet">
         Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed {streak.unit},
         so your streak lives on.
       </p>
@@ -235,7 +236,7 @@ function QuestSource(props: {
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">{props.children}</div>
-        <ChevronIcon className="mt-0.5 size-5 opacity-60 group-open:rotate-180" />
+        <ChevronIcon className="mt-0.5 size-5 text-quiet group-open:rotate-180" />
       </summary>
       {createKinds.length === 1 && (
         <Link href={createQuestHref(source, createKinds[0])} className={buttonClass("primary", "md", "mt-3 block text-center")}>
@@ -259,20 +260,38 @@ function QuestSource(props: {
   );
 }
 
+/** Each attribute's bar has its own color. */
+const ATTRIBUTE_TONES: Record<string, ProgressTone> = {
+  STR: "strength",
+  END: "endurance",
+  DEX: "dexterity",
+  KNO: "knowledge",
+  FOC: "focus",
+  CHA: "charisma",
+};
+
+/** An achievement's bar takes the color of what it counts. Quests are gold. */
+const ACHIEVEMENT_TONES: Record<AchievementProgressKind, ProgressTone> = {
+  level: "xp",
+  streak: "streak",
+  quests: "gold",
+  mastery: "mastery",
+};
+
 /** The six attributes (docs/ATTRIBUTES.md, How Attributes Are Shown). */
 function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; createKinds: readonly QuestKind[] }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">Attributes</h2>
+      <h2 className="text-xl font-semibold">Attributes</h2>
       <ul className="flex flex-col gap-4">
         {attributes.map((a) => (
           <li key={a.code}>
             <QuestSource source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} createKinds={createKinds}>
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-semibold">
+                <h3 className="text-lg font-semibold">
                   {a.name} {a.level}
                 </h3>
-                <p className="text-right text-xs opacity-70">
+                <p className="text-right text-xs text-quiet">
                   {a.sessionsToNextLevel === null
                     ? "As high as it goes"
                     : `${a.name} ${a.level + 1} in about ${formatAmount(a.sessionsToNextLevel, "SESSIONS")}`}
@@ -283,11 +302,12 @@ function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; 
                 value={a.pointsIntoLevel}
                 max={a.pointsForNextLevel ?? a.pointsIntoLevel}
                 percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
+                tone={ATTRIBUTE_TONES[a.code]}
               />
               {a.upkeep && (
                 <p className="text-sm">{upkeepLine({ upkeep: a.upkeep, name: a.name, label: a.name, level: a.level })}</p>
               )}
-              <p className="text-sm opacity-70">{attributeLine(a)}</p>
+              <p className="text-sm text-quiet">{attributeLine(a)}</p>
             </QuestSource>
           </li>
         ))}
@@ -313,7 +333,7 @@ function EndDay({ ended }: { ended: boolean }) {
       <Link href="/end-day" className={buttonClass("secondary", "lg")}>
         <span aria-hidden="true">🌙 </span>End the day
       </Link>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-quiet">
         {ended
           ? "You've ended today. Anything else you do still counts."
           : "Add what's left to tell, then see how your day went."}
@@ -374,9 +394,10 @@ function XpBar({ progress, label, mastery = false }: { progress: LevelView; labe
         max={xpForNextLevel ?? xpIntoLevel}
         percent={xpOwed > 0 ? owedPercent : percent}
         striped={xpOwed > 0}
+        tone={mastery ? "mastery" : "xp"}
         valueText={xpOwed > 0 ? `${xpOwed} XP owed before progress resumes` : undefined}
       />
-      <p className="text-xs opacity-70">
+      <p className="text-xs text-quiet">
         {xpOwed > 0
           ? `${xpOwed} XP owed from a corrected log. Earn it back, and your progress toward the next level resumes.`
           : mastery
@@ -408,8 +429,8 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
   };
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">
-        Skills <span className="text-sm font-normal opacity-60">({sheet.skillSlots.slots.length} of {sheet.skillSlots.unlocked} slots filled)</span>
+      <h2 className="text-xl font-semibold">
+        Skills <span className="font-sans text-sm font-normal text-quiet">({sheet.skillSlots.slots.length} of {sheet.skillSlots.unlocked} slots filled)</span>
       </h2>
       {/* Open slots come first and stand out, so they're the first thing seen. */}
       {sheet.skillSlots.empty.map((slotIndex) =>
@@ -422,7 +443,7 @@ function SkillsTab({ sheet, onUpdate }: { sheet: CharacterSheet; onUpdate: Sheet
                 <Tag>New</Tag>
                 <span className="font-semibold">Open skill slot</span>
               </span>
-              <span className="text-xs opacity-80">Ready for a skill you want to master.</span>
+              <span className="text-xs text-quiet">Ready for a skill you want to master.</span>
             </span>
             <Button size="sm" disabled={open !== null} onClick={() => setOpen(slotIndex)} className="shrink-0">
               Choose a skill
@@ -455,9 +476,9 @@ function SkillRow({ skill, busy, onSwap }: { skill: SkillSlotView; busy: boolean
       >
         <div className="flex items-baseline justify-between gap-3">
           <span className="font-semibold">{skill.name}</span>
-          <span className="shrink-0 text-sm opacity-80">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
+          <span className="shrink-0 text-sm text-quiet">{skill.unlocked ? `Mastery ${skill.progress.level}` : "Not started"}</span>
         </div>
-        <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
+        <p className="text-xs text-quiet">{CATEGORY_LABELS[skill.category]}</p>
         {skill.unlocked ? (
           <>
             <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
@@ -474,7 +495,7 @@ function SkillRow({ skill, busy, onSwap }: { skill: SkillSlotView; busy: boolean
             )}
           </>
         ) : (
-          <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
+          <p className="text-xs text-quiet">Log any {skill.name} activity to reach Mastery 1.</p>
         )}
       </QuestSource>
     </Card>
@@ -504,8 +525,8 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
   if (inProgress.length === 0 && earned.length === 0 && sheet.recaps.length === 0) {
     return (
       <section className="flex flex-col gap-5">
-        <h2 className="text-lg font-semibold">Achievements</h2>
-        <p className="text-sm opacity-70">
+        <h2 className="text-xl font-semibold">Achievements</h2>
+        <p className="text-sm text-quiet">
           Your deeds will be recorded here. Complete quests, keep your streak and grow your skills, and the
           achievements you&apos;re working toward will appear.
         </p>
@@ -516,7 +537,7 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
   return (
     <section className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Achievements</h2>
+        <h2 className="text-xl font-semibold">Achievements</h2>
         {hasMore ? (
           <Button variant="link" onClick={() => setShowAll((all) => !all)} className="text-sm" aria-expanded={showAll}>
             {showAll ? "Show fewer" : "See all"}
@@ -557,7 +578,7 @@ function StartedAchievements({ title, items }: { title: string; items: Achieveme
   if (items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold">{title}</h3>
+      <h3 className="text-lg font-semibold">{title}</h3>
       <ul className="flex flex-col gap-2">
         {items.map((a) => (
           <StartedAchievement key={a.code} achievement={a} />
@@ -572,21 +593,21 @@ function StartedAchievement({ achievement: a }: { achievement: AchievementsView[
   const [open, setOpen] = useState(false);
   const valueText = achievementValueText(a.progressKind, a.current, a.target);
   return (
-    <li className="rounded-lg border border-current/15 bg-current/5">
+    <li className="rounded-lg border border-frame-inner bg-row">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`${a.title}: ${valueText}`}
-        className="group flex w-full flex-col gap-2 px-3 py-2 text-left"
+        className="group flex min-h-touch w-full flex-col justify-center gap-2 px-3 py-2 text-left"
       >
         <span className="flex items-baseline justify-between gap-3">
-          <span className="font-semibold opacity-60">{a.title}</span>
+          <span className="font-semibold text-quiet">{a.title}</span>
           <span
             className={
               open
-                ? "shrink-0 text-xs tabular-nums opacity-70"
-                : "invisible shrink-0 text-xs tabular-nums opacity-70 group-hover:visible group-focus-visible:visible"
+                ? "shrink-0 text-xs tabular-nums text-quiet"
+                : "invisible shrink-0 text-xs tabular-nums text-quiet group-hover:visible group-focus-visible:visible"
             }
           >
             {a.current}/{a.target}
@@ -598,16 +619,16 @@ function StartedAchievement({ achievement: a }: { achievement: AchievementsView[
           max={a.target}
           percent={a.target > 0 ? (a.current / a.target) * 100 : 0}
           valueText={valueText}
-          tone={a.progressKind}
+          tone={ACHIEVEMENT_TONES[a.progressKind]}
           slim
           muted
         />
       </button>
       {open ? (
         <div className="flex flex-col gap-1 px-3 pb-3 text-sm">
-          <p className="opacity-80">{a.description}</p>
+          <p className="text-quiet">{a.description}</p>
           <p className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="opacity-70">{valueText}</span>
+            <span className="text-quiet">{valueText}</span>
             {a.xpReward > 0 ? <XpReward xp={a.xpReward} /> : null}
           </p>
         </div>
@@ -620,7 +641,7 @@ function EarnedAchievements(props: { title: string; items: AchievementsView["ear
   if (props.items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-semibold">{props.title}</h3>
+      <h3 className="text-lg font-semibold">{props.title}</h3>
       <ul className="flex flex-col gap-2">
         {props.items.map((a) => (
           <Card as="li" key={a.code} padding="sm" className="flex flex-col gap-0.5">
@@ -629,9 +650,9 @@ function EarnedAchievements(props: { title: string; items: AchievementsView["ear
                 <span aria-hidden="true">🏆 </span>
                 {a.title}
               </span>
-              <span className="shrink-0 text-xs opacity-70">{formatDate(a.unlockedAt, props.timeZone)}</span>
+              <span className="shrink-0 text-xs text-quiet">{formatDate(a.unlockedAt, props.timeZone)}</span>
             </div>
-            <p className="text-sm opacity-80">{a.description}</p>
+            <p className="text-sm text-quiet">{a.description}</p>
             {a.xpReward > 0 ? <p className="text-xs font-semibold text-accent">+{a.xpReward} XP</p> : null}
           </Card>
         ))}
