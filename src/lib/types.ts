@@ -15,6 +15,16 @@ export type QuestKind = "STANDARD" | "ELITE";
 /** How rare a quest is. An upgrade raises it from Common (docs/QUEST_SYSTEM.md, Upgrades). */
 export type QuestRarity = "COMMON" | "UNCOMMON" | "RARE" | "EPIC";
 
+/** One entry of Loremancer Kren's Codex: a short explanation of why something in the app works. */
+export type CodexEntryView = {
+  level: number;
+  /** The one that opens the Codex itself. */
+  first: boolean;
+  title: string;
+  text: string;
+  source: string;
+};
+
 /** What a level opens. `modifyQuests` is changing cards and creating quests; `statusEffects` is buffs and debuffs. */
 export type LevelUnlocksView = {
   questSlots: number;
@@ -34,6 +44,8 @@ export type LevelUnlocksView = {
   dailyFocus: boolean;
   /** Skills and attributes fade when they go unused. */
   skillUpkeep: boolean;
+  /** The Codex entries that open, or null. */
+  codex: CodexEntryView[] | null;
 };
 
 /** A skill or attribute that's about to fade, or that has (docs/LEVEL_UNLOCKS.md, Skill Upkeep). */
@@ -136,6 +148,11 @@ export type GameEvent =
   | { type: "TITLE_CHANGED"; title: string; change: "FIRST" | "HIGHER" | "NEW" }
   /** A recap was saved. It opens after the other moments. */
   | { type: "RECAP_READY"; recap: RecapView }
+  /**
+   * Kren's Codex opened for a character past the level it opens at, once. `others` is how many more
+   * entries are open. A level-up that opens the Codex shows it itself.
+   */
+  | { type: "CODEX_OPENED"; entry: CodexEntryView; others: number }
   /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
   | { type: "ATTRIBUTE_LEVEL_UP"; name: string; from: number; to: number }
   /** A skill or attribute that had faded is back to a level it had before. */
@@ -751,6 +768,10 @@ export type CharacterSheet = {
    * Standard quest pays, and the kinds of quest an attribute can create now (none below Level 2).
    */
   modifyQuests: { guideDue: boolean; xp: number; attributeKinds: QuestKind[] };
+  /** The numbers the introduction to Elite quests names while it's still to be shown, or null. */
+  eliteGuide: { days: number; waitDays: number; xpMin: number; xpMax: number } | null;
+  /** The open entries of Kren's Codex, in order, or null before it opens. */
+  codex: CodexEntryView[] | null;
   /** The next level that unlocks something, or null past the last one. */
   nextUnlock: ({ level: number } & LevelUnlocksView) | null;
   /** Whether the quest log asks "Want fresh quests for today?". */

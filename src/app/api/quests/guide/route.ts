@@ -7,7 +7,7 @@ export async function POST() {
   const userId = await sessionUserId();
   if (!userId) return unauthorized();
 
-  const result = await finishQuestGuide(userId, new Date());
+  const result = await finishQuestGuide(userId, "MODIFY", new Date());
   if (!result.ok) return jsonError(result.status, result.code, result.message);
   return Response.json(result.response);
 }

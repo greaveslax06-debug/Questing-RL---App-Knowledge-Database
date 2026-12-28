@@ -25,7 +25,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
 
-**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
+**Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** avatars, the design system and the restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -163,7 +163,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), the Codex and its entries (Levels 5 to 12), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
@@ -176,6 +176,13 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - It opens after the level-up's other moments (RECAP_READY), or at the next visit, until the player closes it (`openedAt`, `POST /api/recaps`). It stays on the Achievements tab.
 - Both wait while the app asks about finishing yesterday, so what's added there counts.
 - **In code:** rules are in `game/titles.ts` and `game/recaps.ts`. `settleTitleAndRecap` (`services/titles.ts`) runs at the end of every sheet load that can show moments, so new ways to level up need nothing extra. Screens are in `Recap.tsx`.
+
+### Kren's Codex and the Elite introduction (`docs/LEVEL_UNLOCKS.md`; `docs/QUEST_SYSTEM.md`)
+- **The Codex** (`/codex`, from the Character tab) lists the open entries: one opens at each level from 5 to 12 and stays open. The texts are `CODEX_ENTRIES` in `config.ts`, approved as written in the doc. Change them there only after the doc changes.
+- **Level 5's screen** shows the first entry in full, then names Elite quests. Later levels name their entry by title, and so does the next unlock.
+- **A character already past Level 5** when this went live gets the first entry in a moment (CODEX_OPENED), once, after the question about yesterday (`Character.codexShownAt`).
+- **The Elite introduction** shows once (`Character.eliteGuideSeenAt`), on the quest log only, after the morning's questions, the news and the walkthrough on modifying quests. Characters already at Level 5 or higher get it too (decided 12/28/2026).
+- **In code:** `openCodexEntries` (`game/slots.ts`), `settleCodex` (`services/codex.ts`), `finishQuestGuide` (`services/quests.ts`), `Codex.tsx`, `CodexScreen.tsx` and `EliteGuide` (`QuestGuide.tsx`).
 
 ### Daily focus (`docs/LEVEL_UNLOCKS.md`)
 - From Level 7, the player can choose up to 3 active quests (Standard or Elite) as the day's focus. It pays no XP and changes nothing about the quests.

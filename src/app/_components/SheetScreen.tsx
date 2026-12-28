@@ -8,7 +8,7 @@ import { FocusChooser, useFocusQuestion } from "./DailyFocus";
 import { useCharacterSheet } from "./GameState";
 import { YesterdayQuestion } from "./FinishYesterday";
 import { MomentOverlay } from "./Moments";
-import { QuestGuide } from "./QuestGuide";
+import { EliteGuide, QuestGuide } from "./QuestGuide";
 import { WaitingRecap, useWaitingRecap } from "./Recap";
 import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
 import { ErrorNotice, Notice } from "./ui";
@@ -25,6 +25,8 @@ export function SheetScreen(props: {
   loading: string;
   /** Shows the walkthrough on modifying and creating quests here, once, after any moments. */
   questGuide?: boolean;
+  /** Shows the introduction to Elite quests here, once, after that. */
+  eliteGuide?: boolean;
   /**
    * `onUpdate` shows the sheet an action returned, with its moments when given its events.
    * `reload` loads the sheet again, for when it turns out to be out of date.
@@ -45,7 +47,10 @@ export function SheetScreen(props: {
   const showRecap = !asking && events.length === 0 && recap !== null;
   const quiet = !asking && events.length === 0 && !showRecap;
   const askFocus = quiet && !morning.open && focusQuestion.asking;
-  const settled = quiet && !morning.open && !askFocus;
+  const ready = quiet && !morning.open && !askFocus;
+  const showGuide = ready && props.questGuide === true && sheet.modifyQuests.guideDue;
+  const showEliteGuide = ready && !showGuide && props.eliteGuide === true && sheet.eliteGuide !== null;
+  const settled = ready && !showGuide && !showEliteGuide;
   return (
     <>
       {asking && <YesterdayQuestion yesterday={sheet.yesterday!} onUpdate={updateSheet} onGone={reload} />}
@@ -73,9 +78,8 @@ export function SheetScreen(props: {
           onGone={reload}
         />
       )}
-      {props.questGuide && sheet.modifyQuests.guideDue && settled && (
-        <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />
-      )}
+      {showGuide && <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />}
+      {showEliteGuide && <EliteGuide guide={sheet.eliteGuide!} onDone={updateSheet} />}
       {props.children(sheet, updateSheet, reload, settled)}
     </>
   );

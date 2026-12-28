@@ -22,7 +22,8 @@ import { Effects } from "./Effects";
 import { FinishYesterdayLink } from "./FinishYesterday";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
-import { journeyUnlocks, upgradesUnlock } from "./Moments";
+import { CodexLink } from "./Codex";
+import { codexUnlocks, journeyUnlocks, upgradesUnlock } from "./Moments";
 import { Recaps } from "./Recap";
 import { SheetScreen, type SheetUpdate } from "./SheetScreen";
 import { FillSlot, SwapOption, SwapSlot } from "./SkillSlotForm";
@@ -149,6 +150,7 @@ function CharacterTab(props: {
       )}
 
       <Attributes attributes={sheet.attributes} createKinds={sheet.modifyQuests.attributeKinds} />
+      {sheet.codex && <CodexLink entries={sheet.codex} />}
     </div>
   );
 }
@@ -332,6 +334,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.skillUpkeep ? "skill upkeep, where unused skills slowly fade" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
+    ...codexUnlocks(next),
   ].flatMap((part) => part ?? []);
   return (
     <p className="text-sm">

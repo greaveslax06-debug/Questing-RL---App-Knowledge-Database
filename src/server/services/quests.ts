@@ -521,11 +521,21 @@ export function answerStaleQuest(userId: string, questId: string, answer: "KEEP"
   });
 }
 
-/** The walkthrough on modifying and creating quests is finished, so it doesn't show again. */
-export function finishQuestGuide(userId: string, now: Date) {
+/**
+ * A walkthrough is finished, so it doesn't show again: the one on modifying and creating quests, or
+ * the introduction to Elite quests.
+ */
+export function finishQuestGuide(userId: string, guide: "MODIFY" | "ELITE", now: Date) {
   return runQuestAction(userId, now, async (tx) => {
-    const { id } = await lockCharacter(tx, userId);
-    await tx.character.updateMany({ where: { id, questGuideSeenAt: null }, data: { questGuideSeenAt: now } });
+    const character = await lockCharacter(tx, userId);
+    const { id } = character;
+    if (guide === "MODIFY") {
+      await tx.character.updateMany({ where: { id, questGuideSeenAt: null }, data: { questGuideSeenAt: now } });
+      return;
+    }
+    // Before Elite quests open there's nothing to finish, so it still shows when they do.
+    if (eliteQuestSlots(levelOf(character)) === 0) return;
+    await tx.character.updateMany({ where: { id, eliteGuideSeenAt: null }, data: { eliteGuideSeenAt: now } });
   });
 }
 

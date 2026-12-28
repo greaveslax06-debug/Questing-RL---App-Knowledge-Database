@@ -337,7 +337,7 @@ describe("progressEvents", () => {
     const { events } = progressEvents({ levelReached: 1, characterXpBefore: 48, characterXpAfter: 51, skills: [] });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 3 },
-      { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false } },
+      { type: "LEVEL_UP", from: 1, to: 2, unlocks: { questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false, codex: null } },
     ]);
   });
 
@@ -368,7 +368,7 @@ describe("progressEvents", () => {
     });
     expect(events).toEqual([
       { type: "XP_GAINED", amount: 130 },
-      { type: "LEVEL_UP", from: 2, to: 3, unlocks: { questSlots: 1, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: false, statusEffects: false, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false } },
+      { type: "LEVEL_UP", from: 2, to: 3, unlocks: { questSlots: 1, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: false, statusEffects: false, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false, codex: null } },
     ]);
     expect(levelReached).toBe(3);
   });

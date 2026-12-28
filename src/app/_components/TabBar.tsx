@@ -26,6 +26,7 @@ const TAB_OF_SCREEN: Record<string, (typeof TABS)[number]["href"]> = {
   "/missed-day": "/",
   "/create-quest": "/",
   "/complete-character": "/",
+  "/codex": "/",
 };
 
 export function TabBar() {
