@@ -37,14 +37,16 @@ describe("level unlocks", () => {
     modifyQuests: false,
     statusEffects: false,
     questUpgrades: null as "NEW" | "BETTER" | null,
+    title: null as "FIRST" | "HIGHER" | "FINAL" | null,
+    recap: false,
   });
 
   it("counts what a level-up opens", () => {
-    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
     expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
     expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
     expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
-    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
+    expect(levelUnlocks(1, 9)).toEqual({ questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
   });
 
   it("opens modifying quests at Level 2 and keeps it", () => {
@@ -65,18 +67,26 @@ describe("level unlocks", () => {
   });
 
   it("names quest upgrades at Level 10, and their better odds at Levels 20 and 30", () => {
-    expect(nextLevelUnlock(9, 30)).toEqual({ level: 10, ...slots(0, 0), questUpgrades: "NEW" });
+    expect(nextLevelUnlock(9, 30)).toEqual({ level: 10, ...slots(0, 0), questUpgrades: "NEW", title: "FIRST", recap: true });
     expect([19, 20, 29].map((level) => levelUnlocks(level, level + 1).questUpgrades)).toEqual(["BETTER", null, "BETTER"]);
     expect(levelUnlocks(9, 21).questUpgrades).toBe("NEW");
   });
 
   it("names the next level that unlocks something", () => {
-    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null });
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
     expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
     expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
     expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });
     // Skill slots stop at 12 (Level 28); the last quest slot comes at Level 30.
-    expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0), questUpgrades: "BETTER" });
+    expect(nextLevelUnlock(28, 30)).toEqual({ level: 30, ...slots(1, 0), questUpgrades: "BETTER", title: "FINAL" });
     expect(nextLevelUnlock(30, 30)).toBeNull();
+  });
+
+  it("brings a title at Levels 10, 20 and 30, and a recap at 10 and 20", () => {
+    const brings = (from: number, to: number) => [levelUnlocks(from, to).title, levelUnlocks(from, to).recap];
+    expect(brings(9, 10)).toEqual(["FIRST", true]);
+    expect(brings(10, 19)).toEqual([null, false]);
+    expect(brings(19, 20)).toEqual(["HIGHER", true]);
+    expect(brings(29, 30)).toEqual(["FINAL", false]);
   });
 });

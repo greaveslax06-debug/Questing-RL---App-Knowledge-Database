@@ -122,6 +122,11 @@ export function withRelated(names: readonly string[]): string | null {
   return names.length === 0 ? null : `with ${names.map(activityBaseName).join(" and ")}`;
 }
 
+/** "a", "a and b", "a, b and c". */
+export function formatList(items: readonly string[]): string {
+  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
 /** "1 quest completed", "12 quests completed". */
 export function formatQuestsCompleted(count: number): string {
   return `${count} ${count === 1 ? "quest" : "quests"} completed`;

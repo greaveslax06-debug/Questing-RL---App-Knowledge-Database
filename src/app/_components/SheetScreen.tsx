@@ -8,6 +8,7 @@ import { useCharacterSheet } from "./GameState";
 import { YesterdayQuestion } from "./FinishYesterday";
 import { MomentOverlay } from "./Moments";
 import { QuestGuide } from "./QuestGuide";
+import { WaitingRecap, useWaitingRecap } from "./Recap";
 import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
 import { ErrorNotice, Notice } from "./ui";
 
@@ -16,7 +17,7 @@ export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
  * them loads the sheet, so any of them can be the one that asks about yesterday, then shows a new
- * day's moments, the morning check-in after them, and the time zone line.
+ * day's moments, a recap that hasn't been opened yet, the morning check-in, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -32,13 +33,15 @@ export function SheetScreen(props: {
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
   const morning = useMorningCheckIn(sheet);
+  const recap = useWaitingRecap(sheet?.recaps);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!sheet) return <p className="py-12 text-center opacity-60">{props.loading}</p>;
 
   // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
   const asking = sheet.yesterday?.askNow === true;
-  const quiet = !asking && events.length === 0;
+  const showRecap = !asking && events.length === 0 && recap !== null;
+  const quiet = !asking && events.length === 0 && !showRecap;
   const settled = quiet && !morning.open;
   return (
     <>
@@ -50,6 +53,7 @@ export function SheetScreen(props: {
           onDone={clearEvents}
         />
       )}
+      {showRecap && <WaitingRecap recap={recap} />}
       {newTimeZone && (
         <Notice role="status" tone="plain">
           Your time zone is now {formatTimeZone(newTimeZone)}.

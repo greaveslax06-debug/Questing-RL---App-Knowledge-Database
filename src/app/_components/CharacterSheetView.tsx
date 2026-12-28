@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatDate, formatDuration, formatGameDate, formatQuestsCompleted } from "@/lib/format";
+import { formatAmount, formatDate, formatDuration, formatGameDate, formatList, formatQuestsCompleted } from "@/lib/format";
 import { createQuestHref } from "@/lib/quests";
 import type { SleepRating } from "@/lib/sleep";
 import { streakLength } from "@/lib/streaks";
@@ -21,7 +21,8 @@ import { Effects } from "./Effects";
 import { FinishYesterdayLink } from "./FinishYesterday";
 import { IntakeCard } from "./IntakeSettings";
 import { MissedDayLink } from "./MissedDayLink";
-import { upgradesUnlock } from "./Moments";
+import { journeyUnlocks, upgradesUnlock } from "./Moments";
+import { Recaps } from "./Recap";
 import { SheetScreen, type SheetUpdate } from "./SheetScreen";
 import { FillSlot, SwapOption, SwapSlot } from "./SkillSlotForm";
 import {
@@ -101,7 +102,10 @@ function CharacterTab(props: {
       <header className="flex flex-col gap-3">
         <Eyebrow>{formatGameDate(sheet.gameDate)}</Eyebrow>
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="break-words text-2xl font-bold">{sheet.name}</h1>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-bold">{sheet.name}</h1>
+            {sheet.title && <p className="font-display text-lg text-accent">{sheet.title}</p>}
+          </div>
           <p className="shrink-0 text-lg font-semibold">Level {sheet.character.level}</p>
         </div>
         <XpBar progress={sheet.character} label="Character XP" />
@@ -321,10 +325,11 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards to choose from in every new quest offer` : null,
     upgradesUnlock(next.questUpgrades),
-  ].filter(Boolean);
+    ...journeyUnlocks(next),
+  ].flatMap((part) => part ?? []);
   return (
     <p className="text-sm">
-      <span className="font-semibold text-accent">Next unlock:</span> Level {next.level} brings {parts.join(" and ")}.
+      <span className="font-semibold text-accent">Next unlock:</span> Level {next.level} brings {formatList(parts)}.
     </p>
   );
 }
@@ -474,7 +479,7 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
   const timeZone = sheet.day.timeZone;
   const hasMore = inProgress.length > ACHIEVEMENTS_SHOWN || earned.length > ACHIEVEMENTS_SHOWN;
 
-  if (inProgress.length === 0 && earned.length === 0) {
+  if (inProgress.length === 0 && earned.length === 0 && sheet.recaps.length === 0) {
     return (
       <section className="flex flex-col gap-5">
         <h2 className="text-lg font-semibold">Achievements</h2>
@@ -496,6 +501,7 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
           </Button>
         ) : null}
       </div>
+      <Recaps recaps={sheet.recaps} />
       {showAll ? (
         <>
           <StartedAchievements title="In progress" items={inProgress} />

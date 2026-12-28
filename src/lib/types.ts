@@ -26,6 +26,35 @@ export type LevelUnlocksView = {
   statusEffects: boolean;
   /** Quest upgrades: offered from now on, offered more often, or null. */
   questUpgrades: "NEW" | "BETTER" | null;
+  /** The identity title: the first one, a higher tier, the last tier, or null. */
+  title: "FIRST" | "HIGHER" | "FINAL" | null;
+  /** A recap of the journey so far. */
+  recap: boolean;
+};
+
+/** A skill in a recap, with the mastery it had then. */
+export type RecapSkill = { name: string; mastery: number };
+
+/** An attribute's level at the start and the end of what a recap covers. */
+export type RecapAttribute = { code: string; name: string; from: number; to: number };
+
+/** What a character did up to Level 10, or from there to Level 20 (docs/LEVEL_UNLOCKS.md, Level Recaps). */
+export type RecapView = {
+  level: number;
+  /** The game date it was saved on. */
+  reachedOn: string;
+  /** Whether it covers everything so far, and not only what came after an earlier recap. */
+  fromStart: boolean;
+  title: string | null;
+  questsCompleted: number;
+  minutesLogged: number;
+  /** In days. */
+  bestStreak: number;
+  topSkills: RecapSkill[];
+  /** Only the attributes that went up. */
+  attributes: RecapAttribute[];
+  /** False until the player closes it the first time. It opens by itself until then. */
+  opened: boolean;
 };
 
 /** Moments the UI can show after an action (docs/IMPLEMENTATION_SPEC.md, API Routes). */
@@ -74,6 +103,10 @@ export type GameEvent =
       returning: boolean;
       achievements: { code: string; title: string; xpReward: number }[];
     }
+  /** A new identity title: the first, a higher tier of the same one, or another. */
+  | { type: "TITLE_CHANGED"; title: string; change: "FIRST" | "HIGHER" | "NEW" }
+  /** A recap was saved. It opens after the other moments. */
+  | { type: "RECAP_READY"; recap: RecapView }
   /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
   | { type: "ATTRIBUTE_LEVEL_UP"; name: string; from: number; to: number }
   /**
@@ -637,6 +670,8 @@ export type SettingsResponse = { character: CharacterSheet; events: GameEvent[];
 
 export type CharacterSheet = {
   name: string;
+  /** The identity title, such as "Musician". Null below Level 10, or while nothing has given one. */
+  title: string | null;
   character: LevelView;
   /** "YYYY-MM-DD", the player's current game date. */
   gameDate: string;
@@ -674,6 +709,8 @@ export type CharacterSheet = {
   /** The most recent completed quests, newest first. */
   completedQuests: CompletedQuestView[];
   achievements: AchievementsView;
+  /** The saved recaps, newest first. */
+  recaps: RecapView[];
   attributes: AttributeView[];
   /** The buffs and debuffs active now. Null below the level that unlocks them. */
   effects: EffectView[] | null;

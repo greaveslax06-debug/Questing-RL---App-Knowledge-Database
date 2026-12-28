@@ -134,6 +134,13 @@ model Character {
   // with it set.
   masteryBackfilledAt DateTime? @default(now())
 
+  // The identity title (docs/LEVEL_UNLOCKS.md, Identity Titles): the specialization it follows
+  // and the level its tier comes from (10, 20 or 30). The specialization is null while nothing
+  // has given a title. Checked once a game day, on titleCheckedOn, and when the tier changes.
+  titleSpecialization String?
+  titleTier           Int?
+  titleCheckedOn      DateTime? @db.Date
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -156,6 +163,28 @@ model Character {
   attributeCredits AttributeCredit[]
   slotRerolls     SlotRerolls[]
   chosenActivities ChosenActivity[]
+  recaps          LevelRecap[]
+}
+
+// The recap a character got at Level 10 or 20 (docs/LEVEL_UNLOCKS.md, Level Recaps). Saved once,
+// when the level is reached, and never changed, so it shows the same numbers every time.
+model LevelRecap {
+  characterId     String
+  level           Int
+  reachedOn       DateTime  @db.Date
+  // The next recap counts what was logged and completed after this.
+  coversThrough   DateTime
+  title           String?   // As it was then. Null when nothing had given one
+  questsCompleted Int
+  minutesLogged   Float     // Activities counted in minutes or hours
+  bestStreak      Int
+  topSkills       Json      // RecapSkill[] in src/lib/types.ts, best first
+  attributes      Json      // Every attribute's level before and after: RecapAttribute[] in src/lib/types.ts
+  openedAt        DateTime? // When the player closed it the first time. It opens by itself until then
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, level])
 }
 
 // What one game day's logs earned one attribute (docs/ATTRIBUTES.md, Daily Credit). An

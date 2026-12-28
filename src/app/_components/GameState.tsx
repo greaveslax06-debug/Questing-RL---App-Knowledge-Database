@@ -29,6 +29,9 @@ type GameState = {
   events: GameEvent[];
   addEvents: (events: readonly GameEvent[]) => void;
   clearEvents: () => void;
+  /** The levels of the recaps closed here, which don't open by themselves again. */
+  closedRecaps: ReadonlySet<number>;
+  closeRecap: (level: number) => void;
 };
 
 const GameStateContext = createContext<GameState | null>(null);
@@ -37,6 +40,7 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   const [inGame, setInGameFlag] = useState(false);
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
+  const [closedRecaps, setClosedRecaps] = useState<ReadonlySet<number>>(new Set());
   const changes = useRef(0);
 
   const setInGame = useCallback((next: boolean) => {
@@ -44,12 +48,22 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
     if (!next) {
       setSheet(null);
       setEvents([]);
+      setClosedRecaps(new Set());
     }
   }, []);
   const addEvents = useCallback((brought: readonly GameEvent[]) => {
     if (brought.length > 0) setEvents((waiting) => [...waiting, ...brought]);
   }, []);
   const clearEvents = useCallback(() => setEvents([]), []);
+  const closeRecap = useCallback((level: number) => {
+    setClosedRecaps((closed) => new Set([...closed, level]));
+    // If this isn't saved, the recap opens again on the next visit.
+    fetch("/api/recaps", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ level }),
+    }).catch(() => undefined);
+  }, []);
   const updateSheet = useCallback((next: CharacterSheet) => {
     changes.current += 1;
     setSheet(next);
@@ -60,8 +74,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents }),
-    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents],
+    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap }),
+    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap],
   );
   return <GameStateContext value={value}>{children}</GameStateContext>;
 }

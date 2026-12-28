@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { questKindName, reducedXpLine, withRelated } from "@/lib/format";
-import type { GameEvent, LevelUnlocksView } from "@/lib/types";
+import { formatList, questKindName, reducedXpLine, withRelated } from "@/lib/format";
+import type { GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
+import { useGameState } from "./GameState";
+import { RecapDetails, recapMoment } from "./Recap";
 import { MomentDialog, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
@@ -10,7 +12,7 @@ import { MomentDialog, type MomentContent } from "./ui";
 // server decides what happened; this only shows it, in the order the server sent it. The
 // card itself is the shared MomentDialog.
 
-type Moment = MomentContent & { key: string };
+type Moment = MomentContent & { key: string; recap?: RecapView };
 
 type CharacterUnlock = ({ level: number } & LevelUnlocksView) | null;
 
@@ -44,6 +46,10 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.questUpgrades === "BETTER") {
     lines.push("Fortune favors you. Rarer quest upgrades now come your way more often.");
   }
+  if (u.title === "FIRST") lines.push("The realm gives you a title, for the path you walk most.");
+  if (u.title === "HIGHER") lines.push("Your title grows grander.");
+  if (u.title === "FINAL") lines.push("Your title reaches its highest form.");
+  if (u.recap) lines.push("The bards have written down your journey so far.");
   return lines;
 }
 
@@ -51,6 +57,12 @@ function unlockLines(u: LevelUnlocksView): string[] {
 export function upgradesUnlock(upgrades: LevelUnlocksView["questUpgrades"]): string | null {
   if (upgrades === null) return null;
   return upgrades === "NEW" ? "quest upgrades" : "better odds of rare quest upgrades";
+}
+
+/** What the next unlock line says about titles and recaps. */
+export function journeyUnlocks({ title, recap }: LevelUnlocksView): string[] {
+  const titles = { FIRST: "your first title", HIGHER: "a grander title", FINAL: "your highest title" };
+  return [...(title ? [titles[title]] : []), ...(recap ? ["a recap of your journey"] : [])];
 }
 
 function nextUnlockLine(next: CharacterUnlock): string | null {
@@ -63,10 +75,9 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards in every new quest offer` : null,
     upgradesUnlock(next.questUpgrades),
-  ]
-    .filter(Boolean)
-    .join(" and ");
-  return `Next: Level ${next.level} brings ${what}.`;
+    ...journeyUnlocks(next),
+  ].flatMap((part) => part ?? []);
+  return `Next: Level ${next.level} brings ${formatList(what)}.`;
 }
 
 type StreakEvent = Extract<GameEvent, { type: "STREAK_GRACE_USED" | "STREAK_GRACE_EARNED" | "STREAK_BROKEN" }>;
@@ -201,6 +212,12 @@ function attributesMoment(e: Extract<GameEvent, { type: "ATTRIBUTES_BACKFILLED" 
   };
 }
 
+const TITLE_LINES = {
+  FIRST: "For the path you walk most.",
+  HIGHER: "The same path, walked further.",
+  NEW: "Your deeds have led you down a new path.",
+} as const;
+
 /** The events worth a moment, in the order they arrived. XP and new offers show elsewhere. */
 export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock = null): Moment[] {
   // The streak's judged days add up to one moment, where the first of them arrived.
@@ -260,6 +277,18 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [attributesMoment(e, key)];
       case "MASTERY_REVEALED":
         return [masteryMoment(e, key)];
+      case "TITLE_CHANGED":
+        return [
+          {
+            key,
+            icon: "🎖️",
+            eyebrow: e.change === "FIRST" ? "Your first title" : "A new title",
+            title: e.title,
+            detail: TITLE_LINES[e.change],
+          },
+        ];
+      case "RECAP_READY":
+        return [{ key, ...recapMoment(e.recap), recap: e.recap }];
       case "ATTRIBUTE_LEVEL_UP":
         return [{ key, icon: "💪", eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
       case "LEVEL_UP": {
@@ -299,6 +328,7 @@ export function MomentOverlay(props: {
   const button = useRef<HTMLButtonElement>(null);
   const moment = moments[index];
   const { onDone } = props;
+  const { closeRecap } = useGameState();
   const empty = moments.length === 0;
 
   useEffect(() => {
@@ -311,7 +341,11 @@ export function MomentOverlay(props: {
 
   if (!moment) return null;
   const last = index === moments.length - 1;
-  const advance = () => (last ? onDone() : setIndex(index + 1));
+  const advance = () => {
+    if (moment.recap) closeRecap(moment.recap.level);
+    if (last) onDone();
+    else setIndex(index + 1);
+  };
 
   return (
     <MomentDialog
@@ -321,6 +355,8 @@ export function MomentOverlay(props: {
       actionLabel={last ? "Onward" : "Continue"}
       onAction={advance}
       buttonRef={button}
-    />
+    >
+      {moment.recap && <RecapDetails recap={moment.recap} />}
+    </MomentDialog>
   );
 }
