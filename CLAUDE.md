@@ -27,7 +27,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
+**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.5 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4) and the daily login (R11.5). Build each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -125,7 +125,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
 - A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
 - **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
-- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, the daily focus, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
+- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, the daily focus, choosing an avatar, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
 - **The screen** (`/finish-yesterday`): that day's recap, up to 30 activities to add, a review, then the close with that day's numbers. Nothing is saved before the review, everything is saved in one request, and none of it can be changed afterward. Adding nothing still finishes the day.
 - **What's added counts as if it was logged on time:** toward the quests that were active that day, streaks, attributes, buffs and debuffs, within that day's limits. Whether it earns effects follows the player's level now, and debuffs from it lower only what's logged later today.
 - **An added activity's time** starts at the last moment of that day, after every quest picked then. The player can pick another time on that day; the server refuses any other.
@@ -149,8 +149,8 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **In code:** `rejudgeFilledDay` (`game/streaks.ts`), `countFilledDay` (`services/streaks.ts`), `fillMissedDay` and `getMissedDays` (`services/missedDays.ts`, `/api/missed-days`).
 
 ### Character creation and the intake (`docs/CHARACTER_CREATION.md`)
-- Six screens: name, about you, how active you are, interests, starter skills, your day. Every question says why it's asked.
-- **Required:** birth year, strength and cardio frequency, and 1 to 3 interests (the catalog's specializations, from its activities). **Optional:** sex, weight and the exercise limitation; null means not answered or deleted. A Yes to the limitation shows a safety note and seals Heavy physical quest cards (Modifying and creating quests, below).
+- Six screens: avatar and name, about you, how active you are, interests, starter skills, your day. Every question says why it's asked.
+- **Required:** an avatar and a name (Avatars, below), birth year, strength and cardio frequency, and 1 to 3 interests (the catalog's specializations, from its activities). **Optional:** sex, weight and the exercise limitation; null means not answered or deleted. A Yes to the limitation shows a safety note and seals Heavy physical quest cards (Modifying and creating quests, below).
 - **Age:** players must be 18 or older. Only the year is asked, so anyone who turns 18 this year is let in (decided 12/12/2026). The server uses the year of the player's game date. A later birth year stops creation.
 - **Weight** is stored in kg to two decimals. The unit shown follows the device's region (lb in the US) and can be switched.
 - **Starter skills:** an interest with one skill pre-fills it; an interest with several, such as Music, only suggests them under "From your interests" (decided 12/12/2026). Interests are saved for R8 and do nothing else yet.
@@ -165,8 +165,21 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), the Codex and its entries (Levels 5 to 12), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), the Codex and its entries (Levels 5 to 12), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles and the avatar's look (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
+
+### Avatars (`docs/CHARACTER_CREATION.md`; R11.3 in the spec)
+- Six avatars, and a character has one (`Character.avatar`). It's only a look: it changes nothing about quests, XP or the title.
+- **The look** follows the character's level, which never goes down: plain cloth, leather from Level 10, steel from 20 and gold from 30. It's worked out, never saved (`avatarLook`).
+- **Choosing:** required in character creation, with none picked at first. A character without one is asked once, after the moments and the morning's questions, and can't put it away. Settings switches it at any time, for free.
+- The app sends only which avatar (`PATCH /api/character/avatar`). A look or level sent along is ignored.
+- Players see no names for them. The descriptions are for screen readers.
+- **In code:** the list and descriptions are in `lib/avatars.ts`, the rule in `game/avatars.ts`, the drawings in `public/avatars/` (copies of `round-11-art/avatars/`, which a test compares), the arch in `ui/AvatarArch.tsx` and the screens in `AvatarPicker.tsx`.
+
+### The character sheet's first tab (R11.3)
+- In order: name, level and title with the main streak beside them, the XP bar, the avatar in its arch with three attributes on each side, buffs and debuffs, what waits for the player, the named streaks, End the day, the Codex, then the next unlock and the totals.
+- A tap on the streak or an attribute opens its details, one attribute at a time.
+- Something new that waits for the player is a `WaitingRow`. In code: `CharacterTab.tsx`.
 
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
 - **Title:** from Level 10, shown under the character's name. It follows the specialization with the most mastery XP from logs in the last 90 days, counting only skills in a slot and using each activity's own specialization. The sleep check-in doesn't count.
@@ -239,7 +252,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Each log keeps its attribute (Q2):** `ActivityLog.attribute` is what the activity built when it was logged, and loads and credit use it, never the activity's current one. So stretching, yoga and foam rolling, which moved to Recovery, keep the Dexterity they had credited, even if an old day is credited again.
 - **Crediting:** each game date's load and points are saved per attribute (`AttributeCredit`) and never added to. When a day's logs change, that day is credited again from its logs, then every later day in order, because a day uses the level the attribute had at its start. A changed training answer credits today again. A correction can lower an attribute.
 - **Backfill:** a character with `attributesBackfilledAt` empty (one from before R5.3) gets all its past days credited at its next sheet load, shown as one moment.
-- **Shown:** the Character tab lists the six attributes with a bar, "Strength 4 in about 3 sessions" and one line from the last 30 days of logs. Describe what the player did, never who they are. Some attributes share a name with a skill (Strength, Endurance), so say "Attribute up".
+- **Shown:** the Character tab shows the six attributes with a bar. A tap opens "Strength 4 in about 3 sessions" and one line from the last 30 days of logs. Describe what the player did, never who they are. Some attributes share a name with a skill (Strength, Endurance), so say "Attribute up".
 - **Pools:** Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (Vitality's activities; never fills). A pool's fill is its load ÷ the highest adjusted optimal load among its attributes.
 - **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
   - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
@@ -416,7 +429,7 @@ All built (R7.1 to R7.4).
   - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and Missed Day Entry can't change it.
   - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
   - Filling in a missed day that completes its week judges that week again (`countFilledWeek`).
-  - The streak card on the Character tab shows each streak the player has (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The morning dialog names the ones running.
+  - The Character tab shows the main streak at the top and each named streak the player has in a card below (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The morning dialog names the ones running.
   - In code: the list is `STREAKS` in `config.ts`. `firstPeriod` and `markedPeriods` (`services/streaks.ts`) say where each starts and what marks it, and `judgeStreaks` judges them all.
 - **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up, for every streak judged. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
 - A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark.

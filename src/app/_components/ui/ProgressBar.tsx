@@ -33,7 +33,7 @@ const TONE_CLASS: Record<ProgressTone, string> = {
 /**
  * A glowing bar: quest progress, character XP, mastery XP, attributes and achievements.
  * `percent` is how full it is (0 to 100); the aria values say what it measures. `striped`
- * draws XP owed. `slim` draws a thin bar and `muted` softens its color, for achievements not
+ * draws XP owed. `slim` draws a thin bar, `large` the character's own bar, and `muted` softens its color, for achievements not
  * yet earned. `newPercent` is the last part of `percent`, drawn in cream: what was just added.
  */
 export function ProgressBar(props: {
@@ -46,6 +46,7 @@ export function ProgressBar(props: {
   striped?: boolean;
   tone?: ProgressTone;
   slim?: boolean;
+  large?: boolean;
   muted?: boolean;
 }) {
   const filled = Math.min(100, Math.max(0, props.percent));
@@ -58,7 +59,7 @@ export function ProgressBar(props: {
       aria-valuemax={props.max}
       aria-valuenow={props.value}
       aria-valuetext={props.valueText}
-      className={cx("flex rounded-sm border border-frame-inner bg-well", props.slim ? "h-2" : "h-3.5", TONE_CLASS[props.tone ?? "quest"])}
+      className={cx("flex rounded-sm bg-well", props.large ? "h-6 border-2 border-frame" : cx("border border-frame-inner", props.slim ? "h-2" : "h-3.5"), TONE_CLASS[props.tone ?? "quest"])}
     >
       <div
         className={cx("h-full rounded-sm", props.striped ? "bar-owed" : "bar-fill", props.muted && "opacity-60 saturate-50")}

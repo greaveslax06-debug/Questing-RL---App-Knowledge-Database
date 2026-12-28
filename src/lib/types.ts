@@ -1,6 +1,7 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
 import type { SleepRating } from "./sleep";
+import type { Avatar, AvatarLook } from "./avatars";
 import type { ActivityArt } from "./activityArt";
 import type { Category } from "./categories";
 import type { PickBlock } from "./quests";
@@ -39,6 +40,8 @@ export type LevelUnlocksView = {
   questUpgrades: "NEW" | "BETTER" | null;
   /** The identity title: the first one, a higher tier, the last tier, or null. */
   title: "FIRST" | "HIGHER" | "FINAL" | null;
+  /** A new look for the avatar. */
+  avatarLook: boolean;
   /** A recap of the journey so far. */
   recap: boolean;
   /** Choosing a few quests as the day's focus. */
@@ -266,7 +269,7 @@ export type EffectView = {
   /** For a debuff, what the day before held, said gently. */
   note: string | null;
   endsAt: string;
-  earnedBy: { id: string; activityName: string; amount: number; unit: string }[];
+  earnedBy: { id: string; activityName: string; art: ActivityArt; amount: number; unit: string }[];
   /** For Well Rested, the check-in's rating. */
   checkIn: SleepRating | null;
 };
@@ -763,6 +766,10 @@ export type SettingsResponse = { character: CharacterSheet; events: GameEvent[];
 
 export type CharacterSheet = {
   name: string;
+  /** Null for a character made before avatars, who is asked to pick one. */
+  avatar: Avatar | null;
+  /** The level whose look the character has earned. Every avatar shows the same one. */
+  look: AvatarLook;
   /** The identity title, such as "Musician". Null below Level 10, or while nothing has given one. */
   title: string | null;
   character: LevelView;

@@ -5,14 +5,12 @@ import { cx } from "./cx";
 // buttons); the look comes from the variant and size. On parchment they take its colors, so the
 // main button is wax red there. Each is at least 44 pixels tall, whatever its size.
 
-export type ButtonVariant = "hero" | "primary" | "secondary" | "link" | "quietLink";
-export type ButtonSize = "xl" | "lg" | "md" | "sm" | "xs";
+export type ButtonVariant = "primary" | "secondary" | "link" | "quietLink";
+export type ButtonSize = "lg" | "md" | "sm" | "xs";
 
 const LINK = "inline-flex min-h-touch min-w-touch items-center justify-center underline underline-offset-4 transition hover:brightness-125 disabled:opacity-40";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  // The one main action on a screen (Log an activity).
-  hero: "button-main font-display font-bold transition hover:brightness-110 active:translate-y-px disabled:opacity-40",
   primary: "button-main font-display font-bold transition hover:brightness-110 active:translate-y-px disabled:opacity-40",
   secondary: "frame bg-surface font-display font-bold text-accent transition hover:brightness-125 disabled:opacity-40",
   link: cx(LINK, "font-semibold text-accent"),
@@ -20,7 +18,6 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  xl: "rounded-lg px-6 py-4 text-2xl",
   lg: "rounded-lg px-5 py-3 text-xl",
   md: "rounded-lg px-4 py-2 text-lg",
   sm: "rounded-lg px-3 py-1.5 text-base",

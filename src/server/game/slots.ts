@@ -1,5 +1,6 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
+import { avatarLook } from "./avatars";
 import { CARDS_PER_OFFER, CODEX_ENTRIES, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS, type CodexEntry } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
@@ -65,6 +66,8 @@ export type LevelUnlocks = {
   questUpgrades: "NEW" | "BETTER" | null;
   /** The identity title: the first one (Level 10), a higher tier (20), the last tier (30), or null. */
   title: "FIRST" | "HIGHER" | "FINAL" | null;
+  /** A new look for the avatar (Levels 10, 20 and 30). */
+  avatarLook: boolean;
   /** A recap of the journey so far (Levels 10 and 20). */
   recap: boolean;
   /** The Codex entries that open, or null. The first one opens the Codex itself. */
@@ -100,6 +103,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     offerCards: offerCards > cardsPerOffer(fromLevel) ? offerCards : null,
     questUpgrades: upgradeStep(toLevel) <= upgradeStep(fromLevel) ? null : upgradeStep(fromLevel) === 0 ? "NEW" : "BETTER",
     title: titleUnlock(fromLevel, toLevel),
+    avatarLook: avatarLook(toLevel) !== avatarLook(fromLevel),
     codex: codex.length > 0 ? codex : null,
     recap: reached(RECAP_RULES.levels, toLevel) > reached(RECAP_RULES.levels, fromLevel),
   };

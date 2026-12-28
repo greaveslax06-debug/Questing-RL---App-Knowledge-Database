@@ -79,7 +79,7 @@ function CompleteCharacterVisit({ birthYears }: { birthYears: YearRange }) {
       <StepButtons
         error={error ?? (screen === "interests" ? catalogError : null)}
         onBack={index > 0 ? () => goTo(index - 1) : null}
-        next={!isLast ? "Next" : saving ? "Saving…" : "Save my answers"}
+        next={!isLast ? "Continue" : saving ? "Saving…" : "Save my answers"}
         onNext={next}
         busy={saving}
       />

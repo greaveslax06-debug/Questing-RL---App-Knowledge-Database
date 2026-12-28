@@ -10,6 +10,7 @@ import type { Tx } from "@/server/services/tx";
 import { gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { ratingAt } from "@/server/game/sleep";
 import type { SleepRating } from "@/lib/sleep";
+import { artOf } from "@/lib/activityArt";
 import { shownActivity } from "@/lib/format";
 import type { DayRecapView, EffectView } from "@/lib/types";
 
@@ -116,7 +117,13 @@ export async function loadEffectsView(
   const logs = await db.activityLog.findMany({
     where: { id: { in: active.flatMap((e) => e.earnedBy) } },
     orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
-    select: { id: true, amount: true, activity: { select: { name: true, unit: true, versionsDifferBy: true } } },
+    select: {
+      id: true,
+      amount: true,
+      activity: {
+        select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true },
+      },
+    },
   });
   return active.map((e) => ({
     name: definition(e.effect).name,
@@ -126,7 +133,7 @@ export async function loadEffectsView(
     endsAt: (e.endsAt ?? dateEndsAt(params.gameDate, params.timeZone)).toISOString(),
     earnedBy: logs
       .filter((l) => e.earnedBy.includes(l.id))
-      .map((l) => ({ id: l.id, amount: l.amount, ...shownActivity(l.activity) })),
+      .map((l) => ({ id: l.id, amount: l.amount, art: artOf(l.activity), ...shownActivity(l.activity) })),
     checkIn: definition(e.effect).earnedBy === "SLEEP" ? ratingAt(day.ratings, params.now) : null,
   }));
 }

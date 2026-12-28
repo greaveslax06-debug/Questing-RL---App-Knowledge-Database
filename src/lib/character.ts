@@ -2,6 +2,7 @@
 // Browser-safe: nothing here imports from src/server.
 
 import { z } from "zod";
+import { avatarChoice } from "./avatars";
 import { intakeInput } from "./intake";
 
 /** Input limit, not a game rule: keeps names readable on the character sheet. */
@@ -52,6 +53,8 @@ export const createCharacterInput = z
       .trim()
       .min(1, "Your character needs a name.")
       .max(CHARACTER_NAME_MAX_LENGTH, `Keep the name to ${CHARACTER_NAME_MAX_LENGTH} characters or fewer.`),
+    /** Only which one: its look follows the level. */
+    avatar: avatarChoice,
     starterSkillIds: z
       .array(skillId)
       .min(1, "Choose at least one starter skill.")

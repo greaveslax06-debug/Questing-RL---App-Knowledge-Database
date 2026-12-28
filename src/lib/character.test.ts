@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createCharacterInput, daySettingsInput, readDeviceTimeZone } from "./character";
 
 const VALID = {
+  avatar: "READER",
   name: "  Aria the Bold  ",
   starterSkillIds: ["s1", "s2", "s3"],
   intake: {
@@ -19,6 +20,11 @@ const VALID = {
 };
 
 describe("character creation input", () => {
+  it("TC-AVATAR-001: needs one of the six avatars", () => {
+    expect(createCharacterInput.safeParse({ ...VALID, avatar: undefined }).success).toBe(false);
+    expect(createCharacterInput.safeParse({ ...VALID, avatar: "DRAGON" }).success).toBe(false);
+  });
+
   it("accepts a complete character and trims the name", () => {
     const result = createCharacterInput.safeParse(VALID);
     expect(result.success).toBe(true);

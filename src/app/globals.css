@@ -94,6 +94,10 @@
   --rarity-rare: #8cc4ff;
   --rarity-epic: #d0a6ff;
 
+  /* Inside the avatar's arch, and the beam of light behind it. */
+  --arch: #1b3557;
+  --arch-light: rgb(143 189 245 / 0.14);
+
   /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
   --google-button-fill: #131314;
   --google-button-stroke: #8e918f;
@@ -129,6 +133,8 @@
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
   --color-rarity-epic: var(--rarity-epic);
+  --color-arch: var(--arch);
+  --color-arch-light: var(--arch-light);
   --color-google-button-fill: var(--google-button-fill);
   --color-google-button-stroke: var(--google-button-stroke);
   --color-google-button-text: var(--google-button-text);
@@ -160,6 +166,12 @@
   --radius-md: 0.1875rem;
   --radius-lg: 0.25rem;
   --radius-2xl: 0.375rem;
+  /* The avatar's arch on the character sheet and where one is chosen, and an avatar's head and shoulders. */
+  --aspect-arch: 146 / 340;
+  --aspect-arch-wide: 7 / 10;
+  --aspect-portrait: 6 / 5;
+  /* From here up, a phone has room for the character sheet's larger text. */
+  --breakpoint-phone: 22.5rem;
   --tracking-heading: 0;
   --tracking-eyebrow: 0.16em;
 

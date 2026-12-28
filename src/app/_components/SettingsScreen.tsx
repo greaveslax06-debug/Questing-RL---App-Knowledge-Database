@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { daySettingsInput } from "@/lib/character";
 import { formatTimeOfDay, formatTimeZone } from "@/lib/format";
 import type { ApiError, CharacterSheet, DayView, SettingsOutcome, SettingsResponse } from "@/lib/types";
+import { YourAvatar } from "./AvatarPicker";
 import { SleepLength, TimeField } from "./DayFields";
 import { IntakeCard, YourAnswers } from "./IntakeSettings";
 import { SheetScreen } from "./SheetScreen";
 import { Button, Card, ErrorNotice, Panel } from "./ui";
 
-// Settings: the sleep schedule and the intake answers. The account options (signing out)
+// Settings: the avatar, the sleep schedule and the intake answers. The account options (signing out)
 // come from the page, because they run on the server.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
@@ -23,6 +24,7 @@ function SettingsVisit() {
     <SheetScreen loading="Finding your settings…">
       {(sheet, onUpdate) => (
         <div className="flex flex-col gap-5">
+          {sheet.avatar && <YourAvatar avatar={sheet.avatar} look={sheet.look} onUpdate={onUpdate} />}
           <YourDay day={sheet.day} onUpdate={onUpdate} />
           {sheet.intake.complete ? <YourAnswers intake={sheet.intake} onUpdate={onUpdate} /> : <IntakeCard />}
         </div>
