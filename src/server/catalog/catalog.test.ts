@@ -286,14 +286,14 @@ describe("catalog exports in prisma/data", () => {
   const activities = parseActivities(parseCsv(readFileSync(join(dataDir, "activities.csv"), "utf8")));
   const mentorLines = parseMentorLines(parseCsv(readFileSync(join(dataDir, "mentor_lines.csv"), "utf8")));
 
-  it("has 408 valid activities, 384 of them active, 3 versions per group", () => {
-    expect(activities).toHaveLength(408);
-    expect(activities.filter((a) => a.active)).toHaveLength(384);
+  it("has 411 valid activities, 387 of them active, 3 versions per group", () => {
+    expect(activities).toHaveLength(411);
+    expect(activities.filter((a) => a.active)).toHaveLength(387);
     const groups = new Map<string, string[]>();
     for (const a of activities) {
       groups.set(a.activityGroup, [...(groups.get(a.activityGroup) ?? []), a.intensity]);
     }
-    expect(groups.size).toBe(136);
+    expect(groups.size).toBe(137);
     for (const intensities of groups.values()) {
       expect(intensities.sort()).toEqual(["HEAVY", "LIGHT", "MODERATE"]);
     }
@@ -340,23 +340,23 @@ describe("catalog exports in prisma/data", () => {
     expect(new Set(moved.map((a) => a.attribute))).toEqual(new Set(["VIT"]));
   });
 
-  it("has 113 Elite activities in one version each: 19 single sessions, 11 projects and 83 with 2 to 5 sessions", () => {
+  it("has 114 Elite activities in one version each: 19 single sessions, 11 projects and 84 with 2 to 5 sessions", () => {
     // docs/IMPLEMENTATION_SPEC.md, R7.1.
     const elite = activities.filter((a) => a.active && a.questKinds.includes("ELITE"));
-    expect(elite).toHaveLength(113);
-    expect(new Set(elite.map((a) => a.activityGroup)).size).toBe(113);
+    expect(elite).toHaveLength(114);
+    expect(new Set(elite.map((a) => a.activityGroup)).size).toBe(114);
     const sessions = elite.flatMap((a) => (a.eliteTarget?.kind === "SESSIONS" ? [a.eliteTarget.sessions] : []));
     expect(sessions.filter((n) => n === 1)).toHaveLength(19);
-    expect(sessions.filter((n) => n >= 2 && n <= 5)).toHaveLength(83);
+    expect(sessions.filter((n) => n >= 2 && n <= 5)).toHaveLength(84);
     expect(elite.filter((a) => a.eliteTarget?.kind === "PROJECT")).toHaveLength(11);
     expect(elite.some((a) => a.skillName === "Sleep" || a.skillName === "Recovery")).toBe(false);
   });
 
-  it("has safety notes, and holds 65 active activities back until they're chosen", () => {
+  it("has safety notes, and holds 66 active activities back until they're chosen", () => {
     expect(activities.find((a) => a.code === "FIT_SWIM_L")?.safetyNote).toMatch(/^Listen to your body, adventurer\./);
     expect(activities.find((a) => a.code === "FIT_WALK_L")?.safetyNote).toBeNull();
     const chosen = activities.filter((a) => a.active && a.randomPool === "CHOSEN");
-    expect(new Set(chosen.map((a) => a.activityGroup)).size).toBe(65);
+    expect(new Set(chosen.map((a) => a.activityGroup)).size).toBe(66);
   });
 
   it("has 10 final mentor lines per category, plus the retired placeholders", () => {
