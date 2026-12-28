@@ -145,6 +145,10 @@ model Character {
   // away, or not needed at the day's first visit (docs/LEVEL_UNLOCKS.md, Daily Focus).
   focusSettledOn DateTime? @db.Date
 
+  // The game date skill upkeep started on: the first visit at Level 13 or higher. Null before it.
+  // Fading is worked out from this date on (docs/LEVEL_UNLOCKS.md, Skill Upkeep).
+  upkeepStartsOn DateTime? @db.Date
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -169,6 +173,7 @@ model Character {
   chosenActivities ChosenActivity[]
   recaps          LevelRecap[]
   focusQuests     FocusQuest[]
+  skillStays      SkillStay[]
 }
 
 // A quest the player chose as part of a game day's focus (docs/LEVEL_UNLOCKS.md, Daily Focus).
@@ -406,6 +411,7 @@ model Skill {
   slots      SkillSlot[]
   characters CharacterSkill[]
   offers     QuestOffer[]
+  stays      SkillStay[]
 }
 
 // One row per activity version (408 rows: 136 groups x Light, Moderate, Heavy).
@@ -489,6 +495,22 @@ model CharacterSkill {
   skill     Skill     @relation(fields: [skillId], references: [id])
 
   @@unique([characterId, skillId])
+}
+
+// One stretch of time a skill was in a slot, by game date. A skill's mastery fades only in a slot,
+// and its days without practice start when it's put in one. toDate is the date it was swapped
+// out, or null while it's in.
+model SkillStay {
+  id          String    @id @default(cuid())
+  characterId String
+  skillId     String
+  fromDate    DateTime  @db.Date
+  toDate      DateTime? @db.Date
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  skill     Skill     @relation(fields: [skillId], references: [id])
+
+  @@index([characterId, skillId])
 }
 
 // Slot count = min(12, 5 + floor(level / 4)). Slots 0-4 are the starter slots, one per category.

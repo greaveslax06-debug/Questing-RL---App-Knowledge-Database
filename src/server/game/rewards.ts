@@ -202,6 +202,8 @@ export type SkillChange = {
   skillName: string;
   xpBefore: number;
   xpAfter: number;
+  /** Its best before, when it has faded below it. */
+  bestBefore?: number;
   /** Level 1 reached (its first log) before and after. */
   unlockedBefore: boolean;
   unlockedAfter: boolean;
@@ -244,8 +246,12 @@ export function progressEvents(params: {
     }
     // Reaching Level 1 is the "New skill" moment; level-ups are counted from there.
     const levelUpFrom = Math.max(before, 1);
-    if (s.unlockedAfter && after > levelUpFrom) {
-      events.push({ type: "SKILL_LEVEL_UP", skillId: s.skillId, skillName: s.skillName, from: levelUpFrom, to: after });
+    // Only a new best is a level-up. One that had faded is back to a level it had before.
+    const best = Math.max(levelUpFrom, skillProgress(s.bestBefore ?? s.xpBefore, s.unlockedBefore).level);
+    if (s.unlockedAfter && after > best) {
+      events.push({ type: "SKILL_LEVEL_UP", skillId: s.skillId, skillName: s.skillName, from: best, to: after });
+    } else if (s.unlockedAfter && after > levelUpFrom) {
+      events.push({ type: "MASTERY_RESTORED", skillName: s.skillName, to: after });
     }
     if (after < before) loss.skills.push({ skillId: s.skillId, skillName: s.skillName, from: before, to: after });
   }

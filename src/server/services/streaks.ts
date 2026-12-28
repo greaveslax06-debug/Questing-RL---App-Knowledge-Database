@@ -10,7 +10,6 @@ import {
   graceRequirement,
   gymSessionDates,
   judgeDays,
-  judgeThrough,
   judgingRange,
   lastClosedPeriodEnd,
   rejudgeFilledDay,
@@ -20,6 +19,7 @@ import {
   type FilledDayEffect,
   type PeriodDays,
   type StreakState,
+  waitingFor,
 } from "@/server/game/streaks";
 import {
   DAY_CLOCK_SELECT,
@@ -120,11 +120,6 @@ export async function judgingDay(
 ): Promise<DayState> {
   return waitingFor(dayState(character, now), (await pastDays(db, character.id, now)).askAbout);
 }
-
-const waitingFor = (day: DayState, askAbout: GameDate | null): DayState => ({
-  ...day,
-  closedThrough: judgeThrough(day.closedThrough, askAbout),
-});
 
 /** The first period a streak counts from, up to `last`, or null if it hasn't begun. */
 async function firstPeriod(db: ReadDb, code: StreakCode, characterId: string, last: GameDate): Promise<GameDate | null> {

@@ -43,6 +43,11 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.dailyFocus) {
     lines.push("Each morning, you can now name up to 3 of your quests as the day's focus.");
   }
+  if (u.skillUpkeep) {
+    lines.push(
+      "Skill upkeep begins. A skill in a slot or an attribute left unused for 14 days slowly fades, never below 75% of its best. Practice counts double until it's back.",
+    );
+  }
   if (u.questUpgrades === "NEW") {
     lines.push("Quest upgrades begin. A quest you accept as dealt may now offer to become a rarer one, which asks for more and pays more.");
   }
@@ -78,6 +83,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards in every new quest offer` : null,
     next.dailyFocus ? "a daily focus for your quests" : null,
+    next.skillUpkeep ? "skill upkeep, where unused skills slowly fade" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
   ].flatMap((part) => part ?? []);
@@ -295,6 +301,10 @@ export function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterU
         return [{ key, ...recapMoment(e.recap), recap: e.recap }];
       case "ATTRIBUTE_LEVEL_UP":
         return [{ key, icon: "💪", eyebrow: "Attribute up", title: `${e.name} ${e.to}`, detail: "Your logged training built this." }];
+      case "ATTRIBUTE_RESTORED":
+        return [{ key, icon: "💪", eyebrow: "Welcome back", title: `${e.name} is back to\u00a0${e.to}` }];
+      case "MASTERY_RESTORED":
+        return [{ key, icon: "📈", eyebrow: "Welcome back", title: `${e.skillName} is back to Mastery ${e.to}` }];
       case "LEVEL_UP": {
         const next = nextUnlockLine(nextUnlock);
         return [

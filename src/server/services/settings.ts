@@ -72,7 +72,7 @@ export async function changeIntakeAnswers(userId: string, change: IntakeChange, 
         update: answers,
       });
       // Today's logs may already have been credited with the old answers.
-      await creditAttributes(tx, characterId, today);
+      await creditAttributes(tx, characterId, today, { today, settledThrough: null });
     }
     return "SAVED";
   });

@@ -14,6 +14,7 @@ import { getCharacterSheet, type ServiceError } from "@/server/services/characte
 import { dayClock, dayState, gameDateFromDb, gameDateToDb, type DayClockRow } from "@/server/services/day";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
+import { loadMastery, masteryNow, type Mastery } from "@/server/services/upkeep";
 import type { SleepRating } from "@/lib/sleep";
 import type { CharacterResponse, GameEvent, SleepCheckInView } from "@/lib/types";
 
@@ -60,6 +61,7 @@ export function checkIn(userId: string, rating: SleepRating, now: Date, rng: Rng
     const before = await tx.sleepCheckIn.findUnique({ where: key });
     if (before?.rating === rating) return [];
 
+    const mastery = await masteryNow(tx, characterId, now);
     const masteryXp = checkInMasteryXp(rating);
     const change = { create: { rating, ratedAt: now } };
     await tx.sleepCheckIn.upsert({
@@ -67,16 +69,24 @@ export function checkIn(userId: string, rating: SleepRating, now: Date, rng: Rng
       create: { characterId, gameDate, rating, masteryXp, checkedInAt: now, changes: change },
       update: { rating, masteryXp, changes: change },
     });
-    return trainSleep(tx, { characterId, gameDate, xp: masteryXp - (before?.masteryXp ?? 0), now, rng });
+    return trainSleep(tx, { characterId, gameDate, xp: masteryXp - (before?.masteryXp ?? 0), mastery, now, rng });
   });
 }
 
 /** Adds (or takes back) Sleep mastery XP, with its moments and achievements if Sleep is in a slot. */
 async function trainSleep(
   tx: Tx,
-  params: { characterId: string; gameDate: Date; xp: number; now: Date; rng: Rng },
+  params: {
+    characterId: string;
+    gameDate: Date;
+    xp: number;
+    /** Before the check-in. */
+    mastery: Mastery;
+    now: Date;
+    rng: Rng;
+  },
 ): Promise<GameEvent[]> {
-  const { characterId, gameDate, xp, now, rng } = params;
+  const { characterId, gameDate, xp, mastery, now, rng } = params;
   if (xp === 0) return [];
   const skill = await tx.skill.findUniqueOrThrow({ where: { name: SLEEP_CHECK_IN.skillName } });
   const row = await tx.characterSkill.upsert({
@@ -91,6 +101,8 @@ async function trainSleep(
     data: { totalXp, firstLoggedAt, xpWhenItLeft: xpWhenItLeftNow(row.xpWhenItLeft, totalXp) },
   });
 
+  const before = mastery.of(skill.id);
+  const after = (await loadMastery(tx, characterId, mastery)).of(skill.id);
   const slot = await tx.skillSlot.findFirst({ where: { characterId, skillId: skill.id }, select: { id: true } });
   const { events } = progressEvents({
     characterXpBefore: 0,
@@ -101,8 +113,9 @@ async function trainSleep(
           {
             skillId: skill.id,
             skillName: skill.name,
-            xpBefore: row.totalXp,
-            xpAfter: totalXp,
+            xpBefore: before.total,
+            xpAfter: after.total,
+            bestBefore: before.best,
             unlockedBefore: row.firstLoggedAt !== null,
             unlockedAfter: firstLoggedAt !== null,
           },

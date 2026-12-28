@@ -1,6 +1,6 @@
 // Slot counts and unlocks from character level (docs/LEVEL_UNLOCKS.md).
 
-import { CARDS_PER_OFFER, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS } from "./config";
+import { CARDS_PER_OFFER, DAILY_FOCUS, EFFECT_RULES, RECAP_RULES, SKILL_UPKEEP, SLOTS, STANDARD_QUESTS, TITLE_RULES, UPGRADE_ODDS } from "./config";
 
 /** 1 at Level 1, one more every 3 levels (11 at Level 30). */
 export function standardQuestSlots(level: number): number {
@@ -37,6 +37,11 @@ export function hasDailyFocus(level: number): boolean {
   return level >= DAILY_FOCUS.fromLevel;
 }
 
+/** Whether a character's skills and attributes can fade. */
+export function hasSkillUpkeep(level: number): boolean {
+  return level >= SKILL_UPKEEP.fromLevel;
+}
+
 export type LevelUnlocks = {
   questSlots: number;
   eliteSlots: number;
@@ -49,6 +54,8 @@ export type LevelUnlocks = {
   statusEffects: boolean;
   /** Choosing a few quests as the day's focus. */
   dailyFocus: boolean;
+  /** Skills and attributes fade when they go unused. */
+  skillUpkeep: boolean;
   /** Quest upgrades: offered from now on (Level 10), offered more often (20 and 30), or null. */
   questUpgrades: "NEW" | "BETTER" | null;
   /** The identity title: the first one (Level 10), a higher tier (20), the last tier (30), or null. */
@@ -78,6 +85,7 @@ export function levelUnlocks(fromLevel: number, toLevel: number): LevelUnlocks {
     modifyQuests: !canModifyQuests(fromLevel) && canModifyQuests(toLevel),
     statusEffects: !hasStatusEffects(fromLevel) && hasStatusEffects(toLevel),
     dailyFocus: !hasDailyFocus(fromLevel) && hasDailyFocus(toLevel),
+    skillUpkeep: !hasSkillUpkeep(fromLevel) && hasSkillUpkeep(toLevel),
     questSlots: Math.max(0, standardQuestSlots(toLevel) - standardQuestSlots(fromLevel)),
     eliteSlots: Math.max(0, eliteQuestSlots(toLevel) - eliteQuestSlots(fromLevel)),
     skillSlots: Math.max(0, skillSlots(toLevel) - skillSlots(fromLevel)),

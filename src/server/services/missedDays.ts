@@ -8,6 +8,7 @@ import { DAY_CLOCK_SELECT, dayState, gameDateToDb, pastDayId, pastDays } from "@
 import { LOG_VIEW_INCLUDE, activitiesToLog, logViews, settleDay } from "@/server/services/logs";
 import { countFilledDay, countFilledWeek, judgingDay, streakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
+import { masteryNow } from "@/server/services/upkeep";
 import type { FillMissedDayResponse, FilledDayView, GameEvent, MissedDaysResponse } from "@/lib/types";
 
 // Missed Day Entry (docs/LOGOUT_RITUAL.md, R4.4 of docs/IMPLEMENTATION_SPEC.md). The
@@ -32,7 +33,7 @@ export async function getMissedDays(userId: string, now: Date): Promise<MissedDa
     orderBy: [{ loggedAt: "asc" }, { id: "asc" }],
     include: LOG_VIEW_INCLUDE,
   });
-  const views = await logViews(logs, dayState(character, now));
+  const views = await logViews(logs, dayState(character, now), now);
   const days = dates.map((gameDate) => ({
     id: pastDayId("missed-day", character.id, gameDate),
     gameDate,
@@ -82,6 +83,7 @@ export async function fillMissedDay(
         };
       });
 
+      const mastery = await masteryNow(tx, character.id, now);
       await tx.filledDay.create({ data: { characterId: character.id, gameDate: dbDate, filledAt: now } });
       const logs = await tx.activityLog.createManyAndReturn({ data: rows, select: { id: true } });
       const logIds = logs.map((l) => l.id);
@@ -99,6 +101,7 @@ export async function fillMissedDay(
         gameDate,
         nextDate: null, // Its logs earn no effects, so nothing after them changes.
         change: { newLogIds: logIds },
+        mastery,
         confirmed: true, // New logs never take anything away.
         now,
         rng,
@@ -128,7 +131,7 @@ export async function fillMissedDay(
       events,
       filled: {
         gameDate: saved.gameDate,
-        logs: await logViews(logs, dayState(row, now)),
+        logs: await logViews(logs, dayState(row, now), now),
         streak: { count: character.streak.count, effect: saved.effect },
       },
       ...left,

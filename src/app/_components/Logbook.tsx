@@ -40,6 +40,7 @@ import type {
   TodayLogs,
 } from "@/lib/types";
 import { clockTime } from "@/lib/doneAt";
+import { DOUBLED_NOTE } from "@/lib/upkeep";
 import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { MomentOverlay } from "./Moments";
@@ -244,6 +245,10 @@ function eventLines(events: GameEvent[]): string[] {
         return [`Mastery up! ${e.skillName} reached Mastery ${e.to}.`];
       case "ATTRIBUTE_LEVEL_UP":
         return [`Attribute up! ${e.name} is now ${e.to}.`];
+      case "MASTERY_RESTORED":
+        return [`${e.skillName} is back to Mastery ${e.to}.`];
+      case "ATTRIBUTE_RESTORED":
+        return [`${e.name} is back to ${e.to}.`];
       case "QUEST_COMPLETED":
         return [`${questKindName(e)} complete: ${e.activityName}! +${e.xpPaid} XP`];
       case "QUEST_UNDONE":
@@ -293,7 +298,9 @@ function rewardNotes(log: LogView, today: string, answer: LateNightAnswer | null
       `You've earned ${forToday ? "today's" : "that day's"} character XP from activities. Quests can still give more.`,
     );
   }
-  if (log.skillXp > 0) notes.push(`+${log.skillXp} ${log.skillName} mastery XP`);
+  if (log.skillXp > 0) {
+    notes.push(`+${log.skillXp} ${log.skillName} mastery XP${log.skillXpDoubled ? ` (${DOUBLED_NOTE})` : ""}`);
+  }
   if (log.reducedPool) notes.push(reducedXpLine(log.reducedPool, "log"));
   return notes;
 }

@@ -5,6 +5,7 @@ import {
   attributeLevelUps,
   attributePointsForLevel,
   attributeProgress,
+  attributeUpkeep,
   creditDays,
   dayCredit,
   dayLoads,
@@ -20,12 +21,19 @@ import {
   sessionsToNextLevel,
   trainingOn,
   type AttributeLevels,
+  type AttributePoints,
+  type AttributeUpkeep,
   type LoadLog,
   type TrainingProfile,
 } from "./attributes";
 import { BUILT_ATTRIBUTES, LOAD_POOLS, type Attribute } from "./config";
 
 const DAY = "2026-12-12";
+/** Attributes standing at these points, below `best` if they faded. */
+const at = (points: AttributePoints, best = points): AttributeUpkeep => {
+  const one = (a: keyof AttributePoints) => ({ total: points[a], best: Math.max(best[a], points[a]), fadesOn: null, recovering: false });
+  return { STR: one("STR"), END: one("END"), DEX: one("DEX"), KNO: one("KNO"), FOC: one("FOC"), CHA: one("CHA") };
+};
 const ALL_ONE: AttributeLevels = { STR: 1, END: 1, DEX: 1, KNO: 1, FOC: 1, CHA: 1 };
 const profile = (over: Partial<NonNullable<TrainingProfile>> = {}): TrainingProfile => ({
   birthYear: 2000,
@@ -382,6 +390,27 @@ describe("crediting a run of days", () => {
 
   it("names only the attributes that went up", () => {
     const before = { ...NO_POINTS, STR: 2, END: 3 };
-    expect(attributeLevelUps(before, { ...before, STR: 8, END: 2, KNO: 1 })).toEqual([{ attribute: "STR", from: 1, to: 3 }]);
+    expect(attributeLevelUps(at(before), at({ ...before, STR: 8, END: 2, KNO: 1 }))).toEqual([
+      { attribute: "STR", from: 1, to: 3, restored: false },
+    ]);
+  });
+
+  it("TC-FADE-002: an attribute that had faded is restored, not leveled up, until it passes its best", () => {
+    const faded = at({ ...NO_POINTS, STR: 2 }, { ...NO_POINTS, STR: 3 });
+    const ups = (points: number) => attributeLevelUps(faded, at({ ...NO_POINTS, STR: points }));
+    expect(ups(3)).toEqual([{ attribute: "STR", from: 1, to: 2, restored: true }]);
+    expect(ups(8)).toEqual([{ attribute: "STR", from: 2, to: 3, restored: false }]);
+  });
+
+  it("TC-FADE-001, 002: a day starts at the faded level, and its saved points are never doubled", () => {
+    const start = { pointsBefore: { ...NO_POINTS, STR: 24, KNO: 24 }, passedOver: [] };
+    const gym = dayLoads([{ attribute: "STR", gameDate: "2027-01-16", attributePoints: 1, amount: 30, defaultAmount: 30, intensityScore: 4, earnsEffects: false }]);
+    const { credits } = creditDays({ ...start, loads: gym, answers: [], upkeepStartsOn: "2027-01-01" });
+    const now = attributeUpkeep({ ...start, credits, startsOn: "2027-01-01", settledThrough: null, today: "2027-01-16" });
+    // Level 5 was 24 points, so 23.52 is Level 4 again, with an optimal load of 1.
+    expect(credits).toMatchObject([{ points: 1.2 }]);
+    expect(now.STR).toMatchObject({ best: now.STR.total, recovering: false });
+    expect(now.STR.total).toBeCloseTo(24.96);
+    expect(now.KNO.total).toBeCloseTo(23.76);
   });
 });

@@ -19,7 +19,7 @@
 
 import { settle } from "./attributes";
 import { FORGED_WEEKLY_STREAK, GYM_SESSION, ILYRAS_GRACE } from "./config";
-import { shiftGameDate, weekStartOf, type GameDate } from "./gameDay";
+import { shiftGameDate, weekStartOf, type DayState, type GameDate } from "./gameDay";
 
 /** How long one period of a streak is, in days. */
 export type PeriodDays = 1 | 7;
@@ -200,6 +200,12 @@ export function judgeThrough(closedThrough: GameDate, askingAbout: GameDate | nu
   if (askingAbout === null || askingAbout > closedThrough) return closedThrough;
   return shiftGameDate(askingAbout, -1);
 }
+
+/** The day while its question about yesterday waits: yesterday isn't settled yet. */
+export const waitingFor = (day: DayState, askAbout: GameDate | null): DayState => ({
+  ...day,
+  closedThrough: judgeThrough(day.closedThrough, askAbout),
+});
 
 /**
  * The last date of the latest period that has fully closed: the latest closed date for a daily

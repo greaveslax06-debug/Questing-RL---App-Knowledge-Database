@@ -32,6 +32,16 @@ export type LevelUnlocksView = {
   recap: boolean;
   /** Choosing a few quests as the day's focus. */
   dailyFocus: boolean;
+  /** Skills and attributes fade when they go unused. */
+  skillUpkeep: boolean;
+};
+
+/** A skill or attribute that's about to fade, or that has (docs/LEVEL_UNLOCKS.md, Skill Upkeep). */
+export type UpkeepView = {
+  /** The first loss comes on this game date if nothing is logged before it. Null when it isn't close. */
+  fadesOn: string | null;
+  /** Below its best: the level it had then, and whether it has been practiced since. */
+  faded: { bestLevel: number; recovering: boolean } | null;
 };
 
 /**
@@ -128,6 +138,9 @@ export type GameEvent =
   | { type: "RECAP_READY"; recap: RecapView }
   /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
   | { type: "ATTRIBUTE_LEVEL_UP"; name: string; from: number; to: number }
+  /** A skill or attribute that had faded is back to a level it had before. */
+  | { type: "MASTERY_RESTORED"; skillName: string; to: number }
+  | { type: "ATTRIBUTE_RESTORED"; name: string; to: number }
   /**
    * A character's past days, credited once as attributes went live (R5.3). Shown as one
    * moment. Lists the attributes those days built.
@@ -211,6 +224,8 @@ export type AttributeView = {
   /** Null at the top level, like `sessionsToNextLevel`. */
   pointsForNextLevel: number | null;
   sessionsToNextLevel: number | null;
+  /** Null when it's at its best and isn't about to fade. */
+  upkeep: UpkeepView | null;
   /** What its logs of the last `days` game dates add up to. */
   recent: {
     days: number;
@@ -317,6 +332,8 @@ export type LogView = {
   characterXp: number;
   /** 0 when the log was past the daily limit, or its skill isn't in a slot (its mastery is hidden). */
   skillXp: number;
+  /** Some of it counted double, because the skill had faded. */
+  skillXpDoubled: boolean;
   /** The load pool that was too full for this log's whole XP, or null when none lowered it. */
   reducedPool: EffortPool | null;
   /** The day's character XP from activities had run out before this log. */
@@ -502,6 +519,8 @@ export type SkillSlotView = {
    */
   createKinds: QuestKind[];
   progress: LevelView;
+  /** Null when it's at its best and isn't about to fade. */
+  upkeep: UpkeepView | null;
   /** The game date its skill can be swapped again, or null when it can be now. */
   nextSwapOn: string | null;
 };

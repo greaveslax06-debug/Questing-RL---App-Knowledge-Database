@@ -4,6 +4,7 @@ import {
   NO_POINTS,
   attributeLevelUps,
   attributeProgress,
+  attributeUpkeep,
   creditDays,
   dayLoads,
   fullPools,
@@ -16,7 +17,9 @@ import {
   trainingOn,
   type AttributeLevels,
   type AttributePoints,
+  type AttributeUpkeep,
   type DatedTraining,
+  type DayCredit,
   type DayLoad,
   type DayPools,
   type LoadInput,
@@ -27,12 +30,14 @@ import { previousGameDate, shiftGameDate, type GameDate } from "@/server/game/ga
 import { nextVersion } from "@/server/game/versions";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
+import { upkeepView } from "@/server/services/upkeep";
 import type { AttributeView, GameEvent } from "@/lib/types";
 
 // Attributes (docs/ATTRIBUTES.md, R5.3 of docs/IMPLEMENTATION_SPEC.md). The rules are in
 // game/attributes.ts. Each game day's credit is saved per attribute, and an attribute's
 // level comes from the sum. Credit is never added to: whenever a day's logs change, that
-// day and every later one are worked out again, with the character row locked.
+// day and every later one are worked out again, with the character row locked. The saved points are
+// before any fading or doubling, which `loadAttributeUpkeep` adds.
 
 export type AttributesDb = Pick<
   Tx,
@@ -112,15 +117,56 @@ async function trainingHistory(db: Db, characterId: string): Promise<DatedTraini
   }));
 }
 
-/** Each attribute's points, from all its days or only those before `before`. */
-export async function pointsTotal(db: Db, characterId: string, before?: GameDate): Promise<AttributePoints> {
-  const sums = await db.attributeCredit.groupBy({
-    by: ["attribute"],
-    where: { characterId, gameDate: before && { lt: gameDateToDb(before) } },
-    _sum: { points: true },
+/**
+ * The credit saved for all of a character's days, or only those before `before`: day by day since
+ * attributes can fade, and as one total for the days before that.
+ */
+async function savedCredit(
+  db: Db,
+  characterId: string,
+  before?: GameDate,
+): Promise<{ pointsBefore: AttributePoints; credits: DayCredit[]; startsOn: GameDate | null; passedOver: GameDate[] }> {
+  // One query, as every request that shows attributes needs it more than once.
+  const { upkeepStartsOn, attributeCredits: rows, passedOver } = await db.character.findUniqueOrThrow({
+    where: { id: characterId },
+    select: {
+      upkeepStartsOn: true,
+      attributeCredits: { where: { gameDate: before && { lt: gameDateToDb(before) } }, orderBy: { gameDate: "asc" } },
+      passedOver: { select: { gameDate: true } },
+    },
   });
-  return { ...NO_POINTS, ...Object.fromEntries(sums.map((s) => [s.attribute, s._sum.points ?? 0])) };
+  const startsOn = upkeepStartsOn && gameDateFromDb(upkeepStartsOn);
+  const pointsBefore = { ...NO_POINTS } as Record<BuiltAttribute, number>;
+  const credits: DayCredit[] = [];
+  for (const { attribute: saved, gameDate, load, strain, points } of rows) {
+    const day = { attribute: saved as BuiltAttribute, gameDate: gameDateFromDb(gameDate), load, strain, points };
+    if (startsOn !== null && day.gameDate >= startsOn) credits.push(day);
+    else pointsBefore[day.attribute] += points;
+  }
+  return { pointsBefore, credits, startsOn, passedOver: passedOver.map((p) => gameDateFromDb(p.gameDate)) };
 }
+
+/**
+ * Where each attribute stands on `at.today`, fading included, from all its days or only those before
+ * `before`. Without `settledThrough`, every loss counts from its date.
+ */
+export async function loadAttributeUpkeep(
+  db: Db,
+  characterId: string,
+  at: { today: GameDate; settledThrough: GameDate | null },
+  before?: GameDate,
+): Promise<AttributeUpkeep> {
+  return attributeUpkeep({ ...(await savedCredit(db, characterId, before)), ...at });
+}
+
+const pointsOf = (upkeep: AttributeUpkeep): AttributePoints => ({
+  STR: upkeep.STR.total,
+  END: upkeep.END.total,
+  DEX: upkeep.DEX.total,
+  KNO: upkeep.KNO.total,
+  FOC: upkeep.FOC.total,
+  CHA: upkeep.CHA.total,
+});
 
 /** The level each attribute had at the start of a game date. */
 async function levelsAtStart(
@@ -142,7 +188,7 @@ async function levelsAtStart(
           answers,
           passedOver: await allPassedOverDates(db, characterId),
         }).pointsAfter
-      : await pointsTotal(db, characterId, gameDate);
+      : pointsOf(await loadAttributeUpkeep(db, characterId, { today: gameDate, settledThrough: null }, gameDate));
   const levels = Object.fromEntries(BUILT_ATTRIBUTES.map((a) => [a, attributeProgress(points[a]).level]));
   return levels as Record<BuiltAttribute, number>;
 }
@@ -204,9 +250,15 @@ async function strainedOn(db: Db, characterId: string, gameDate: GameDate): Prom
  * and the day's logs saved. Returns an event for each attribute that went up a level.
  *
  * A character still waiting for its backfill is left alone: the backfill, which comes with
- * the next sheet load, credits all of its days, this one included.
+ * the next sheet load, credits all of its days, this one included. `at` is what the player sees now
+ * (upkeepMoment), for the events.
  */
-export async function creditAttributes(tx: Tx, characterId: string, gameDate: GameDate): Promise<GameEvent[]> {
+export async function creditAttributes(
+  tx: Tx,
+  characterId: string,
+  gameDate: GameDate,
+  at: { today: GameDate; settledThrough: GameDate | null },
+): Promise<GameEvent[]> {
   const { attributesBackfilledAt } = await tx.character.findUniqueOrThrow({
     where: { id: characterId },
     select: { attributesBackfilledAt: true },
@@ -214,12 +266,12 @@ export async function creditAttributes(tx: Tx, characterId: string, gameDate: Ga
   if (attributesBackfilledAt === null) return [];
 
   const from = { characterId, gameDate: { gte: gameDateToDb(gameDate) } };
-  const [loads, saved, pointsBefore, answers, passedOver] = await Promise.all([
+  const [loads, saved, { pointsBefore, credits: earlier, startsOn, passedOver }, answers, before] = await Promise.all([
     loadsFromLogs(tx, characterId, gameDate),
     tx.attributeCredit.findMany({ where: from }),
-    pointsTotal(tx, characterId, gameDate),
+    savedCredit(tx, characterId, gameDate),
     trainingHistory(tx, characterId),
-    allPassedOverDates(tx, characterId),
+    loadAttributeUpkeep(tx, characterId, at),
   ]);
   if (loads.length === 0 && saved.length === 0) return [];
 
@@ -229,8 +281,10 @@ export async function creditAttributes(tx: Tx, characterId: string, gameDate: Ga
     .map(({ attribute, gameDate, load, strain }) => ({ attribute, gameDate, load, strain }));
   const dayBefore = previousGameDate(gameDate, passedOver);
   const strainedBefore = await strainedOn(tx, characterId, dayBefore);
-  const { credits, pointsAfter } = creditDays({
+  const { credits } = creditDays({
     pointsBefore,
+    earlier,
+    upkeepStartsOn: startsOn,
     loads: [...loads, ...later],
     answers,
     passedOver,
@@ -242,14 +296,11 @@ export async function creditAttributes(tx: Tx, characterId: string, gameDate: Ga
     data: credits.map((c) => ({ ...c, characterId, gameDate: gameDateToDb(c.gameDate) })),
   });
 
-  const pointsWere = { ...pointsBefore };
-  for (const c of savedDays) pointsWere[c.attribute] += c.points;
-  return attributeLevelUps(pointsWere, pointsAfter).map(({ attribute, from, to }) => ({
-    type: "ATTRIBUTE_LEVEL_UP",
-    name: ATTRIBUTE_INFO[attribute].name,
-    from,
-    to,
-  }));
+  const after = await loadAttributeUpkeep(tx, characterId, at);
+  return attributeLevelUps(before, after).map(({ attribute, from, to, restored }) => {
+    const { name } = ATTRIBUTE_INFO[attribute];
+    return restored ? { type: "ATTRIBUTE_RESTORED", name, to } : { type: "ATTRIBUTE_LEVEL_UP", name, from, to };
+  });
 }
 
 /**
@@ -292,11 +343,16 @@ export async function backfillAttributes(characterId: string, now: Date): Promis
 const MINUTES_PER: Record<string, number> = { MINUTES: 1, HOURS: 60 };
 
 /** The six attributes on the character sheet, with what their logs of the last 30 days add up to. */
-export async function loadAttributesView(db: Db, characterId: string, today: GameDate): Promise<AttributeView[]> {
+export async function loadAttributesView(
+  db: Db,
+  characterId: string,
+  at: { today: GameDate; settledThrough: GameDate | null },
+): Promise<AttributeView[]> {
+  const { today } = at;
   const recentFrom = shiftGameDate(today, 1 - ATTRIBUTE_RECENT_DAYS);
-  const [points, pointsBefore, answers, logs] = await Promise.all([
-    pointsTotal(db, characterId),
-    pointsTotal(db, characterId, recentFrom),
+  const [now, before, answers, logs] = await Promise.all([
+    loadAttributeUpkeep(db, characterId, at),
+    loadAttributeUpkeep(db, characterId, { today: recentFrom, settledThrough: null }, recentFrom),
     trainingHistory(db, characterId),
     db.activityLog.findMany({
       where: { characterId, deletedAt: null, gameDate: { gte: gameDateToDb(recentFrom) } },
@@ -306,9 +362,10 @@ export async function loadAttributesView(db: Db, characterId: string, today: Gam
   const profile = trainingOn(answers, today);
 
   return BUILT_ATTRIBUTES.map((attribute) => {
-    const progress = attributeProgress(points[attribute]);
+    const { total, best } = now[attribute];
+    const progress = attributeProgress(total);
     const recent = logs.filter((l) => l.attribute === attribute);
-    const levelBefore = attributeProgress(pointsBefore[attribute]).level;
+    const levelBefore = attributeProgress(before[attribute].total).level;
     const timed = recent.filter((l) => l.activity.unit in MINUTES_PER);
     return {
       code: attribute,
@@ -316,7 +373,8 @@ export async function loadAttributesView(db: Db, characterId: string, today: Gam
       level: progress.level,
       pointsIntoLevel: progress.pointsIntoLevel,
       pointsForNextLevel: progress.pointsForNextLevel,
-      sessionsToNextLevel: sessionsToNextLevel(progress, optimalLoad(attribute, progress.level, profile)),
+      sessionsToNextLevel: sessionsToNextLevel(progress, optimalLoad(attribute, progress.level, profile), best - total),
+      upkeep: upkeepView(now[attribute], (points) => attributeProgress(points).level),
       recent: {
         days: ATTRIBUTE_RECENT_DAYS,
         logs: recent.length,

@@ -14,10 +14,11 @@ import {
   titleTierLevel,
   type SpecializationXp,
 } from "@/server/game/titles";
-import { pointsTotal } from "@/server/services/attributes";
+import { loadAttributeUpkeep } from "@/server/services/attributes";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb, pastDays } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
 import type { ServiceError } from "@/server/services/character";
+import { loadMastery } from "@/server/services/upkeep";
 import type { GameEvent, RecapAttribute, RecapSkill, RecapView } from "@/lib/types";
 import type { LevelRecap } from "@prisma/client";
 
@@ -150,7 +151,7 @@ async function saveRecap(
 ): Promise<LevelRecap> {
   const { characterId, previous, slotted, today, now } = params;
   const since = previous ? { gt: previous.coversThrough } : undefined;
-  const [logs, checkIns, questsCompleted, days, skills, points] = await Promise.all([
+  const [logs, checkIns, questsCompleted, days, skills, mastery, attributes] = await Promise.all([
     tx.activityLog.findMany({
       where: { characterId, deletedAt: null, loggedAt: since },
       select: { amount: true, loggedAt: true, skillXpAwarded: true, activity: { select: { unit: true, skillId: true } } },
@@ -164,9 +165,11 @@ async function saveRecap(
     }),
     tx.characterSkill.findMany({
       where: { characterId, skillId: { in: slotted } },
-      select: { skillId: true, totalXp: true, firstLoggedAt: true, skill: { select: { name: true } } },
+      select: { skillId: true, firstLoggedAt: true, skill: { select: { name: true } } },
     }),
-    pointsTotal(tx, characterId),
+    // A recap shows the best of both, so fading never reads as a loss.
+    loadMastery(tx, characterId),
+    loadAttributeUpkeep(tx, characterId, { today, settledThrough: null }),
   ]);
 
   const earned = new Map<string, number>();
@@ -175,10 +178,10 @@ async function saveRecap(
   }
   const slept = checkIns.reduce((sum, c) => sum + c.masteryXp, 0);
   const top = topSkills(
-    skills.map(({ skillId, skill, totalXp, firstLoggedAt }) => ({
+    skills.map(({ skillId, skill, firstLoggedAt }) => ({
       name: skill.name,
       earned: (earned.get(skillId) ?? 0) + (skill.name === SLEEP_CHECK_IN.skillName ? slept : 0),
-      mastery: skillProgress(totalXp, firstLoggedAt !== null).level,
+      mastery: skillProgress(mastery.of(skillId).best, firstLoggedAt !== null).level,
     })),
   );
   const levelsBefore = new Map(previous && attributesOf(previous).map((a) => [a.code, a.to]));
@@ -203,7 +206,7 @@ async function saveRecap(
         code,
         name: ATTRIBUTE_INFO[code].name,
         from: levelsBefore.get(code) ?? 1,
-        to: attributeProgress(points[code]).level,
+        to: attributeProgress(attributes[code].best).level,
       })),
     },
   });

@@ -9,6 +9,7 @@ import { awardWithMastery } from "@/server/services/achievements";
 import { loadDayPools } from "@/server/services/attributes";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
+import { endStay, masteryNow, startStay } from "@/server/services/upkeep";
 import type { GameEvent } from "@/lib/types";
 
 // Hidden mastery (docs/CHARACTER_AND_MASTERY.md, Skill Mastery; Q7 of
@@ -55,6 +56,9 @@ export async function revealMastery(
 ): Promise<GameEvent[]> {
   const { characterId, skillId, now } = params;
   const key = { characterId_skillId: { characterId, skillId } };
+  // Out of its slot it didn't fade, and its logs still counted double below its best.
+  const mastery = (await masteryNow(tx, characterId, now)).of(skillId);
+  await startStay(tx, params);
   const before = await tx.characterSkill.findUnique({ where: key, select: { firstSlottedAt: true, xpWhenItLeft: true } });
   const returning = before != null && before.xpWhenItLeft !== null;
   const skill = await tx.characterSkill.upsert({
@@ -70,8 +74,8 @@ export async function revealMastery(
     skills: [
       {
         skillName: skill.skill.name,
-        mastery: skillProgress(skill.totalXp, true).level,
-        xpGained: skill.totalXp - (before?.xpWhenItLeft ?? 0),
+        mastery: skillProgress(mastery.total, true).level,
+        xpGained: mastery.total - (mastery.whenItLeft?.total ?? 0),
       },
     ],
     returning,
@@ -82,10 +86,19 @@ export async function revealMastery(
  * Puts a skill's mastery out of sight as it leaves its slot. It keeps every point, and counts
  * toward achievements with what it has now until it's back (countedMastery).
  */
-export async function hideMastery(tx: Tx, params: { characterId: string; skillId: string }): Promise<void> {
-  const key = { characterId_skillId: params };
-  const { id, totalXp } = await tx.characterSkill.upsert({ where: key, create: params, update: {} });
+export async function hideMastery(
+  tx: Tx,
+  params: { characterId: string; skillId: string; gameDate: Date },
+): Promise<void> {
+  const { characterId, skillId } = params;
+  const skill = { characterId, skillId };
+  const { id, totalXp } = await tx.characterSkill.upsert({
+    where: { characterId_skillId: skill },
+    create: skill,
+    update: {},
+  });
   await tx.characterSkill.update({ where: { id }, data: { xpWhenItLeft: totalXp } });
+  await endStay(tx, params);
 }
 
 /**

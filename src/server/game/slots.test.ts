@@ -40,14 +40,15 @@ describe("level unlocks", () => {
     title: null as "FIRST" | "HIGHER" | "FINAL" | null,
     recap: false,
     dailyFocus: false,
+    skillUpkeep: false,
   });
 
   it("counts what a level-up opens", () => {
-    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false });
+    expect(levelUnlocks(1, 2)).toEqual({ questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false });
     expect(levelUnlocks(2, 3)).toEqual(slots(1, 0));
     expect(levelUnlocks(3, 4)).toEqual(slots(0, 1));
     expect(levelUnlocks(11, 12)).toEqual(slots(1, 1));
-    expect(levelUnlocks(1, 9)).toMatchObject({ dailyFocus: true,  questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
+    expect(levelUnlocks(1, 9)).toMatchObject({ dailyFocus: true, questSlots: 3, eliteSlots: 1, skillSlots: 2, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false });
   });
 
   it("opens modifying quests at Level 2 and keeps it", () => {
@@ -74,7 +75,7 @@ describe("level unlocks", () => {
   });
 
   it("names the next level that unlocks something", () => {
-    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false });
+    expect(nextLevelUnlock(1, 30)).toEqual({ level: 2, questSlots: 0, eliteSlots: 0, skillSlots: 0, offerCards: null, modifyQuests: true, statusEffects: true, questUpgrades: null, title: null, recap: false, dailyFocus: false, skillUpkeep: false });
     expect(nextLevelUnlock(2, 30)).toEqual({ level: 3, ...slots(1, 0) });
     expect(nextLevelUnlock(3, 30)).toEqual({ level: 4, ...slots(0, 1) });
     expect(nextLevelUnlock(11, 30)).toEqual({ level: 12, ...slots(1, 1) });
@@ -94,5 +95,9 @@ describe("level unlocks", () => {
   it("brings the daily focus at Level 7", () => {
     expect(nextLevelUnlock(6, 30)).toEqual({ level: 7, ...slots(0, 0), dailyFocus: true });
     expect([levelUnlocks(5, 6), levelUnlocks(7, 8)].map((u) => u.dailyFocus)).toEqual([false, false]);
+  });
+
+  it("brings skill upkeep at Level 13", () => {
+    expect(nextLevelUnlock(12, 30)).toEqual({ level: 13, ...slots(0, 0), skillUpkeep: true });
   });
 });

@@ -20,6 +20,7 @@ import { dayClose } from "@/server/services/endDay";
 import { LOG_VIEW_INCLUDE, activitiesToLog, dayViews, logViews, refuseTime, settleDay } from "@/server/services/logs";
 import { countFilledDay, countFilledWeek, judgingDay, streakRows, type StreakRows } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
+import { masteryNow, type Mastery } from "@/server/services/upkeep";
 import type { CharacterResponse, FinishYesterdayResponse, GameEvent, YesterdayResponse } from "@/lib/types";
 
 // Finishing yesterday's logout (docs/LOGOUT_RITUAL.md, R9.2 of docs/IMPLEMENTATION_SPEC.md). From
@@ -70,6 +71,8 @@ export async function finishYesterday(
     saved = await prisma.$transaction(async (tx) => {
       const { character, gameDate } = await lockYesterday(tx, userId, input.dayId, now);
       const key = { characterId: character.id, gameDate: gameDateToDb(gameDate) };
+      // Before the day is finished, which can bring a loss that waited for it.
+      const mastery = await masteryNow(tx, character.id, now);
       await tx.lateLogout.upsert({
         where: { characterId_gameDate: key },
         create: { ...key, finishedAt: now },
@@ -78,7 +81,7 @@ export async function finishYesterday(
       const added =
         input.activities.length === 0
           ? { logIds: [], events: [] } // Loading the sheet does the rest.
-          : await addToYesterday(tx, { character, gameDate, activities: input.activities, streaks, now, rng });
+          : await addToYesterday(tx, { character, gameDate, activities: input.activities, mastery, streaks, now, rng });
       return { characterId: character.id, gameDate, ...added };
     }, TRANSACTION_OPTIONS);
   } catch (error) {
@@ -102,7 +105,7 @@ export async function finishYesterday(
       character,
       events,
       close: await dayClose(saved.characterId, saved.gameDate, character.gameDate),
-      logs: await logViews(logs, dayState(row, now)),
+      logs: await logViews(logs, dayState(row, now), now),
     },
   };
 }
@@ -114,12 +117,13 @@ async function addToYesterday(
     character: Awaited<ReturnType<typeof lockCharacter>>;
     gameDate: GameDate;
     activities: readonly AddedActivity[];
+    mastery: Mastery;
     streaks: StreakRows;
     now: Date;
     rng: Rng;
   },
 ): Promise<{ logIds: string[]; events: GameEvent[] }> {
-  const { character, gameDate, streaks, now, rng } = params;
+  const { character, gameDate, mastery, streaks, now, rng } = params;
   const characterId = character.id;
   const dbDate = gameDateToDb(gameDate);
   const clock = dayClock(character);
@@ -174,6 +178,7 @@ async function addToYesterday(
     gameDate,
     nextDate: dayState(character, now).gameDate, // Its buffs and debuffs can reach today's logs.
     change: { newLogIds: logIds },
+    mastery,
     confirmed: true, // New logs never take anything away.
     now,
     rng,
