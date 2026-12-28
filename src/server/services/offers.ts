@@ -234,11 +234,20 @@ export type DealContext = {
   offerSize: number;
 };
 
+export type DealParams = {
+  characterId: string;
+  level: number;
+  now: Date;
+  rng: Rng;
+  /** Deal nothing for this skill: the one just swapped out of its slot (replaceSkillCards). */
+  withoutSkillId?: string;
+};
+
 export async function loadDealContext(
   tx: Tx,
-  params: { characterId: string; level: number; now: Date; rng: Rng },
+  params: DealParams,
 ): Promise<DealContext> {
-  const { characterId, level, now, rng } = params;
+  const { characterId, level, now, rng, withoutSkillId } = params;
   const [character, slots, activities, mentorLines, fullPools] = await Promise.all([
     tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }),
     tx.skillSlot.findMany({ where: { characterId }, select: { skillId: true } }),
@@ -255,7 +264,7 @@ export async function loadDealContext(
     rng,
     offerSize: cardsPerOffer(level),
     today: dayState(character, now).gameDate,
-    catalog,
+    catalog: catalog.filter((a) => a.skillId !== withoutSkillId),
     activityIdByCode: new Map(activities.map((a) => [a.code, a.id])),
     mentorLines,
     slottedSkillIds,
@@ -387,16 +396,43 @@ export function cardIsRetired(kind: QuestSlot["kind"], activity: Pick<Activity, 
 
 /**
  * Replaces every open card whose activity has been retired from the catalog (Q2: Water on
- * waking). The new card follows the dealing rules and uses none of the slot's rerolls. A card
- * stays if there's nothing to deal, and pickCard refuses it. Returns how many were replaced.
- * The caller holds the character's lock.
+ * waking). A card that stays is refused by pickCard. Returns how many were replaced.
  */
-export async function replaceRetiredCards(
+export function replaceRetiredCards(tx: Tx, params: DealParams): Promise<number> {
+  return replaceOpenCards(tx, params, cardIsRetired);
+}
+
+/**
+ * Clears a skill's unpicked cards once it has been swapped out of its slot (docs/QUEST_SYSTEM.md,
+ * Running a Quest). An offer created from the skill goes away, because its slot's Random cards are
+ * already beside it (decided 12/28/2026). A slot without any gets some. Any other card for the
+ * skill is replaced from the same place as its offer's others, by what it asks for now, so one the
+ * player changed into the skill goes too. No new card is for the skill, and no reroll is used.
+ * The caller holds the character's lock and has saved the new skill in the slot.
+ */
+export async function replaceSkillCards(tx: Tx, params: Omit<DealParams, "withoutSkillId"> & { skillId: string }): Promise<void> {
+  const { skillId, characterId, now } = params;
+  await tx.questOffer.updateMany({
+    where: { characterId, status: "OPEN", source: "SKILL", sourceSkillId: skillId },
+    data: { status: "CLOSED", openSlotKey: null, closedAt: now },
+  });
+  const dealing = { characterId, level: params.level, now, rng: params.rng, withoutSkillId: skillId };
+  await replaceOpenCards(tx, dealing, (_, activity) => activity.skillId === skillId);
+  await dealMissingOffers(tx, dealing);
+}
+
+/**
+ * Replaces the open cards that `mustGo` picks out, by what each asks for now. A new card follows
+ * the dealing rules and uses none of the slot's rerolls. A card stays if there's nothing to deal.
+ * Returns how many were replaced. The caller holds the character's lock.
+ */
+async function replaceOpenCards(
   tx: Tx,
-  params: { characterId: string; level: number; now: Date; rng: Rng },
+  params: DealParams,
+  mustGo: (kind: QuestSlot["kind"], activity: Pick<Activity, "active" | "eliteTarget" | "skillId">) => boolean,
 ): Promise<number> {
   const { characterId } = params;
-  const activity = { select: { activityGroup: true, active: true, eliteTarget: true } } as const;
+  const activity = { select: { activityGroup: true, active: true, eliteTarget: true, skillId: true } } as const;
   const offers = await tx.questOffer.findMany({
     where: { characterId, status: "OPEN" },
     orderBy: { slotIndex: "asc" },
@@ -405,12 +441,12 @@ export async function replaceRetiredCards(
     },
   });
   type Offer = (typeof offers)[number];
-  const retiredCards = (o: Offer) => o.cards.filter((c) => cardIsRetired(o.kind, cardNow(c).activity));
-  if (!offers.some((o) => retiredCards(o).length > 0)) return 0;
+  const leaving = (o: Offer) => o.cards.filter((c) => mustGo(o.kind, cardNow(c).activity));
+  if (!offers.some((o) => leaving(o).length > 0)) return 0;
   const context = await loadDealContext(tx, params);
   let replaced = 0;
   for (const offer of offers) {
-    for (const old of retiredCards(offer)) {
+    for (const old of leaving(offer)) {
       const card = dealReplacement({
         ...(await slotCandidates(tx, context, offer, offerSource(offer))),
         shownGroups: new Set(offer.cards.map((c) => cardNow(c).activity.activityGroup)),
@@ -454,7 +490,7 @@ export async function eliteSlotWaits(
  */
 export async function dealMissingOffers(
   tx: Tx,
-  params: { characterId: string; level: number; alsoSlots?: readonly number[]; now: Date; rng: Rng },
+  params: DealParams & { alsoSlots?: readonly number[] },
 ): Promise<GameEvent[]> {
   const { characterId, level, now } = params;
   const select = { kind: true, slotIndex: true } as const;
@@ -475,7 +511,7 @@ export async function dealMissingOffers(
 
   // Every log action comes through here, usually with nothing to deal.
   if (toDeal.length === 0) return [];
-  const context = await loadDealContext(tx, { characterId, level, now, rng: params.rng });
+  const context = await loadDealContext(tx, params);
   const events: GameEvent[] = [];
   for (const slot of toDeal) {
     const offer = await dealRandomOffer(tx, context, slot);

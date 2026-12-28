@@ -6,6 +6,7 @@ import type { GameDate } from "@/server/game/gameDay";
 import { characterProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
 import { progressEvents } from "@/server/game/rewards";
+import { xpWhenItLeftNow } from "@/server/game/skillSwaps";
 import { checkInMasteryXp, isCheckInOpen } from "@/server/game/sleep";
 import { hasStatusEffects } from "@/server/game/slots";
 import { awardAtDayChange } from "@/server/services/achievements";
@@ -85,7 +86,10 @@ async function trainSleep(
   });
   const firstLoggedAt = await firstTrainedAt(tx, characterId, skill);
   const totalXp = row.totalXp + xp;
-  await tx.characterSkill.update({ where: { id: row.id }, data: { totalXp, firstLoggedAt } });
+  await tx.characterSkill.update({
+    where: { id: row.id },
+    data: { totalXp, firstLoggedAt, xpWhenItLeft: xpWhenItLeftNow(row.xpWhenItLeft, totalXp) },
+  });
 
   const slot = await tx.skillSlot.findFirst({ where: { characterId, skillId: skill.id }, select: { id: true } });
   const { events } = progressEvents({

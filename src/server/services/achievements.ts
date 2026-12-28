@@ -7,9 +7,10 @@ import {
   type AchievementFacts,
 } from "@/server/game/achievements";
 import { ACHIEVEMENTS, MAIN_STREAK, type AchievementCategory, type AchievementDefinition } from "@/server/game/config";
-import { characterProgress, skillProgress } from "@/server/game/levels";
+import { characterProgress } from "@/server/game/levels";
 import type { Rng } from "@/server/game/quests";
 import { progressEvents } from "@/server/game/rewards";
+import { countedMastery } from "@/server/game/skillSwaps";
 import { dealMissingOffers } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 import type { AchievementsView, GameEvent } from "@/lib/types";
@@ -41,10 +42,11 @@ async function loadState(tx: Db, characterId: string) {
       select: { activity: { select: { category: true } } },
       distinct: ["activityId"],
     }),
-    // Even one that has since left its slot, but not one whose mastery was never shown.
+    // Even one that has since left its slot, with what it had then, but not one whose mastery was
+    // never shown.
     tx.characterSkill.findMany({
       where: { characterId, firstSlottedAt: { not: null } },
-      select: { totalXp: true, firstLoggedAt: true, skill: { select: { category: true } } },
+      select: { totalXp: true, firstLoggedAt: true, xpWhenItLeft: true, skill: { select: { category: true } } },
     }),
     tx.characterAchievement.findMany({
       where: { characterId },
@@ -54,7 +56,7 @@ async function loadState(tx: Db, characterId: string) {
 
   const bestMastery: Partial<Record<AchievementCategory, number>> = {};
   for (const s of skills) {
-    const mastery = skillProgress(s.totalXp, s.firstLoggedAt !== null).level;
+    const mastery = countedMastery({ ...s, started: s.firstLoggedAt !== null });
     bestMastery[s.skill.category] = Math.max(bestMastery[s.skill.category] ?? 0, mastery);
   }
 
@@ -255,6 +257,8 @@ export async function awardWithMastery(
     now: Date;
     rng: Rng;
     skills: Extract<GameEvent, { type: "MASTERY_REVEALED" }>["skills"];
+    /** The skill is back in a slot after leaving one. */
+    returning?: boolean;
   },
 ): Promise<GameEvent[]> {
   const award = await awardNow(tx, params);
@@ -263,6 +267,7 @@ export async function awardWithMastery(
   const revealed: GameEvent = {
     type: "MASTERY_REVEALED",
     skills: params.skills,
+    returning: params.returning ?? false,
     achievements: unlocks.filter((u) => isMastery.has(u.code)).map(({ code, title, xpReward }) => ({ code, title, xpReward })),
   };
   if (!award) return [revealed];

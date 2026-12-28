@@ -15,10 +15,11 @@ import {
   type Rng,
 } from "@/server/game/quests";
 import { poolOf } from "@/server/game/attributes";
-import { ATTRIBUTE_INFO, CHARACTER_LEVELS, ELITE_QUESTS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
+import { ATTRIBUTE_INFO, CHARACTER_LEVELS, ELITE_QUESTS, SKILL_SWAPS, STANDARD_QUESTS, type LoadPool } from "@/server/game/config";
 import { eliteDaysLeft, isEliteTimeUp, questKindsToCreate, skillHasEliteQuests, type EliteObjectiveProgress } from "@/server/game/elite";
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
+import { nextSwapOn } from "@/server/game/skillSwaps";
 import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
 import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb, isDayEnded, pastDayId, pastDays } from "@/server/services/day";
 import {
@@ -45,7 +46,7 @@ import {
   interestRows,
   trainingColumns,
 } from "@/server/services/intake";
-import { interestNames } from "@/server/services/skills";
+import { interestNames, suggestedSkills } from "@/server/services/skills";
 import { backfillMastery, revealMastery } from "@/server/services/mastery";
 import { eliteQuestStates, expireEliteQuests, questXpPaid, staleQuestIds } from "@/server/services/questProgress";
 import { waitingUpgrade } from "@/server/services/upgrades";
@@ -408,6 +409,7 @@ export async function getCharacterSheet(
         elite: skillHasEliteQuests(slottedActivities, slot.skillId),
       }),
       progress: skillProgress(owned?.totalXp ?? 0, unlocked),
+      nextSwapOn: nextSwapOn(slot.lastSwappedOn && gameDateFromDb(slot.lastSwappedOn), gameDate),
     };
   });
 
@@ -490,6 +492,8 @@ export async function getCharacterSheet(
       empty: Array.from({ length: summary.skillSlots }, (_, i) => i).filter(
         (i) => !skillSlots.some((s) => s.slotIndex === i),
       ),
+      suggested: await suggestedSkills(prisma, character.id, gameDate, new Set(skillSlots.map((s) => s.skillId))),
+      swapDays: SKILL_SWAPS.everyDays,
     },
     questSlots,
     eliteSlots,

@@ -15,6 +15,7 @@ import {
   type DayChange,
   type LogEffects,
 } from "@/server/game/rewards";
+import { xpWhenItLeftNow } from "@/server/game/skillSwaps";
 import { dayTimes, doneAtGameDate, logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
@@ -371,7 +372,11 @@ export async function settleDay(
     if (s.change.xpAfter !== s.change.xpBefore || firstChanged) {
       await tx.characterSkill.update({
         where: { id: s.row.id },
-        data: { totalXp: s.change.xpAfter, firstLoggedAt: s.firstLoggedAt },
+        data: {
+          totalXp: s.change.xpAfter,
+          firstLoggedAt: s.firstLoggedAt,
+          xpWhenItLeft: xpWhenItLeftNow(s.row.xpWhenItLeft, s.change.xpAfter),
+        },
       });
     }
   }

@@ -25,7 +25,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** the remaining level unlocks, skill swaps, identity titles and avatars (R10); the design system and restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency, skill decay and a mobile app with notifications, stay out.
+**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2), the daily focus (R10.3), skill upkeep, which is mastery and attribute decay (R10.4), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** avatars, the design system and the restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -174,6 +176,13 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - `CharacterSkill.firstSlottedAt` is when a skill was first put in a slot. Achievements count only skills that have it.
   - **Backfill:** a character with `masteryBackfilledAt` empty (one from before Q7) gets the mastery XP of its past unslotted logs at its next sheet load. Skills in a slot show theirs in one moment; character XP doesn't change. `ActivityLog.skillSlotted` is read only for this, and new logs don't set it.
   - In code: `unpaidMastery` (`game/rewards.ts`), `revealMastery` and `backfillMastery` (`services/mastery.ts`).
+- **Swapping a skill (R10.1):** the skill in a slot can be swapped for any that isn't in one, at any level (`swapSlotSkill`, `PATCH /api/skill-slots`). The app asks to confirm.
+  - Each slot can be swapped again 14 game days after its last swap (`SkillSlot.lastSwappedOn`): swapped on the 1st, it opens as the 15th begins. Filling an empty slot doesn't count, so a slot's first swap is always open. A swap too soon is refused with the date (409 `SWAPPED_RECENTLY`). There's no free period for new players (decided 12/28/2026).
+  - **The old skill** keeps its mastery XP out of sight and still earns from logs. `CharacterSkill.xpWhenItLeft` is what it had when it left. It counts toward achievements with that until it's back in a slot (decided 12/28/2026), when MASTERY_REVEALED (`returning`) shows what it earned while away. A deleted log can lower `xpWhenItLeft`; new logs never raise it.
+  - **Its quests and cards** (`replaceSkillCards`, `services/offers.ts`): active quests stay. Offers created from it go away, and a slot without Random cards gets some. Any other unpicked card for it, by what the card asks for now, is replaced from the same place as its offer's others, so an attribute's offer stays that attribute's (decided 12/28/2026). None of the new cards is for the old skill. No reroll is used, and rarity caps stay.
+  - Its activities that wait to be chosen stay chosen.
+- **Suggestions (R10.1):** an empty slot and the swap form suggest up to 3 skills that aren't in a slot, by number of logs in the last 90 days (ties: logged last). Sleep check-ins aren't logs.
+  - In code: `game/skillSwaps.ts`, `services/skillSlots.ts`, `suggestedSkills` (`services/skills.ts`), `SkillSlotForm.tsx`.
 
 ### Attributes and load pools (`docs/ATTRIBUTES.md`; `docs/QUEST_SYSTEM.md`, Diminishing Returns)
 - **Load:** attribute points (Light 1, Moderate 2, Heavy 3) × amount ÷ the version's default amount. A day's logs for an attribute add up.
@@ -370,7 +379,7 @@ All built (R7.1 to R7.4).
 - The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
 - Each has a kind (CHARACTER_LEVEL, STREAK, STREAK_COMEBACK, QUESTS_COMPLETED, BOTH_QUEST_PATHS, CATEGORY_FIRST_QUEST, CATEGORY_MASTERY), a target, a category for the two category kinds, and `hidden` (Comeback Story only). Level achievements give no XP.
 - Rules are in `src/server/game/achievements.ts`: progress in each achievement's own terms (level, streak days, quests, mastery), what's newly earned, and the tab's order.
-- Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category that has ever been in a slot, even if it has left it (decided 12/07/2026, updated 12/22/2026).
+- Streak achievements are earned by the personal best; their bars follow the current streak. Comeback Story needs a streak of at least 1 day to have ended first, and Grace days pause a streak. Mastery achievements use the best skill in the category that has ever been in a slot. One that has left its slot counts with the mastery it had then (`countedMastery`, decided 12/28/2026).
 - Two Roads needs one completed quest taken as dealt and one modified. A quest is modified when its card was changed; quests from before Q5 and unchanged skill cards count as dealt.
 - A character holds each achievement at most once. Only a log edit can take one back, with its XP (Corrections, above). Earning it again is a new unlock with a new date.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP), with the unlock's own id as its source. Challenge Accepted unlocks the same way as the rest.
@@ -436,7 +445,7 @@ All built (R7.1 to R7.4).
 - **Quick picks:** the one-tap activity buttons at the top of the log screen.
 - **Slot:**
   - A quest slot holds one active quest.
-  - A skill slot holds one skill the player is building mastery in.
+  - A skill slot holds one skill the player is building mastery in. A **swap** puts another skill in a filled one.
 - **Game day:** the player's day, from midnight to midnight in their time zone.
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
 - **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.

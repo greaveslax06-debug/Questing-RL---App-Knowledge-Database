@@ -65,11 +65,13 @@ export type GameEvent =
   /**
    * Mastery earned while skills weren't in a slot, shown at once when one is slotted, or for
    * past logs as Q7 went live. `mastery` is what each has now, and `achievements` are the mastery
-   * achievements it brought.
+   * achievements it brought. `returning` is a skill back in a slot after leaving one, whose
+   * `xpGained` is only what it earned since.
    */
   | {
       type: "MASTERY_REVEALED";
       skills: { skillName: string; mastery: number; xpGained: number }[];
+      returning: boolean;
       achievements: { code: string; title: string; xpReward: number }[];
     }
   /** An attribute reached a new level (R5.3). `name` is the attribute's, such as "Strength". */
@@ -437,6 +439,8 @@ export type SkillSlotView = {
    */
   createKinds: QuestKind[];
   progress: LevelView;
+  /** The game date its skill can be swapped again, or null when it can be now. */
+  nextSwapOn: string | null;
 };
 
 export type QuestCardView = {
@@ -638,8 +642,18 @@ export type CharacterSheet = {
   gameDate: string;
   day: DayView;
   intake: IntakeView;
-  /** `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill. */
-  skillSlots: { unlocked: number; slots: SkillSlotView[]; empty: number[] };
+  /**
+   * `empty` lists the unlocked slots with no skill yet, which the player is prompted to fill.
+   * `suggested` are the skills to suggest for one, or for a swap, best first. `swapDays` is how
+   * long a slot waits after a swap.
+   */
+  skillSlots: {
+    unlocked: number;
+    slots: SkillSlotView[];
+    empty: number[];
+    suggested: { id: string; name: string }[];
+    swapDays: number;
+  };
   /** Each slot's quest or its Random cards. */
   questSlots: QuestSlotView[];
   /** The Elite slots, from Level 5. */

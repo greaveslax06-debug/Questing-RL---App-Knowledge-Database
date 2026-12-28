@@ -70,8 +70,11 @@ export const createCharacterInput = z
 
 export type CreateCharacterInput = z.infer<typeof createCharacterInput>;
 
-/** POST /api/skill-slots: put a skill in an empty skill slot. The server checks the slot is unlocked. */
-export const fillSkillSlotInput = z.strictObject({
+/**
+ * POST /api/skill-slots: put a skill in an empty skill slot. PATCH: swap a filled slot's skill for
+ * another. The server checks the slot is unlocked, and that a swap is open.
+ */
+export const skillSlotInput = z.strictObject({
   slotIndex: z.number().int().min(0).max(63),
   skillId,
 });
