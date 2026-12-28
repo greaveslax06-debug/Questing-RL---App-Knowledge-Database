@@ -37,7 +37,7 @@ import type { EffortPool, GameEvent } from "@/lib/types";
 // (undoShortQuests). A change to the buffs a completed quest was paid with changes what it
 // paid (repayQuests). An Elite quest ends when its time is up (expireEliteQuests).
 
-const QUEST_INCLUDE = {
+export const QUEST_INCLUDE = {
   objectives: {
     orderBy: OBJECTIVE_ORDER,
     include: {

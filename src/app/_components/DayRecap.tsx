@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { activityBaseName, formatAmount, formatProgress, withRelated } from "@/lib/format";
-import type { OpenDay } from "@/lib/types";
+import type { DayRecapView, FocusOutcome, OpenDay } from "@/lib/types";
 import { effectIcon } from "./Effects";
 import { Card, ProgressBar } from "./ui";
 
@@ -8,9 +8,33 @@ import { Card, ProgressBar } from "./ui";
 // far, above "What else did you do today?". Everything in it comes from the server, so it
 // grows as the player logs more.
 
+const FOCUS_NOTES: Record<FocusOutcome, { today: string; before: string }> = {
+  FINISHED: { today: "✓ Finished", before: "✓ Finished" },
+  MOVED: { today: "Moved forward", before: "Moved forward" },
+  RESTING: { today: "Resting today", before: "Rested that day" },
+  NOT_STARTED: { today: "Not started yet", before: "Not started yet" },
+};
+
+/** One of the day's focus quests: how it went, and how far along it is. */
+function FocusRow({ quest: q, isToday }: { quest: DayRecapView["focus"][number]; isToday: boolean }) {
+  const part = q.partOfSession;
+  return (
+    <RecapRow
+      title={q.activityName}
+      value={q.outcome === "MOVED" || q.outcome === "RESTING" ? formatProgress(q.progress, q.target, q.unit) : undefined}
+      note={[
+        FOCUS_NOTES[q.outcome][isToday ? "today" : "before"],
+        part && q.outcome === "MOVED" ? `${formatProgress(part.amount, part.of, part.unit)} toward a session` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    />
+  );
+}
+
 /** `children` is the list of the day's logs, left out when there are none. */
 export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: boolean; children: ReactNode }) {
-  const { xpEarned, questsCompleted, questsMoved, achievements, effects } = day.recap;
+  const { xpEarned, focus, questsCompleted, questsMoved, achievements, effects } = day.recap;
   const word = isToday ? "today" : "that day";
   const hasLogs = day.logs.length > 0;
   const isEmpty = !hasLogs && xpEarned === 0 && questsCompleted.length + questsMoved.length + achievements.length === 0;
@@ -28,6 +52,14 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
         <p className="text-sm opacity-70">
           Nothing is written for {word} yet. Anything you add below joins your chronicle.
         </p>
+      )}
+
+      {focus.length > 0 && (
+        <RecapGroup title={isToday ? "Today's focus" : "The day's focus"}>
+          {focus.map((q) => (
+            <FocusRow key={q.id} quest={q} isToday={isToday} />
+          ))}
+        </RecapGroup>
       )}
 
       {questsCompleted.length + questsMoved.length > 0 && (

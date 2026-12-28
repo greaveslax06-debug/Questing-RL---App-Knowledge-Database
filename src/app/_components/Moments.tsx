@@ -40,6 +40,9 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.offerCards !== null) {
     lines.push(`Your choices widen. New quest offers now deal ${u.offerCards} cards.`);
   }
+  if (u.dailyFocus) {
+    lines.push("Each morning, you can now name up to 3 of your quests as the day's focus.");
+  }
   if (u.questUpgrades === "NEW") {
     lines.push("Quest upgrades begin. A quest you accept as dealt may now offer to become a rarer one, which asks for more and pays more.");
   }
@@ -74,6 +77,7 @@ function nextUnlockLine(next: CharacterUnlock): string | null {
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a skill slot" : `${next.skillSlots} skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards in every new quest offer` : null,
+    next.dailyFocus ? "a daily focus for your quests" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
   ].flatMap((part) => part ?? []);

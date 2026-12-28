@@ -30,6 +30,7 @@ import type {
   QuestSlotView,
 } from "@/lib/types";
 import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
+import { FocusHeader } from "./DailyFocus";
 import { FINISH_YESTERDAY_HREF } from "./FinishYesterday";
 import { SheetScreen } from "./SheetScreen";
 import { UpgradeQuestion } from "./UpgradeQuestion";
@@ -49,7 +50,7 @@ import {
   cx,
 } from "./ui";
 
-// The quest log: a panel for each quest slot, with its active quest or the cards to choose
+// The quest log: the day's focus first, then a panel for each quest slot, with its active quest or the cards to choose
 // from, the Elite slots after the Standard ones, then the completed quests. Renders what the API returns; it works nothing out.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
@@ -100,6 +101,20 @@ function QuestLog(props: {
     onGone: props.reload,
   });
 
+  const isFocus = (quest: { id: string } | null) => quest !== null && sheet.focus?.active.includes(quest.id) === true;
+  const panels = [
+    ...sheet.questSlots.map((slot) => ({
+      inFocus: isFocus(slot.quest),
+      panel: <QuestSlot key={`standard-${slot.slotIndex}`} slot={slot} {...slotProps("STANDARD", slot)} />,
+    })),
+    ...sheet.eliteSlots.map((slot) => ({
+      inFocus: isFocus(slot.quest),
+      panel: <EliteSlot key={`elite-${slot.slotIndex}`} slot={slot} {...slotProps("ELITE", slot)} />,
+    })),
+  ];
+
+  const hasFocus = sheet.focus !== null && sheet.focus.active.length + sheet.focus.finished.length > 0;
+
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -118,14 +133,13 @@ function QuestLog(props: {
         />
       )}
 
+      {sheet.focus && <FocusHeader sheet={sheet} focus={sheet.focus} onUpdate={onUpdate} onGone={props.reload} />}
+      {panels.filter((p) => p.inFocus).map((p) => p.panel)}
+
+      {hasFocus && panels.some((p) => !p.inFocus) && <h2 className="text-lg font-semibold">The rest of your log</h2>}
       {sheet.freshQuestsDue && <FreshQuestsPanel gameDate={sheet.gameDate} onUpdate={onUpdate} onGone={props.reload} />}
 
-      {sheet.questSlots.map((slot) => (
-        <QuestSlot key={slot.slotIndex} slot={slot} {...slotProps("STANDARD", slot)} />
-      ))}
-      {sheet.eliteSlots.map((slot) => (
-        <EliteSlot key={slot.slotIndex} slot={slot} {...slotProps("ELITE", slot)} />
-      ))}
+      {panels.filter((p) => !p.inFocus).map((p) => p.panel)}
       <CompletedQuests quests={sheet.completedQuests} total={sheet.questsCompleted} />
     </div>
   );

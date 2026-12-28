@@ -25,7 +25,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
 
-**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3), skill upkeep, which is mastery and attribute decay (R10.4), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
+**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** avatars, the design system and the restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -114,7 +114,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - The day is recorded (`EndedDay`, one row per character per game date) when the player moves on to the close, not when they open the logout log. Ending it again changes nothing and shows the close with the latest numbers. It grants nothing and locks nothing: logging still works.
 - An ended day can't be filled in with Missed Day Entry.
 - **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
-- **Day recap ("Today so far"):** quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP, achievements, buffs and debuffs earned. It updates after each log, and shows the day being ended after midnight.
+- **Day recap ("Today so far"):** the day's focus quests, quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP, achievements, buffs and debuffs earned. It updates after each log, and shows the day being ended after midnight.
   - In the late-night window, the day that just ended shows each quest as that day left it, even if a log for the new day has moved or completed it since.
   - Achievements follow the day their XP is dated to. Level achievements pay no XP, so they follow the log or quest that earned them.
 - The recap's and the close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
@@ -123,7 +123,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
 - A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
 - **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
-- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
+- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, the daily focus, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
 - **The screen** (`/finish-yesterday`): that day's recap, up to 30 activities to add, a review, then the close with that day's numbers. Nothing is saved before the review, everything is saved in one request, and none of it can be changed afterward. Adding nothing still finishes the day.
 - **What's added counts as if it was logged on time:** toward the quests that were active that day, streaks, attributes, buffs and debuffs, within that day's limits. Whether it earns effects follows the player's level now, and debuffs from it lower only what's logged later today.
 - **An added activity's time** starts at the last moment of that day, after every quest picked then. The player can pick another time on that day; the server refuses any other.
@@ -163,7 +163,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), skill slots, quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
@@ -176,6 +176,17 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - It opens after the level-up's other moments (RECAP_READY), or at the next visit, until the player closes it (`openedAt`, `POST /api/recaps`). It stays on the Achievements tab.
 - Both wait while the app asks about finishing yesterday, so what's added there counts.
 - **In code:** rules are in `game/titles.ts` and `game/recaps.ts`. `settleTitleAndRecap` (`services/titles.ts`) runs at the end of every sheet load that can show moments, so new ways to level up need nothing extra. Screens are in `Recap.tsx`.
+
+### Daily focus (`docs/LEVEL_UNLOCKS.md`)
+- From Level 7, the player can choose up to 3 active quests (Standard or Elite) as the day's focus. It pays no XP and changes nothing about the quests.
+- **The morning question** is the last one: after yesterday, news and a waiting recap, and the sleep check-in. It opens at 3:00 AM, can be skipped, and isn't asked when the player already chose a focus that day.
+  - With nothing to ask about at the day's first visit (no active quests, or below Level 7), it's settled for the day, so it never pops up later (`Character.focusSettledOn`, decided 12/28/2026).
+- **The quest log** shows the focus on top, and it can be chosen, changed or cleared there until midnight. A new choice replaces the unfinished ones.
+- **A finished quest keeps its place** for the day, marked Done (decided 12/28/2026). One that's dropped, swapped, expired or closed leaves the focus: only quests that are ACTIVE or COMPLETED are read from `FocusQuest`. An undone one is back as not done.
+- **Can't be chosen:** a quest waiting for its upgrade answer, or an Elite quest whose time is up.
+- **In the day recap** (End the day and finishing yesterday), each focus quest is finished, moved forward, resting or not started, as that day left it. Resting is a quest with progress that didn't move that day (decided 12/28/2026). Part of an Elite session counts as moving forward.
+- Refused with `FOCUS_LOCKED` (below Level 7), `FOCUS_FULL` or `QUEST_NOT_FOUND`.
+- **In code:** rules are in `game/focus.ts`, the service is `services/focus.ts` (`POST /api/focus`, `loadFocusResults` for the recap), and the screens are in `DailyFocus.tsx`.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
 - Skills have **mastery**, not levels: "Climbing, Mastery 7", "Mastery up", "mastery XP". Code and database names (`skillXp`, `SKILL_LEVEL_UP`) can stay. The tier names (Beginner to Master) stay.
@@ -470,5 +481,6 @@ All built (R7.1 to R7.4).
 - **Stale quest:** an active quest that hasn't moved for 3 game days. Its panel asks whether to keep or swap it.
 - **Named streak:** a streak beside the main one: Well Rested! (nights) and Forged Weekly! (weeks).
 - **Identity title:** a name for what the player does most, such as Musician, from Level 10.
+- **Focus:** up to 3 active quests the player chose for the day, from Level 7.
 - **Recap:** what a character did up to Level 10, or from there to Level 20.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

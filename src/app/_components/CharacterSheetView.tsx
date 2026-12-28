@@ -324,6 +324,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.eliteSlots > 0 ? (next.eliteSlots === 1 ? "an Elite quest slot" : `${next.eliteSlots} Elite quest slots`) : null,
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards to choose from in every new quest offer` : null,
+    next.dailyFocus ? "a daily focus for your quests" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
   ].flatMap((part) => part ?? []);

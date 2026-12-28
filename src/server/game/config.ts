@@ -42,6 +42,13 @@ export const SKILL_SWAPS = {
   maxSuggestions: 3,
 } as const;
 
+/** docs/LEVEL_UNLOCKS.md, Daily Focus (decided 12/28/2026). */
+export const DAILY_FOCUS = {
+  fromLevel: 7,
+  /** Quests in one day's focus, the finished ones included. */
+  maxQuests: 3,
+} as const;
+
 /** docs/LEVEL_UNLOCKS.md, Identity Titles (decided 12/28/2026). */
 export const TITLE_RULES = {
   /** The levels that bring a title's three tiers. */
