@@ -59,6 +59,7 @@ import { loadDayRecaps } from "@/server/services/dayRecap";
 import { firstTrainedAt } from "@/server/services/mastery";
 import { markedDayJustNow } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
+import { loadMastery, masteryNow, type Mastery } from "@/server/services/upkeep";
 import { formatGameDate, shownActivity } from "@/lib/format";
 import type {
   EditWarningDetails,
@@ -117,6 +118,8 @@ type Correction = {
   /** The log as its buffs and debuffs saw it before. */
   before: EffectLog;
   timeChanged: boolean;
+  /** What achievements could see before it, so only the ones it makes untrue are taken back. */
+  facts: Awaited<ReturnType<typeof loadAchievementFacts>>;
   /** Only the time changed, so no log is paid again. Only what buffs did can change. */
   timeOnly: boolean;
 };
@@ -272,18 +275,18 @@ export async function settleDay(
     nextDate: GameDate | null;
     /** The logs just made, or the correction. */
     change: { newLogIds: readonly string[] } | Correction;
+    /** Every skill's mastery before the change was saved (masteryNow). */
+    mastery: Mastery;
     /** The player has seen what the correction takes away. */
     confirmed: boolean;
     now: Date;
     rng: Rng;
   },
 ): Promise<GameEvent[]> {
-  const { character, gameDate, nextDate } = params;
+  const { character, gameDate, nextDate, mastery } = params;
   const correction = "correctionId" in params.change ? params.change : null;
   const newLogIds = "newLogIds" in params.change ? params.change.newLogIds : [];
   const dbDate = gameDateToDb(gameDate);
-  // What achievements could already see, so only the ones this edit makes untrue are taken back.
-  const factsBefore = correction && (await loadAchievementFacts(tx, character.id));
 
   const change: DayChange = correction
     ? correction.timeOnly
@@ -329,14 +332,7 @@ export async function settleDay(
       return {
         row: s,
         firstLoggedAt,
-        change: {
-          skillId: s.skillId,
-          skillName: s.skill.name,
-          xpBefore: s.totalXp,
-          xpAfter: s.totalXp + skillXpDelta(s.skillId),
-          unlockedBefore: s.firstLoggedAt !== null,
-          unlockedAfter: firstLoggedAt !== null,
-        },
+        earnedAfter: s.totalXp + skillXpDelta(s.skillId),
       };
     }),
   );
@@ -363,23 +359,35 @@ export async function settleDay(
   // Quest progress from the logs, and any quest this action completes. Log XP, quest XP
   // and achievement XP are added together before the level-up check.
   const questPlan = await planQuestProgress(tx, character.id, questPay);
-  // Hidden mastery shows no moments, and losing some gives no warning.
-  const skills = skillChanges.map((s) => s.change).filter((s) => slotted.has(s.skillId));
 
   for (const d of days) await d.save();
   for (const s of skillChanges) {
     const firstChanged = (s.row.firstLoggedAt?.getTime() ?? null) !== (s.firstLoggedAt?.getTime() ?? null);
-    if (s.change.xpAfter !== s.change.xpBefore || firstChanged) {
+    if (s.earnedAfter !== s.row.totalXp || firstChanged) {
       await tx.characterSkill.update({
         where: { id: s.row.id },
         data: {
-          totalXp: s.change.xpAfter,
+          totalXp: s.earnedAfter,
           firstLoggedAt: s.firstLoggedAt,
-          xpWhenItLeft: xpWhenItLeftNow(s.row.xpWhenItLeft, s.change.xpAfter),
+          xpWhenItLeft: xpWhenItLeftNow(s.row.xpWhenItLeft, s.earnedAfter),
         },
       });
     }
   }
+  // What each skill stands at now, from the same moment as before: a log can undo fading, and
+  // deleting one can bring it back. Hidden mastery shows no moments, and losing some gives no warning.
+  const masteryAfter = await loadMastery(tx, character.id, mastery);
+  const skills = skillChanges
+    .filter((s) => slotted.has(s.row.skillId))
+    .map(({ row, firstLoggedAt }) => ({
+      skillId: row.skillId,
+      skillName: row.skill.name,
+      xpBefore: mastery.of(row.skillId).total,
+      xpAfter: masteryAfter.of(row.skillId).total,
+      bestBefore: mastery.of(row.skillId).best,
+      unlockedBefore: row.firstLoggedAt !== null,
+      unlockedAfter: firstLoggedAt !== null,
+    }));
 
   const questEvents = await applyQuestProgress(tx, {
     characterId: character.id,
@@ -390,11 +398,11 @@ export async function settleDay(
   // Achievements read what was just saved (quests completed, mastery). Their XP joins the
   // rest before the one level-up check; the level never goes down (XP owed instead).
   const takenBack =
-    correction && factsBefore
+    correction
       ? await takeBackAchievements(tx, {
           characterId: character.id,
           correctionId: correction.correctionId,
-          before: factsBefore,
+          before: correction.facts,
         })
       : [];
   const xpTakenBack = [...undoneQuests, ...takenBack].reduce((sum, r) => sum + r.xpTakenBack, 0);
@@ -456,7 +464,9 @@ export async function settleDay(
     await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
   );
 
-  const attributeEvents = await creditAttributes(tx, character.id, gameDate);
+  const { settledThrough } = mastery;
+  const today = mastery.today ?? gameDate;
+  const attributeEvents = await creditAttributes(tx, character.id, gameDate, { today, settledThrough });
 
   // A completed Standard quest's slot gets a new offer, and so does any slot a level-up unlocked.
   // A completed Elite quest's slot waits (nextCardsOn).
@@ -581,6 +591,7 @@ export function createLog(
       refuseTime(date.reason);
     }
     const { gameDate, lateNight } = date;
+    const mastery = await masteryNow(tx, character.id, now);
 
     const log = await tx.activityLog.create({
       data: {
@@ -605,6 +616,7 @@ export function createLog(
       gameDate,
       nextDate: lateNight ? dayState(character, now).gameDate : null,
       change: { newLogIds: [log.id] },
+      mastery,
       confirmed: true, // A new log never takes anything away.
       now,
       rng,
@@ -674,6 +686,8 @@ export function correctLog(
     const timeOnly = edit !== null && !newVersion && edit.amount === log.amount;
     if (timeOnly && !doneAt) return { events: [], logId: log.id };
     const before = await loadEffectLog(tx, log.id);
+    const mastery = await masteryNow(tx, character.id, now);
+    const facts = await loadAchievementFacts(tx, character.id);
 
     const correction = await tx.logCorrection.create({
       data: {
@@ -711,8 +725,10 @@ export function correctLog(
         previousSkillId: log.activity.skillId,
         before,
         timeChanged: doneAt !== null,
+        facts,
         timeOnly,
       },
+      mastery,
       confirmed,
       now,
       rng,
@@ -802,7 +818,7 @@ export async function dayViews(
     include: LOG_VIEW_INCLUDE,
   });
   const recaps = await loadDayRecaps(character.id, dates);
-  const views = await logViews(logs, dayState(character, now));
+  const views = await logViews(logs, dayState(character, now), now);
   return dates.map((gameDate, i) => ({
     gameDate,
     times: isoTimes(dayTimes(gameDate, now, dayClock(character))),
@@ -824,11 +840,13 @@ export const LOG_VIEW_INCLUDE = {
 type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INCLUDE }>;
 
 /** One character's logs as the screens show them, at the day state `day`. */
-export async function logViews(logs: readonly LogRow[], day: DayState): Promise<LogView[]> {
+export async function logViews(logs: readonly LogRow[], day: DayState, now: Date): Promise<LogView[]> {
+  if (logs.length === 0) return [];
+  const mastery = await masteryNow(prisma, logs[0].characterId, now);
   const multipliers = new Map<string, number>();
   const dayXp = new Map<GameDate, number>();
   const slots = await prisma.skillSlot.findMany({
-    where: { characterId: { in: logs.slice(0, 1).map((l) => l.characterId) } },
+    where: { characterId: logs[0].characterId },
     select: { skillId: true },
   });
   const slotted = new Set(slots.map((s) => s.skillId));
@@ -848,15 +866,23 @@ export async function logViews(logs: readonly LogRow[], day: DayState): Promise<
       multiplier: multipliers.get(l.id) ?? 1,
       dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
       masteryShown: slotted.has(l.activity.skillId),
+      masteryGained: mastery.of(l.activity.skillId).gains.get(l.id) ?? l.skillXpAwarded,
     }),
   );
 }
 
 function logView(
   l: LogRow,
-  context: { day: DayState; multiplier: number; dayCharacterXp: number; masteryShown: boolean },
+  context: {
+    day: DayState;
+    multiplier: number;
+    dayCharacterXp: number;
+    masteryShown: boolean;
+    /** With what counted double while the skill was below its best. */
+    masteryGained: number;
+  },
 ): LogView {
-  const { day, multiplier, dayCharacterXp, masteryShown } = context;
+  const { day, multiplier, dayCharacterXp, masteryShown, masteryGained } = context;
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup } = l.activity;
   const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier, masteryShown }, dayCharacterXp);
@@ -873,7 +899,8 @@ function logView(
     doneAt: l.doneAt.toISOString(),
     rewarded: l.rewarded,
     characterXp: l.characterXpAwarded,
-    skillXp: masteryShown ? l.skillXpAwarded : 0,
+    skillXp: masteryShown ? masteryGained : 0,
+    skillXpDoubled: masteryShown && masteryGained > l.skillXpAwarded,
     reducedPool: limits.reduced ? effortPool(poolOf(l.attribute)) : null,
     capReached: limits.capReached,
     canEdit: block === null,

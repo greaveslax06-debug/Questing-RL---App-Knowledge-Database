@@ -10,12 +10,14 @@ import {
   DIMINISHING_RETURNS,
   LOAD_POOLS,
   OVERTRAINING,
+  SKILL_UPKEEP,
   type Attribute,
   type BuiltAttribute,
   type LoadPool,
   type StrainAttribute,
 } from "./config";
 import { previousGameDate, type GameDate } from "./gameDay";
+import { followUpkeep, type FadeRules, type Upkeep } from "./upkeep";
 
 /** The intake answers that counted on a game date. Null when the player hadn't answered yet. */
 export type TrainingProfile = {
@@ -168,12 +170,15 @@ export function attributeProgress(totalPoints: number): AttributeProgress {
 
 /**
  * "Strength 4 in about 3 sessions": the points still needed ÷ what one session at the
- * optimal load earns, to the nearest session and at least 1. Null at the top level.
+ * optimal load earns, to the nearest session and at least 1. Null at the top level. `missing` is
+ * how far it has faded below its best, which comes back faster.
  */
-export function sessionsToNextLevel(progress: AttributeProgress, optimalLoad: number): number | null {
+export function sessionsToNextLevel(progress: AttributeProgress, optimalLoad: number, missing = 0): number | null {
   if (progress.pointsForNextLevel === null) return null;
   const perSession = dayCredit({ load: optimalLoad, optimalLoad, ageMultiplier: 1 }).points;
-  return Math.max(1, Math.round((progress.pointsForNextLevel - progress.pointsIntoLevel) / perSession));
+  const needed = progress.pointsForNextLevel - progress.pointsIntoLevel;
+  const faster = Math.min(needed, missing);
+  return Math.max(1, Math.round((faster / SKILL_UPKEEP.recoveryRate + needed - faster) / perSession));
 }
 
 // ---------------------------------------------------------------------------
@@ -292,6 +297,10 @@ export function trainingOn(answers: readonly DatedTraining[], gameDate: GameDate
  * A day that strained an attribute past its limit makes the next one Overtrained, which cuts
  * that attribute's points (docs/BUFFS_DEBUFFS.md). `strainedBefore` is what the day before the
  * first one given strained, and `passedOver` the dates a time zone change skipped.
+ *
+ * From `upkeepStartsOn` an attribute can fade, which lowers the level a day starts with. The points
+ * credited here are before any doubling, and `pointsAfter` is what they come to. `earlier` is the
+ * saved credit of the days between the ones in `pointsBefore` and the first one given.
  */
 export function creditDays(params: {
   pointsBefore: AttributePoints;
@@ -299,36 +308,77 @@ export function creditDays(params: {
   answers: readonly DatedTraining[];
   passedOver: readonly GameDate[];
   strainedBefore?: { gameDate: GameDate; attributes: readonly StrainAttribute[] };
+  upkeepStartsOn?: GameDate | null;
+  earlier?: readonly DayCredit[];
 }): { credits: DayCredit[]; pointsAfter: AttributePoints } {
-  const total = { ...params.pointsBefore };
+  const totals = followAttributes({
+    pointsBefore: params.pointsBefore,
+    startsOn: params.upkeepStartsOn ?? null,
+    passedOver: params.passedOver,
+    settledThrough: null,
+  });
+  for (const day of params.earlier ?? []) totals[day.attribute].earn(day.gameDate, day.points, true);
   const { strainedBefore } = params;
   const strained = new Set(strainedBefore?.attributes.map((a) => `${strainedBefore.gameDate} ${a}`));
   const inOrder = params.loads.filter((d) => d.load > 0).sort((a, b) => a.gameDate.localeCompare(b.gameDate));
   const credits = inOrder.map((day) => {
     const profile = trainingOn(params.answers, day.gameDate);
-    const optimal = optimalLoad(day.attribute, attributeProgress(total[day.attribute]).level, profile);
+    totals[day.attribute].advance(day.gameDate);
+    const optimal = optimalLoad(day.attribute, attributeProgress(totals[day.attribute].total()).level, profile);
     const age = ageMultiplier(day.attribute, profile, day.gameDate);
     const full = dayCredit({ load: day.load, optimalLoad: optimal, ageMultiplier: age }).points;
     const overtrained = strained.has(`${previousGameDate(day.gameDate, params.passedOver)} ${day.attribute}`);
     const points = overtrained ? strainedCredit(full) : full;
     // Mental attributes have no strain, so they never get here.
     if (day.strain > 0 && isStrained(day.strain, strainLimit(optimal, age))) strained.add(`${day.gameDate} ${day.attribute}`);
-    total[day.attribute] += points;
+    totals[day.attribute].earn(day.gameDate, points, true);
     return { ...day, points };
   });
-  return { credits, pointsAfter: total };
+  return { credits, pointsAfter: forEachAttribute((a) => totals[a].total()) };
 }
 
-/** The attributes whose level went up between two totals, in the usual attribute order. */
-export function attributeLevelUps(
-  before: AttributePoints,
-  after: AttributePoints,
-): { attribute: BuiltAttribute; from: number; to: number }[] {
-  return BUILT_ATTRIBUTES.map((attribute) => ({
-    attribute,
-    from: attributeProgress(before[attribute]).level,
-    to: attributeProgress(after[attribute]).level,
-  })).filter((change) => change.to > change.from);
+function forEachAttribute<T>(value: (attribute: BuiltAttribute) => T): Record<BuiltAttribute, T> {
+  return Object.fromEntries(BUILT_ATTRIBUTES.map((a) => [a, value(a)])) as Record<BuiltAttribute, T>;
+}
+
+type UpkeepDates = Pick<FadeRules, "startsOn" | "passedOver" | "settledThrough">;
+
+/** Each attribute's points as the days go by, with fading. */
+function followAttributes({ pointsBefore, ...dates }: { pointsBefore: AttributePoints } & UpkeepDates) {
+  return forEachAttribute((a) =>
+    followUpkeep(pointsBefore[a], {
+      ...dates,
+      stays: null,
+      lossPercent: a === "KNO" ? SKILL_UPKEEP.knowledgeLossPercent : SKILL_UPKEEP.lossPercent,
+      whole: false,
+    }),
+  );
+}
+
+export type AttributeUpkeep = Readonly<Record<BuiltAttribute, Upkeep>>;
+
+/** Where each attribute stands on `today`, from its credited days. `credits` are in order. */
+export function attributeUpkeep(
+  params: { pointsBefore: AttributePoints; credits: readonly DayCredit[]; today: GameDate } & UpkeepDates,
+): AttributeUpkeep {
+  const totals = followAttributes(params);
+  for (const day of params.credits) totals[day.attribute].earn(day.gameDate, day.points, true);
+  return forEachAttribute((a) => totals[a].on(params.today));
+}
+
+export type AttributeChange = { attribute: BuiltAttribute; from: number; to: number; restored: boolean };
+
+/**
+ * The attributes whose level went up, in the usual attribute order. One that had faded and is only
+ * back to a level it had before is `restored`.
+ */
+export function attributeLevelUps(before: AttributeUpkeep, after: AttributeUpkeep): AttributeChange[] {
+  return BUILT_ATTRIBUTES.map((attribute) => {
+    const best = attributeProgress(before[attribute].best).level;
+    const from = attributeProgress(before[attribute].total).level;
+    const to = attributeProgress(after[attribute].total).level;
+    return { attribute, from: to > best ? best : from, to, restored: to <= best };
+  }).filter((change) => change.to > change.from);
 }
 
 // ---------------------------------------------------------------------------

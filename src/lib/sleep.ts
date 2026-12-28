@@ -2,6 +2,9 @@ import { z } from "zod";
 
 // The morning sleep check-in (docs/SLEEP_SYSTEM.md, Morning Sleep Check-In).
 
+/** The skill a night's sleep trains. */
+export const SLEEP_SKILL = "Sleep";
+
 export const SLEEP_RATINGS = ["ROUGH", "DECENT", "GOOD", "GREAT"] as const;
 export type SleepRating = (typeof SLEEP_RATINGS)[number];
 

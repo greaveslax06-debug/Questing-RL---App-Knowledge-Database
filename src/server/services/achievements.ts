@@ -13,10 +13,21 @@ import { progressEvents } from "@/server/game/rewards";
 import { countedMastery } from "@/server/game/skillSwaps";
 import { dealMissingOffers } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
+import { loadMastery } from "@/server/services/upkeep";
 import type { AchievementsView, GameEvent } from "@/lib/types";
 
 /** A transaction, or the plain client for read-only work. */
-type Db = Pick<Tx, "characterStreak" | "quest" | "questObjective" | "characterSkill" | "characterAchievement">;
+type Db = Pick<
+  Tx,
+  | "activityLog"
+  | "character"
+  | "characterAchievement"
+  | "characterSkill"
+  | "characterStreak"
+  | "quest"
+  | "questObjective"
+  | "sleepCheckIn"
+>;
 
 // Unlocking achievements (docs/ACHIEVEMENT_SYSTEM.md, R3.3). The rules are in
 // game/achievements.ts; this loads a character's facts, saves what they earn and builds
@@ -29,7 +40,8 @@ type Db = Pick<Tx, "characterStreak" | "quest" | "questObjective" | "characterSk
 
 /** What the character has done, as the achievement rules read it, and what it already holds. */
 async function loadState(tx: Db, characterId: string) {
-  const [streak, questsCompleted, modifiedQuestsCompleted, questCategories, skills, unlocks] = await Promise.all([
+  const [mastery, streak, questsCompleted, modifiedQuestsCompleted, questCategories, skills, unlocks] = await Promise.all([
+    loadMastery(tx, characterId),
     tx.characterStreak.findFirst({
       where: { characterId, streak: { code: MAIN_STREAK.code } },
       select: { count: true, best: true, periods: { select: { result: true }, orderBy: { periodDate: "asc" } } },
@@ -46,7 +58,7 @@ async function loadState(tx: Db, characterId: string) {
     // never shown.
     tx.characterSkill.findMany({
       where: { characterId, firstSlottedAt: { not: null } },
-      select: { totalXp: true, firstLoggedAt: true, xpWhenItLeft: true, skill: { select: { category: true } } },
+      select: { skillId: true, firstLoggedAt: true, skill: { select: { category: true } } },
     }),
     tx.characterAchievement.findMany({
       where: { characterId },
@@ -56,8 +68,10 @@ async function loadState(tx: Db, characterId: string) {
 
   const bestMastery: Partial<Record<AchievementCategory, number>> = {};
   for (const s of skills) {
-    const mastery = countedMastery({ ...s, started: s.firstLoggedAt !== null });
-    bestMastery[s.skill.category] = Math.max(bestMastery[s.skill.category] ?? 0, mastery);
+    // A skill's best counts, so fading never takes an achievement back.
+    const { best, whenItLeft } = mastery.of(s.skillId);
+    const counted = countedMastery({ totalXp: best, started: s.firstLoggedAt !== null, xpWhenItLeft: whenItLeft && whenItLeft.best });
+    bestMastery[s.skill.category] = Math.max(bestMastery[s.skill.category] ?? 0, counted);
   }
 
   const facts: Omit<AchievementFacts, "level"> = {

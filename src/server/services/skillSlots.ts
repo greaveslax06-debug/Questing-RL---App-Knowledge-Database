@@ -77,7 +77,7 @@ async function swap(
     skipDuplicates: true,
   });
 
-  await hideMastery(tx, { characterId, skillId: result.oldSkillId });
+  await hideMastery(tx, { characterId, skillId: result.oldSkillId, gameDate: gameDateToDb(today) });
   await tx.skillSlot.update({
     where: { characterId_slotIndex: { characterId, slotIndex } },
     data: { skillId, assignedAt: now, lastSwappedOn: gameDateToDb(today) },

@@ -1,7 +1,7 @@
 // Every tunable number used by the game rules lives here (CLAUDE.md, rule 8).
 // Each value names the doc it comes from.
 
-import { SLEEP_RATINGS, type SleepRating } from "@/lib/sleep";
+import { SLEEP_SKILL, SLEEP_RATINGS, type SleepRating } from "@/lib/sleep";
 
 /** docs/XP_TABLES.md, Character Levels. */
 export const CHARACTER_LEVELS = {
@@ -40,6 +40,23 @@ export const SKILL_SWAPS = {
   /** Suggestions count logs from this many days ago on. */
   suggestFromDays: 90,
   maxSuggestions: 3,
+} as const;
+
+/** docs/ATTRIBUTES.md, Decay and Recovery; docs/LEVEL_UNLOCKS.md, Skill Upkeep (decided 12/28/2026). */
+export const SKILL_UPKEEP = {
+  fromLevel: 13,
+  /** Full game days without practice before the first loss, and between the ones after it. */
+  graceDays: 14,
+  everyDays: 7,
+  /** Taken off what's left each time. Knowledge, the attribute, fades more slowly. */
+  lossPercent: 2,
+  knowledgeLossPercent: 1,
+  /** Nothing drops below this much of its best. */
+  floorPercent: 75,
+  /** What a log earns counts this many times until the skill or attribute is back at its best. */
+  recoveryRate: 2,
+  /** The warning shows this many days before the first loss. */
+  warnDays: 3,
 } as const;
 
 /** docs/LEVEL_UNLOCKS.md, Daily Focus (decided 12/28/2026). */
@@ -228,7 +245,7 @@ export { SLEEP_RATINGS, type SleepRating };
 /** docs/SLEEP_SYSTEM.md, What Sleep Gives. The buff's strength is in EFFECTS. */
 export const SLEEP_CHECK_IN = {
   /** The skill it trains, by its name in the catalog. */
-  skillName: "Sleep",
+  skillName: SLEEP_SKILL,
   masteryXp: { ROUGH: 0, DECENT: 5, GOOD: 10, GREAT: 20 } satisfies Record<SleepRating, number>,
 } as const;
 

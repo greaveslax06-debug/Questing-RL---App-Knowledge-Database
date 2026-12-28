@@ -20,7 +20,7 @@ import { eliteDaysLeft, isEliteTimeUp, questKindsToCreate, skillHasEliteQuests, 
 import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSwapOn } from "@/server/game/skillSwaps";
-import { canModifyQuests, eliteQuestSlots, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
+import { canModifyQuests, eliteQuestSlots, hasSkillUpkeep, hasStatusEffects, nextLevelUnlock } from "@/server/game/slots";
 import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb, isDayEnded, pastDayId, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
@@ -55,6 +55,7 @@ import { sleepCheckInView } from "@/server/services/sleep";
 import { loadAchievementsView } from "@/server/services/achievements";
 import { loadEffectsView } from "@/server/services/effects";
 import { loadFocus } from "@/server/services/focus";
+import { loadMastery, startUpkeep, upkeepMoment, upkeepView } from "@/server/services/upkeep";
 import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/titles";
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
@@ -157,6 +158,7 @@ export async function createCharacter(
           },
           // Level 0 until each skill's first log (firstLoggedAt stays null).
           skills: { create: slots.slots.map((s) => ({ skillId: s.skillId, firstSlottedAt: now })) },
+          skillStays: { create: slots.slots.map((s) => ({ skillId: s.skillId, fromDate: firstGameDate })) },
         },
         select: { id: true },
       });
@@ -400,6 +402,11 @@ export async function getCharacterSheet(
       include: { skill: { select: { name: true } } },
     })
   ).map(toQuestActivity);
+  if (hasSkillUpkeep(summary.progress.level) && character.upkeepStartsOn === null) {
+    await startUpkeep(prisma, character.id, gameDate);
+  }
+  const upkeepAt = await upkeepMoment(prisma, character.id, now);
+  const mastery = await loadMastery(prisma, character.id, upkeepAt);
   const skillXp = new Map(character.skills.map((s) => [s.skillId, s]));
   const skillSlots: SkillSlotView[] = character.skillSlots.map((slot) => {
     const owned = skillXp.get(slot.skillId);
@@ -414,7 +421,8 @@ export async function getCharacterSheet(
         standard: skillHasQuests(slottedActivities, slot.skillId),
         elite: skillHasEliteQuests(slottedActivities, slot.skillId),
       }),
-      progress: skillProgress(owned?.totalXp ?? 0, unlocked),
+      progress: skillProgress(mastery.of(slot.skillId).total, unlocked),
+      upkeep: upkeepView(mastery.of(slot.skillId), (total) => skillProgress(total, unlocked).level),
       nextSwapOn: nextSwapOn(slot.lastSwappedOn && gameDateFromDb(slot.lastSwappedOn), gameDate),
     };
   });
@@ -522,7 +530,7 @@ export async function getCharacterSheet(
     completedQuests: await completedQuests(character.id),
     achievements: await loadAchievementsView(prisma, character.id, summary.progress.level),
     recaps,
-    attributes: await loadAttributesView(prisma, character.id, gameDate),
+    attributes: await loadAttributesView(prisma, character.id, upkeepAt),
     effects: hasStatusEffects(summary.progress.level)
       ? await loadEffectsView(prisma, { characterId: character.id, gameDate, timeZone: character.timeZone, now })
       : null,

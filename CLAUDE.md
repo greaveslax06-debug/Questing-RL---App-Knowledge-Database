@@ -25,7 +25,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
 
-**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
+**Round 10 (in progress): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** avatars, the design system and the restyle (R11). Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -163,7 +163,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The level never goes down.** Store total XP and the highest level reached (`levelReached`); the level is the higher of that and the level the XP gives.
 - **XP owed:** when a correction takes back XP the level needed, the level stays and the difference is owed. It's worked out (the XP the level needs minus total XP), not stored. New XP repays it before the bar moves toward the next level, and there's no second level-up moment.
 - Standard quest slots = 1 + floor(level ÷ 3). Skill slots = min(12, 5 + floor(level ÷ 4)). Slots and unlocks are never taken away.
-- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
+- The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
@@ -187,6 +187,19 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **In the day recap** (End the day and finishing yesterday), each focus quest is finished, moved forward, resting or not started, as that day left it. Resting is a quest with progress that didn't move that day (decided 12/28/2026). Part of an Elite session counts as moving forward.
 - Refused with `FOCUS_LOCKED` (below Level 7), `FOCUS_FULL` or `QUEST_NOT_FOUND`.
 - **In code:** rules are in `game/focus.ts`, the service is `services/focus.ts` (`POST /api/focus`, `loadFocusResults` for the recap), and the screens are in `DailyFocus.tsx`.
+
+### Skill upkeep (`docs/LEVEL_UNLOCKS.md`; `docs/ATTRIBUTES.md`, Decay and Recovery)
+- From Level 13, attributes and the mastery of skills in a slot fade when they go unused. The numbers are `SKILL_UPKEEP` in `config.ts`.
+- **Losing:** 2% of what's left (1% for the Knowledge attribute) once 14 full game days have passed, then every 7. Never below 75% of the best. Passed-over dates aren't counted. Mastery XP stays whole, so a skill under 25 mastery XP doesn't fade.
+- **The days start** at the last log for it, at Level 13 (`Character.upkeepStartsOn`, set at the first visit from then on), or when the skill was put in its slot (`SkillStay`), whichever is latest. Any log counts, even one that paid nothing. For Sleep, only a check-in of Decent or better.
+- **A loss waits** until the day before it has closed and the question about finishing that day is answered, like streak news.
+- **Coming back:** below its best, what a log earns for it counts double up to the best, after buffs and reductions. Character XP is never doubled.
+- **Never saved:** `CharacterSkill.totalXp` and `AttributeCredit.points` are what logs earned, before fading and doubling. Never show them or compare levels with them: use `loadMastery` or `loadAttributeUpkeep`, which work out the total and the best from them day by day. So a log added, changed or deleted later works the fading out again.
+- **A log action** loads the mastery (`masteryNow`) before its change is saved, and passes it to `settleDay`, which compares it with the mastery after, at the same moment.
+- **Shown:** one line under the skill or attribute (`upkeepLine`): a warning from 3 days before the first loss, then "Resting" or "On its way back" with its best. Fading opens no pop-up. A level won back shows MASTERY_RESTORED or ATTRIBUTE_RESTORED; SKILL_LEVEL_UP and ATTRIBUTE_LEVEL_UP are only for a new best (decided 12/28/2026).
+- **Uses the best:** mastery achievements and recaps. Titles go by what logs earned, before doubling. A faded attribute's lower level sets its optimal load.
+- A skill out of its slot doesn't fade. Its logs count double out of sight while it's below its best.
+- **In code:** rules are in `game/upkeep.ts`, the service is `services/upkeep.ts`, and the texts are in `lib/upkeep.ts`.
 
 ### Skills and mastery (`docs/CHARACTER_AND_MASTERY.md`, `docs/SKILL_PROGRESSION.md`, `docs/XP_TABLES.md`)
 - Skills have **mastery**, not levels: "Climbing, Mastery 7", "Mastery up", "mastery XP". Code and database names (`skillXp`, `SKILL_LEVEL_UP`) can stay. The tier names (Beginner to Master) stay.
@@ -482,5 +495,6 @@ All built (R7.1 to R7.4).
 - **Named streak:** a streak beside the main one: Well Rested! (nights) and Forged Weekly! (weeks).
 - **Identity title:** a name for what the player does most, such as Musician, from Level 10.
 - **Focus:** up to 3 active quests the player chose for the day, from Level 7.
+- **Fading:** what an unused skill or attribute loses from Level 13. Its **best** is the most it ever had.
 - **Recap:** what a character did up to Level 10, or from there to Level 20.
 - **Round:** a group of Phase 2 milestones (R1, R2 and so on), one bigger item plus small wins.

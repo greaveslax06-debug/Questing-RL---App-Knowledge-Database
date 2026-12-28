@@ -5,8 +5,9 @@ import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { formatAmount, formatDate, formatDuration, formatGameDate, formatList, formatQuestsCompleted } from "@/lib/format";
 import { createQuestHref } from "@/lib/quests";
-import type { SleepRating } from "@/lib/sleep";
+import { SLEEP_SKILL, type SleepRating } from "@/lib/sleep";
 import { streakLength } from "@/lib/streaks";
+import { upkeepLine } from "@/lib/upkeep";
 import type {
   AchievementProgressKind,
   AchievementsView,
@@ -281,6 +282,9 @@ function Attributes({ attributes, createKinds }: { attributes: AttributeView[]; 
                 max={a.pointsForNextLevel ?? a.pointsIntoLevel}
                 percent={a.pointsForNextLevel === null ? 100 : (a.pointsIntoLevel / a.pointsForNextLevel) * 100}
               />
+              {a.upkeep && (
+                <p className="text-sm">{upkeepLine({ upkeep: a.upkeep, name: a.name, label: a.name, level: a.level })}</p>
+              )}
               <p className="text-sm opacity-70">{attributeLine(a)}</p>
             </QuestSource>
           </li>
@@ -325,6 +329,7 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     next.skillSlots > 0 ? (next.skillSlots === 1 ? "a new skill slot" : `${next.skillSlots} new skill slots`) : null,
     next.offerCards !== null ? `${next.offerCards} cards to choose from in every new quest offer` : null,
     next.dailyFocus ? "a daily focus for your quests" : null,
+    next.skillUpkeep ? "skill upkeep, where unused skills slowly fade" : null,
     upgradesUnlock(next.questUpgrades),
     ...journeyUnlocks(next),
   ].flatMap((part) => part ?? []);
@@ -451,7 +456,20 @@ function SkillRow({ skill, busy, onSwap }: { skill: SkillSlotView; busy: boolean
         </div>
         <p className="text-xs opacity-60">{CATEGORY_LABELS[skill.category]}</p>
         {skill.unlocked ? (
-          <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
+          <>
+            <XpBar progress={skill.progress} label={`${skill.name} mastery XP`} mastery />
+            {skill.upkeep && (
+              <p className="text-sm">
+                {upkeepLine({
+                  upkeep: skill.upkeep,
+                  name: skill.name,
+                  label: "Mastery",
+                  level: skill.progress.level,
+                  isSleep: skill.name === SLEEP_SKILL,
+                })}
+              </p>
+            )}
+          </>
         ) : (
           <p className="text-xs opacity-70">Log any {skill.name} activity to reach Mastery 1.</p>
         )}
