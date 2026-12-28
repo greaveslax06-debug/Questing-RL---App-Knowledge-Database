@@ -1,9 +1,9 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-28 -->
 
 **Questing RL Achievement System**  
-**Version:** 0.9  
+**Version: 0.10**  
 **Status:** Draft  
-**Last Updated:** 12/25/2026  
+**Last Updated: 12/28/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]CHARACTER\_AND\_MASTERY, \[PROGRESSION\]LIFE\_CATEGORIES
 
@@ -50,7 +50,7 @@ Achievements should avoid:
 * Hidden achievements stay out of sight until they're earned.  
 * Streak achievements are earned by the personal best, not only the current count, in the backfill and every later check (decided 12/07/2026).  
 * Comeback Story: a streak has ended only if it had at least 1 day, so a missed day with no streak running doesn't count (decided 12/07/2026).  
-* Mastery achievements use the highest mastery of any skill in the category, even a skill that has since left its slot. A skill that has never been slotted doesn't count until it is (decided 12/07/2026, updated 12/22/2026).
+* Mastery achievements use the highest mastery of any skill in the category, even a skill that has since left its slot. A skill that has never been slotted doesn't count until it is (decided 12/07/2026, updated 12/22/2026). From Level 13, mastery can fade, but that never takes an achievement back or pays it twice (decided 12/28/2026).
 
 # **Achievements in the MVP**
 
@@ -252,4 +252,5 @@ The player should feel like they are building a legendary character through real
 * 12/15/2026: v0.6. Achievements are no longer permanent: a log correction that makes one untrue takes it back with its XP, after a warning, and earning it again unlocks it again (decided 12/15/2026). Level achievements never revert, and corrections can't reach streak achievements.  
 * 12/24/2026: v0.7. Added Two Roads (decided 12/24/2026). Mastery achievements leave out skills that have never been slotted (decided 12/22/2026).  
 * 12/24/2026: v0.8. The Hydrated and Well Rested achievements move from Round 6 to a later round (decided 12/24/2026).  
-* 12/25/2026: v0.9. An achievement earned through a sleep rating stays if the rating is lowered (decided 12/25/2026).
+* 12/25/2026: v0.9. An achievement earned through a sleep rating stays if the rating is lowered (decided 12/25/2026).  
+* 12/28/2026: v0.10. Fading never takes an achievement back. The Achievements tab keeps the level recaps from Levels 10 and 20 (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026).

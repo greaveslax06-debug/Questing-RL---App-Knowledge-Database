@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-28 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.18  
+Version: 0.20  
 Status: Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/28/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -437,7 +437,27 @@ Unlocks shall never be removed once earned.
 
 ### **REQ-UNLOCK-006**
 
-The system shall log activities for skills that are not in a skill slot, record them for interest scoring and award their skill XP, without showing it until the skill is slotted.
+The system shall log activities for skills that are not in a skill slot, use them for skill suggestions and award their skill XP, without showing it until the skill is slotted.
+
+### **REQ-UNLOCK-007**
+
+The system shall let users swap the skill in a slot for one that isn't in a slot, once every 14 days per slot, and shall suggest skills for empty slots and swaps from the last 90 days of logs (decided 12/28/2026).
+
+### **REQ-UNLOCK-008**
+
+From Level 10, the system shall show an identity title based on the specialization with the most mastery XP from logged activities in the last 90 days, and shall show a recap at Levels 10 and 20 that can be opened again (decided 12/28/2026).
+
+### **REQ-UNLOCK-009**
+
+From Level 7, the system shall let users pick up to 3 active quests as the day's focus (decided 12/28/2026).
+
+### **REQ-UNLOCK-010**
+
+From Level 13, attributes and skill mastery shall fade when they go unused, with a warning first, and shall recover at double speed. Fading shall never lower the character level or take back an unlock or an achievement (decided 12/28/2026).
+
+### **REQ-UNLOCK-011**
+
+The system shall open one Codex entry at each level from 5 to 12 (decided 12/28/2026).
 
 # 14\. Day and Logging Requirements
 
@@ -495,5 +515,7 @@ The MVP shall be considered functionally complete when a user can:
 * 12/26/2026: v0.15. An upgrade offer is answered as part of accepting the quest (REQ-QUEST-002) (decided 12/26/2026).  
 * 12/27/2026: v0.16. Interest scoring and personalized recommendations (REQ-INT-001 to 006 and REQ-REC-001 to 004\) are on hold and not part of the MVP. REQ-DATA-001 doesn't need interest scores until they're built (decided 12/27/2026).  
 * 12/27/2026: v0.17. The streak-at-risk warning (REQ-STREAK-003) waits for the mobile app, with all notifications (decided 12/27/2026).  
-* 12/27/2026: v0.18. REQ-LOG-003 is new: a day the user didn't end closes at 3:00 AM and can be finished until midnight. An Elite quest on its last day waits for it (REQ-QUEST-010) (decided 12/27/2026).
+* 12/27/2026: v0.18. REQ-LOG-003 is new: a day the user didn't end closes at 3:00 AM and can be finished until midnight. An Elite quest on its last day waits for it (REQ-QUEST-010) (decided 12/27/2026).  
+* 12/28/2026: v0.19. REQ-UNLOCK-007 to 011 are new, for Round 10: skill swaps and suggestions, identity titles and recaps, the daily focus, fading and the Codex. Avatars come in Round 11 (decided 12/28/2026).  
+* 12/28/2026: v0.20. The Codex opens from Level 5 to 12 (REQ-UNLOCK-011, decided 12/28/2026).
 

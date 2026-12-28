@@ -1,12 +1,12 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1TTA0hr9dMiWt_K4nnnw3LcYYpwfrNDXAuN9j_Mshojg/edit | Exported 2026-12-28 -->
 
 # **Adaptive Questing System**
 
-**Version: 0.16**
+**Version: 0.17**
 
 **Status:** Draft
 
-**Last Updated: 12/27/2026**
+**Last Updated: 12/28/2026**
 
 **Owner:** Travis
 
@@ -199,7 +199,7 @@ Example: in one draw, Tennis practice ranks 50 (about 5.7 tickets), Pickleball g
 
 # **Identity Recognition**
 
-High Interest Scores should eventually influence character identity. Identity titles come from the specialization tier: at Levels 10, 20 and 30 the title follows the player's highest-scoring specialization (titles are on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet).
+Identity titles use mastery XP from the last 90 days instead of interest scores (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026). The rest of this section is on hold. High Interest Scores should eventually influence character identity. Identity titles come from the specialization tier: at Levels 10, 20 and 30 the title follows the player's highest-scoring specialization (titles are on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet).
 
 Example:
 
@@ -291,4 +291,5 @@ The player should feel discovered.
 * 12/25/2026: v0.13. Catalog count updated for the food trim (B-082): 128 active activity groups.  
 * 12/25/2026: v0.14. An Elite quest that runs out of time costs no interest, and Elite offers are never filled with heavier versions (decided 12/25/2026).  
 * 12/27/2026: v0.15. On hold, maybe later (decided 12/27/2026).  
-* 12/27/2026: v0.16. Catalog count updated for Boxing (B-087): 129 active activity groups.
+* 12/27/2026: v0.16. Catalog count updated for Boxing (B-087): 129 active activity groups.  
+* 12/28/2026: v0.17. Identity titles no longer use interest scores (decided 12/28/2026).

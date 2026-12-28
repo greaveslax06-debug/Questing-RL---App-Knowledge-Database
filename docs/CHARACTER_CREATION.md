@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-28 -->
 
 # **Character Creation**
 
-Version: 0.13  
+Version: 0.14  
 **Status:** Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/28/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -26,7 +26,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 ### **Screen 1: Name your character**
 
 > * Character name (required). Up to 30 characters (decided 12/02/2026).  
-> * Avatar, chosen from a starter set (required).
+> * Avatar, chosen from a starter set (required). Comes in Round 11 with the new look (decided 12/28/2026).
 
 ### **Screen 2: About you**
 
@@ -97,7 +97,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * **Minimum age:** decided 11/24/2026. Players must be 18 or older. Screen 2 checks the birth year, and account creation stops with a short message for anyone under 18\.  
 > * **Starting interest score:** decided 11/24/2026. \+30 per picked interest.  
 > * **Default units:** decided 12/12/2026. lb or kg from the device's region, and the player can change it.  
-> * **Avatar set:** how many starter avatars, and whether avatars change as the character levels.  
+> * **Avatar set:** how many starter avatars, and whether avatars change as the character levels. To settle in Round 11\.  
 > * **Exercise limitation question:** decided 12/12/2026. Asked from Round 5 with its safety note. Changed 12/24/2026: Heavy physical quest cards are sealed from the quest round, instead of being held back from Round 7\.  
 > * Most common starter skill: resolved 12/03/2026. Starter skills are no longer one per category, so no category needs a default.
 
@@ -115,4 +115,5 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/25/2026: v0.10. With an exercise limitation, a quest upgrade that needs a sealed version is offered at the highest rarity the player can do (decided 12/25/2026).  
 > * 12/27/2026: v0.11. Interest scores are on hold, so interests only pre-fill the starter skills (decided 12/27/2026).  
 > * 12/27/2026: v0.12. The logout prompt and login reminder wait for the mobile app (decided 12/27/2026).  
-> * 12/27/2026: v0.13. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app (decided 12/27/2026).
+> * 12/27/2026: v0.13. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app (decided 12/27/2026).  
+> * 12/28/2026: v0.14. Avatars move to Round 11, with the design system (decided 12/28/2026).

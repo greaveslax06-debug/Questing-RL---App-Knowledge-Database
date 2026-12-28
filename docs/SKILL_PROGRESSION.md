@@ -1,4 +1,4 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-24 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cPhfmehstgGUVv7GQ1LoPtnmV7kcnVe3sCwODl75H0Y/edit | Exported 2026-12-28 -->
 
 # **Skill Progression System**
 
@@ -145,13 +145,13 @@ At each milestone:
 
 Purpose:
 
-Promote maintenance without punishing players. Decay comes after the MVP, and it can lower a skill's mastery level (decided 12/03/2026). Character level never decays.
+Promote maintenance without punishing players. Decay, called fading in the app, starts at Level 13 and can lower a skill's mastery level. The rules are in \[PROGRESSION\]CHARACTER\_AND\_MASTERY (decided 12/28/2026). Character level never decays.
 
 Rules:
 
-* Begins after extended inactivity.  
-* Capped at a maximum level loss.  
-* Can be restored quickly.
+* Begins after 14 days without practice.  
+* Never drops below 75% of the skill's best mastery XP.  
+* Lost mastery XP comes back at double speed.
 
 Example:
 
@@ -184,5 +184,6 @@ The character sheet should tell a story about who the player is becoming.
 
 * 11/30/2026: Skill XP curve added: Level 1 on the first log, Level 2 at 15 skill XP, then 10% more per level. Skill XP Sources updated to the catalog values (5, 10 and 20 per log).  
 * 12/03/2026: Skill levels are called mastery. Decay is post-MVP and can lower mastery. Mastery 1 comes from the earliest remaining log made while the skill was slotted. See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.  
-* 12/24/2026: Every log earns skill XP, shown once the skill is in a slot (decided 12/22/2026). See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.
+* 12/24/2026: Every log earns skill XP, shown once the skill is in a slot (decided 12/22/2026). See \[PROGRESSION\]CHARACTER\_AND\_MASTERY.  
+* 12/28/2026: Decay is in the MVP, from Level 13, and its timing and amounts are set (decided 12/28/2026).
 

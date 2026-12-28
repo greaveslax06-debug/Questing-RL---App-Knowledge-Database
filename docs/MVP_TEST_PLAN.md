@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-28 -->
 
 # **MVP Test Plan**
 
-**Version: 0.18**  
+**Version: 0.20**  
 **Status:** Draft  
-**Last Updated: 12/27/2026**  
+**Last Updated: 12/28/2026**  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -127,6 +127,18 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-ACH-003 | REQ-ACH-005 | Unlock an achievement, then view the achievement list. | Achievement is recorded as unlocked with a date. | Not Run |
 | TC-ACH-004 | REQ-ACH-006 | Complete 5 of 10 quests toward a "complete 10 quests" achievement, log out and back in. | Progress still shows 5/10. | Not Run |
 | TC-ACH-005 | REQ-ACH-003, REQ-DATA-003 | Trigger the same achievement condition a second time. | Achievement does not unlock again and its XP bonus is not awarded twice. | Not Run |
+| TC-UNLOCK-001 | REQ-UNLOCK-007 | Fill an empty skill slot, then swap its skill right away. Try to swap the same slot again, then a different slot. | The first swap works. The same slot refuses another until 14 days later, and says when. The other slot can be swapped. The old skill keeps its mastery XP, out of sight. | Not Run |
+| TC-UNLOCK-002 | REQ-UNLOCK-007 | With an active Guitar quest and an open offer created from Guitar, swap Guitar for Piano. Log Guitar twice, and swap it back after 14 days. | The Guitar quest stays and can be finished. The offer gets Random cards, and no reroll is used. Both logs' mastery arrives when Guitar is back in a slot. | Not Run |
+| TC-UNLOCK-003 | REQ-UNLOCK-007 | Log Photography three times and Chess once, with neither in a slot. Open an empty slot. | Photography is suggested first, then Chess, and never more than 3 skills. A skill last logged over 90 days ago isn't suggested. | Not Run |
+| TC-TITLE-001 | REQ-UNLOCK-008 | Reach Level 10 having logged mostly guitar, with a Great sleep check-in every morning. | The title is Musician, not Rest Keeper. It gets a moment and shows on the character sheet. | Not Run |
+| TC-TITLE-002 | REQ-UNLOCK-008 | After Level 10, log mostly runs until Cardio has the most mastery XP of the last 90 days. Then log nothing for 90 days. Then reach Level 20\. | At the next day's first visit the title becomes Pathfinder, with a moment. With nothing logged it stays. At Level 20 it becomes Long-Strider. | Not Run |
+| TC-RECAP-001 | REQ-UNLOCK-008 | Reach Level 10, close the recap, then open the Achievements tab. Repeat with a character already past Level 10 when the recap goes live. | The recap opens once and can be opened again from the tab, with the same numbers. The other character gets its title and recap at the next visit. | Not Run |
+| TC-FOCUS-001 | REQ-UNLOCK-009 | At Level 7 with 4 active quests, one of them Elite, choose 3 as the focus and try a fourth. Finish one, move one forward, then tap End the day. | The fourth is refused. The 3 show at the top of the quest log. The recap shows one finished, one moved forward and one not started. No extra XP is paid. | Not Run |
+| TC-FOCUS-002 | REQ-UNLOCK-009 | Skip the focus question, then set a focus from the quest log. Look again after midnight. Repeat with no active quests, and at Level 6\. | Skipping costs nothing and the focus can still be set that day. After midnight it's empty. With no active quests, or at Level 6, the question isn't asked. | Not Run |
+| TC-FADE-001 | REQ-UNLOCK-010 | At Level 13, don't log Guitar for 21 full days. | A warning shows on Guitar 3 days before the first loss. It loses 2% after 14 days and again after 21\. The character level, achievements and unlocks don't change. | Not Run |
+| TC-FADE-002 | REQ-UNLOCK-010 | Leave a skill for 6 months, then log it until it's past its old best. | It never drops below 75% of its best mastery XP. Logs earn double until it's back at its best, then the usual amount. Character XP is never doubled, and no achievement is paid twice. | Not Run |
+| TC-FADE-003 | REQ-UNLOCK-010 | Reach Level 13 with a slotted skill not logged for 30 days. With another skill, let it lose 2%, then log it for an earlier day through Missed Day Entry. | Nothing fades on reaching Level 13, because the days start then. The other skill's fading is worked out again from the day it was practiced. | Not Run |
+| TC-CODEX-001 | REQ-UNLOCK-011 | Look for the Codex at Level 4, reach Level 5, then open the quest log. Reach Level 6\. Repeat with a character already at Level 9 when the Codex goes live. | There's no Codex at Level 4\. The Level 5 screen shows the Codex and its first entry, then names Elite quests briefly. Opening the quest log introduces Elite quests once. Level 6 opens a second entry and names it. The Level 9 character has 5 entries open. | Not Run |
 
 ## **Phase 5: Streaks, Check-Ins and Buffs**
 
@@ -220,4 +232,6 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/26/2026: v0.15. TC-UPG-007 tests an upgrade offer answered before the quest starts, and TC-UPG-010 tests a related activity that's also its own quest (decided 12/26/2026). TC-QUEST-032 starts with no Guitar card on show.  
 > * 12/27/2026: v0.16. TC-INT-001 to 003 and TC-REC-001 to 003 are on hold with interest scores, and TC-QUEST-008, TC-UPG-004 and TC-DATA-001 no longer check them (decided 12/27/2026). TC-UPG-010 starts with the stretching card on show.  
 > * 12/27/2026: v0.17. TC-STREAK-004 waits for the mobile app, with all notifications (decided 12/27/2026).  
-> * 12/27/2026: v0.18. TC-FINISH-001 to 006 are new, for finishing yesterday's logout in Round 9 (decided 12/27/2026).
+> * 12/27/2026: v0.18. TC-FINISH-001 to 006 are new, for finishing yesterday's logout in Round 9 (decided 12/27/2026).  
+> * 12/28/2026: v0.19. TC-UNLOCK-001 to 003, TC-TITLE-001 and 002, TC-RECAP-001, TC-FOCUS-001 and 002, TC-FADE-001 to 003 and TC-CODEX-001 are new, for Round 10 (decided 12/28/2026).  
+> * 12/28/2026: v0.20. TC-CODEX-001 follows the Codex to Level 5 and covers the order with Elite quests (decided 12/28/2026).

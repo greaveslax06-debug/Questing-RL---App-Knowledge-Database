@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-25 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-28 -->
 
 # **Attributes**
 
-**Version: 0.11**  
+**Version: 0.12**  
 **Status:** Draft  
-**Last Updated: 12/25/2026**  
+**Last Updated: 12/28/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit), [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit)
 
@@ -132,7 +132,11 @@ Character creation asks for age, sex, weight and training experience (see \[PROD
 > * **Floor:** an attribute never drops below 75% of its peak points.  
 > * **Faster recovery:** points below the peak are earned at double speed until the attribute is back at its peak.  
 > * Knowledge fades most slowly. Reviewing (flashcards, notes, exam prep) restores it quickly.  
-> * Decay turns on with Skill Upkeep at Level 13 (see [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit)), so new players only see attributes go up.
+> * Decay turns on with Skill Upkeep at Level 13 (see [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit)), so new players only see attributes go up. It's built in Round 10, and skill mastery fades by the same rules (\[PROGRESSION\]CHARACTER\_AND\_MASTERY, decided 12/28/2026).  
+> * The days start counting when the player reaches Level 13, so nothing fades the moment they get there (decided 12/28/2026).  
+> * The first loss comes once 14 full game days have passed without training, then again every 7 days. Any log that trains the attribute stops it and starts the days again.  
+> * The warning shows on the attribute or skill itself, 3 days before the first loss, with no pop-up (decided 12/28/2026).  
+> * A log added or corrected later, including through Missed Day Entry, counts on the day it was done, and the fading is worked out again.
 
 ## **How Attributes Are Shown**
 
@@ -207,4 +211,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/15/2026: v0.8. Water is counted in cups, so the Vitality example uses cups (B-057, decided 12/15/2026).  
 > * 12/24/2026: v0.9. When the amount picks the version, doing more never counts for less load (B-076, decided 12/24/2026). The worked example uses the gym's current default amounts.  
 > * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).  
-> * 12/25/2026: v0.11. Load pools don't lower an Elite quest's XP (decided 12/25/2026).
+> * 12/25/2026: v0.11. Load pools don't lower an Elite quest's XP (decided 12/25/2026).  
+> * 12/28/2026: v0.12. Decay is built in Round 10\. The days start at Level 13, the warning shows 3 days before, and skill mastery follows the same rules (decided 12/28/2026).

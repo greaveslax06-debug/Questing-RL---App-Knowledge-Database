@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit | Exported 2026-12-28 -->
 
 # **Level Unlocks**
 
-**Version: 0.8**  
+**Version: 0.10**  
 **Status:** Draft  
-**Last Updated: 12/27/2026**  
+**Last Updated: 12/28/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), \[PROGRESSION\]QUEST\_SYSTEM
 
@@ -31,9 +31,9 @@ It puts Core Design Principle \#3, Leveling Unlocks Depth, into practice. Leveli
 
 > * A skill slot is a skill the player is actively leveling and tracking.  
 > * **Level 1: 5 skill slots. During onboarding the player fills 1 to 5 of them with skills from any categories, and can fill the rest at any time (decided 12/02/2026).**  
-> * **New skill slots are flexible.** The player chooses which category gets the new slot. The app suggests skills based on what they've been logging. Interest scores are on hold (decided 12/27/2026), so how it works that out is open for Round 10\.  
+> * **New skill slots are flexible.** The player chooses which category gets the new slot. An empty slot, or a swap, suggests up to 3 skills the player has logged most in the last 90 days that aren't in a slot (decided 12/28/2026).  
 > * From Level 28 on: 12 skill slots.  
-> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in.
+> * Swapping skills: a player can swap the skill in a slot for a different one, once every 14 days per slot. The old skill keeps its XP, with no decay while it's out of a slot, and any logs made in the meantime are added when it's swapped back in. The 14 days start after a swap, not when a slot is first filled, so a wrong pick can be fixed right away. Active quests for the old skill stay, and cards for it that haven't been picked are replaced, without using a reroll (decided 12/28/2026).
 
 ### **Quest slots**
 
@@ -49,7 +49,7 @@ The Activity Catalog holds every activity and skill. Slots decide which skills a
 > * It shows its real activity and skill names (decided 12/03/2026; the earlier rule that hid them was dropped).  
 > * The log earns mastery XP by the usual rules, but it's kept out of sight until the skill is in a slot (decided 12/22/2026, see \[PROGRESSION\]CHARACTER\_AND\_MASTERY). The usual small character XP still applies.  
 > * Quest cards come from the player's slotted skills first. Only when those can't fill an offer do cards come from other skills in the same categories, then from the whole catalog (decided 12/02/2026).  
-> * The log is recorded for interest scoring, so the app can suggest Photography when the player gets a new skill slot.
+> * The log counts toward skill suggestions, so the app can suggest Photography when the player has an empty slot or swaps a skill (decided 12/28/2026).
 
 ## **Quest Upgrades**
 
@@ -81,22 +81,22 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 | 2 | Day 1 | **Modify quests:** the player can change a card's activity, version and target before picking it, and create a quest from an attribute or a skill. A short guided walkthrough shows how the first time. **Status effects:** buffs and debuffs appear on the character sheet. A good night's sleep can now grant Well Rested. | System | MVP |
 | 3 | \~2 days | **Standard quest slot** (2 total). | Quest slot | MVP |
 | 4 | \~3 days | **Skill slot** (6 total). The first flexible slot: the player picks the category. | Skill slot | MVP |
-| 5 | \~6 days | **Elite quests** and the first Elite quest slot. Elite quests are bigger goals with a 7-day timer, such as an overnight camping trip or 3 gym sessions in a week. Arrives right as the player finishes their first week. | System | MVP |
+| 5 | \~6 days | **Elite quests** and the first Elite quest slot. Elite quests are bigger goals with a 7-day timer, such as an overnight camping trip or 3 gym sessions in a week. Arrives right as the player finishes their first week. Loremancer Kren's Codex opens too, with its first entry (see below). | System | MVP |
 | 6 | \~1 week | **Standard quest slot** (3 total). | Quest slot | MVP |
-| 7 | \~2 weeks | **Login ritual:** the morning check-in for setting the day's focus and top priorities. | System | MVP |
+| 7 | \~2 weeks | **Login ritual:** each morning, the player can pick up to 3 active quests as the day's focus (see Daily Focus below). | System | MVP |
 | 8 | \~2 weeks | **Skill slot** (7 total). | Skill slot | MVP |
 | 9 | \~3 weeks | **Standard quest slot** (4 total). | Quest slot | MVP |
-| **10** | \~1 month | **MAJOR: Adventurer.** Quest upgrades begin: right after the player picks a quest, there's a 30% chance it can be upgraded to Uncommon (harder, with a bigger reward). The player earns their first identity title, based on the specialization they've invested in most (for example, "Musician"). A "First Month" recap shows what they've done. The Level 10 achievement (250 XP) is awarded. | Major | MVP (title and recap can start simple) |
+| **10** | \~1 month | **MAJOR: Adventurer.** Quest upgrades begin: right after the player picks a quest, there's a 30% chance it can be upgraded to Uncommon (harder, with a bigger reward). The player earns their first identity title, based on the specialization they've invested in most (for example, "Musician"). A recap shows what they've done since Level 1\. The Level 10 achievement (250 XP) is awarded. | Major | MVP (title and recap can start simple) |
 | 11 | \~5 weeks | **Fourth quest card.** Every quest offer deals 4 cards instead of 3, Standard and Elite. Offers already open keep 3 until new cards are dealt. The shop, where gold buys extras such as cosmetics, opens at this level in a later phase. | System | MVP |
 | 12 | \~6 weeks | **Skill slot** (8 total) and **Standard quest slot** (5 total). The first double unlock. | Both slots | MVP |
-| 13 | \~7 weeks | **Skill upkeep:** skill decay begins, with warnings before any loss and faster recovery of lost progress. Introduced once the player has habits worth keeping. | Rule | MVP |
-| 14 | \~8 weeks | **Loremancer Kren's Codex:** short explanations of the behavioral science behind the systems the player has been using. | Feature | MVP (static text) |
+| 13 | \~7 weeks | **Skill upkeep:** attributes and skill mastery start to fade when they go unused, with a warning first and faster recovery (see Skill Upkeep below). Introduced once the player has habits worth keeping. | Rule | MVP |
+| 14 | \~8 weeks | **To be decided:** the Codex moved to Level 5, so this level gets a new unlock in a later pass (B-090, decided 12/28/2026). | Feature | To be decided |
 | 15 | \~2.2 months | **Standard quest slot** (6 total). Lands near the point where research suggests many habits become automatic (a median of about 66 days, Lally et al., 2009). | Quest slot | MVP |
 | 16 | \~2.5 months | **Skill slot** (9 total). | Skill slot | MVP |
 | 17 | \~2.9 months | **Monthly reports:** month-by-month progress across categories and skills. | Feature | Post-MVP |
 | 18 | \~3.4 months | **Standard quest slot** (7 total). | Quest slot | MVP |
 | 19 | \~3.9 months | **Quest chains:** linked quests that build toward a bigger goal. | System | Post-MVP |
-| **20** | \~4.4 months | **MAJOR: Veteran.** Skill slot (10 total) and a second Elite quest slot. The identity title advances a tier. Quest upgrade odds improve: 60% Uncommon, 20% Rare and 2% Epic. A "Season" recap of the last few months. | Major | MVP |
+| **20** | \~4.4 months | **MAJOR: Veteran.** Skill slot (10 total) and a second Elite quest slot. The identity title advances a tier. Quest upgrade odds improve: 60% Uncommon, 20% Rare and 2% Epic. A recap of everything since Level 10\. | Major | MVP |
 | 21 | \~4.9 months | **Standard quest slot** (8 total). | Quest slot | MVP |
 | 22 | \~5.5 months | **Write your own quests:** goals that aren't in the catalog, with rewards set by type and daily caps. | Feature | Post-MVP |
 | 23 | \~6.2 months | **Skill trees:** specialization paths within a skill. | System | Post-MVP |
@@ -132,18 +132,67 @@ Approximate times come from \[PROGRESSION\]XP\_TABLES (about 650 XP per week). "
 
 Slot counts can be calculated from character level, so they don't need their own database columns: skill slots \= 5 \+ floor(level ÷ 4\) up to 12, Standard quest slots \= 1 \+ floor(level ÷ 3), and Elite quest slots are 1 from Level 5 and 2 from Level 20\.
 
+## **Daily Focus**
+
+The login ritual at Level 7 (decided 12/28/2026).
+
+* The player picks up to 3 active quests as the day's focus. Standard and Elite quests both count.  
+* The question comes after the other morning questions: finishing yesterday, the streaks and the sleep check-in. It can be skipped, and it isn't asked when there are no active quests.  
+* The focus can be set or changed from the quest log until midnight. Focus quests show at the top of the quest log.  
+* End the day shows how they went: finished, moved forward or not started, without blame.  
+* It pays no extra XP.
+
+## **Identity Titles**
+
+From Level 10, the player has a title for what they do most, such as Musician. The titles are on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet, one per specialization in three tiers (decided 12/28/2026).
+
+* The title follows the specialization with the most mastery XP from logged activities in the last 90 days. The sleep check-in doesn't count, or its daily mastery XP would make most players a Rest Keeper.  
+* Only skills in a slot count. The specialization is the activity's own, so Endurance logs can count toward Cardio or Outdoor Training.  
+* On a tie, or with nothing logged in 90 days, the player keeps the title they have.  
+* The app checks once a day, at the first visit. A new title gets its own moment.  
+* The tier follows the character level: the first at Level 10, the second at 20 and the third at 30\.
+
+## **Level Recaps**
+
+One screen at Level 10, covering everything since Level 1, and one at Level 20, covering everything since Level 10 (decided 12/28/2026).
+
+* It shows the title, quests completed, time logged, top skills, best streak and attributes gained.  
+* It opens once at the level-up, and stays on the Achievements tab to open again.  
+* A player who is already past the level when this is built gets the title and the recap at their next visit.
+
+## **Skill Upkeep**
+
+From Level 13, attributes and skill mastery fade when they go unused (decided 12/28/2026). The rules are in \[PROGRESSION\]ATTRIBUTES (Decay and Recovery), and mastery follows the same ones (\[PROGRESSION\]CHARACTER\_AND\_MASTERY).
+
+## **Loremancer Kren's Codex**
+
+Short explanations of the behavioral science behind the app. They're introductory, so they start early: one at each level from 5 to 12 (decided 12/28/2026). An entry stays open once unlocked. The level-up screen and the next unlock name them.
+
+At Level 5, the level-up screen shows the Codex first, then names Elite quests briefly. Elite quests are introduced again the next time the player opens the quest log (decided 12/28/2026).
+
+**The entries (approved 12/28/2026):**
+
+* Level 5, Why habits take their time: "Scholars in London followed 96 people, each building one new habit. It typically took about 66 days to feel automatic, but for some it was 18 and for others about 254\. If yours still takes effort, you aren't behind. You're on the road." (Lally and colleagues, 2010\)  
+* Level 6, Why you choose your quests: "Motivation lasts longer when three needs are met: choosing for yourself, feeling capable and feeling connected to others. That's why you pick your cards, change them, and drop what doesn't fit." (Ryan and Deci, 2000\)  
+* Level 7, If this, then that: "In 94 tests, people who planned the moment to act did better at reaching their goals. Try it with today's focus: if it's 7 o'clock, then I stretch." (Gollwitzer and Sheeran, 2006\)  
+* Level 8, Why we write it down: "Across 138 studies, people who were asked to track their progress were more likely to reach their goals, and it helped more when they recorded it. Your logbook is that record." (Harkin and colleagues, 2016\)  
+* Level 9, One missed day: "In that study of 96 people and their habits, missing one day made no real difference. Ilyra grants her Grace for the same reason. What counts is that you came back." (Lally and colleagues, 2010\)  
+* Level 10, The pull of a nearly full bar: "Customers at a cafe bought coffee more often as their free cup drew near. We push harder when the end is in sight, so your quests keep it close." (Kivetz and colleagues, 2006\)  
+* Level 11, Why rest counts: "Training only works when hard effort is matched with recovery. Push without rest for too long and you get worse, not better. That's why a full day pays less, and why your body has a say." (Meeusen and colleagues, 2013\)  
+* Level 12, Little and often: "A review of 317 experiments looked at how study is spread out. Learning split over several days tends to last longer than the same hours crammed into one. Return often, even briefly." (Cepeda and colleagues, 2006\)
+
 ## **MVP Coverage**
 
-> * Every level from 1 to 16 has an MVP unlock. A consistent player reaches Level 16 in about 2.5 months.  
-> * From Level 17 on, some levels only have post-MVP unlocks. Players won't reach those levels for 3 or more months after launch, so those features can ship after the MVP without leaving early players short.  
+> * Every level from 1 to 21 has an MVP unlock except Levels 14, 17 and 19, which get something new in a later pass (B-090, decided 12/28/2026). A consistent player reaches Level 21 in about 5 months.  
+> * From Level 22 on, some levels only have post-MVP unlocks. Players won't reach those levels for 5 or more months after launch, so those features can ship after the MVP without leaving early players short.  
 > * Until a post-MVP unlock ships, its level still shows the level-up celebration and the next unlock.
 
 ## **Open Decisions**
 
 > * **Swapping skills:** decided 11/24/2026. See Skill slots above.  
 > * **Quest slot rules:** decided 11/29/2026. Standard and Elite quests have separate slots, and Milestone quests are a later phase. See \[PROGRESSION\]QUEST\_SYSTEM.  
-> * **Identity titles:** decided 11/24/2026. One title per specialization in three tiers (Levels 10, 20 and 30), listed on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The title follows the player's current top specialization, so it changes if their habits change, and it names what the player does, never their personality. Ties to Identity Recognition in \[PROGRESSION\]ADAPTIVE\_QUESTING\_SYSTEM. Interest scores are on hold (decided 12/27/2026), so how the top specialization is worked out is open for Round 10\.  
-> * **Hobbies mentor:** Level 25 needs a mentor for every category. Hobbies doesn't have one yet.  
+> * **Identity titles:** decided 11/24/2026. One title per specialization in three tiers (Levels 10, 20 and 30), listed on the Titles tab of the \[DATA\_SCHEMAS\]ACTIVITY\_CATALOG spreadsheet. The title follows the player's current top specialization, so it changes if their habits change, and it names what the player does, never their personality. How the top specialization is worked out was decided 12/28/2026. See Identity Titles above.  
+> * **Hobbies mentor:** decided 12/04/2026. Bard Wren (\[PROGRESSION\]LIFE\_CATEGORIES), so every category has a mentor for Level 25\.  
 > * **Upgrade rewards:** decided 11/22/2026. Character XP ×1.5 for Uncommon, ×2 for Rare and ×3 for Epic. Skill XP, attribute points and buffs come from the activity version. Currency multipliers were dropped on 11/24/2026, so upgrades never multiply currency.  
 > * **Upgrade difficulty:** decided 11/22/2026. Uncommon uses the activity's Moderate version, Rare uses the Heavy version and Epic uses the Heavy version with double the target, for Standard quests. Elite quest upgrades add related activities instead (decided 11/29/2026). See \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * **Level 30 upgrade odds:** decided 11/24/2026. 40% Uncommon, 40% Rare and 6% Epic: Uncommon down from 60%, Rare doubled from 20% and Epic tripled from 2%.  
@@ -162,4 +211,6 @@ Slot counts can be calculated from character level, so they don't need their own
 > * 12/24/2026: v0.5. Modified quests don't get upgrades (decided 12/24/2026).  
 > * 12/25/2026: v0.6. Round 7 decided: upgrades step down for the rarity cap and the exercise limitation, unmodified skill cards get the roll, and a completed Elite quest's slot waits 3 game days. The level times were checked and stay as they are (B-019, decided 12/25/2026).  
 > * 12/26/2026: v0.7. An upgrade offer is answered as part of accepting the quest (decided 12/26/2026).  
-> * 12/27/2026: v0.8. Interest scores are on hold, so skill suggestions and identity titles need another basis by Round 10 (decided 12/27/2026). The better upgrade odds at Levels 20 and 30 are named as unlocks, like upgrades at Level 10 (as built in R7.4).
+> * 12/27/2026: v0.8. Interest scores are on hold, so skill suggestions and identity titles need another basis by Round 10 (decided 12/27/2026). The better upgrade odds at Levels 20 and 30 are named as unlocks, like upgrades at Level 10 (as built in R7.4).  
+> * 12/28/2026: v0.9. Round 10 decided: the daily focus (Level 7), identity titles and recaps (Levels 10, 20 and 30), skill upkeep for attributes and mastery in the MVP (Level 13), Kren's Codex, skill swaps and skill suggestions (decided 12/28/2026).  
+> * 12/28/2026: v0.10. The Codex starts at Level 5, with one entry at each level to 12, and its entries are approved. Level 5 shows the Codex first, then Elite quests. Levels 14, 17 and 19 wait for new unlocks (B-090, decided 12/28/2026).

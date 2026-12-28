@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-28 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.34  
+Version: 0.36  
 Status: Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/28/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -245,7 +245,7 @@ Run each milestone the same way as Round 3, on its own branch, starting the sess
 ## **Round 5: Attributes and Load Pools**
 
 Round 5 covers backlog items B-011 (character creation intake), B-012 (attributes) and B-013 (load pools, diminishing returns and the room check), decided 12/12/2026. The rules are in \[PRODUCT\]CHARACTER\_CREATION v0.6, \[PROGRESSION\]ATTRIBUTES v0.4, \[PROGRESSION\]QUEST\_SYSTEM v0.4 and \[PRODUCT\]ACTIVITY\_CATALOG v0.4. Vitality is on hold (\[PROGRESSION\]ATTRIBUTES), so six attributes are built. Vitality's activities earn no attribute points and stay in the Recovery pool.  
-Not in this round: Overtrained and Burnout Warning (debuffs, Round 6), attribute decay (Skill Upkeep at Level 13, Round 10), avatars (Round 10), interest scores and a first offer that leans toward interests (Round 8), and holding back Heavy versions for the exercise limitation (moved from Round 7 to the quest round, Q5, on 12/24/2026).  
+Not in this round: Overtrained and Burnout Warning (debuffs, Round 6), attribute decay (Skill Upkeep at Level 13, Round 10), avatars (Round 11), interest scores and a first offer that leans toward interests (Round 8), and holding back Heavy versions for the exercise limitation (moved from Round 7 to the quest round, Q5, on 12/24/2026).  
 Run each milestone the same way as Round 4, on its own branch, starting the session with: "Read CLAUDE.md and docs/IMPLEMENTATION\_SPEC.md. Build Milestone R5.1." R5.1 and R5.3 change the database, so the live database is migrated after each is merged (npm run db:live:migrate), and R5.3 also needs npm run db:live:seed for the new catalog columns. ATTRIBUTES now syncs to docs/ATTRIBUTES.md, so R5.1 also removes docs/later/ATTRIBUTES.md and its row in docs/README.md.
 
 ### **R5.1: Character creation intake**
@@ -532,6 +532,61 @@ Not in this round: the logout prompt, the login reminder and the streak-at-risk 
 > * Database: no migration, no seed.  
 > * **Done when:** TC-FINISH-001 to 006 pass; EX-BACKFILL-001 to 008 hold; TC-SLEEP-001 to 003 still pass with the new order; and the XpLog total still matches the character's XP.
 
+## **Round 10: The Level Journey**
+
+Round 10 covers backlog items B-024 (remaining level unlocks), B-025 (skill swaps), B-026 (identity titles) and B-028 (fading). The rules were decided 12/28/2026 and are in \[PROGRESSION\]LEVEL\_UNLOCKS v0.10, \[PROGRESSION\]CHARACTER\_AND\_MASTERY v0.4, \[PROGRESSION\]ATTRIBUTES v0.12 (Decay and Recovery) and \[PROGRESSION\]QUEST\_SYSTEM v0.28. Run the milestones in order, each on its own branch.  
+Not in this round: avatars (Round 11), new unlocks for Levels 14, 17 and 19 (B-090, not designed yet), attribute-based titles, monthly reports and the Year in Review (after the MVP).  
+Each milestone adds its unlock to the level-up screen and to the next unlock on the character sheet. A character already past an unlock's level when it goes live gets it at the next visit.
+
+### **R10.1: Skill swaps and suggestions**
+
+> * A player can swap the skill in a slot for any skill that isn't in one. The app asks to confirm and says the slot can be swapped again in 14 days. Filling an empty slot doesn't start the 14 days, so each slot's first swap is always open.  
+> * The old skill keeps its mastery XP, out of sight, and still earns from logs. The new skill's mastery arrives in one moment, as when an empty slot is filled.  
+> * Active quests for the old skill stay. An offer created from it becomes Random cards, and any other unpicked card for it is replaced. Neither uses a reroll, and the slot's rarity cap stays.  
+> * An empty slot and the swap screen suggest up to 3 skills that aren't in a slot, by number of logs in the last 90 days.  
+> * Database: when each slot was last swapped. A migration, no seed.  
+> * **Done when:** TC-UNLOCK-001 to 003 pass, EX-XP-022 holds, and the live database is migrated.
+
+### **R10.2: Identity titles and recaps**
+
+> * The title shows on the character sheet from Level 10\. It follows the specialization with the most mastery XP from logs in the last 90 days, using the activity's own specialization and only skills in a slot. The sleep check-in doesn't count. If nothing was logged in the last 90 days and there's no title yet, use all logs.  
+> * It's checked at the first visit of each game day and at Levels 10, 20 and 30\. On a tie, or with nothing logged, the title stays. A new title gets a moment.  
+> * The titles for Levels 10, 20 and 30, from the Titles tab of the catalog spreadsheet:  
+> * Fitness: Strength Training (Lifter, Ironworker, Ironclad); Cardio (Pathfinder, Long-Strider, Tireless Strider); Mobility & Flexibility (Mover, Flowing Mover, Master of Motion); Outdoor Training (Trekker, Trailblazer, Wayfarer).  
+> * Health: Rest & Recovery (Rest Keeper, Night Warden, Keeper of Rest); Nutrition (Provisioner, Steward of the Table, Master Provisioner); Hydration (Waterbearer, Wellkeeper, Spring Warden); Mindfulness (Meditant, Stillwater, Sage of Stillness).  
+> * Career: Productivity (Planner, Strategist, Grand Strategist); Leadership (Squad Leader, Captain, Commander); Communication (Speaker, Envoy, Ambassador); Technical Craft (Tinkerer, Artificer, Master Artificer); Career Growth (Journeyman, Guild Adept, Guildmaster).  
+> * Education: Reading (Reader, Bookwyrm, Loremaster); Writing (Scribe, Chronicler, Master Scribe); STEM (Apprentice Arcanist, Arcanist, Archmage); Study & Research (Seeker, Scholar, Master Scholar); Languages (Linguist, Interpreter, Polyglot).  
+> * Hobbies: Music (Musician, Bard, Virtuoso); Art & Crafts (Artisan, Craftsman, Master Artisan); Outdoors (Explorer, Ranger, Warden of the Wild); Sports (Competitor, Athlete, Champion); Games (Gamer, Tactician, Grandmaster).  
+> * Recaps at Levels 10 and 20 show the title, quests completed, time logged, top skills, best streak and attributes gained. Each is saved when it's reached, opens once, and stays on the Achievements tab.  
+> * Database: the current title and the saved recaps. A migration, no seed.  
+> * **Done when:** TC-TITLE-001 and 002 and TC-RECAP-001 pass, and the live database is migrated.
+
+### **R10.3: Daily focus**
+
+> * From Level 7, after the other morning questions, the app asks which active quests are today's focus, up to 3\. It can be skipped, and it isn't asked when there are no active quests.  
+> * The focus can be set or changed from the quest log until midnight. Focus quests show at the top of the quest log. A dropped quest leaves the focus, and a completed one stays, marked as done.  
+> * The End the day recap, and the recap when finishing yesterday, show how each focus quest went. It pays no XP.  
+> * Database: the focus quests of each game day. A migration, no seed.  
+> * **Done when:** TC-FOCUS-001 and 002 pass, the morning's order from R9.2 still holds, and the live database is migrated.
+
+### **R10.4: Skill upkeep**
+
+> * From Level 13, attributes and the mastery of skills in a slot fade when they go unused. The first loss comes once 14 full game days have passed, then every 7 days: 2% of the total, or 1% for Knowledge. Neither drops below 75% of its best. Vitality is on hold and isn't part of this.  
+> * The days start at the last log that counts, at Level 13 or when the skill was put in its slot, whichever is latest. For Sleep, a check-in of Decent or better counts as practice.  
+> * A warning shows on the skill or attribute 3 days before the first loss.  
+> * While it's below its best, what a log earns for it counts double, up to its best. Buffs and reductions apply first. Character XP is never doubled.  
+> * Logs added, changed or deleted later work it out again, by the day they were done. Fading never takes back or repeats an achievement, and identity titles ignore both fading and the double.  
+> * Database: what fading needs to be worked out again. A migration, no seed.  
+> * **Done when:** TC-FADE-001 to 003 pass, EX-XP-023 holds, the XpLog total still matches the character's XP, and the live database is migrated.
+
+### **R10.5: Kren's Codex**
+
+> * The 8 entries are in \[PROGRESSION\]LEVEL\_UNLOCKS (Loremancer Kren's Codex), approved 12/28/2026. Use their text as written.  
+> * A Codex screen, reached from the character sheet from Level 5, lists the open entries. One opens at each level from 5 to 12\. Each shows its title, Kren's text and its source.  
+> * At Level 5, the level-up screen shows the Codex first, then names Elite quests briefly. The next time the player opens the quest log, a short introduction explains Elite quests, once. A player already past Level 5 doesn't get it.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-CODEX-001 passes.
+
 ## **API Routes**
 
 All routes check the session and validate input with Zod. Every route that changes something returns the updated state plus a list of events (XP\_GAINED, LEVEL\_UP, NEW\_SKILL, SKILL\_LEVEL\_UP, QUEST\_COMPLETED, ACHIEVEMENT\_UNLOCKED, NEW\_OFFER), so the UI knows which moments to show. QUEST\_COMPLETED includes the activity name, and LEVEL\_UP lists the slots it opens. The limit of 20 completed quests is a display limit, not a game rule. Round 2 adds STREAK\_DAY\_MARKED, STREAK\_GRACE\_EARNED, STREAK\_GRACE\_USED and STREAK\_BROKEN. Round 3 sends ACHIEVEMENT\_UNLOCKED for every achievement, Challenge Accepted included, and ACHIEVEMENTS\_BACKFILLED for the one-time backfill.
@@ -596,4 +651,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/27/2026: v0.31. Round 8 is on hold (decided 12/27/2026). R7.3b is built after R7.4, so it also covers the upgrade screens.  
 > * 12/27/2026: v0.32. Notifications wait for the mobile app and aren't in Round 9 (decided 12/27/2026).  
 > * 12/27/2026: v0.33. Added R7.5: Boxing in the catalog (B-087, decided 12/27/2026).  
-> * 12/27/2026: v0.34. Added Round 9: R9.1 (rules and records) and R9.2 (finish yesterday in the app) (decided 12/27/2026).
+> * 12/27/2026: v0.34. Added Round 9: R9.1 (rules and records) and R9.2 (finish yesterday in the app) (decided 12/27/2026).  
+> * 12/28/2026: v0.35. Added Round 10: R10.1 (skill swaps), R10.2 (titles and recaps), R10.3 (daily focus), R10.4 (skill upkeep) and R10.5 (Codex). Avatars move to Round 11 (decided 12/28/2026).  
+> * 12/28/2026: v0.36. R10.5: the Codex opens from Level 5 to 12, its entries are approved, and Elite quests get an introduction in the quest log (decided 12/28/2026).

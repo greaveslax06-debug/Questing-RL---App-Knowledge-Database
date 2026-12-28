@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-28 -->
 
 # **Streak System**
 
-Version: 0.9  
+Version: 0.10  
 Status: Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/28/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -91,7 +91,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Filled-In Days**
 
 > * Streaks are worked out on the server from the day-by-day record.  
-> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored. From Round 9, news that yesterday broke a streak or used a Grace waits until the player has answered the question about finishing yesterday (decided 12/27/2026).  
+> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored. From Round 9, news that yesterday broke a streak or used a Grace waits until the player has answered the question about finishing yesterday (decided 12/27/2026). Older days are still judged, and on a Monday Forged Weekly\! shows the week that's ending until then. Known limit: streak news is sent once, so closing the app while the question is up loses the message about earlier days, never the streak itself (as built in R9).  
 > * When streaks first go live, each character's streak is worked out from every game day since the character was created, so days logged before then count (decided 12/04/2026).
 
 ## **Display**
@@ -131,4 +131,5 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/24/2026: v0.6. The MVP has two named streaks: Well Rested\!, counted from the first check-in, and Forged Weekly\!, 3 gym sessions a week, which appears after the first week with 3 (decided 12/24/2026).  
 > * 12/27/2026: v0.7. The streak-at-risk warning waits for the mobile app (decided 12/27/2026).  
 > * 12/27/2026: v0.8. News of a broken streak or a used Grace waits until the question about finishing yesterday is answered (decided 12/27/2026).  
-> * 12/27/2026: v0.9. Any physical activity will count toward Forged Weekly\!, once B-089 is built (decided 12/27/2026).
+> * 12/27/2026: v0.9. Any physical activity will count toward Forged Weekly\!, once B-089 is built (decided 12/27/2026).  
+> * 12/28/2026: v0.10. Details from the R9 build: what waits for the question about finishing yesterday.

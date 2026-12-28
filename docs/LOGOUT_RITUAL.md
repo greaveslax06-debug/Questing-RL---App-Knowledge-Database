@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-28 -->
 
 # **Logout Ritual**
 
-Version: 0.13  
+Version: 0.14  
 **Status:** Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/28/2026  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -15,7 +15,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 ## **MVP: End the Day (Round 4\)**
 
 > * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option.  
-> * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Each activity added there has the time it was done, which starts at Now and can be set to earlier that day (decided 12/25/2026). Buffs and debuffs join the recap in Round 6\.  
+> * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Each activity added there has the time it was done, which starts at Now and can be set to earlier that day (decided 12/25/2026). Buffs and debuffs join the recap in Round 6\. From Round 10, it also shows how the day's focus quests went (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026).  
 > * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * Skipping is always allowed and costs nothing.  
 > * After the logout log, a short close sums up the day, such as the XP earned, quests completed and the streak. Logging still works afterward: ending the day doesn't lock it. The day counts as ended once the player reaches the close. Between 12:00 and 3:00 AM, the late-night question is asked once, before the logout log, and its answer covers every log made in it. A yes after 3:00 AM is refused, because that day has closed (decided 12/14/2026).
@@ -56,6 +56,10 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * Only for the day right before, until midnight, and only once. Skipping doesn't use it up, but once finished it can't be reopened (decided 12/27/2026).  
 > * Everything added is saved together, up to 30 activities. A review shows the list before it saves, and nothing can be changed afterward. Adding nothing still finishes the day (decided 12/27/2026).  
 > * After a time zone change that skips a date, "yesterday" is the last date the player had (decided 12/27/2026).  
+> * When it can be finished, as built in Round 9: never between 12:00 and 3:00 AM, because the day that just ended is still open. A yesterday already filled in with Missed Day Entry can't be finished too, and a screen left open past midnight can't finish the next day by mistake.  
+> * Time zone changes, as built in Round 9: a move west lets the day be finished as soon as it closes, even before 3:00 AM, and a change after midnight closes the day at once. An added activity's time can't be before a quest picked that day, or later than now.  
+> * Effects, as built in Round 9: added activities earn buffs and debuffs by the player's level now. Their debuffs lower only what's logged later today, never what today's logs were already paid.  
+> * On screen, as built in Round 9: Escape counts as Skip, quest, achievement and mastery moments show on the close, and an upgrade question waits until the morning's questions and news are done.  
 > * The server assigns the previous day's date. The app never sends a date.  
 > * An added activity's time starts at the end of yesterday, so it counts toward every quest that was active then. The player can still pick morning, afternoon or another time that day. The time matters because a log counts toward a quest only if it was done after the quest was picked, and buffs depend on it too (decided 12/27/2026).  
 > * An Elite quest whose last day was yesterday waits while yesterday can still be finished, instead of ending at 3:00 AM. Yesterday's activities can complete it, but today's can't. If they don't, it ends when yesterday is finished or at midnight (decided 12/27/2026, \[PROGRESSION\]QUEST\_SYSTEM).  
@@ -110,4 +114,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/24/2026: v0.10. Missed Day Entry gives no buffs or debuffs (decided 12/24/2026).  
 > * 12/25/2026: v0.11. Activities added in the logout log can have the time they were done (B-083, decided 12/25/2026).  
 > * 12/27/2026: v0.12. Notifications wait for the mobile app, so the logout prompt and the login reminder aren't in Round 9\. Automatic logout and finishing yesterday's logout still are (decided 12/27/2026).  
-> * 12/27/2026: v0.13. Round 9 decided: a day the player didn't end closes at 3:00 AM for everyone, yesterday can be finished until midnight even after Skip, an added activity starts at the end of yesterday, and an Elite quest on its last day waits. Any yesterday can be finished, even one the player never opened the app on. The question comes first in the morning, and everything is reviewed and saved once (decided 12/27/2026).
+> * 12/27/2026: v0.13. Round 9 decided: a day the player didn't end closes at 3:00 AM for everyone, yesterday can be finished until midnight even after Skip, an added activity starts at the end of yesterday, and an Elite quest on its last day waits. Any yesterday can be finished, even one the player never opened the app on. The question comes first in the morning, and everything is reviewed and saved once (decided 12/27/2026).  
+> * 12/28/2026: v0.14. The day recap shows the daily focus from Round 10 (decided 12/28/2026), and details from the R9 build.
