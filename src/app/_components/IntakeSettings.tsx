@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   FREQUENCY_LABELS,
   LIMITATION_LABELS,
@@ -10,7 +9,7 @@ import {
   weightFromKg,
   type IntakeChange,
 } from "@/lib/intake";
-import type { ApiError, CharacterSheet, IntakeView, SettingsResponse } from "@/lib/types";
+import type { CharacterSheet, IntakeView, SettingsResponse } from "@/lib/types";
 import {
   INTAKE_SCREENS,
   INTAKE_SCREEN_TITLES,
@@ -20,42 +19,27 @@ import {
   useDeviceWeightUnit,
   type IntakeScreen,
 } from "./IntakeFields";
+import { saveSetting } from "./saveSetting";
 import { useSkillCatalog } from "./SkillChooser";
-import { Button, Card, ErrorNotice, Panel, buttonClass } from "./ui";
+import { WaitingRow } from "./WaitingRow";
+import { Button, Card, ErrorNotice, Panel } from "./ui";
 
 // The intake after character creation: the card for characters made before it, and the
 // answers on the Settings screen, where each can be changed and the optional ones deleted.
 
-/** Saves intake answers. Gives the updated character, or the message to show. */
-export async function saveIntake(
-  change: IntakeChange,
-): Promise<{ ok: true; response: SettingsResponse } | { ok: false; message: string }> {
-  try {
-    const res = await fetch("/api/character/intake", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(change),
-    });
-    const body = (await res.json().catch(() => null)) as SettingsResponse | ApiError | null;
-    if (res.ok && body && "character" in body) return { ok: true, response: body };
-    return { ok: false, message: body && "error" in body ? body.error.message : "That didn't save. Try again." };
-  } catch {
-    return { ok: false, message: "Couldn't reach the guild hall. Check your connection and try again." };
-  }
-}
+/** Saves intake answers. */
+export const saveIntake = (change: IntakeChange) => saveSetting("/api/character/intake", change);
 
 /** Shown until a character made before the intake answers it. It never blocks play. */
 export function IntakeCard() {
   return (
-    <Panel tone="accent" className="flex items-center justify-between gap-3">
-      <div className="flex flex-col gap-1">
-        <p className="font-semibold">Complete your character</p>
-        <p className="text-sm">A few questions, so your training fits you. Answer whenever you&apos;re ready.</p>
-      </div>
-      <Link href="/complete-character" className={buttonClass("primary", "sm", "shrink-0")}>
-        Begin
-      </Link>
-    </Panel>
+    <WaitingRow
+      icon="writing"
+      title="Complete your character"
+      line="A few questions, so your training fits you. Answer whenever you're ready."
+      action="Begin"
+      href="/complete-character"
+    />
   );
 }
 

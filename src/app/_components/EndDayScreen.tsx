@@ -119,7 +119,7 @@ function LogoutLog(props: {
               {saving ? "Closing the day…" : "That's everything, end the day"}
             </Button>
           </Panel>
-          {today.missedDays.length > 0 && <MissedDayLink days={today.missedDays} from="end-day" />}
+          {today.missedDays.length > 0 && <MissedDayLink days={today.missedDays} />}
         </Logbook>
       )}
     </div>

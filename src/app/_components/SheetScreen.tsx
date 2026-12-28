@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatTimeZone } from "@/lib/format";
 import { withCurrentStreaks } from "@/lib/streaks";
 import type { CharacterSheet, GameEvent } from "@/lib/types";
+import { AvatarQuestion } from "./AvatarPicker";
 import { FocusChooser, useFocusQuestion } from "./DailyFocus";
 import { useCharacterSheet } from "./GameState";
 import { YesterdayQuestion } from "./FinishYesterday";
@@ -18,7 +19,8 @@ export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
  * them loads the sheet, so any of them can be the one that asks about yesterday, then shows a new
- * day's moments, a recap that hasn't been opened yet, the morning check-in, the day's focus, and the time zone line.
+ * day's moments, a recap that hasn't been opened yet, the morning check-in, the day's focus, an
+ * avatar for a character without one, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -47,7 +49,8 @@ export function SheetScreen(props: {
   const showRecap = !asking && events.length === 0 && recap !== null;
   const quiet = !asking && events.length === 0 && !showRecap;
   const askFocus = quiet && !morning.open && focusQuestion.asking;
-  const ready = quiet && !morning.open && !askFocus;
+  const askAvatar = quiet && !morning.open && !askFocus && sheet.avatar === null;
+  const ready = quiet && !morning.open && !askFocus && !askAvatar;
   const showGuide = ready && props.questGuide === true && sheet.modifyQuests.guideDue;
   const showEliteGuide = ready && !showGuide && props.eliteGuide === true && sheet.eliteGuide !== null;
   const settled = ready && !showGuide && !showEliteGuide;
@@ -78,6 +81,7 @@ export function SheetScreen(props: {
           onGone={reload}
         />
       )}
+      {askAvatar && <AvatarQuestion look={sheet.look} onUpdate={updateSheet} />}
       {showGuide && <QuestGuide xp={sheet.modifyQuests.xp} onDone={updateSheet} />}
       {showEliteGuide && <EliteGuide guide={sheet.eliteGuide!} onDone={updateSheet} />}
       {props.children(sheet, updateSheet, reload, settled)}

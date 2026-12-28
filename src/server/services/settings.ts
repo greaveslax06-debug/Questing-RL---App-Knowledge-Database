@@ -15,6 +15,7 @@ import {
 } from "@/server/services/intake";
 import { interestNames } from "@/server/services/skills";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, type Tx } from "@/server/services/tx";
+import type { Avatar } from "@/lib/avatars";
 import type { DaySettingsInput } from "@/lib/character";
 import type { IntakeChange } from "@/lib/intake";
 import type { CharacterResponse, GameEvent, SettingsOutcome } from "@/lib/types";
@@ -33,6 +34,17 @@ export async function changeSleepSchedule(userId: string, input: DaySettingsInpu
     const current = await tx.character.findUniqueOrThrow({ where: { id }, select: { bedtime: true, wakeTime: true } });
     if (current.bedtime === input.bedtime && current.wakeTime === input.wakeTime) return "NOTHING_CHANGED";
     await tx.character.update({ where: { id }, data: { bedtime: input.bedtime, wakeTime: input.wakeTime } });
+    return "SAVED";
+  });
+}
+
+/** PATCH: choose an avatar, or switch to another. It's free, and changes nothing but the look. */
+export async function changeAvatar(userId: string, avatar: Avatar, now: Date): Promise<Result> {
+  return saveSettings(userId, now, async (tx) => {
+    const { id } = await lockCharacter(tx, userId);
+    const current = await tx.character.findUniqueOrThrow({ where: { id }, select: { avatar: true } });
+    if (current.avatar === avatar) return "NOTHING_CHANGED";
+    await tx.character.update({ where: { id }, data: { avatar } });
     return "SAVED";
   });
 }

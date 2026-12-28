@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formatAmount, formatTimeLeft } from "@/lib/format";
 import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
-import { Card, ChevronIcon, InlineIcon, cx, type GameIconName } from "./ui";
+import { ActivityBadge, Card, ChevronIcon, IconBadge, cx, type GameIconName } from "./ui";
 
 // The active buffs and debuffs on the Character tab (docs/BUFFS_DEBUFFS.md, Display). The server
 // decides what's active and when it ends; this only counts down to it.
@@ -21,10 +21,10 @@ export function Effects({ effects }: { effects: EffectView[] }) {
   const active = effects.filter((e) => Date.parse(e.endsAt) > now);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Buffs and debuffs</h2>
+      <h2 className="sr-only">Buffs and debuffs</h2>
       {active.length === 0 ? (
-        <p className="text-sm text-quiet">
-          None right now. Meditate, train or spend time outdoors, and what you do next earns more.
+        <p className="text-center text-sm text-quiet">
+          No buffs right now. Meditate, train or spend time outdoors, and what you do next earns more.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -41,21 +41,30 @@ export function Effects({ effects }: { effects: EffectView[] }) {
 
 export const effectIcon = (kind: EffectView["kind"]): GameIconName => (kind === "BUFF" ? "star" : "leaf");
 
+/** The icon of what earned a buff last, a moon for a night's sleep, and a grey leaf for a debuff. */
+function EffectBadge({ effect }: { effect: EffectView }) {
+  const log = effect.earnedBy.at(-1);
+  if (effect.kind === "DEBUFF") return <IconBadge icon="leaf" tone="tone-vitality" />;
+  if (effect.checkIn) return <IconBadge icon="moon" tone="tone-knowledge" />;
+  return log ? <ActivityBadge art={log.art} /> : <IconBadge icon="star" tone="tone-gold" />;
+}
+
 function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
   return (
-    <Card as="details" padding="sm" className="group">
-      <summary className="flex cursor-pointer list-none items-start gap-2">
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="font-semibold">
-              <InlineIcon name={effectIcon(effect.kind)} className={effect.kind === "BUFF" ? "text-accent" : "text-quiet"} />
-              {effect.name}
-            </span>
-            <span className="shrink-0 text-xs text-quiet">{formatTimeLeft(Date.parse(effect.endsAt) - now)}</span>
+    <Card as="details" className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-3">
+        <EffectBadge effect={effect} />
+        {/* The time left goes under the text on the smallest phones. */}
+        <span className="flex min-w-0 flex-1 flex-col phone:flex-row phone:items-center phone:gap-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-semibold">{effect.name}</span>
+            <span className="text-sm text-quiet">{effect.does}</span>
           </span>
-          <span className={cx("text-sm", effect.kind === "BUFF" && "text-accent")}>{effect.does}</span>
+          <span className={cx("shrink-0 text-sm font-semibold", effect.kind === "BUFF" ? "text-good" : "text-quiet")}>
+            {formatTimeLeft(Date.parse(effect.endsAt) - now)}
+          </span>
         </span>
-        <ChevronIcon className="mt-0.5 size-5 text-quiet group-open:rotate-180" />
+        <ChevronIcon className="size-5 text-quiet group-open:rotate-180" />
       </summary>
       <div className="mt-2 flex flex-col gap-1 text-sm">
         {effect.note && <p className="italic text-quiet">{effect.note}</p>}

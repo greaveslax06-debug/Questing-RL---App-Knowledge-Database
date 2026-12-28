@@ -69,6 +69,7 @@ function unlockLines(u: LevelUnlocksView): string[] {
   if (u.title === "FIRST") lines.push("The realm gives you a title, for the path you walk most.");
   if (u.title === "HIGHER") lines.push("Your title grows grander.");
   if (u.title === "FINAL") lines.push("Your title reaches its highest form.");
+  if (u.avatarLook) lines.push("Your avatar wears a new look, earned on the road.");
   const pages = laterPages(u);
   if (pages.length > 0) {
     lines.push(`${pages.length === 1 ? "A new entry opens" : "New entries open"} in Kren's Codex: ${formatList(pages)}.`);
@@ -84,9 +85,9 @@ export function upgradesUnlock(upgrades: LevelUnlocksView["questUpgrades"]): str
 }
 
 /** What the next unlock line says about titles and recaps. */
-export function journeyUnlocks({ title, recap }: LevelUnlocksView): string[] {
+export function journeyUnlocks({ title, avatarLook, recap }: LevelUnlocksView): string[] {
   const titles = { FIRST: "your first title", HIGHER: "a grander title", FINAL: "your highest title" };
-  return [...(title ? [titles[title]] : []), ...(recap ? ["a recap of your journey"] : [])];
+  return [...(title ? [titles[title]] : []), ...(avatarLook ? ["a new look for your avatar"] : []), ...(recap ? ["a recap of your journey"] : [])];
 }
 
 /** What the next unlock line says about the Codex. */

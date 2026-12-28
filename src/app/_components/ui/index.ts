@@ -1,5 +1,6 @@
 // Shared components. Every screen builds from these and the theme tokens in globals.css.
-export { ActivityBadge, ActivityIcon, AttributeBadge, AttributeIcon, attributeBarTone, toneClass } from "./ActivityIcon";
+export { ActivityBadge, ActivityIcon, AttributeBadge, AttributeIcon, IconBadge, attributeBarTone, toneClass } from "./ActivityIcon";
+export { AvatarArch, AvatarImage } from "./AvatarArch";
 export { Button, IconButton, RowButton, ToggleButton, buttonClass } from "./Button";
 export type { ButtonSize, ButtonVariant } from "./Button";
 export { Card } from "./Card";

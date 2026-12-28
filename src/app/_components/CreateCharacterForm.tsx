@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CHARACTER_NAME_MAX_LENGTH, MAX_STARTER_SKILLS, createCharacterInput } from "@/lib/character";
+import type { Avatar } from "@/lib/avatars";
 import { CATEGORIES } from "@/lib/categories";
 import { formatTimeZone } from "@/lib/format";
 import { refillStarterPicks, starterSuggestions, type IntakeChange } from "@/lib/intake";
 import type { ApiError, YearRange } from "@/lib/types";
+import { AvatarPicker, PICK_AN_AVATAR } from "./AvatarPicker";
 import { SleepLength, TimeField, detectTimeZone } from "./DayFields";
 import {
   EMPTY_DRAFT,
@@ -19,16 +21,16 @@ import {
   type IntakeScreen,
 } from "./IntakeFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Card, Chip, Eyebrow, Input, GameIcon, InlineIcon } from "./ui";
+import { Card, Chip, Eyebrow, Input, GameIcon, InlineIcon, cx } from "./ui";
 
-// Six short steps: name, the three intake screens, starter skills, your day. Every question
+// Six short steps: avatar and name, the three intake screens, starter skills, your day. Every question
 // says why it's asked (docs/CHARACTER_CREATION.md, Design Rules). The server checks
 // everything again.
 
 const STEPS = ["name", ...INTAKE_SCREENS, "skills", "day"] as const;
 type Step = (typeof STEPS)[number];
 const STEP_TITLES: Record<Step, string> = {
-  name: "Name",
+  name: "Avatar and name",
   ...INTAKE_SCREEN_TITLES,
   skills: "Starter skills",
   day: "Your day",
@@ -40,6 +42,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
   const step = STEPS[stepIndex];
+  const [avatar, setAvatar] = useState<Avatar | null>(null);
   const [name, setName] = useState("");
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   /** The checked answers of each intake screen passed so far. */
@@ -64,6 +67,10 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
 
   function next() {
     setError(null);
+    if (step === "name" && avatar === null) {
+      setError(PICK_AN_AVATAR);
+      return;
+    }
     if (step === "name" && trimmedName.length === 0) {
       setError("Your character needs a name.");
       return;
@@ -98,6 +105,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
   async function submit() {
     setError(null);
     const input = {
+      avatar,
       name,
       intake,
       starterSkillIds: picks,
@@ -137,15 +145,27 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
         <Eyebrow strong>
           Step {stepIndex + 1} of {STEPS.length}: {STEP_TITLES[step]}
         </Eyebrow>
-        <h1 className="text-4xl font-bold">Create your character</h1>
+        <h1 className={cx("text-4xl font-bold", step === "name" && "text-center")}>
+          {step === "name" ? "Who's setting out?" : "Create your character"}
+        </h1>
       </header>
 
       {step === "name" && (
         <section className="flex flex-col gap-2">
-          <label htmlFor="name" className="font-semibold">
-            What do they call you, adventurer?
+          <AvatarPicker
+            picked={avatar}
+            look={1}
+            onPick={(next) => {
+              setAvatar(next);
+              setError(null);
+            }}
+          />
+          <p className="text-sm text-quiet">
+            Your avatar stands on your character sheet. It&apos;s only a look, and you can switch any time in Settings.
+          </p>
+          <label htmlFor="name" className="mt-2 font-semibold">
+            Character name
           </label>
-          <p className="text-sm text-quiet">Your character&apos;s name appears on your character sheet.</p>
           <Input
             id="name"
             value={name}
@@ -258,7 +278,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
       <StepButtons
         error={error}
         onBack={stepIndex > 0 ? () => goTo(stepIndex - 1) : null}
-        next={step !== "day" ? "Next" : saving ? "Forging your character…" : "Begin the adventure"}
+        next={step !== "day" ? "Continue" : saving ? "Forging your character…" : "Begin the adventure"}
         onNext={step === "day" ? submit : next}
         busy={saving}
       />

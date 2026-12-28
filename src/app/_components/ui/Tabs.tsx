@@ -29,7 +29,7 @@ export function Tabs<Id extends string>(props: {
           aria-selected={props.selected === t.id}
           onClick={() => props.onSelect(t.id)}
           className={cx(
-            "relative min-h-touch rounded-md px-1 py-2 text-sm font-semibold",
+            "relative min-h-touch rounded-md px-1 py-2 text-xs font-semibold phone:text-sm",
             props.selected === t.id ? "text-accent chosen" : "text-quiet hover:text-foreground",
           )}
         >

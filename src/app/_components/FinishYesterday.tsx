@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatGameDate, formatWeekday } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
-import { Button, ErrorNotice, MomentDialog, InlineIcon, buttonClass } from "./ui";
+import { Button, ErrorNotice, MomentDialog } from "./ui";
 
 // The ways into finishing yesterday's logout (docs/LOGOUT_RITUAL.md): the question that comes
 // before anything else in the morning, and the link that stays on the character sheet until
@@ -76,17 +75,3 @@ export function YesterdayQuestion(props: {
   );
 }
 
-/** The way back after Skip, on the character sheet until midnight. */
-export function FinishYesterdayLink({ yesterday }: { yesterday: Yesterday }) {
-  return (
-    <div className="flex flex-col gap-1 text-center">
-      <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("secondary", "md")}>
-        <InlineIcon name="reading" />
-        Finish yesterday
-      </Link>
-      <p className="text-sm text-quiet">
-        {formatWeekday(yesterday.gameDate)} is open until midnight, and what you add still counts toward your quests.
-      </p>
-    </div>
-  );
-}

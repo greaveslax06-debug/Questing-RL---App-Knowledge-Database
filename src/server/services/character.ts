@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
+import { avatarLook } from "@/server/game/avatars";
 import { characterSummary, fillSkillSlot, starterSkillSlots } from "@/server/game/character";
 import { skillProgress } from "@/server/game/levels";
 import {
@@ -146,6 +147,7 @@ export async function createCharacter(
         data: {
           userId,
           name: input.name,
+          avatar: input.avatar,
           timeZone: input.timeZone,
           bedtime: input.bedtime,
           wakeTime: input.wakeTime,
@@ -512,6 +514,8 @@ export async function getCharacterSheet(
 
   return {
     name: character.name,
+    avatar: character.avatar,
+    look: avatarLook(summary.progress.level),
     title,
     character: summary.progress,
     gameDate,

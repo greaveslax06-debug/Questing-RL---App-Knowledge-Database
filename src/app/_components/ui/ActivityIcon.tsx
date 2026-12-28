@@ -1,5 +1,6 @@
 import { activityIconName, attributeTone, type ActivityArt, type AttributeTone } from "@/lib/activityArt";
 import { cx } from "./cx";
+import type { GameIconName } from "./drawings";
 import { GameIcon } from "./icons";
 import type { ProgressTone } from "./ProgressBar";
 
@@ -52,6 +53,15 @@ export function ActivityBadge({ art, size = "md" }: { art: ActivityArt; size?: B
 export function AttributeIcon({ attribute, className = "size-5" }: { attribute: string; className?: string }) {
   const tone = attributeTone(attribute);
   return tone && <GameIcon name={tone} className={cx("text-tone", TONE_CLASS[tone], className)} />;
+}
+
+/** Any icon on a round badge, in a tone from the theme (`tone-gold`), for a row on the character sheet. */
+export function IconBadge({ icon, tone }: { icon: GameIconName; tone: string }) {
+  return (
+    <span className={cx("flex shrink-0 items-center justify-center rounded-full badge", BADGE.md.ring, tone)}>
+      <GameIcon name={icon} className={BADGE.md.icon} />
+    </span>
+  );
 }
 
 /** An attribute's own icon on a round badge. */
