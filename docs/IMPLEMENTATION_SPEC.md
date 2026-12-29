@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-29 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.42  
+Version: 0.43  
 Status: Draft  
-Last Updated: 12/28/2026  
+Last Updated: 12/29/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -646,18 +646,152 @@ Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Ro
 ### **R11.6: Say less**
 
 > * The app's text gets shorter on every screen, following Core Design Principle \#5 in \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES (B-096, decided 12/28/2026).  
-> * Don't start until the approved list is in this spec. It sets each current line beside its shorter version, and Travis approves it first. It's written after R11.5, so it covers the screens as they are then.  
+> * The approved list is below, under R11.6: The approved lines (approved 12/29/2026). It covers the screens as they are after R11.5. Change only the lines on it, and tell Travis about any other long line instead of rewriting it.  
 > * Most reasons move behind a tap on the line they explain, using one shared component. It works with a keyboard and a screen reader, and it's at least 44 pixels to touch.  
-> * Lines that explain how something works show in full the first time and short after that, on each device (proposed).  
-> * Health and safety lines, privacy lines and warnings before something is deleted or taken back keep their full wording.  
+> * Lines that explain how something works show in full the first time and short after that, on each device (decided 12/29/2026).  
+> * Health and safety lines, privacy lines and warnings before something is deleted or taken back keep their full wording. So does the connection error (decided 12/29/2026).  
 > * Tests that check exact text are updated to match. From then on, every new screen follows the same rules.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-LOOK-002 passes, and every line on the approved list is in the app.
 
+### **R11.6: The approved lines**
+
+Travis approved this list on 12/29/2026. Each line shows the text in the app after R11.5, then its shorter version. Square brackets mark the parts that change, such as a number, a day or a skill. Where a reason moves behind a tap, its text is given. "Full text the first time only" means once on each device. Number 110, the connection error, was left out on purpose: it keeps its full wording, because it tells people what to do.
+
+> * 1\. Sign-in. Now: "Your real life is the game world. Every walk, study block and gym session moves your adventurer forward." Shorter: "Every walk, study block and workout moves your adventurer forward." The rest is dropped.  
+> * 2\. Sign-in. Now: "New here? Your character awaits. Returning? Your quest log is right where you left it." Shorter: no line at all.  
+> * 3\. Create character. Now: "Your avatar stands on your character sheet. It's only a look, and you can switch any time in Settings." Shorter: "Switch any time in Settings." The rest is dropped.  
+> * 4\. Create character. Now: "Your age helps us pace workouts so you recover well." Shorter: "Helps us pace your workouts."  
+> * 5\. Create character. Now: "Saved for hydration and nutrition targets later on. It doesn't change your training." Shorter: "For hydration and nutrition targets later on." Behind a tap: It doesn't change your training.  
+> * 6\. Create character. Now: "Answer for how things are now. It tells us how much training is right for you, so your usual workout never counts as too much." Shorter: "Answer for how things are now." Behind a tap: It tells us how much training is right for you, so your usual workout never counts as too much.  
+> * 7\. Create character. Now: "Gym, bodyweight or climbing. It sets where your Strength training starts." Shorter: "Gym, bodyweight or climbing." Behind a tap: It sets where your Strength training starts.  
+> * 8\. Create character. Now: "Walking, running, cycling, swimming or sports. It sets where your Endurance training starts." Shorter: "Walking, running, cycling, swimming or sports." Behind a tap: It sets where your Endurance training starts.  
+> * 9\. Create character. Now: "Pick 1 to \[3\]. They help us suggest skills and quests you'll enjoy." Shorter: "Pick 1 to \[3\]. They shape your skills and quests."  
+> * 10\. Create character. Now: "Pick 1 to \[5\] skills you want to master, from any part of life. Your quests are drawn from them first. Any slots you leave open can be filled later, whenever you're ready." Shorter: "Pick 1 to \[5\] skills to master." Behind a tap: Your quests are drawn from these first. You can fill open slots later.  
+> * 11\. Create character. Now: "We started you off from your interests. Tap any to remove it." Shorter: "Picked from your interests. Tap to remove."  
+> * 12\. Create character. Now: "Each day of your adventure runs from midnight to midnight, local time. This comes from your device and keeps up with you when you travel." Shorter: "Your days run midnight to midnight." Behind a tap: Your time zone comes from your device and keeps up with you when you travel.  
+> * 13\. Create character. Now: "Your standing target for rest. It doesn't change when your day begins, and you can change it later." Shorter: "Your target for rest. Change it any time." Behind a tap: It doesn't change when your day begins.  
+> * 14\. Avatar question. Now: "Give your character a face. It's only a look, and you can switch any time in Settings." Shorter: "Give your character a face. Switch any time in Settings." The rest is dropped.  
+> * 15\. Settings. Now: "It's only a look, so switch as often as you like. Your level, title and quests stay the same." Shorter: "Switch as often as you like." Behind a tap: It's only a look. Your level, title and quests stay the same.  
+> * 16\. Settings. Now: "Your usual sleep. It applies straight away and doesn't change when your day begins: that's always midnight, in the time zone of your device." Shorter: "Your usual sleep. It applies straight away." Behind a tap: Your day always begins at midnight, in the time zone of your device.  
+> * 17\. Settings. Now: "You're signed in with Google. Your character and quests will be here when you return." Shorter: "Signed in with Google." The rest is dropped.  
+> * 18\. Settings. Now: "Only you can see these. A changed answer counts from today on, and past days stay as they were." Shorter: "Only you can see these. Changes count from today on." Behind a tap: Past days stay as they were.  
+> * 19\. Character. Now: "\[Mon, Dec 28\] · \[1,240\] XP earned in total · \[18\] quests completed" Shorter: "\[Mon, Dec 28\] · \[1,240\] XP · \[18\] quests"  
+> * 20\. Character. Now: "A few questions, so your training fits you. Answer whenever you're ready." Shorter: "A few questions, so your training fits you." The rest is dropped.  
+> * 21\. Character. Now: "Log any activity today to light your fire." Shorter: "Log anything today to light it."  
+> * 22\. Character. Now: "Your fire is lit. Log any activity today to keep it burning." Shorter: "Log anything today to keep it burning."  
+> * 23\. Character. Now: "Log any activity today to keep your streak going." Shorter: "Log anything today to keep it going."  
+> * 24\. Character. Now: "Today counts toward your streak." Shorter: "Today counts."  
+> * 25\. Character. Now: "Last night counts toward your streak." Shorter: "Last night counts."  
+> * 26\. Character. Now: "A check-in of Decent or better keeps your streak going." Shorter: "Decent or better keeps it going."  
+> * 27\. Character. Now: "Rough nights happen. Tonight is another chance." Shorter: "Tonight is another chance."  
+> * 28\. Character. Now: "\[3\] of \[3\] this week. This week counts toward your streak." Shorter: "\[3\] of \[3\] this week" beside a check mark.  
+> * 29\. Character. Now: "\[2\] of \[3\] this week. Each day with 30 minutes at the gym counts." Shorter: "\[2\] of \[3\] this week" Behind a tap: Each day with 30 minutes at the gym counts.  
+> * 30\. Character. Now: "Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed \[day\], so your streak lives on." Shorter: "Each Grace covers one missed \[day\]." Full text the first time only.  
+> * 31\. Character. Now: "No buffs right now. Meditate, train or spend time outdoors, and what you do next earns more." Shorter: "No buffs right now." Behind a tap: Meditate, train or spend time outdoors, and what you do next earns more.  
+> * 32\. Character. Now: "\[Sunday\] is open until midnight, and it still counts." Shorter: "Open until midnight."  
+> * 33\. Character. Now: "Did something on \[Sat, Dec 26\] that isn't here yet? It still counts." Shorter: "Something missing on \[Sat, Dec 26\]? It still counts."  
+> * 34\. Character. Now: "Did something in the last few days that isn't here yet? It still counts." Shorter: "Something missing lately? It still counts."  
+> * 35\. Character. Now: "Choose how the quest you accepted begins." Shorter: "Choose how it begins."  
+> * 36\. Character. Now: "Add what's left to tell, then see how your day went." Shorter: no line at all. Full text the first time only.  
+> * 37\. Character. Now: "You've ended today. Anything else you do still counts." Shorter: "Day ended. New logs still count."  
+> * 38\. Character. Now: "Next unlock: Level \[5\] brings \[4\] cards to choose from in every new quest offer" Shorter: "Level \[5\]: \[4\] cards per offer" Behind a tap: The full line, with everything the level brings.  
+> * 39\. Character. Now: "Next unlock: Level \[13\] brings skill upkeep, where unused skills slowly fade" Shorter: "Level \[13\]: skill upkeep" Behind a tap: The full line, with everything the level brings.  
+> * 40\. Attributes. Now: "\[9\] logs in the last \[30\] days, \[4.5 hours\] in all. Up from \[1\]." Shorter: "\[9\] logs in \[30\] days, \[4.5 hours\]. Up from \[1\]."  
+> * 41\. XP bar. Now: "\[40\] XP owed from a corrected log. Earn it back, and your progress toward the next level resumes." Shorter: "\[40\] XP owed" Behind a tap: It's from a corrected log. Earn it back, and your progress toward the next level resumes.  
+> * 42\. Achievements. Now: "Your deeds will be recorded here. Complete quests, keep your streak and grow your skills, and the achievements you're working toward will appear." Shorter: "Your achievements will appear here." The rest is dropped.  
+> * 43\. Codex. Now: "The Codex is still sealed. Keep leveling up, and Kren will open it to you." Shorter: "Still sealed. Kren opens it as you level up."  
+> * 44\. Sleep check-in. Now: "One tap is all it takes, any time before midnight." Shorter: no line at all. Full text the first time only.  
+> * 45\. Sleep check-in. Now: "Well Rested: \[+10% XP\]. Change it any time before midnight, and it counts from your next deed." Shorter: "Well Rested: \[+10% XP\]" Behind a tap: Change it any time before midnight. It counts from your next log.  
+> * 46\. Sleep check-in. Now: "Rough nights happen to every adventurer. Go gently today." Shorter: "Rough nights happen. Go gently today."  
+> * 47\. Daily focus. Now: "Choose up to \[3\] quests to keep in sight." Shorter: "Choose up to \[3\]."  
+> * 48\. Daily focus. Now: "You've already finished \[1\]. Choose up to \[2\] more." Shorter: "\[1\] done. Choose up to \[2\] more."  
+> * 49\. Daily focus. Now: "Keep up to \[3\] quests here until midnight" Shorter: "Up to \[3\] quests" Full text the first time only.  
+> * 50\. Log. Now: "Nothing logged yet today. Every step counts." Shorter: "Nothing logged yet." The rest is dropped.  
+> * 51\. Log. Now: "Filled in with what your quest still needs. Change it if you did a different amount." Shorter: "What your quest still needs." Full text the first time only.  
+> * 52\. Log. Now: "Up to \[120 minutes\] in one log." Shorter: "Up to \[120 minutes\]"  
+> * 53\. Log. Now: "You've logged this activity \[twice\] \[today\]. Log another? Total \[today\]: \[3\]." Shorter: "Logged \[twice\] \[today\]. Add another?"  
+> * 54\. Log. Now: "This day is still open for a little while, so you can change its logs." Shorter: "Still open for changes."  
+> * 55\. Log. Now: "Nothing matches that yet. Try another word, or browse below." Shorter: "No match. Try another word, or browse below."  
+> * 56\. Log. Now: "That's more than one log can hold (up to \[120 minutes\]). Split a long session into more than one log." Shorter: "One log holds up to \[120 minutes\]. Split longer sessions."  
+> * 57\. Log. Now: "You've already earned XP twice today from \[Guitar\]. Anything past that goes toward quests only." Shorter: "\[Guitar\]: quests only from here" Behind a tap: You've already earned XP twice today from \[Guitar\], so anything past that goes toward quests.  
+> * 58\. Log. Now: "You've earned today's character XP from activities. Quests can still give more." Shorter: "Activity XP is full for today" Behind a tap: You've earned today's character XP from activities. Quests can still give more.  
+> * 59\. Log. Now: "Your \[body\] has done more than a full day's work, so \[some of these logs\] gave less XP. Rest is part of the journey too." Shorter: "Less XP: your \[body\] needs rest" Behind a tap: The full line as it is now.  
+> * 60\. After a log. Now: "Level up\! You reached Level \[5\]." Shorter: "Level \[5\]\!"  
+> * 61\. After a log. Now: "New skill\! \[Guitar\] reached Mastery 1." Shorter: "New skill: \[Guitar\]"  
+> * 62\. After a log. Now: "Mastery up\! \[Guitar\] reached Mastery \[3\]." Shorter: "\[Guitar\]: Mastery \[3\]\!"  
+> * 63\. After a log. Now: "Attribute up\! \[Strength\] is now \[4\]." Shorter: "\[Strength\]: \[4\]\!"  
+> * 64\. After a log. Now: "New quest cards await in your quest log." Shorter: "New quest cards are ready."  
+> * 65\. After a log. Now: "Your \[Running\] quest is back in your quest log, with the progress it still has." Shorter: "Your \[Running\] quest is back in your quest log." The rest is dropped.  
+> * 66\. After a log. Now: "Your \[Running\] quest now pays \[8\] XP instead of \[10\]." Shorter: "\[Running\] quest: now \[8\] XP, was \[10\]"  
+> * 67\. After a log. Now: "That day has now closed, so this counts for today." Shorter: "That day closed, so this counts for today."  
+> * 68\. After a log. Now: "\[Focused\] begins: \[+10% XP\] \[until 4:00 PM\]. It starts with your next deed." Shorter: "\[Focused\]: \[+10% XP\] \[until 4:00 PM\], from your next log"  
+> * 69\. After a log. Now: "\[Focused\] ran from \[2:00 PM\] to \[4:00 PM\]: \[+10% XP\] for what you did in that time." Shorter: "\[Focused\]: \[+10% XP\], \[2:00 PM\] to \[4:00 PM\]"  
+> * 70\. Quest log. Now: "Quest accepted. Activities you log from now on count toward it." Shorter: "Quest accepted. Logs count from now on."  
+> * 71\. Quest log. Now: "Some of your cards are from an earlier day. Trade them for new ones, or keep them. Quests you've accepted stay either way." Shorter: "Quests you've accepted stay either way." Behind a tap: Some of your cards are from an earlier day. Trade them for new ones, or keep them.  
+> * 72\. Quest log. Now: "This quest has been waiting for you. Keep it for as long as you like, or swap it for new cards." Shorter: "Keep it, or swap it for new cards." The rest is dropped. "Swapping lets its progress go." stays in full.  
+> * 73\. Quest log. Now: "This quest begins once you've answered its upgrade." Shorter: "Waiting for your answer."  
+> * 74\. Quest log. Now: "You've earned a breather. New Elite quest cards arrive on \[Jan 3\]." Shorter: "New Elite cards on \[Jan 3\]."  
+> * 75\. Quest log. Now: "No Elite quests are left to offer right now. New ones arrive as your other quests move on." Shorter: "No Elite quests right now." Behind a tap: New ones arrive as your other quests move on.  
+> * 76\. Quest log. Now: "You've done so much today that no new quests are left to offer. Fresh ones arrive with the new day." Shorter: "That's all for today. New quests tomorrow." Behind a tap: You've done so much today that no new quests are left to offer.  
+> * 77\. Quest log. Now: "Today's session is done. Each day counts once, so the next one waits for tomorrow." Shorter: "Today's session is done." Behind a tap: Each day counts once, so the next one waits for tomorrow.  
+> * 78\. Quest log. Now: "Did more on \[Sunday\] than you logged? Add it before midnight, and it can still complete this quest. What you do today can't." Shorter: "Did more on \[Sunday\]? Add it before midnight." Behind a tap: It can still complete this quest. What you do today can't.  
+> * 79\. Quest cards. Now: "Rerolls left today: \[2\] of \[3\]" Shorter: "Rerolls: \[2\] of \[3\]"  
+> * 80\. Quest cards. Now: "Your \[body\] has already done a full day's work, so this quest will pay less today." Shorter: "Pays less today" Behind a tap: The full line as it is now.  
+> * 81\. Quest cards. Now: "You're already on a quest for this activity. Finish or drop that one first, then this card can be yours." Shorter: "You're already on this quest. Finish or drop it first."  
+> * 82\. Quest cards. Now: "You've already shaped a quest from this activity today. Choose another, or come back tomorrow." Shorter: "Already used today. Choose another activity."  
+> * 83\. Quest upgrade. Now: "This quest can become a greater one. It asks for more and pays more. Choose how it begins." Shorter: "Asks for more, pays more." Full text the first time only.  
+> * 84\. Quest upgrade. Now: "The upgrade it was offered isn't open to you right now, so it begins as you picked it." Shorter: "It begins as you picked it." Behind a tap: The upgrade it was offered isn't open to you right now.  
+> * 85\. Modify a card. Now: "Any change makes it a flat \[10\] XP. Reset card brings back the quest you were dealt." Shorter: "Any change makes it \[10\] XP." Behind a tap: Reset card brings back the quest you were dealt.  
+> * 86\. Modify a card. Now: "You can change an Elite quest's activity, but not its target." Shorter: "You can change the activity, not the target."  
+> * 87\. Modify a card. Now: "Nothing matches that yet. Try another word, or look by attribute or skill." Shorter: "No match. Try another word, or look by attribute or skill."  
+> * 88\. Create a quest. Now: "Tap an attribute or a skill on your character sheet to create a quest for it." Shorter: "Tap an attribute or skill on your character sheet."  
+> * 89\. Create a quest. Now: "The one you accept fills your first open \[quest\] slot. These cards wait here until you're ready." Shorter: "Fills your first open \[quest\] slot." Behind a tap: These cards wait here until you're ready.  
+> * 90\. Create a quest. Now: "Those cards are no longer on the table. New ones are ready when you are." Shorter: "Those cards are gone. New ones are ready."  
+> * 91\. Skill slots. Now: "\[Guitar\] keeps its mastery, out of sight, and still grows whenever you log it. You'll see it all again when it's back in a slot." Shorter: "\[Guitar\] keeps its mastery and still grows." Behind a tap: It's out of sight until it's back in a slot.  
+> * 92\. Skill slots. Now: "Quests you've accepted for \[Guitar\] stay. Cards for it that you haven't picked make way for others." Shorter: "Its accepted quests stay." Behind a tap: Cards for it that you haven't picked make way for others.  
+> * 93\. Skill slots. Now: "No skills match that yet. Try another word, or browse below." Shorter: "No match. Try another word, or browse below."  
+> * 94\. End the day. Now: "Nothing is written for \[today\] yet. Anything you add below joins your chronicle." Shorter: "Nothing written for \[today\] yet." The rest is dropped.  
+> * 95\. End the day. Now: "Add anything you haven't logged yet. Nothing more to add? That's fine too." Shorter: "Nothing more to add? That's fine." The rest is dropped.  
+> * 96\. End the day. Now: "Nothing is logged for \[today\] yet. Any activity you add will count toward your streak." Shorter: "Nothing logged yet. Anything you add counts toward your streak."  
+> * 97\. End the day. Now: "Rest well, \[Rowan\]. If you remember another deed, you can still log it." Shorter: "Rest well, \[Rowan\]. You can still log more."  
+> * 98\. End the day. Now: "\[Sun, Dec 27\] has closed, and its deeds are safe in your chronicle. A new day has begun." Shorter: "\[Sun, Dec 27\] is closed and safe. A new day has begun."  
+> * 99\. Finish yesterday. Now: "\[Sunday\] closed before you ended it. If you did something that isn't written down yet, it still counts." Shorter: "Did something \[Sunday\] that isn't logged? It still counts."  
+> * 100\. Finish yesterday. Now: "Add anything you didn't log. It counts as if you'd logged it on time, quests included. Nothing to add? That's fine too." Shorter: "Add anything you didn't log. It counts in full, quests included." The rest is dropped.  
+> * 101\. Finish yesterday. Now: "You're adding nothing more to \[Sunday\]. That's fine too." Shorter: "Nothing more for \[Sunday\]."  
+> * 102\. Finish yesterday. Now: "Yesterday is already written in your chronicle. There's nothing left to finish." Shorter: "Yesterday is already finished."  
+> * 103\. Finish yesterday. Now: "Nothing was logged that day, and Ilyra's Grace kept your streak alive." Shorter: "Ilyra's Grace kept your streak alive."  
+> * 104\. Finish yesterday. Now: "Nothing was logged that day. Any deed today begins a new streak." Shorter: "Log anything today to begin a new streak."  
+> * 105\. Missed day. Now: "Your deeds still happened, even if they weren't written down. Which day do you want to fill in?" Shorter: "Which day do you want to fill in?" Full text the first time only.  
+> * 106\. Missed day. Now: "Add everything you remember, then save it all together. These deeds earn XP and count toward your streak, but not toward quests." Shorter: "Add it all, then save. It counts for XP and your streak, not quests."  
+> * 107\. Missed day. Now: "Every recent day is already written in your chronicle. Nothing is missing." Shorter: "Nothing is missing."  
+> * 108\. Missed day. Now: "That day counts now, but a later day with nothing logged still ended that streak." Shorter: "That day counts now, but a later empty day still ended that streak."  
+> * 109\. Missed day. Now: "That day counts now, and the Grace it used is yours again." Shorter: "That day counts now, and you got its Grace back."  
+> * 111\. Errors. Now: "There's already a quest for \[Guitar\] in your quest log. Finish or drop that one, then create another." Shorter: "You already have a \[Guitar\] quest. Finish or drop it first."  
+> * 112\. Errors. Now: "This slot's rerolls are used up for today. Pick a card, or come back tomorrow for more." Shorter: "No rerolls left today." The rest is dropped.  
+> * 113\. Errors. Now: "There's no other quest to deal right now, so your reroll is safe. Pick one of these cards, or modify it." Shorter: "No other cards right now. Your reroll is safe." The rest is dropped.  
+> * 114\. Errors. Now: "That activity is already in one of your quests or on another of your cards. Choose another." Shorter: "You already have that one. Choose another."  
+> * 115\. Errors. Now: "Every \[quest\] for \[Guitar\] is already on your open cards. You'll find them in your quest log." Shorter: "Every \[quest\] for \[Guitar\] is already on your cards." The rest is dropped.  
+> * 116\. Errors. Now: "No Elite slot is open right now. Your quest log shows when the next one is." Shorter: "No Elite slot is open right now." The rest is dropped.  
+> * 117\. Errors. Now: "The night isn't over yet. The check-in opens at 3:00 AM." Shorter: "The check-in opens at 3:00 AM." The rest is dropped.
+
 ## **Round 12: Your Own Activities and New Unlocks**
 
-Round 12 covers backlog items B-088 (create your own activity), B-089 (the fitness streak and weight training), B-090 (new unlocks for Levels 14 and 17\) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities), \[PROGRESSION\]STREAK\_SYSTEM v0.15 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.12. It comes after Round 11\. Run the milestones in order, each on its own branch.  
+Round 12 covers backlog items B-100 (log for another day), B-088 (create your own activity), B-089 (the fitness streak and weight training), B-090 (new unlocks for Levels 14 and 17\) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities), \[PROGRESSION\]STREAK\_SYSTEM v0.15 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.12. It comes after Round 11\. Run the milestones in order, each on its own branch.  
 Not in this round: quest chains (Level 19, Round 13), Elite quests from a player's own activity, AI matching, and changing past weeks of the fitness streak.
+
+### **R12.0: Log for another day**
+
+> * Follows Logging for Another Day in \[PRODUCT\]LOGOUT\_RITUAL (B-100, decided 12/29/2026). Build it before R12.1.  
+> * The time question on the log form and on Turn in gets an Another day button with the 3 days before today. The server sends the list of days and checks the day and time of every log. The app never sends a date the server didn't list.  
+> * Logs on all 3 days count toward quests that were active when the activity was done. Rewards stay within that day's limits, and the streak and any Grace are worked out again, as Missed Day Entry does now.  
+> * A log added to an earlier day can be changed or deleted for 2 hours after it was saved, by the server's clock. The same warnings show before anything is taken back. Logs made on the day itself keep today's correction rules.  
+> * The first visit of the day asks "Nothing logged yesterday. Add something?" only when yesterday has no logs. It opens the log form with yesterday picked.  
+> * Remove the Missed Day Entry and Finish yesterday screens, their rows on the character sheet, their link in the logout log and their API routes. The shorter lines R11.6 gave those screens go with them.  
+> * An Elite quest whose last day was yesterday waits until midnight, since yesterday can no longer be finished early (proposed).  
+> * New lines follow the Say Less rules, one short line per spot. Check the wording with Travis first.  
+> * Database: no migration expected. Logs already made through Missed Day Entry keep their mark and still don't count toward quests, so past quests don't change. Say so if the build finds it needs one.  
+> * **Done when:** TC-DAY-001 to 005 pass, TC-FINISH-001 to 006 are retired, and nothing in the app opens the old screens.
 
 ### **R12.1: Weight training and the fitness streak**
 
@@ -673,7 +807,7 @@ Not in this round: quest chains (Level 19, Round 13), Elite quests from a player
 
 > * When nothing in the catalog fits, the player can create an activity, following Your Own Activities in \[PRODUCT\]ACTIVITY\_CATALOG. Close matches always come first, by name and search words, then by category.  
 > * The app sends only the name, the activity it's like (or the skill, for standard amounts), the changed skill and easier, same or harder. The server works out everything else and ignores any XP or amounts the app sends.  
-> * The new activity works everywhere activities do: search, quick picks, the logout log, Missed Day Entry and log corrections. It shows the icon of the activity it copies, or of the skill's type.  
+> * The new activity works everywhere activities do: search, quick picks, the logout log, logging for another day and log corrections. It shows the icon of the activity it copies, or of the skill's type.  
 > * From Level 2, the player can create a Standard quest from it for a flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
 > * A list in Settings shows the player's activities, up to 10, where they can be renamed, changed or deleted. Where the list goes is proposed.  
 > * Database: the player's activities, and what each log was worth when it was made. A migration, no seed.  
@@ -774,4 +908,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/28/2026: v0.39. The Round 11 art is in the repo's round-11-art folder.  
 > * 12/28/2026: v0.40. Added Round 12: R12.1 (weight training and the fitness streak), R12.2 (your own activities) and R12.3 (Levels 14 and 17). R12.4 (music and sound) isn't designed yet (decided 12/28/2026).  
 > * 12/28/2026: v0.41. R12.4's rules: the guild doors, the opening song, background sound and four sound effects. It waits for its art and audio files (decided 12/28/2026).  
-> * 12/28/2026: v0.42. Added R11.6 (say less): shorter text on every screen, once Travis approves the list of lines (B-096, decided 12/28/2026).
+> * 12/28/2026: v0.42. Added R11.6 (say less): shorter text on every screen, once Travis approves the list of lines (B-096, decided 12/28/2026).  
+> * 12/29/2026: v0.43. R11.6 is ready to build: the 116 approved lines are in the spec, "first time" is per device, and the connection error keeps its full wording (B-096, decided 12/29/2026). Added R12.0, the first step of Round 12: log for any of the last 3 days from the log form (B-100, decided 12/29/2026).

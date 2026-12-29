@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-29 -->
 
 # **Character Creation**
 
-Version: 0.16  
+Version: 0.17  
 **Status:** Draft  
-Last Updated: 12/28/2026  
+Last Updated: 12/29/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -15,7 +15,7 @@ Character creation is the player's first few minutes in Questing RL. It collects
 ## **Design Rules**
 
 > * **Short.** About 2 to 3 minutes across 7 screens. One topic per screen.  
-> * **Every question says why it's asked**, in one line under the question. For example: "Your age helps us pace workouts so you recover well."  
+> * **Every question says why it's asked**, in one line under the question. For example: "Helps us pace your workouts." From R11.6, a longer reason sits behind a tap (B-096, decided 12/29/2026).  
 > * **Personal details are optional** where the MVP can work without them. Sex and weight always offer "Prefer not to say".  
 > * **Everything can be changed later** in settings. A changed answer applies from that day on and doesn't change past attribute credit (decided 12/12/2026).  
 > * **Existing characters:** characters made before Round 5 see a one-time "Complete your character" card on the character sheet with screens 2 to 4\. It doesn't block play. Until it's answered, there's no age adjustment and the starting optimal load is 1 (decided 12/12/2026).  
@@ -118,4 +118,5 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/27/2026: v0.13. Automatic logout no longer uses bedtime, so the sleep schedule does nothing until the mobile app (decided 12/27/2026).  
 > * 12/28/2026: v0.14. Avatars move to Round 11, with the design system (decided 12/28/2026).  
 > * 12/28/2026: v0.15. Six full-body starter avatars with no gear, and their look changes at Levels 10, 20 and 30 (decided 12/28/2026).  
-> * 12/28/2026: v0.16. Avatars can be switched at any time in Settings, for free, and existing characters pick one at their next visit (decided 12/28/2026).
+> * 12/28/2026: v0.16. Avatars can be switched at any time in Settings, for free, and existing characters pick one at their next visit (decided 12/28/2026).  
+> * 12/29/2026: v0.17. Shorter reasons under each question, with longer ones behind a tap (B-096, decided 12/29/2026).

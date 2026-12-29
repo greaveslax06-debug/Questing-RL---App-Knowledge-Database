@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1I6-awI409J4xLpGyYjlLe0COdXKP2qAE7eC5zW1TDc0/edit | Exported 2026-12-29 -->
 
 # **Attributes**
 
-**Version: 0.13**  
+**Version: 0.15**  
 **Status:** Draft  
-**Last Updated: 12/28/2026**  
+**Last Updated: 12/29/2026**  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https://docs.google.com/spreadsheets/d/1HUEAA8oDD_3N7X6Gc3XCCvXTz_58VUtIGKkcBciWClQ/edit), [\[PROGRESSION\]LEVEL\_UNLOCKS](https://docs.google.com/document/d/1Z5hKXBQkyoPrQVQuSccUkf7Ey8o7pWos_XlCfXwHNgE/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit)
 
@@ -140,11 +140,14 @@ Character creation asks for age, sex, weight and training experience (see \[PROD
 
 ## **How Attributes Are Shown**
 
-> * Each attribute shows its level, a trend over the last 30 days and one plain-language line built from real logs. For example: "9 logs in the last 30 days, 4.5 hours in all. Up from 1." An attribute with no logs in the last 30 days says what builds it instead. Attribute text never uses the word "level", since that word means the character's level (decided 12/14/2026).  
+> * Each attribute shows its level, a trend over the last 30 days and one plain-language line built from real logs. For example: "9 logs in 30 days, 4.5 hours. Up from 1." An attribute with no logs in the last 30 days says what builds it instead. Attribute text never uses the word "level", since that word means the character's level (decided 12/14/2026).  
 > * Vitality shows its 14-day picture. For example: "Vitality 11: averaging 7.2 hours of sleep and 10 cups of water this week."  
 > * Attributes are visible from Level 1 on the character sheet tab, next to the character's level, XP and current buffs. Quests and skills have their own tabs.  
 > * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change. A correction can lower an attribute with no warning first, because the day is simply credited again, and changing a training answer credits today again with the new answer (decided 12/14/2026).  
-> * Each attribute has its own icon and color, which every activity that trains it also uses. They're in \[ART\]VISUAL\_DIRECTION, and Vitality gets its own when it's no longer on hold (B-058, decided 12/28/2026).
+> * Each attribute has its own icon and color, which every activity that trains it also uses. They're in \[ART\]VISUAL\_DIRECTION, and Vitality gets its own when it's no longer on hold (B-058, decided 12/28/2026).  
+> * In a later round, the guild hall holds six glass orbs, one for each attribute, which the player sees when they walk in at the end of the day (B-098, decided 12/28/2026). They show balance, while the fire outside at login shows only the streak, so the morning screen stays uncluttered (decided 12/29/2026). An orb's brightness counts the days that attribute was trained in the last 14 days. Step 1, resting glass, is no days. Step 2 is 1 day, step 3 is 2, step 4 is 3, step 5 is 4, step 6 is 5 or 6, and step 7, a full blaze, is 7 days or more. Training every other day is enough for the full blaze, so rest days never hurt.  
+> * A player is balanced when all six orbs are at step 4 or higher (decided 12/28/2026). Proposed: the hearth in the hall then burns white-gold, and the login fire keeps its natural color. The orbs only show what's already logged: they earn nothing and change no points.  
+> * Proposed for the orbs: a day counts once the attribute earns any points that day, and the day being ended is one of the 14 days. Vitality has no orb while it's on hold.
 
 ## **Readiness and Training Load (Post-MVP)**
 
@@ -214,4 +217,6 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/24/2026: v0.10. Overtrained also takes 25% off the strained attribute's points the next day (decided 12/24/2026).  
 > * 12/25/2026: v0.11. Load pools don't lower an Elite quest's XP (decided 12/25/2026).  
 > * 12/28/2026: v0.12. Decay is built in Round 10\. The days start at Level 13, the warning shows 3 days before, and skill mastery follows the same rules (decided 12/28/2026).  
-> * 12/28/2026: v0.13. Each attribute has an icon and a color, from Round 11 (decided 12/28/2026).
+> * 12/28/2026: v0.13. Each attribute has an icon and a color, from Round 11 (decided 12/28/2026).  
+> * 12/28/2026: v0.14. The stone circle, for a later round: an orb for each attribute, with seven steps set by the days trained in the last 14 (B-098, decided 12/28/2026).  
+> * 12/29/2026: v0.15. The orbs move from the login fire into the guild hall, where the player sees them at the end of the day (B-098, decided 12/29/2026). The example of an attribute's line is shorter (B-096).

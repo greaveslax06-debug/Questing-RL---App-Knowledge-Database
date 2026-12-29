@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1cfawfU07fwgdP5l1XTx7hPbgN6nJ6b7tu11fRkU-Eu8/edit | Exported 2026-12-29 -->
 
 # **MVP Phase 2 Roadmap**
 
-Version: 0.18  
+Version: 0.19  
 Status: Draft  
-Last Updated: 12/28/2026  
+Last Updated: 12/29/2026  
 Owner: Travis  
 Related: \[ROADMAP\]BACKLOG, \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[TECH\_DOCUMENTATION\]IMPLEMENTATION\_SPEC, PROGRESS.md in the repo
 
@@ -41,7 +41,7 @@ The order follows what each system depends on. Small wins can slot into any roun
 | R9 | Automatic logout and finishing yesterday's logout | Needs streaks, sleep and the logout ritual in place. Notifications wait for the mobile app (decided 12/27/2026) |
 | R10 | The level journey: skill swaps and suggestions, identity titles and recaps, the daily focus, skill upkeep and Kren's Codex | Fills in the level journey once the systems behind it exist |
 | R11 | Design system, restyle, avatars, icons for attributes and activities, log cards that show gains, reward screens, the daily login with streaks up front, and shorter text everywhere (B-096) | Done once every screen exists, before anyone else starts using the app |
-| R12 | Create your own activity (B-088), the fitness streak and weight training (B-089), faster skill swaps at Level 14 and monthly reports at Level 17 (B-090), and music, sound and the guild doors (B-091 and B-095) | New ideas from real play. After the restyle, and not needed for the MVP |
+| R12 | Log for another day (B-100), create your own activity (B-088), the fitness streak and weight training (B-089), faster skill swaps at Level 14 and monthly reports at Level 17 (B-090), and music, sound and the guild doors (B-091 and B-095) | New ideas from real play. After the restyle, and not needed for the MVP |
 | R13 | Quest chains, the Level 19 unlock: linked quests that build to a bigger goal (B-094) | Big enough for a round of its own. Not designed yet |
 
 After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complete. Round 8 isn't part of it. Post-MVP items (adaptive questing, sleep import, AI flavor text, currency, milestone quests, readiness, mixed sessions, player customization, daily effort orbs, a timeline of the day's journey, a mobile app with notifications) stay in the backlog until then.
@@ -76,4 +76,5 @@ After R11, the MVP in \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS should be complet
 > * 12/28/2026: v0.15. Added two post-MVP ideas: daily effort orbs (B-092) and the day's journey (B-093).  
 > * 12/28/2026: v0.16. R12's rules are decided: Level 14 unlocks faster skill swaps and Level 17 monthly reports. Quest chains (Level 19\) get their own round, R13 (decided 12/28/2026).  
 > * 12/28/2026: v0.17. R12 also has the guild doors at login and at the end of the day (B-095, decided 12/28/2026).  
-> * 12/28/2026: v0.18. R11 ends with shorter text on every screen (B-096, decided 12/28/2026).
+> * 12/28/2026: v0.18. R11 ends with shorter text on every screen (B-096, decided 12/28/2026).  
+> * 12/29/2026: v0.19. R12 starts with logging for another day (B-100, decided 12/29/2026).

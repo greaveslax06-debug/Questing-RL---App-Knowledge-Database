@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-27 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/16kE7fr5zuXzIIC2-0_kie1IOVjXgv-n2FKHuyXGnnRs/edit | Exported 2026-12-29 -->
 
 # **Days and Time Zones**
 
-Version: 0.13  
+Version: 0.14  
 Status: Draft  
-Last Updated: 12/27/2026  
+Last Updated: 12/29/2026  
 Owner: Travis  
 Related: \[PRODUCT\]CHARACTER\_CREATION, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST
 
@@ -47,7 +47,7 @@ Most day-change effects don't need timed jobs. The server works them out the nex
 > * Streak periods are judged for every day since the last visit, once each day's late-night window has closed.  
 > * Elite quests end by game date, once their last day has closed. From Round 9, one whose last day was yesterday waits while yesterday can still be finished, until midnight at the latest (decided 12/27/2026). After a completed Elite quest, its slot gets new cards 3 game days later: finished on Monday, new cards from midnight on Thursday. Both are checked whenever quests are loaded (decided 12/25/2026). Both dates are fixed when they're set, so a date skipped by a time zone change still counts, unlike for stale quests (decided 12/25/2026).  
 > * The sleep check-in is offered at the first login of the day from 3:00 AM on, after the player's current streaks (Round 6, decided 12/24/2026).  
-> * Automatic logout (Round 9): a day the player didn't end is ended at 3:00 AM, when it closes, and the server works this out on the next visit. The player can finish it until midnight (\[PRODUCT\]LOGOUT\_RITUAL, decided 12/27/2026).
+> * Automatic logout (Round 9): a day the player didn't end is ended at 3:00 AM, when it closes, and the server works this out on the next visit. The player can finish it until midnight (\[PRODUCT\]LOGOUT\_RITUAL, decided 12/27/2026). From Round 12, the log form lists the 3 days before today instead, from the server's own list (B-100, decided 12/29/2026).
 
 ## **Timed Jobs**
 
@@ -79,4 +79,5 @@ Only actions that must reach a player who isn't using the app need timed jobs. A
 > * 12/25/2026: v0.10. A log can have the time the activity was done, and a time before midnight answers the late-night question (B-083, decided 12/25/2026).  
 > * 12/26/2026: v0.11. Elite dates stay fixed when a time zone change skips a date (decided 12/25/2026), and a picked time after midnight counts for the new day.  
 > * 12/27/2026: v0.12. Timed jobs wait for the mobile app, with all notifications (decided 12/27/2026).  
-> * 12/27/2026: v0.13. A day the player didn't end closes at 3:00 AM for everyone, not an hour after bedtime, and can be finished until midnight. An Elite quest on its last day waits for it (decided 12/27/2026).
+> * 12/27/2026: v0.13. A day the player didn't end closes at 3:00 AM for everyone, not an hour after bedtime, and can be finished until midnight. An Elite quest on its last day waits for it (decided 12/27/2026).  
+> * 12/29/2026: v0.14. From Round 12, the log form can log for any of the 3 days before today (B-100, decided 12/29/2026).

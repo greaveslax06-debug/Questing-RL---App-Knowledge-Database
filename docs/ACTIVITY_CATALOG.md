@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-29 -->
 
 # **Activity Catalog**
 
-**Version: 0.22**  
+**Version: 0.23**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/28/2026**  
+**Last Updated: 12/29/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -111,7 +111,7 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 > * **Category dropdown:** pick a category, then pick from its 25 activities.  
 > * **Help me find it:** plain text search in three steps. An exact alias match comes first, with the alias shown. Activities whose name matches, in full or in part, come next. Under them, "Also known as" lists activities that match part of an alias. For example, "PT" lists Physical therapy (PT) first, then Elliptical (decided 12/24/2026). Each activity shows once, by its own name, with no Light, Moderate or Heavy tag. When the search matches one of an activity's separate actions, such as "driving range", the form opens on that one (B-084, decided 12/26/2026).  
 > * The player confirms the amount. The form starts with the amount from their last log of that activity, or its smallest usual amount (the Light version's default) the first time. Turn in starts with what the quest still needs instead: a 15-minute run quest starts at 15, and at 10 once 5 minutes are logged (B-085, decided 12/26/2026). The last log is the one entered last, whatever time it was done, Missed Day Entry included. A search that fits several actions opens on the one logged last (as built in R7.3b).  
-> * When it was done: every log has the time the player finished the activity. It starts at Now, and one tap picks This morning, This afternoon or another time. It can be any time in the current game day up to now, and until 3:00 AM also a time in the day that just ended. Earlier days go through Missed Day Entry. The time decides which buffs apply and whether the log came after a quest was picked. This applies everywhere activities are logged, Turn in included, except Missed Day Entry (B-083, decided 12/25/2026).  
+> * When it was done: every log has the time the player finished the activity. It starts at Now, and one tap picks This morning, This afternoon or another time. It can be any time in the current game day up to now, and until 3:00 AM also a time in the day that just ended. Earlier days go through Missed Day Entry. From Round 12, an Another day button offers the 3 days before today instead, and a log added to one can be changed for 2 hours (\[PRODUCT\]LOGOUT\_RITUAL, B-100, decided 12/29/2026). The time decides which buffs apply and whether the log came after a quest was picked. This applies everywhere activities are logged, Turn in included, except Missed Day Entry (B-083, decided 12/25/2026).  
 > * The amount picks the version: when an activity's versions add up (versions\_differ\_by is AMOUNT), the player only enters the amount. The version is the heaviest one whose default amount they reached, and anything below the Light default is Light. For the gym (30, 45 and 60 minutes), 44 minutes is Light, 45 is Moderate and 60 is Heavy. The app asks which one was done only when the versions are different actions (KIND), such as golf's putting practice, driving range and full round. It lists them by name, with no tags, starts on the one the player logged last, and fills in the last amount logged for the one chosen (decided 12/26/2026). This applies everywhere activities are logged (decided 12/24/2026).  
 > * Skipping is always allowed and costs nothing.
 
@@ -232,4 +232,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/27/2026: v0.19. Added Boxing (B-087): Endurance, 15, 30 or 45 minutes, a step harder than running. The catalog has 411 rows, 387 of them active (decided 12/27/2026).  
 > * 12/28/2026: v0.20. All identity titles are in Round 10 (decided 12/28/2026), and details from the R7.3b build.  
 > * 12/28/2026: v0.21. Every activity has an icon from Round 11, one for each specialization plus nine single activities (B-058, decided 12/28/2026).  
-> * 12/28/2026: v0.22. Added Your Own Activities, for Round 12 (B-088). Gym will be renamed Weight training in Round 12, and searching "gym" will still find it (B-089, decided 12/28/2026).
+> * 12/28/2026: v0.22. Added Your Own Activities, for Round 12 (B-088). Gym will be renamed Weight training in Round 12, and searching "gym" will still find it (B-089, decided 12/28/2026).  
+> * 12/29/2026: v0.23. From Round 12, the log form can log for any of the 3 days before today (B-100, decided 12/29/2026).

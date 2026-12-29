@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-29 -->
 
 # **Logout Ritual**
 
-Version: 0.15  
+Version: 0.16  
 **Status:** Draft  
-Last Updated: 12/28/2026  
+Last Updated: 12/29/2026  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -14,7 +14,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 ## **MVP: End the Day (Round 4\)**
 
-> * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf (B-095, decided 12/28/2026).  
+> * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf (B-095, decided 12/28/2026). In a later round, the hall also holds an orb for each attribute, so the player ends the day by seeing how balanced they are (\[PROGRESSION\]ATTRIBUTES, B-098, decided 12/29/2026).  
 > * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Each activity added there has the time it was done, which starts at Now and can be set to earlier that day (decided 12/25/2026). Buffs and debuffs join the recap in Round 6\. From Round 10, it also shows how the day's focus quests went (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026).  
 > * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * Skipping is always allowed and costs nothing.  
@@ -37,7 +37,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 ### **Next login**
 
-> * The app tells the player their day was ended automatically. The message names the day, not a time: "Monday closed before you ended it. Anything to add?" (draft wording, decided 12/27/2026).  
+> * The app tells the player their day was ended automatically. The message names the day, not a time: "Anything to add? Did something Monday that isn't logged? It still counts." (decided 12/27/2026, shorter from R11.6).  
 > * It asks whether they want to finish yesterday's logout before starting today. This question comes first: before the player's streaks, any news that yesterday broke a streak or used a Grace, the sleep check-in and the stale quest question (decided 12/27/2026).  
 > * **Yes:** yesterday's recap opens, then the logout log for that day. Anything logged is dated to that day by the server, and counts toward quests that were active that day.  
 > * **Skip:** the player goes straight into today's login. Skip only puts the question away, like the sleep check-in: a "Finish yesterday" link stays on the character sheet until midnight (decided 12/27/2026).  
@@ -49,6 +49,20 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * Read bedtime from the player's device or sleep settings instead of asking for it, for example the phone's bedtime or sleep schedule, or a connected wearable.  
 > * The player can still override it manually.  
 > * If no device bedtime is available, fall back to the bedtime the player entered.
+
+## **Logging for Another Day (Round 12\)**
+
+> * The log form's question "When did you finish?" gets an Another day button. It lists the 3 days before today, and the player logs an activity there the same way as any other (B-100, decided 12/29/2026).  
+> * It replaces Missed Day Entry and finishing yesterday's logout, with their screens, links and reminders, and the rule that a day can be filled in only once. The two sections below describe the app until then.  
+> * What it gives: full rewards within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored), and quest credit. A log counts toward any quest that was active when the activity was done, on all 3 days (decided 12/29/2026).  
+> * The time: it starts at the end of the day picked, so the log counts toward every quest that was active then. The player can pick morning, afternoon or another time that day instead.  
+> * Fixing mistakes: a log added to an earlier day can be changed or deleted for 2 hours after it's saved. After that it's final (decided 12/29/2026). The form says so in one short line before saving. Changing or deleting one works that day out again, its streak and quests included, with the usual warning before anything is taken back.  
+> * The nudge: when nothing was logged yesterday, the first visit of the day says "Nothing logged yesterday. Add something?" It opens the log form with yesterday picked. If yesterday has a log, nothing is asked, and there are no other reminders (decided 12/29/2026).  
+> * Proposed: the nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now. Not now puts it away for the day. A sleep check-in alone doesn't count as something logged.  
+> * Proposed: a day ended with End the day can still be added to. The server lists the days, never one before the character was created or one skipped by a time zone change. The 2 hours run past midnight, even when the day has left the list.  
+> * Proposed: activities added to yesterday earn buffs and debuffs as if logged on time. Older days earn none and aren't changed by any. A sleep check-in can't be filled in. These are today's rules.  
+> * Proposed: an Elite quest whose last day was yesterday waits until midnight, and only yesterday's activities can complete it. One that ended earlier doesn't come back, and a dropped quest gets no credit. A quest finished this way counts as finished on the day the activity was done.  
+> * End the day, its recap and the late-night question stay as they are.
 
 ## **Rules for Finishing Yesterday's Logout (Round 9\)**
 
@@ -116,4 +130,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/27/2026: v0.12. Notifications wait for the mobile app, so the logout prompt and the login reminder aren't in Round 9\. Automatic logout and finishing yesterday's logout still are (decided 12/27/2026).  
 > * 12/27/2026: v0.13. Round 9 decided: a day the player didn't end closes at 3:00 AM for everyone, yesterday can be finished until midnight even after Skip, an added activity starts at the end of yesterday, and an Elite quest on its last day waits. Any yesterday can be finished, even one the player never opened the app on. The question comes first in the morning, and everything is reviewed and saved once (decided 12/27/2026).  
 > * 12/28/2026: v0.14. The day recap shows the daily focus from Round 10 (decided 12/28/2026), and details from the R9 build.  
-> * 12/28/2026: v0.15. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf. The morning's doors open the other way, onto the streak fire (B-091 and B-095, decided 12/28/2026).
+> * 12/28/2026: v0.15. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf. The morning's doors open the other way, onto the streak fire (B-091 and B-095, decided 12/28/2026).  
+> * 12/29/2026: v0.16. In a later round, the hall also holds an orb for each attribute (B-098, decided 12/29/2026). The question about yesterday gets shorter wording from R11.6 (B-096). From Round 12, any of the last 3 days can be logged from the log form, in place of Missed Day Entry and finishing yesterday (B-100, decided 12/29/2026).

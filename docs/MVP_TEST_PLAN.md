@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1pOZhsu3VO1YntJZMh5Joqiq2o7cOgEfz9m7g4y4_oUM/edit | Exported 2026-12-29 -->
 
 # **MVP Test Plan**
 
-**Version: 0.25**  
+**Version: 0.26**  
 **Status:** Draft  
-**Last Updated: 12/28/2026**  
+**Last Updated: 12/29/2026**  
 **Owner:** Travis  
 **Source:** \[PRODUCT\]MVP\_FUNCTIONAL\_REQUIREMENTS v0.1
 
@@ -96,6 +96,11 @@ In the Four Levels model from 00\_READ\_ME\_FIRST, requirements say what MUST ha
 | TC-FINISH-004 | REQ-LOG-003, REQ-QUEST-016 | Pick a quest at 9:00 PM on Monday. On Tuesday, add a matching activity to Monday and leave its time alone. Repeat with the time set to 8:00 AM. | The time starts at the end of Monday, so the activity counts toward the quest. At 8:00 AM it doesn't, because it was done before the pick. | Not Run |
 | TC-FINISH-005 | REQ-LOG-003, REQ-QUEST-010 | Have an Elite quest one session short on Monday, its last day, and don't end Monday. On Tuesday, log the activity for today, then add the missing session to Monday. Repeat adding nothing, repeat with Skip, and repeat with a Monday that was ended. | Tuesday's log doesn't count toward it. Monday's session completes it, and its slot gets new cards on Thursday. Adding nothing ends it, Skip leaves it until midnight, and with Monday ended it's over at 3:00 AM. | Not Run |
 | TC-FINISH-006 | REQ-LOG-003 | Add two activities to yesterday and save. Try to change one, then try to finish yesterday again. On another day, finish yesterday without adding anything. | A review lists both activities before they're saved. Changing one and finishing again are both refused. Adding nothing still finishes the day. | Not Run |
+| TC-DAY-001 | REQ-LOG-003, REQ-STREAK-004 | From R12.0. Miss a day while a streak is running. Two days later, open the log form, tap Another day and log a run for the missed day. | The form lists the 3 days before today. The run counts within that day's limits and marks that day for the streak. A streak that day broke is restored, or the Grace it used is given back. | Not Run |
+| TC-DAY-002 | REQ-LOG-003, REQ-QUEST-016 | From R12.0. Two days after picking a quest at 6:00 PM, log a matching activity for the day it was picked and leave the time alone. Repeat with the time set to 8:00 AM, and with an Elite quest that ended 2 days ago. | The time starts at the end of that day, so the first log counts toward the quest. The 8:00 AM log doesn't, because it was done before the pick. The Elite quest doesn't come back. | Not Run |
+| TC-DAY-003 | REQ-LOG-003 | From R12.0. Log an activity for yesterday. Change it 1 hour later, then try again 2 hours and 5 minutes after it was saved. Then, at 11:30 PM, log one for the earliest day listed and delete it at 12:30 AM. | The first change is saved and the day is worked out again, with a warning before anything is taken back. The second is refused. The delete at 12:30 AM works. | Not Run |
+| TC-DAY-004 | REQ-LOG-003 | From R12.0. Log nothing on Monday and open the app on Tuesday. Choose Not now, then open the app again. Repeat with one log on Monday. | The question comes before any streak news, opens the log form with Monday picked, and isn't asked again after Not now. With a log on Monday, nothing is asked. | Not Run |
+| TC-DAY-005 | REQ-LOG-003 | From R12.0. Look for the old screens on the character sheet, in End the day and by their addresses. Send a log for 4 days ago, one for a day before the character was created, and one with a time in the future. | The Missed Day Entry and Finish yesterday screens and every link to them are gone. The server refuses all three logs. | Not Run |
 | TC-XP-001 | REQ-XP-001 | Complete a quest and check XP before and after. | Character XP increases by the quest's reward value. | Not Run |
 | TC-XP-002 | REQ-XP-002 | Complete a quest and watch the screen. | An XP gain message or animation appears immediately, without a page refresh. | Not Run |
 | TC-XP-003 | REQ-XP-003 | Complete one quest of each type. | Each reward falls within the range defined in the XP Table for that quest type. | Not Run |
@@ -257,4 +262,5 @@ These tests can't give a firm pass or fail until the values are decided in the d
 > * 12/28/2026: v0.22. TC-STREAK-013 covers the unlit brazier (decided 12/28/2026).  
 > * 12/28/2026: v0.23. TC-OWN-001 to 004, TC-UNLOCK-004, TC-RECAP-002 and TC-STREAK-014 are new, for Round 12\. TC-STREAK-014 replaces TC-STREAK-012 once R12.1 is built (decided 12/28/2026).  
 > * 12/28/2026: v0.24. TC-SOUND-001 and 002 are new, for the guild doors, music and sound in Round 12 (decided 12/28/2026).  
-> * 12/28/2026: v0.25. TC-LOOK-002 is new, for shorter text (R11.6, decided 12/28/2026).
+> * 12/28/2026: v0.25. TC-LOOK-002 is new, for shorter text (R11.6, decided 12/28/2026).  
+> * 12/29/2026: v0.26. TC-DAY-001 to 005 are new, for logging on another day. They replace TC-FINISH-001 to 006 once R12.0 is built (B-100, decided 12/29/2026).

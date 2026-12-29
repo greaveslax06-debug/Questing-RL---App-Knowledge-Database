@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-28 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-29 -->
 
 # **Streak System**
 
-Version: 0.16  
+Version: 0.18  
 Status: Draft  
-Last Updated: 12/28/2026  
+Last Updated: 12/29/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -91,7 +91,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Filled-In Days**
 
 > * Streaks are worked out on the server from the day-by-day record.  
-> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored. From Round 9, news that yesterday broke a streak or used a Grace waits until the player has answered the question about finishing yesterday (decided 12/27/2026). Older days are still judged, and on a Monday Forged Weekly\! shows the week that's ending until then. Known limit: streak news is sent once, so closing the app while the question is up loses the message about earlier days, never the streak itself (as built in R9).  
+> * A day filled in later, by finishing yesterday's logout or through Missed Day Entry (\[PRODUCT\]LOGOUT\_RITUAL), counts as if it had been logged on time. Any Grace spent on that day is given back, and a streak that it broke is restored. From Round 9, news that yesterday broke a streak or used a Grace waits until the player has answered the question about finishing yesterday (decided 12/27/2026). Older days are still judged, and on a Monday Forged Weekly\! shows the week that's ending until then. Known limit: streak news is sent once, so closing the app while the question is up loses the message about earlier days, never the streak itself (as built in R9). From Round 12, any of the 3 days before today can be filled in from the log form, and the morning question is asked only when nothing was logged yesterday (\[PRODUCT\]LOGOUT\_RITUAL, B-100, decided 12/29/2026).  
 > * When streaks first go live, each character's streak is worked out from every game day since the character was created, so days logged before then count (decided 12/04/2026).
 
 ## **Display**
@@ -99,7 +99,8 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 > * The streak shows its count with a small Grace icon and the number held. There is no explanation unless the player opens the streak.  
 > * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.  
 > * At login: the player's current streaks are front and center when they open the app, and the display grows more epic as a streak grows. Opening the app earns nothing by itself: streaks still count logged activities (decided 12/22/2026). At the first login of the day, the streaks show first and the sleep check-in follows (\[PROGRESSION\]SLEEP\_SYSTEM, decided 12/24/2026). Its look comes with the restyle (Round 11), and its sound and music in Round 12 (decided 12/28/2026).  
-> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). From Round 12, a tap opens heavy guild doors onto the fire, with a door sound and the opening song (B-091, decided 12/28/2026).
+> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). From Round 12, a tap opens heavy guild doors onto the fire, with a door sound and the opening song (B-091, decided 12/28/2026).  
+> * The fire stands alone outside the hall and shows only the streak. The attribute orbs, planned for a later round, are inside the hall and show at the end of the day (\[PROGRESSION\]ATTRIBUTES, How Attributes Are Shown, B-098, decided 12/29/2026).
 
 ## **Streak at Risk**
 
@@ -139,4 +140,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/28/2026: v0.13. The login fire grows at 3, 7, 30 and 100 days (decided 12/28/2026).  
 > * 12/28/2026: v0.14. With no streak running, the login shows an unlit brazier (decided 12/28/2026).  
 > * 12/28/2026: v0.15. The rest of the fitness streak: 3 days a week, past weeks aren't judged again, and Gym becomes Weight training (B-089, decided 12/28/2026).  
-> * 12/28/2026: v0.16. From Round 12, guild doors open onto the login fire (decided 12/28/2026).
+> * 12/28/2026: v0.16. From Round 12, guild doors open onto the login fire (decided 12/28/2026).  
+> * 12/28/2026: v0.17. In a later round, a stone circle surrounds the fire, which still shows only the streak by its size (B-098, decided 12/28/2026).  
+> * 12/29/2026: v0.18. The fire stands alone at login, and the attribute orbs move into the guild hall (B-098, decided 12/29/2026). From Round 12, earlier days are filled in from the log form (B-100).
