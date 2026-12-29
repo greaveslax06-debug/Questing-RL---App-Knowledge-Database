@@ -1,5 +1,9 @@
 import type { GameEvent, StreakName, StreakView } from "./types";
 
+/** The main streak's lengths the fire has a drawing for: the small flame, then each time it grows. */
+export const FIRE_STAGES = [1, 3, 7, 30, 100] as const;
+export type FireStage = (typeof FIRE_STAGES)[number];
+
 /** "1 week", "12 nights". */
 export function streakLength(count: number, unit: StreakName["unit"]): string {
   return count === 1 ? `1 ${unit}` : `${count} ${unit}s`;

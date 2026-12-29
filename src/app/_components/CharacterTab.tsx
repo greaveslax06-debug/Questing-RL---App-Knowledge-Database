@@ -26,6 +26,7 @@ import {
   InlineIcon,
   Panel,
   ProgressBar,
+  StreakFlame,
   attributeBarTone,
   buttonClass,
   cx,
@@ -63,6 +64,13 @@ export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () =>
   );
 }
 
+/** How today is going for the main streak. */
+function mainStreakStatus({ streak, fire }: CharacterSheet): string {
+  if (streak.count > 0) return streakStatus(streak, null);
+  if (fire.stage === null) return "Log any activity today to light your fire.";
+  return streak.todayMarked ? "Your fire is lit. Day 1 counts tomorrow." : "Your fire is lit. Log any activity today to keep it burning.";
+}
+
 /** The name, level and title, the main streak, and the XP bar. A tap on the streak opens the rest of it. */
 function Heading({ sheet }: { sheet: CharacterSheet }) {
   const [open, setOpen] = useState(false);
@@ -88,12 +96,12 @@ function Heading({ sheet }: { sheet: CharacterSheet }) {
             <span className="block font-display text-2xl font-bold leading-tight text-tone">{streakLength(streak.count, streak.unit)}</span>
             <span className="block text-sm text-quiet underline underline-offset-4">daily streak</span>
           </span>
-          <GameIcon name="flame" className="size-10 text-tone" />
+          <StreakFlame stage={sheet.fire.stage} className="size-12" />
         </button>
       </div>
       {open && (
         <Panel id="streak-details">
-          <p className="text-sm">{streakStatus(streak, null)}</p>
+          <p className="text-sm">{mainStreakStatus(sheet)}</p>
           <StreakDetails streak={streak} />
         </Panel>
       )}

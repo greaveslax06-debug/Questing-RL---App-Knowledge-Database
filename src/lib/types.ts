@@ -1,6 +1,7 @@
 // Shapes the API returns. Browser-safe: pages render these and never work out game values.
 
 import type { SleepRating } from "./sleep";
+import type { FireStage } from "./streaks";
 import type { Avatar, AvatarLook } from "./avatars";
 import type { ActivityArt } from "./activityArt";
 import type { Category } from "./categories";
@@ -859,7 +860,14 @@ export type CharacterSheet = {
   effects: EffectView[] | null;
   /** Today's sleep check-in. Null below Level 2 and from midnight to 3:00 AM. */
   sleepCheckIn: SleepCheckInView | null;
+  /** Whether the daily login screen comes up before everything but the question about yesterday. */
+  loginDue: boolean;
   streak: StreakView;
+  /**
+   * The main streak's fire: how big it is (null while unlit) and the days until it grows (null when
+   * it can't, or while no day is counted yet).
+   */
+  fire: { stage: FireStage | null; daysToGrow: number | null };
   /** The named streaks the player has: Well Rested! and Forged Weekly!, once each has begun. */
   namedStreaks: StreakView[];
   /** Whether the player has ended today with End the day. Logging still works. */

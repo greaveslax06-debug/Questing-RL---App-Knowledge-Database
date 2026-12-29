@@ -86,8 +86,11 @@ describe("TC-LOOK-001: the theme's text can be read", () => {
     expect(tooFaint(hall, ["carved", "on-dawn"], ["dawn"])).toEqual([]);
     const screen = readFileSync(new URL("./_components/ui/RewardScreen.tsx", import.meta.url), "utf8");
     const bar = readFileSync(new URL("./_components/ui/ProgressBar.tsx", import.meta.url), "utf8");
-    expect(screen + bar).toMatch(/motion-safe:animate-/);
-    expect((screen + bar).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
+    const fire = readFileSync(new URL("./_components/ui/StreakFire.tsx", import.meta.url), "utf8");
+    const login = readFileSync(new URL("./_components/DailyLogin.tsx", import.meta.url), "utf8");
+    expect(tooFaint(hall, ["carved", "on-dawn"], ["night"])).toEqual([]);
+    expect(screen + bar + fire).toMatch(/motion-safe:animate-/);
+    expect((screen + bar + fire + login).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
   });
 
   it("looks the same whatever the device is set to", () => {
