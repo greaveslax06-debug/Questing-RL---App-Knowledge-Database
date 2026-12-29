@@ -1,6 +1,7 @@
 // Every tunable number used by the game rules lives here (CLAUDE.md, rule 8).
 // Each value names the doc it comes from.
 
+import { FIRE_STAGES, type FireStage } from "@/lib/streaks";
 import { SLEEP_SKILL, SLEEP_RATINGS, type SleepRating } from "@/lib/sleep";
 
 /** docs/XP_TABLES.md, Character Levels. */
@@ -548,6 +549,10 @@ export const ILYRAS_GRACE = {
   firstRequirement: 3,
   stepIncrease: 3,
 } as const;
+
+/** docs/STREAK_SYSTEM.md, Display: the main streak's lengths the fire grows at, after the small flame. */
+export const STREAK_FIRE = { stages: FIRE_STAGES } as const;
+export type { FireStage };
 
 /**
  * docs/STREAK_SYSTEM.md, Streaks in the MVP: a game day with at least one log. The

@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SLEEP_RATINGS, SLEEP_RATING_LABELS, type SleepRating } from "@/lib/sleep";
-import { streakLength } from "@/lib/streaks";
 import type { ApiError, CharacterResponse, CharacterSheet, GameEvent, SleepCheckInView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
-import { ErrorNotice, MomentDialog, Panel, ToggleButton, InlineIcon, type MomentContent } from "./ui";
+import { ErrorNotice, MomentDialog, Panel, ToggleButton, InlineIcon } from "./ui";
 
 // The morning sleep check-in (docs/SLEEP_SYSTEM.md): a one-tap rating. It's asked once on
-// opening the app, under the player's streaks, and stays on the Character tab until midnight.
+// opening the app, after the login screen, and stays on the Character tab until midnight.
 
 async function send(body: { rating: SleepRating } | { skip: true }): Promise<CharacterResponse> {
   const res = await fetch("/api/sleep", {
@@ -82,20 +81,6 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
   );
 }
 
-function streakMoment(sheet: CharacterSheet): MomentContent {
-  const { count, unit, message, todayMarked } = sheet.streak;
-  return {
-    icon: count > 0 ? "flame" : "sunrise",
-    eyebrow: "A new day",
-    title: count > 0 ? `Streak: ${streakLength(count, unit)}` : "The dawn is yours",
-    lines: [
-      ...(message ? [message] : []),
-      ...sheet.namedStreaks.filter((s) => s.count > 0).map((s) => `${s.name} ${streakLength(s.count, s.unit)}`),
-      todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your story going.",
-    ],
-  };
-}
-
 /** Where the morning question stands. The screen keeps it, so its other dialogs can wait for it. */
 export function useMorningCheckIn(sheet: CharacterSheet | null) {
   const [result, setResult] = useState<{ checkIn: SleepCheckInView; events: GameEvent[] } | null>(null);
@@ -105,7 +90,7 @@ export function useMorningCheckIn(sheet: CharacterSheet | null) {
   return { asking, result, setResult, setClosedOn, open: asking || Boolean(result?.checkIn.rating) };
 }
 
-/** The day's first visit: the player's streaks, then the check-in, then what it gave. */
+/** The morning question, then what the answer gave. */
 export function MorningCheckIn(props: {
   sheet: CharacterSheet;
   morning: ReturnType<typeof useMorningCheckIn>;
@@ -158,15 +143,14 @@ export function MorningCheckIn(props: {
   if (!asking) return null;
   return (
     <MomentDialog
-      moment={streakMoment(sheet)}
+      moment={{ icon: "moon", eyebrow: "A new day", title: "How did you sleep last night?" }}
       momentKey="morning"
       actionLabel="Not now"
       actionVariant="secondary"
       onAction={() => void skip()}
       buttonRef={button}
     >
-      <div className="flex w-full flex-col gap-3 border-t border-frame-inner pt-4">
-        <p className="text-xl font-semibold">How did you sleep last night?</p>
+      <div className="flex w-full flex-col gap-3 pt-2">
         <Ratings rating={null} busy={busy} onPick={(rating) => void pick(rating)} />
         {error && <ErrorNotice>{error}</ErrorNotice>}
       </div>

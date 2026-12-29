@@ -103,6 +103,9 @@
   --carved: #ffe3a0;
   --carved-edge: #5a2c0e;
   --on-dawn: #ffffff;
+  /* The top of the night sky on the login screen, and the glow of the streak fire. */
+  --night: #0a1330;
+  --firelight: #ff9a3c;
 
   /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
   --google-button-fill: #131314;
@@ -143,6 +146,7 @@
   --color-arch-light: var(--arch-light);
   --color-dawn: var(--dawn);
   --color-on-dawn: var(--on-dawn);
+  --color-night: var(--night);
   --color-google-button-fill: var(--google-button-fill);
   --color-google-button-stroke: var(--google-button-stroke);
   --color-google-button-text: var(--google-button-text);
@@ -180,6 +184,8 @@
   --aspect-arch: 146 / 340;
   --aspect-arch-wide: 7 / 10;
   --aspect-portrait: 6 / 5;
+  /* The brazier with its fire. */
+  --aspect-brazier: 83 / 100;
   /* From here up, a phone has room for the character sheet's larger text. */
   --breakpoint-phone: 22.5rem;
   --tracking-heading: 0;
@@ -192,6 +198,22 @@
   /* The new part of a log card's bar, and the day's XP beside its logs. */
   --animate-bar-grow: bar-grow 700ms ease-out 200ms backwards;
   --animate-gain-glow: gain-glow 2.8s ease-in-out infinite;
+
+  /* The streak fire, burning. */
+  --animate-flicker: flicker 3.2s ease-in-out infinite;
+
+  @keyframes flicker {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(0.98, 1.03);
+    }
+    60% {
+      transform: scale(1.01, 0.97);
+    }
+  }
 
   @keyframes bar-grow {
     from {
@@ -425,6 +447,11 @@
   text-shadow:
     0 3px 0 var(--carved-edge),
     0 4px 14px rgb(0 0 0 / 0.45);
+}
+
+/* The streak's count, lit by its fire. */
+@utility text-firelight {
+  text-shadow: 0 0 22px color-mix(in srgb, var(--firelight) 60%, transparent);
 }
 
 /*

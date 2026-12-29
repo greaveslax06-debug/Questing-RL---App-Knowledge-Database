@@ -6,7 +6,8 @@ import { withCurrentStreaks } from "@/lib/streaks";
 import type { CharacterSheet, GameEvent } from "@/lib/types";
 import { AvatarQuestion } from "./AvatarPicker";
 import { FocusChooser, useFocusQuestion } from "./DailyFocus";
-import { useCharacterSheet } from "./GameState";
+import { DailyLogin } from "./DailyLogin";
+import { useCharacterSheet, useGameState } from "./GameState";
 import { YesterdayQuestion } from "./FinishYesterday";
 import { MomentOverlay } from "./Moments";
 import { EliteGuide, QuestGuide } from "./QuestGuide";
@@ -18,9 +19,9 @@ export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
- * them loads the sheet, so any of them can be the one that asks about yesterday, then shows a new
- * day's moments, a recap that hasn't been opened yet, the morning check-in, the day's focus, an
- * avatar for a character without one, and the time zone line.
+ * them loads the sheet, so any of them can be the one that asks about yesterday, then opens the
+ * new day on the login screen and shows its moments, a recap that hasn't been opened yet, the
+ * morning check-in, the day's focus, an avatar for a character without one, and the time zone line.
  */
 export function SheetScreen(props: {
   /** Shown while the first sheet loads. */
@@ -37,6 +38,7 @@ export function SheetScreen(props: {
   children: (sheet: CharacterSheet, onUpdate: SheetUpdate, reload: () => void, settled: boolean) => ReactNode;
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
+  const { begunOn, beginDay } = useGameState();
   const morning = useMorningCheckIn(sheet);
   const recap = useWaitingRecap(sheet?.recaps);
   const focusQuestion = useFocusQuestion(sheet);
@@ -46,8 +48,10 @@ export function SheetScreen(props: {
 
   // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
   const asking = sheet.yesterday?.askNow === true;
-  const showRecap = !asking && events.length === 0 && recap !== null;
-  const quiet = !asking && events.length === 0 && !showRecap;
+  const login = !asking && sheet.loginDue && begunOn !== sheet.gameDate;
+  const waiting = asking || login;
+  const showRecap = !waiting && events.length === 0 && recap !== null;
+  const quiet = !waiting && events.length === 0 && !showRecap;
   const askFocus = quiet && !morning.open && focusQuestion.asking;
   const askAvatar = quiet && !morning.open && !askFocus && sheet.avatar === null;
   const ready = quiet && !morning.open && !askFocus && !askAvatar;
@@ -57,7 +61,8 @@ export function SheetScreen(props: {
   return (
     <>
       {asking && <YesterdayQuestion yesterday={sheet.yesterday!} onUpdate={updateSheet} onGone={reload} />}
-      {!asking && events.length > 0 && (
+      {login && <DailyLogin sheet={sheet} onBegin={() => beginDay(sheet.gameDate)} />}
+      {!waiting && events.length > 0 && (
         <MomentOverlay
           events={withCurrentStreaks(events, [sheet.streak, ...sheet.namedStreaks])}
           character={sheet}

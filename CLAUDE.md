@@ -27,7 +27,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5) and say less (R11.6, only once the approved list of lines is in the spec). Build each only when the user says so.
+**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, only once the approved list of lines is in the spec). Build each only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -125,7 +125,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 ### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
 - A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
 - **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
-- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then streak news and achievements, the sleep check-in, the daily focus, choosing an avatar, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
+- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then the daily login, streak news and achievements, the sleep check-in, the daily focus, choosing an avatar, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
 - **The screen** (`/finish-yesterday`): that day's recap, up to 30 activities to add, a review, then the close with that day's numbers. Nothing is saved before the review, everything is saved in one request, and none of it can be changed afterward. Adding nothing still finishes the day.
 - **What's added counts as if it was logged on time:** toward the quests that were active that day, streaks, attributes, buffs and debuffs, within that day's limits. Whether it earns effects follows the player's level now, and debuffs from it lower only what's logged later today.
 - **An added activity's time** starts at the last moment of that day, after every quest picked then. The player can pick another time on that day; the server refuses any other.
@@ -291,7 +291,7 @@ Well Rested follows the sleep check-in (below).
 - **In code:** `activeEffects`, `effectMultiplier`, `earnedEffects` and `startedBuffs` (`game/effects.ts`), strain rules in `game/attributes.ts`, loading in `services/effects.ts`, and paying in `settleDay` (`services/logs.ts`).
 
 ### Sleep check-in (`docs/SLEEP_SYSTEM.md`)
-- From Level 2, the day's first visit from 3:00 AM on shows the player's streaks, after the question about yesterday and any news, and asks how they slept: Rough, Decent, Good or Great. "Not now" puts the question away for the day (`Character.sleepSkippedOn`). The check-in stays on the Character tab until midnight.
+- From Level 2, the day's first visit from 3:00 AM on asks how they slept, after the daily login and any news: Rough, Decent, Good or Great. "Not now" puts the question away for the day (`Character.sleepSkippedOn`). The check-in stays on the Character tab until midnight.
 - After a move west, it waits for 3:00 AM on the date the player is staying on.
 - The app sends only the rating or a skip (`POST /api/sleep`), and the server sets the day. One check-in per character and game date (`SleepCheckIn`). Refused with `CHECK_IN_LOCKED` (Level 1) or `CHECK_IN_CLOSED` (before 3:00 AM).
 - **Gives:** Well Rested (+5%, +10% or +15% on everything until midnight) and 5, 10 or 20 Sleep mastery XP, always in full. Rough gives nothing. The mastery is hidden until Sleep is in a slot.
@@ -439,7 +439,7 @@ All built (R7.1 to R7.4).
   - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and Missed Day Entry can't change it.
   - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
   - Filling in a missed day that completes its week judges that week again (`countFilledWeek`).
-  - The Character tab shows the main streak at the top and each named streak the player has in a card below (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The morning dialog names the ones running.
+  - The Character tab shows the main streak at the top and each named streak the player has in a card below (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The daily login names the ones running.
   - In code: the list is `STREAKS` in `config.ts`. `firstPeriod` and `markedPeriods` (`services/streaks.ts`) say where each starts and what marks it, and `judgeStreaks` judges them all.
 - **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up, for every streak judged. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
 - A game day with at least one log is **marked**: the count and the progress toward the next Grace go up by 1. Two logs in a day still give one mark.
@@ -447,6 +447,12 @@ All built (R7.1 to R7.4).
 - A day with no log uses a Grace automatically if one is held. That day keeps the streak alive but adds nothing to the count or the progress, and resets nothing.
 - Using a Grace lowers the requirement to match the Grace now held. If the progress already meets it, a Grace is earned straight away. Progress beyond a requirement carries over.
 - A day with no log and no Grace ends the streak: the count and progress go back to 0, and the personal best stays. Nothing else is lost.
+
+### Daily login (R11.5 in the spec; `docs/STREAK_SYSTEM.md`, Display)
+- The first visit of each game day, from 3:00 AM on, opens on the login screen: the streak fire, the main streak's count, the days until the fire grows, the named streaks that are running and "Begin the day". It comes after the question about yesterday and before everything else, and starts on a character's second day.
+- **It earns nothing and never marks a day.** Beginning the day saves only its game date (`Character.loginShownOn`, `POST /api/day/begin`, no body), so it shows once a day on every device.
+- **The fire** grows at 3, 7, 30 and 100 days (`STREAK_FIRE`) and is unlit with no streak. The first log then lights the small flame straight away, though the count goes up only when the day is judged. The character sheet shows the same flame.
+- **In code:** rules are in `game/dailyLogin.ts`, the service is `services/dailyLogin.ts` (`loginDue` and `fire` on the sheet), and the screens are `DailyLogin.tsx` and `ui/StreakFire.tsx`.
 
 ### Achievements (`docs/ACHIEVEMENT_SYSTEM.md`, `docs/XP_TABLES.md`)
 - The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
