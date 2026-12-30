@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.48  
+Version: 0.51  
 Status: Draft  
 Last Updated: 12/30/2026  
 Owner: Travis  
@@ -779,8 +779,8 @@ Travis approved this list on 12/29/2026. Each line shows the text in the app aft
 
 ## **Round 12: Your Own Activities and New Unlocks**
 
-Round 12 covers backlog items B-100 (log for another day), B-088 (create your own activity), B-089 (the fitness streak and weight training), B-090 (new unlocks for Levels 14 and 17\) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities), \[PROGRESSION\]STREAK\_SYSTEM v0.15 and \[PROGRESSION\]LEVEL\_UNLOCKS v0.12. It comes after Round 11\. Run the milestones in order, each on its own branch.  
-Not in this round: quest chains (Level 19, Round 13), Elite quests from a player's own activity, AI matching, and changing past weeks of the fitness streak.
+Round 12 covers backlog items B-100 (log for another day), B-088 (create your own activity), B-089 (the fitness streak and weight training) and B-091 (music and sound). The rules were decided 12/28/2026 and are in \[PRODUCT\]ACTIVITY\_CATALOG v0.22 (Your Own Activities) and \[PROGRESSION\]STREAK\_SYSTEM v0.15. It comes after Round 11\. Run the milestones in order, each on its own branch.  
+Not in this round: the guild doors and hall (Round 13), quest chains (Level 19, Round 14), Elite quests from a player's own activity, AI matching, and changing past weeks of the fitness streak.
 
 ### **R12.0: Log for another day**
 
@@ -818,28 +818,102 @@ Not in this round: quest chains (Level 19, Round 13), Elite quests from a player
 > * Database: the player's activities, and what each log was worth when it was made. A migration, no seed.  
 > * **Done when:** TC-OWN-001 to 004 pass, EX-ACT-006 and 007 hold, the XpLog total still matches the character's XP, and the live database is migrated.
 
-### **R12.3: Levels 14 and 17**
+### **R12.3: Levels 14 and 17 (set aside)**
 
-> * From Level 14, a skill slot can be swapped every 7 days instead of every 14, also for a slot swapped before then.  
-> * From Level 17, each calendar month gets a report, following Monthly Reports in \[PROGRESSION\]LEVEL\_UNLOCKS. It uses the same screen as the Level 10 and 20 recaps, and stays on the Achievements tab.  
-> * Both join the level-up screen and the next unlock on the character sheet. A character already past the level gets them at the next visit.  
-> * Database: the saved monthly reports. A migration, no seed.  
-> * **Done when:** TC-UNLOCK-004 and TC-RECAP-002 pass, and the live database is migrated.
+> * Set aside (B-090, decided 12/30/2026). Levels 14 and 17 are left open until something fits them. Skip this step: R12.4 comes after R12.2.
 
-### **R12.4: The guild doors, music and sound**
+### **R12.4: Music and sound**
 
-The rules are decided (12/28/2026), but the art and audio files aren't made yet. Don't start until they're in the repo. The rules are in \[ART\]AUDIO\_DIRECTION v0.2, repeated here because that doc isn't in the repo.
+The rules are decided, but the song and sound files aren't in the repo yet. Don't start until they are. The rules are in \[ART\]AUDIO\_DIRECTION v0.4, repeated here because that doc isn't in the repo. The guild doors and hall moved to Round 13 (decided 12/30/2026).
 
-> * Login: the first visit of each game day opens on a closed pair of heavy guild doors with "Tap to enter". The tap plays a deep, heavy door sound, swings the doors open onto the login screen from R11.5 (outside the guild hall, with the streak fire) and starts the opening song. The question about yesterday still comes before it.  
-> * Logout: when the player finishes End the day, the doors open the other way, into the guild hall. The first version of the hall shows the character's achievements on a shelf (B-095).  
+> * The opening song starts when the player taps Begin the day on the login screen, once each game day (decided 12/30/2026). In R13.5 it moves to the tap that opens the guild doors. The song is Dawn's Edge, 46 seconds long, made by Travis with Suno on a paid plan on 12/30/2026. The file is Dawns\_Edge\_faded.mp3, which already fades to about half as loud after the first 10 seconds, so the app plays it as it is. The repo's list notes the plan and the date.  
 > * The opening song plays to its end behind whatever comes next, then stops. A clear button on the screen ends it at any time.  
-> * Quiet background sound plays under the song and after it. The character sheet is outdoors: light wind with a few birds in the morning, and insects at night, by the player's local time. The quest log sounds like a quiet library. It stays subtle, never busy.  
+> * Quiet background sound plays under the song and after it. The character sheet is outdoors: light wind with a few birds by day, and insects at night. Night is from 7:00 PM to 5:00 AM in the player's local time (decided 12/30/2026). The quest log sounds like a quiet library. It stays subtle, never busy.  
 > * Four moments have a sound effect: a finished quest, a level-up, an achievement, and a soft one when a log's bar fills. Ordinary taps have none.  
 > * Browsers block sound until the player taps, so nothing plays before the first tap of a visit, and the app never shows an error for it.  
-> * Settings has a switch each for music, background sound and sound effects, all on at first (proposed). The app pauses all sound when it's in the background.  
-> * With reduced motion on, the doors are already open after the tap.  
+> * Settings has a switch each for music, background sound and sound effects, all on at first (decided 12/30/2026). The app pauses all sound when it's in the background.  
+> * The end of the day doesn't change in this step.  
 > * Database: probably none. The switches can stay on the device.  
 > * **Done when:** TC-SOUND-001 and 002 pass, and every audio file's source and license is listed in the repo.
+
+## **Round 13: The Black Book**
+
+Round 13 covers backlog items B-102 (the black book), B-101 (turning pages), B-099 (painted scenes), B-095 (the guild doors and hall), B-098 (the hall's orbs) and B-093 (the day's journey). The look and the rules were decided 12/30/2026. Only how the app looks and sounds changes in this round: no XP, limit or reward does. It comes after Round 12\. Run the milestones in order, each on its own branch.  
+The art comes in two packs, in the repo's round-13-art folder. The first pack is for R13.1 to R13.4, and the second for R13.5 to R13.7. Don't start a milestone until its pack is there. Each pack's README lists the files, colors, sizes and timings, and its screens folder has a picture of each screen. Names and numbers on the screens are samples, so where a screen and a rule disagree, the rule wins.  
+Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031), a light mode, and the city beyond the hall (B-097).
+
+### **R13.1: The black book**
+
+> * The theme changes from the Guild Hall at Night to the black book. Every screen is a page of a dark book: near-black vellum, a thin gold border with vine corners, words in aged gold and warm ivory, and polished stone in the bars, one stone for each attribute. The bottom bar is dark leather with a red ribbon on the open tab.  
+> * It goes through the shared theme and components, as in R11.1, so no screen names a raw color or font. Every screen, dialog and form gets it, including the ones without a drawing. Grenze and Barlow stay, and so do all icons.  
+> * Quest details no longer sit on parchment. They're written on the page itself.  
+> * The character sheet's tabs become three headings at the top of its page: Character, Skills and Achievements. An earned achievement carries a red wax seal. An unfinished one is a dark, unlit medallion with a muted bar.  
+> * The login screen keeps its drawn scene until R13.5, and the reward screens keep theirs until R13.3. Only their frames, text and buttons change here.  
+> * Text has a contrast of at least 4.5 to 1 over the page's texture, touch targets are at least 44 pixels, and nothing is cut off on a screen 320 pixels wide. Words stay real text, never part of a picture.  
+> * Pictures load at the size they're shown, and the page texture is one shared file, so screens open as fast as they do now.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-BOOK-001 passes, nothing of the old look is left outside the login and reward screens, and the app's tests pass.
+
+### **R13.2: Three avatars**
+
+> * Three hooded avatars replace the six: the Guard, the Scout and the Scholar. None shows a face or skin (\[PRODUCT\]CHARACTER\_CREATION v0.19). Their names and one short line show where the player picks one, and nowhere else.  
+> * Every existing character picks one of the three at its next visit, once, after any moments and morning questions, like R11.3. That includes players who had the old guard or scout, because the set starts over.  
+> * The look still follows the highest level reached: no gear yet from Level 1, first gear from Level 10, full gear from Level 20 and gilded from Level 30\. Switching in Settings stays free.  
+> * An avatar still changes nothing but looks.  
+> * Database: the three new avatars replace the six, and every character's pick is emptied. A migration, no seed.  
+> * **Done when:** TC-AVATAR-003 passes, EX-LVL-002 holds with three avatars, the old avatar files are gone, and the live database is migrated.
+
+### **R13.3: Quest complete and level-up**
+
+> * A finished quest shows the avatar on a mountain top at dusk, as a framed picture on the page. A red wax seal stamps the quest done, then the bars fill one at a time in today's order: character XP, mastery, then the attribute.  
+> * A level-up fills the whole page. The clouds break open behind the avatar, the old number turns into the new one, and what it unlocks shows line by line. At Levels 10, 20 and 30, the avatar changes into its new look in the burst of light, with the tier and title. Other levels play the same scene without the change of look.  
+> * The avatar is a separate picture in front of the scene, so all three avatars and all four looks use the same two paintings.  
+> * Everything else follows R11.4: what shows, the order when several things happen at once, and the recap button at Levels 10 and 20\. The sound effects from R12.4 play with the seal and the burst of light. Achievements, streak news and mastery-ups keep their smaller card, in the new look.  
+> * With reduced motion, both screens show their final state with nothing moving.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-REWARD-001 to 003 pass.
+
+### **R13.4: Turning pages**
+
+> * Switching between the four bottom tabs turns a heavy page that sweeps over the bottom bar in under a second. A later tab turns the page forward and an earlier one turns it back. The three headings on the character sheet don't turn a page.  
+> * The page sound is the Soft vellum in the art pack: soft and deep, with no knock at the end. A free CC0 recording can replace it later. Phones that support it give a tiny buzz with the turn.  
+> * Settings has two switches, both on at first: Turn pages and Page sound. With Turn pages off, tabs switch at once, with no sound and no buzz. With Page sound off, pages turn silently.  
+> * The new screen is loaded and usable when the page lands. A tap during a turn goes to the last tab tapped, and the phone's back button works as it does now.  
+> * With reduced motion on, tabs switch at once, with no sound and no buzz.  
+> * Database: none. The switches stay on the device, like the sound switches from R12.4.  
+> * **Done when:** TC-PAGE-001 passes.
+
+### **R13.5: The guild doors and the morning**
+
+> * The first visit of each game day opens on a closed pair of heavy guild doors with "Tap to enter". The tap plays a deep, heavy door sound, swings the doors open onto the streak fire and starts the opening song, which no longer waits for Begin the day. The question about yesterday still comes before the doors.  
+> * The scene behind the doors is painted: the green valley with the city on its hill, and the streak fire standing alone in front. From 7:00 PM to 5:00 AM in the player's local time it's the moonlit valley. The same hours already switch the outdoor sounds in R12.4.  
+> * The fire still grows at 3, 7, 30 and 100 days, with an unlit brazier when no streak is running. What the screen says and the order after it stay as in R11.5.  
+> * The doors show once each game day. With reduced motion on, they're already open after the tap.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-DOOR-001 passes, and TC-STREAK-013 still passes.
+
+### **R13.6: The guild hall and its orbs**
+
+> * Finishing End the day opens the doors the other way, into the guild hall. The player can also visit it at any time from the Achievements page, without the doors.  
+> * A shelf shows the character's 7 newest achievements, newest first. With none yet, the shelf is empty.  
+> * Six glass orbs sit around the hearth, one for each attribute in its own color. Each has seven steps, set by how many of the last 14 days that attribute was trained: 0, 1, 2, 3, 4, 5 or 6, and 7 or more (\[PROGRESSION\]ATTRIBUTES v0.17). A day counts once the attribute earns any points that day, and the day being ended is one of the 14\. Vitality has no orb while it's on hold.  
+> * When all six are at step 4 or higher, the hearth burns white-gold. The login fire keeps its natural color.  
+> * The server works out the shelf and the steps from saved logs. The hall earns nothing and changes no points.  
+> * Every orb can be read out with its attribute and how many of the last 14 days it was trained, so the color is never the only sign.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-HALL-001 and 002 pass, and EX-HALL-001 holds.
+
+### **R13.7: The day's journey**
+
+> * At End the day, after "What else did you do today?", one orb of dark glass glides across a painted valley from dawn to a starry night, following The day's journey in \[PRODUCT\]LOGOUT\_RITUAL v0.22. Each activity waits on the path as a small light at the time it was done, and pours its attribute's color into the orb, brighter for a bigger gain. Finished quests, level-ups and achievements are big bursts.  
+> * Activities done after midnight, in the late-night window, wait at the end of the path, under the stars.  
+> * It takes about 10 seconds, and a tap skips it. A busy day moves faster, not longer. Then the guild doors open, the orb flies into the hall and splits into the six orbs, and the ones trained that day brighten.  
+> * A day with nothing logged skips the journey and goes straight to the hall. So does reduced motion.  
+> * When the day ended by itself, the journey plays once at the next visit, after the question about yesterday and before the morning's doors.  
+> * The player can watch the last journey again from the hall until the next day ends.  
+> * It earns nothing. The server sends the day's activities with their times and gains, and the app only draws them.  
+> * Database: the last day whose journey was shown, so one from an automatic logout plays once. A migration, unless something already saved can tell, and no seed.  
+> * **Done when:** TC-JOURNEY-001 and 002 pass, EX-HALL-001 still holds, and the live database is migrated if there was a migration.
 
 ## **API Routes**
 
@@ -919,4 +993,7 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/29/2026: v0.45. The last open rules of R12.0 are decided, so nothing in it is a proposal (B-100, decided 12/29/2026).  
 > * 12/29/2026: v0.46. R12.0 is built, with the rules decided during the build (B-100). For R12.1, Gym is renamed Weight training in the catalog sheet, and the one test that needs updating is named (B-089).  
 > * 12/30/2026: v0.47. The hobbies that count toward the fitness streak are decided, so R12.1 has no open rules (B-089, decided 12/30/2026).  
-> * 12/30/2026: v0.48. R12.1 is built. The last rules of R12.2 are decided, so nothing in it is a proposal (B-088, decided 12/30/2026).
+> * 12/30/2026: v0.48. R12.1 is built. The last rules of R12.2 are decided, so nothing in it is a proposal (B-088, decided 12/30/2026).  
+> * 12/30/2026: v0.49. R12.3 is set aside, because Levels 14 and 17 are left open. R12.4 comes after R12.2 (B-090, decided 12/30/2026).  
+> * 12/30/2026: v0.50. Added Round 13, the black book: R13.1 (the look), R13.2 (three avatars), R13.3 (quest complete and level-up), R13.4 (turning pages), R13.5 (the guild doors), R13.6 (the hall and its orbs) and R13.7 (the day's journey). R12.4 is music and sound only, and quest chains move to Round 14 (decided 12/30/2026).  
+> * 12/30/2026: v0.51. R12.4: the opening song is Dawn's Edge, and all three sound switches are on at first, so nothing in Rounds 12 and 13 is a proposal (B-091, decided 12/30/2026).

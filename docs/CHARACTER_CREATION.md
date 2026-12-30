@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1FJ2BeCDF1CKOftV_rNfZ-6pzpuI7QQyPjRWXhayt89s/edit | Exported 2026-12-30 -->
 
 # **Character Creation**
 
-Version: 0.17  
+Version: 0.19  
 **Status:** Draft  
-Last Updated: 12/29/2026  
+Last Updated: 12/30/2026  
 **Owner:** Travis  
 **Related:** \[PRODUCT\]FEATURE\_SPECIFICATIONS (section 1), \[PROGRESSION\]ATTRIBUTES, \[PROGRESSION\]LEVEL\_UNLOCKS, \[PROGRESSION\]LIFE\_CATEGORIES, \[PRODUCT\]ACTIVITY\_CATALOG, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]SLEEP\_SYSTEM, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -97,7 +97,7 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * **Minimum age:** decided 11/24/2026. Players must be 18 or older. Screen 2 checks the birth year, and account creation stops with a short message for anyone under 18\.  
 > * **Starting interest score:** decided 11/24/2026. \+30 per picked interest.  
 > * **Default units:** decided 12/12/2026. lb or kg from the device's region, and the player can change it.  
-> * **Avatar set:** decided 12/28/2026. Six full-body starters with no gear, whose look changes at Levels 10, 20 and 30\. The player can switch at any time in Settings, for free, and characters made before avatars pick one at their next visit. The art is approved (\[ART\]VISUAL\_DIRECTION).  
+> * **Avatar set:** decided 12/28/2026. Six full-body starters with no gear, whose look changes at Levels 10, 20 and 30\. The player can switch at any time in Settings, for free, and characters made before avatars pick one at their next visit. The art is approved (\[ART\]VISUAL\_DIRECTION). In Round 13, with the black book look, the set starts over with three hooded avatars that show no face or skin: the Guard, the Scout and the Scholar. Every existing character picks one of the three at its next visit, and their looks still change at Levels 10, 20 and 30 (B-102, decided 12/30/2026).  
 > * **Exercise limitation question:** decided 12/12/2026. Asked from Round 5 with its safety note. Changed 12/24/2026: Heavy physical quest cards are sealed from the quest round, instead of being held back from Round 7\.  
 > * Most common starter skill: resolved 12/03/2026. Starter skills are no longer one per category, so no category needs a default.
 
@@ -119,4 +119,6 @@ The two frequency answers set the starting optimal load for Strength and Enduran
 > * 12/28/2026: v0.14. Avatars move to Round 11, with the design system (decided 12/28/2026).  
 > * 12/28/2026: v0.15. Six full-body starter avatars with no gear, and their look changes at Levels 10, 20 and 30 (decided 12/28/2026).  
 > * 12/28/2026: v0.16. Avatars can be switched at any time in Settings, for free, and existing characters pick one at their next visit (decided 12/28/2026).  
-> * 12/29/2026: v0.17. Shorter reasons under each question, with longer ones behind a tap (B-096, decided 12/29/2026).
+> * 12/29/2026: v0.17. Shorter reasons under each question, with longer ones behind a tap (B-096, decided 12/29/2026).  
+> * 12/30/2026: v0.18. The black book look, in a later round, starts over with three hooded avatars (B-102, decided 12/30/2026).  
+> * 12/30/2026: v0.19. The three avatars come in Round 13, and every existing character picks one at its next visit (B-102, decided 12/30/2026).

@@ -2,9 +2,9 @@
 
 # **MVP Functional Requirements**
 
-Version: 0.27  
+Version: 0.30  
 Status: Draft  
-Last Updated: 12/29/2026  
+Last Updated: 12/30/2026  
 Owner: Travis
 
 ## **Purpose**
@@ -57,7 +57,7 @@ The character profile shall display progression toward the next level.
 
 ### **REQ-CHAR-004**
 
-Each character shall have an avatar chosen from six starters. The user shall be able to switch it at any time, for free. Its look shall change at Levels 10, 20 and 30, and shall have no effect on gameplay (decided 12/28/2026).
+Each character shall have an avatar chosen from six starters. The user shall be able to switch it at any time, for free. Its look shall change at Levels 10, 20 and 30, and shall have no effect on gameplay (decided 12/28/2026). From Round 13, there shall be three avatars instead of six, with no face or skin showing, and each existing character shall pick one of them at its next visit (decided 12/30/2026).
 
 ---
 
@@ -473,11 +473,11 @@ The system shall open one Codex entry at each level from 5 to 12 (decided 12/28/
 
 ### **REQ-UNLOCK-012**
 
-From Level 14, the system shall let a skill slot be swapped every 7 days instead of every 14 (decided 12/28/2026).
+Set aside, not part of any round (decided 12/30/2026). The system shall let a skill slot be swapped every 7 days instead of every 14, from a level still to be chosen.
 
 ### **REQ-UNLOCK-013**
 
-From Level 17, the system shall show a report on each calendar month that can be opened again (decided 12/28/2026).
+Set aside, not part of any round (decided 12/30/2026). The system shall show a report on each calendar month that can be opened again, from a level still to be chosen.
 
 # 14\. Day and Logging Requirements
 
@@ -525,11 +525,27 @@ A finished quest and a level-up shall each open a full screen that shows what wa
 
 ### **REQ-LOOK-004**
 
-The system shall play an opening song on the first visit of each game day, quiet background sound that suits the screen, and sound effects for finished quests, level-ups, achievements and log gains. The user shall be able to stop the song and turn each kind of sound off (decided 12/28/2026).
+The system shall play an opening song on the first visit of each game day, quiet background sound that suits the screen, and sound effects for finished quests, level-ups, achievements and log gains. The user shall be able to stop the song and turn each kind of sound off (decided 12/28/2026). All of them shall be on at first (decided 12/30/2026).
 
 ### **REQ-LOOK-005**
 
-Text on ordinary screens shall be one short line per spot, with reasons behind a tap. Health and safety, privacy, and warnings before something is deleted or taken back shall keep their full wording (decided 12/28/2026).  
+Text on ordinary screens shall be one short line per spot, with reasons behind a tap. Health and safety, privacy, and warnings before something is deleted or taken back shall keep their full wording (decided 12/28/2026).
+
+### **REQ-LOOK-006**
+
+From Round 13, switching between the main tabs shall turn a page, with a soft page sound and a short vibration on devices that support it. The user shall be able to turn off the page turn and its sound separately, and tabs shall switch without either when the device asks for reduced motion (decided 12/30/2026).
+
+### **REQ-LOOK-007**
+
+From Round 13, the first visit of each game day shall open through a pair of guild doors onto the user's streaks, in a daytime or night scene that matches the user's local time (decided 12/30/2026).
+
+### **REQ-LOOK-008**
+
+From Round 13, a guild hall shall show the user's 7 newest achievements and one orb for each attribute, brighter the more of the last 14 days it was trained. The user shall see it after ending the day and shall be able to visit it at any time. It shall earn nothing (decided 12/30/2026).
+
+### **REQ-LOOK-009**
+
+From Round 13, ending the day shall replay it as one orb's journey past the day's logged activities. The user shall be able to skip it, and to watch it again until the next day ends (decided 12/30/2026).  
 ---
 
 # **MVP Success Criteria**
@@ -574,5 +590,8 @@ The MVP shall be considered functionally complete when a user can:
 * 12/28/2026: v0.24. REQ-LOOK-004 is new, for music and sound in Round 12 (decided 12/28/2026).  
 * 12/28/2026: v0.25. REQ-LOOK-005 is new, for shorter text (R11.6, decided 12/28/2026).  
 * 12/29/2026: v0.26. REQ-LOG-003 covers logging for another day, from Round 12 (B-100, decided 12/29/2026).  
-* 12/29/2026: v0.27. REQ-LOG-003: yesterday isn't asked about when the user ended that day (B-100, decided 12/29/2026).
+* 12/29/2026: v0.27. REQ-LOG-003: yesterday isn't asked about when the user ended that day (B-100, decided 12/29/2026).  
+* 12/30/2026: v0.28. REQ-UNLOCK-012 and 013 are set aside, because Levels 14 and 17 are left open (B-090, decided 12/30/2026).  
+* 12/30/2026: v0.29. REQ-LOOK-006 to 009 are new, for Round 13: turning pages, the guild doors, the guild hall and the day's journey. REQ-CHAR-004 covers the three new avatars (decided 12/30/2026).  
+* 12/30/2026: v0.30. REQ-LOOK-004: every kind of sound is on at first (B-091, decided 12/30/2026).
 

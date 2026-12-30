@@ -2,7 +2,7 @@
 
 # **Streak System**
 
-Version: 0.22  
+Version: 0.23  
 Status: Draft  
 Last Updated: 12/30/2026  
 Owner: Travis  
@@ -99,8 +99,8 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 > * The streak shows its count with a small Grace icon and the number held. There is no explanation unless the player opens the streak.  
 > * Opening the streak shows the count, the personal best, Grace held, progress toward the next Grace ("7 of 12") and one line about Ilyra's Grace.  
 > * At login: the player's current streaks are front and center when they open the app, and the display grows more epic as a streak grows. Opening the app earns nothing by itself: streaks still count logged activities (decided 12/22/2026). At the first login of the day, the streaks show first and the sleep check-in follows (\[PROGRESSION\]SLEEP\_SYSTEM, decided 12/24/2026). Its look comes with the restyle (Round 11), and its sound and music in Round 12 (decided 12/28/2026).  
-> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). From Round 12, a tap opens heavy guild doors onto the fire, with a door sound and the opening song (B-091, decided 12/28/2026).  
-> * The fire stands alone outside the hall and shows only the streak. The attribute orbs, planned for a later round, are inside the hall and show at the end of the day (\[PROGRESSION\]ATTRIBUTES, How Attributes Are Shown, B-098, decided 12/29/2026).
+> * The login shows a fire that grows when the main streak reaches 3, 7, 30 and 100 days. After a streak ends, the next one starts with the small flame again (decided 12/28/2026). With no main streak running, it shows an unlit brazier that invites the player to light it with a log (decided 12/28/2026). From Round 12, the opening song starts when the player taps Begin the day. From Round 13, a tap opens heavy guild doors onto the fire instead, with a door sound and the song, and the fire stands in a painted valley, by day or by night (B-091 and B-095, decided 12/30/2026).  
+> * The fire stands alone outside the hall and shows only the streak. The attribute orbs, which come in Round 13, are inside the hall and show at the end of the day (\[PROGRESSION\]ATTRIBUTES, How Attributes Are Shown, B-098, decided 12/29/2026).
 
 ## **Streak at Risk**
 
@@ -146,4 +146,5 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/29/2026: v0.19. Changing or deleting a log added to an earlier day can lower the personal best again (B-100, decided 12/29/2026). The Gym activity is now called Weight training in the catalog (B-089).  
 > * 12/30/2026: v0.20. The physical hobbies for the fitness streak are every Sports activity, plus camping, gardening and paddling (B-089, decided 12/30/2026).  
 > * 12/30/2026: v0.21. Forged Weekly\! now describes active days, as built in R12.1 (B-089).  
-> * 12/30/2026: v0.22. Which of a player's own activities count toward Forged Weekly\! (B-088, decided 12/30/2026).
+> * 12/30/2026: v0.22. Which of a player's own activities count toward Forged Weekly\! (B-088, decided 12/30/2026).  
+> * 12/30/2026: v0.23. The opening song starts in Round 12, and the guild doors and painted valley come in Round 13 (B-091 and B-095, decided 12/30/2026).

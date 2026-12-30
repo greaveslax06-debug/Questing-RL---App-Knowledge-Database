@@ -1,9 +1,9 @@
 <!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1GCwpnYRST27rQnkTV7S9xrTnmGoMF2R6ZooRKnE1AHI/edit | Exported 2026-12-30 -->
 
 **Questing RL Achievement System**  
-**Version: 0.11**  
+**Version: 0.12**  
 **Status:** Draft  
-**Last Updated: 12/29/2026**  
+**Last Updated: 12/30/2026**  
 **Owner:** Travis  
 **Related:** \[PROGRESSION\]STREAK\_SYSTEM, \[PROGRESSION\]XP\_TABLES, \[PROGRESSION\]QUEST\_SYSTEM, \[PROGRESSION\]CHARACTER\_AND\_MASTERY, \[PROGRESSION\]LIFE\_CATEGORIES
 
@@ -172,7 +172,8 @@ Decided 12/04/2026, made minimal 12/07/2026. The Achievements tab:
 * An achievement counts as started once its own measure is above zero (decided 12/07/2026): level achievements from Level 2, and a streak achievement once any streak day has been marked, so it stays, with an empty bar, after a streak ends. Category first-quest achievements are all or nothing, so they appear only once earned, and hidden achievements appear only once earned. A new player doesn't face a wall of locked goals.  
 * Measures progress in each achievement's own terms (decided 12/05/2026). Level achievements fill by character level toward their target, for example Level 7 shows 7/10 toward Adventurer. Every character starts at Level 1, so level achievements show from Level 2\. Mastery achievements fill by mastery level toward their target, using the category's best skill: mastery 13 shows 13/25 toward Battle-Hardened and 13/50 toward Titan. Streak and quest achievements count days and quests.  
 * Gives each kind of bar its own color (level, mastery, streak and quests), so it's clear what each one tracks. The colors come from the shared theme (decided 12/05/2026). On the greyed-out achievements the colors are muted.  
-* Follows the current streak for streak achievements, so their bars empty when a streak ends.
+* Follows the current streak for streak achievements, so their bars empty when a streak ends.  
+* From Round 13, shows a red wax seal on each earned achievement, and opens the guild hall, whose shelf holds the 7 newest achievements (B-095, decided 12/30/2026).
 
 # **Later Rounds**
 
@@ -254,4 +255,5 @@ The player should feel like they are building a legendary character through real
 * 12/24/2026: v0.8. The Hydrated and Well Rested achievements move from Round 6 to a later round (decided 12/24/2026).  
 * 12/25/2026: v0.9. An achievement earned through a sleep rating stays if the rating is lowered (decided 12/25/2026).  
 * 12/28/2026: v0.10. Fading never takes an achievement back. The Achievements tab keeps the level recaps from Levels 10 and 20 (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026).  
-* 12/29/2026: v0.11. From Round 12, changing or deleting a log added to an earlier day can take back a streak achievement, after a warning (B-100, decided 12/29/2026).
+* 12/29/2026: v0.11. From Round 12, changing or deleting a log added to an earlier day can take back a streak achievement, after a warning (B-100, decided 12/29/2026).  
+* 12/30/2026: v0.12. From Round 13, earned achievements carry a wax seal, and the hall's shelf holds the 7 newest (B-095, decided 12/30/2026).
