@@ -214,10 +214,12 @@ export const GAME_DAY = {
   lateNightWindowMinutes: 3 * 60,
 } as const;
 
-/** docs/LOGOUT_RITUAL.md, Missed Day Entry (decided 12/09/2026). */
-export const MISSED_DAY_ENTRY = {
-  /** How many days before today can be filled in. */
+/** docs/LOGOUT_RITUAL.md, Logging for Another Day (decided 12/29/2026). */
+export const ANOTHER_DAY = {
+  /** How many days before today can be logged to. */
   daysBefore: 3,
+  /** How long a log added to an earlier day can be changed after it was saved. */
+  changeableMinutes: 2 * 60,
 } as const;
 
 /** docs/ACTIVITY_CATALOG.md, Proposed Reward Values. */

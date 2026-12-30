@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { activeEffects, earnedEffects, effectSummary, inDoneOrder, type ActiveEffect, type EffectLog, type EffectMoment, type EffectRule } from "@/server/game/effects";
 import type { StrainLimits } from "@/server/game/attributes";
+import { addedToOlderDay } from "@/server/game/anotherDay";
 import { EFFECTS, type EffectCode, type EffectDefinition } from "@/server/game/config";
 import { dateEndsAt, previousGameDate, type GameDate } from "@/server/game/gameDay";
 import { logLoad } from "@/server/game/attributes";
@@ -58,23 +59,30 @@ async function findEffectLogs(db: AttributesDb, where: Prisma.ActivityLogWhereIn
       id: true,
       doneAt: true,
       loggedAt: true,
+      missedDayEntry: true,
       activity: { select: { ...LOAD_SELECT.activity.select, effectRules: true } },
+      character: { select: { timeZone: true, passedOver: { select: { gameDate: true } } } },
     },
   });
   const loadInput = await loadInputs(db, logs.map((l) => l.activity.activityGroup));
-  const effectLogs = logs.map((l) => ({
-    id: l.id,
-    gameDate: gameDateFromDb(l.gameDate),
-    doneAt: l.doneAt,
-    loggedAt: l.loggedAt,
-    amount: l.amount,
-    // Written only by the seed, which checks every rule (catalog/catalog.ts).
-    effectRules: l.activity.effectRules as unknown as EffectRule[],
-    attribute: l.attribute,
-    load: logLoad(loadInput(l)),
-    intensityScore: l.activity.intensityScore,
-    earnsEffects: l.earnsEffects,
-  }));
+  const effectLogs = logs.map((l) => {
+    const day = { gameDate: gameDateFromDb(l.gameDate), loggedAt: l.loggedAt };
+    const passedOver = l.character.passedOver.map((p) => gameDateFromDb(p.gameDate));
+    return {
+      ...day,
+      id: l.id,
+      doneAt: l.doneAt,
+      amount: l.amount,
+      // Written only by the seed, which checks every rule (catalog/catalog.ts).
+      effectRules: l.activity.effectRules as unknown as EffectRule[],
+      attribute: l.attribute,
+      load: logLoad(loadInput(l)),
+      intensityScore: l.activity.intensityScore,
+      earnsEffects: l.earnsEffects,
+      // One that earns them was never added to an older day, wherever the player has moved since.
+      takesEffects: !l.missedDayEntry && (l.earnsEffects || !addedToOlderDay(day, l.character.timeZone, passedOver)),
+    };
+  });
   return inDoneOrder(effectLogs);
 }
 

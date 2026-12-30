@@ -1,10 +1,9 @@
 import { skipYesterdayInput } from "@/lib/logs";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
-import { skipYesterday } from "@/server/services/finishYesterday";
+import { skipYesterday } from "@/server/services/yesterday";
 
-// POST: put the question about yesterday away. Body: { dayId }. The day can still be finished until
-// midnight. Returns the updated character and the streak news that waited for the answer. A day
-// that can't be finished any more answers 409 DAY_NOT_OPEN.
+// POST: "Not now" to the question about yesterday. Body: { dayId }. The day can still be logged to.
+// Returns the updated character and the streak news that waited for the answer.
 
 export async function POST(request: Request) {
   const userId = await sessionUserId();

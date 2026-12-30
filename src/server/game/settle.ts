@@ -188,9 +188,10 @@ function questObjectives(
 /**
  * What becomes of a completed quest that an edit undid. It returns to its slot, active, unless a
  * new quest has been picked there (SLOT_TAKEN): then it's closed. A quest for the same activity
- * in another slot doesn't stop it, and a log then counts toward both (decided 12/24/2026).
+ * in another slot doesn't stop it, and a log then counts toward both (decided 12/24/2026). An
+ * Elite quest whose time is up ends instead (TIME_UP), and its slot gets new cards.
  */
-export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "TIME_UP";
 
 /**
  * Checks completed quests again after one of the logs that counted toward them was edited or
@@ -209,6 +210,8 @@ export function settleEditedQuests(params: {
   activeSlots: readonly QuestSlot[];
   /** The edit changed when the log was done. */
   timeChanged: boolean;
+  /** Whether an Elite quest that runs through a date is out of time (isEliteTimeUp). */
+  isTimeUp: (endsOn: GameDate) => boolean;
 }): {
   progress: ObjectiveUpdate[];
   undone: { questId: string; outcome: UndoneQuestOutcome }[];
@@ -227,6 +230,10 @@ export function settleEditedQuests(params: {
         : params.logs.find((l) => l.id === quest.finishedBy && counting.has(l.id));
       const { id: finishedBy, gameDate } = kept ?? finisher;
       stillComplete.push({ questId: quest.id, finishedBy, nextCardsOn: nextCardsOn(quest.kind, gameDate) });
+      continue;
+    }
+    if (quest.kind === "ELITE" && params.isTimeUp(quest.endsOn)) {
+      undone.push({ questId: quest.id, outcome: "TIME_UP" });
       continue;
     }
     undone.push({ questId: quest.id, outcome: taken.some((slot) => sameSlot(slot, quest)) ? "SLOT_TAKEN" : "RETURNS" });

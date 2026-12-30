@@ -24,6 +24,7 @@ import {
   questKindName,
   unitName,
 } from "@/lib/format";
+import { warningText } from "@/lib/editWarning";
 import { EDIT_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities, type ActivityMatch } from "@/lib/search";
 import type {
@@ -38,12 +39,14 @@ import type {
   LogActionResponse,
   LogView,
   OpenDay,
+  OtherDay,
   TodayLogs,
 } from "@/lib/types";
 import { clockTime } from "@/lib/doneAt";
 import { DOUBLED_NOTE } from "@/lib/upkeep";
 import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
+import { useGameState } from "./GameState";
 import { MomentOverlay } from "./Moments";
 import { LogCard, LogsHeading } from "./LogCard";
 import { useFirstTime } from "./useFirstTime";
@@ -111,6 +114,10 @@ export function Logbook(props: {
   onToday: (today: TodayLogs) => void;
   /** Opens the form with a quest's activity and the amount it still needs (a Turn in link). */
   turnIn?: { activity: ActivityOption; amount: number } | null;
+  /** The earlier day the form opens with: a link's, or the last one the player picked. */
+  forDay?: OtherDay | null;
+  /** The player picked an earlier day, or null for today. */
+  onForDay?: (day: OtherDay | null) => void;
   /**
    * The late-night question already answered for this visit (End the day asks it once), so
    * each log sends it along and the recap is that day's. The server still checks it.
@@ -127,6 +134,8 @@ export function Logbook(props: {
 }) {
   const { catalog, today, answer = null } = props;
   const [chosen, setChosen] = useState<ActivityOption | null>(props.turnIn?.activity ?? null);
+  const { updateSheet } = useGameState();
+
   /** The log opened for editing, which takes the picker's place. */
   const [editing, setEditing] = useState<LogView | null>(null);
   /** The amount a Turn in link filled in, until the player picks something else. */
@@ -137,6 +146,7 @@ export function Logbook(props: {
 
   function applyResult(result: LogActionResponse, extra: string[], first: string[] = []) {
     props.onToday(result.today);
+    updateSheet(result.character);
     setMoments(result);
     // Several new offers (a completed quest plus a newly opened slot) read as one line.
     const lines = [...new Set([...first, ...eventLines(result.events), ...extra])];
@@ -170,7 +180,7 @@ export function Logbook(props: {
         <EditLog
           key={editing.id}
           log={editing}
-          day={editing.gameDate === today.lateNight?.gameDate ? today.lateNight : today}
+          day={[today.lateNight, ...today.late].find((d) => d?.gameDate === editing.gameDate) ?? today}
           isToday={editing.gameDate === today.gameDate}
           catalog={catalog}
           lastLogs={today.lastLogs}
@@ -188,6 +198,11 @@ export function Logbook(props: {
           today={today}
           forLateNight={forLateNight}
           answer={answer}
+          // The logout log is about the day being ended, so it doesn't offer another.
+          otherDays={props.recapOf ? [] : today.otherDays}
+          forDay={props.forDay ?? null}
+          onDay={props.onForDay}
+          onStale={async () => props.onToday(await fetchTodayLogs())}
           onChange={setChosen}
           onCancel={() => {
             setChosen(null);
@@ -233,6 +248,10 @@ export function Logbook(props: {
           onEdit={edit}
         />
       )}
+      {!props.recapOf &&
+        today.late.map((day) => (
+          <LogList key={day.gameDate} title={formatGameDate(day.gameDate)} day={day} isToday={false} onEdit={edit} />
+        ))}
     </>
   );
 }
@@ -439,6 +458,14 @@ function LogForm(props: {
   forLateNight: boolean;
   /** The late-night question's answer when it was asked earlier, or null to ask if needed. */
   answer: LateNightAnswer | null;
+  /** The earlier days Another day lists. Without any, it isn't offered. */
+  otherDays: readonly OtherDay[];
+  /** The earlier day it opens with, if any. */
+  forDay: OtherDay | null;
+  /** The player picked an earlier day, or null for today. */
+  onDay?: (day: OtherDay | null) => void;
+  /** The day picked isn't listed any more: load the list again. */
+  onStale: () => Promise<void>;
   onChange: (a: ActivityOption) => void;
   onCancel: () => void;
   /** `answer` is what the player said to the late-night question, or null if it wasn't asked. */
@@ -448,11 +475,21 @@ function LogForm(props: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedTime>(null);
+  /** The earlier day picked with Another day, by its id, or null for the form's own day. */
+  const [otherDayId, setOtherDayId] = useState<string | null>(props.forDay?.id ?? null);
+  const otherDay = props.otherDays.find((d) => d.id === otherDayId) ?? null;
   const isLateDay = props.forLateNight && today.lateNight !== null;
-  const days = isLateDay ? { day: today.lateNight!, lateNight: null } : { day: today, lateNight: today.lateNight };
+  const days = otherDay
+    ? { day: otherDay, lateNight: null }
+    : isLateDay
+      ? { day: today.lateNight!, lateNight: null }
+      : { day: today, lateNight: today.lateNight };
   const doneAt = doneAtOf(picked, days);
   // A time before midnight counts for the day that just ended.
-  const dayLogs = !isLateDay && today.lateNight && doneAt && doneAt < new Date(today.times.startsAt) ? today.lateNight.logs : days.day.logs;
+  const beforeMidnight = days.lateNight !== null && doneAt !== null && doneAt < new Date(today.times.startsAt);
+  const openDay = isLateDay || beforeMidnight ? today.lateNight! : today;
+  /** The activity group of each log already on the day this one is for. */
+  const logged = otherDay ? otherDay.logged : openDay.logs.map((l) => l.activityGroup);
   /** The day the server's late-night question names, once it has asked. */
   const [askAbout, setAskAbout] = useState<string | null>(null);
 
@@ -461,7 +498,7 @@ function LogForm(props: {
 
   /** The server works out the version again from the amount, when the amount picks it. */
   async function submit(value: number, answer: LateNightAnswer | null) {
-    const problem = timeProblem(picked, days);
+    const problem = otherDayId !== null && otherDay === null ? DAY_GONE : timeProblem(picked, days);
     setError(problem);
     if (problem) return;
     setSaving(true);
@@ -472,6 +509,7 @@ function LogForm(props: {
         body: JSON.stringify({
           activityCode: activity.code,
           amount: value,
+          ...(otherDay && { dayId: otherDay.id }),
           ...(doneAt && { doneAt: doneAt.toISOString() }),
           ...(answer && { lateNight: answer }),
         }),
@@ -488,6 +526,7 @@ function LogForm(props: {
         return;
       }
       setError(body && "error" in body ? body.error.message : "That didn't save. Try again.");
+      if (body && "error" in body && body.error.code === "DAY_NOT_OPEN") await props.onStale();
     } catch {
       setError("Couldn't reach the guild hall. Check your connection and try again.");
     }
@@ -500,8 +539,8 @@ function LogForm(props: {
       turnInAmount={props.turnInAmount}
       catalog={props.catalog}
       lastLogs={today.lastLogs}
-      timesThatDay={dayLogs.filter((l) => l.activityGroup === activity.activityGroup).length}
-      dayWord={dayLogs === today.logs ? "today" : "that day"}
+      timesThatDay={logged.filter((group) => group === activity.activityGroup).length}
+      dayWord={otherDay === null && openDay === today ? "today" : "that day"}
       error={error}
       saving={saving}
       submitLabel={saving ? "Recording…" : "Log it"}
@@ -511,9 +550,9 @@ function LogForm(props: {
       when={
         <DoneAtField
           {...days}
-          unchanged="Now"
+          unchanged={otherDay ? "End of the day" : "Now"}
           picked={picked}
-          isToday={!isLateDay}
+          isToday={!isLateDay && otherDay === null}
           disabled={saving || askAbout !== null}
           questPickedAt={
             props.turnInAmount === null
@@ -523,6 +562,17 @@ function LogForm(props: {
           onPick={(next) => {
             setPicked(next);
             setError(null);
+          }}
+          anotherDay={{
+            days: props.otherDays,
+            open: otherDayId !== null,
+            chosen: otherDay,
+            onDay: (day) => {
+              setOtherDayId(day && day.id);
+              setPicked(null);
+              setError(null);
+              props.onDay?.(day);
+            },
           }}
         />
       }
@@ -541,12 +591,14 @@ function LogForm(props: {
   );
 }
 
+/** What the server says too. Shown when the day picked has left the list before the log was sent. */
+const DAY_GONE = "That day can't be added to any more. Pick another.";
+
 /**
  * One activity's amount, and which one was done when its versions are different actions. It
- * starts with the amount logged last (startingAmount). Shared by logging, which saves at once,
- * and Missed Day Entry, which adds it to a list to save together.
+ * starts with the amount logged last (startingAmount). Shared by logging and editing a log.
  */
-export function ActivityForm(props: {
+function ActivityForm(props: {
   activity: ActivityOption;
   catalog: readonly ActivityOption[];
   lastLogs: readonly LastLog[];
@@ -556,8 +608,8 @@ export function ActivityForm(props: {
   loggedAmount?: number;
   /** A small heading over the activity's name. */
   eyebrow?: string;
-  /** When it was done, shown under the amount. Missed Day Entry doesn't ask. */
-  when?: ReactNode;
+  /** When it was done, shown under the amount. */
+  when: ReactNode;
   /** Extra choices, shown above the buttons. */
   extra?: ReactNode;
   /** How many times the activity is already on the day this is for. */
@@ -724,7 +776,7 @@ export function LateNightQuestion(props: {
 // Logs that are still open, with corrections
 // ---------------------------------------------------------------------------
 
-export function LogList(props: {
+function LogList(props: {
   title: string;
   note?: string;
   day: Pick<OpenDay, "logs" | "logXp">;
@@ -761,8 +813,8 @@ type Edit = { kind: "change"; activityCode: string; amount: number; doneAt?: str
  */
 function EditLog(props: {
   log: LogView;
-  /** The open day the log counts for, which it keeps. */
-  day: OpenDay;
+  /** The day the log counts for, which it keeps. */
+  day: Pick<OpenDay, "gameDate" | "times">;
   isToday: boolean;
   catalog: ActivitiesResponse;
   lastLogs: readonly LastLog[];
@@ -935,27 +987,4 @@ function EditQuestion(props: {
       </div>
     </Notice>
   );
-}
-
-const listOf = (parts: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(parts);
-
-/** Names everything an edit takes back, with its XP. The character level never drops. */
-function warningText({ quests, lowered, achievements, skills }: EditWarningDetails): string {
-  const questName = (name: string) => `your ${activityBaseName(name)} quest`;
-  const parts = [
-    ...quests.map((q) => `undo ${questName(q.activityName)} and take back its ${q.xpTakenBack} XP`),
-    ...lowered.map((q) => `lower what ${questName(q.activityName)} paid by ${q.xpTakenBack} XP`),
-    ...achievements.map(
-      (a) => `take back the ${a.title} achievement${a.xpTakenBack > 0 ? ` and its ${a.xpTakenBack} XP` : ""}`,
-    ),
-    ...skills.map((s) =>
-      s.to === 0 ? `take ${s.skillName} back to not started` : `take ${s.skillName} from Mastery ${s.from} to Mastery ${s.to}`,
-    ),
-  ];
-  const closing = quests
-    .filter((q) => q.outcome === "SLOT_TAKEN")
-    .map((q) => `The ${activityBaseName(q.activityName)} quest will close, because its slot holds a new quest.`);
-  // A quest that only pays less stays completed, so there's nothing to earn again.
-  const again = parts.length > lowered.length ? "Your level stays, and you can earn it all again." : "Your level stays.";
-  return [`This will ${listOf(parts)}.`, ...closing, again, "Save anyway?"].join(" ");
 }

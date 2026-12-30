@@ -24,7 +24,7 @@ type GameState = {
   /**
    * Moments waiting to be shown on a screen drawn from the sheet. The server sends each one once,
    * so they stay here while the question about yesterday comes first, even if the player leaves
-   * to finish it.
+   * to log something.
    */
   events: GameEvent[];
   addEvents: (events: readonly GameEvent[]) => void;

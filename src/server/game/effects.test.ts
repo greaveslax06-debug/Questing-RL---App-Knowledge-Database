@@ -58,6 +58,7 @@ function log(code: string, amount: number, time: string, more: Partial<EffectLog
     load: logLoad({ ...version, amount, next: nextVersion(version.code, versions) }),
     intensityScore: version.intensityScore,
     earnsEffects: true,
+    takesEffects: true,
     ...rest,
   };
 }
@@ -159,10 +160,10 @@ describe("what earns each effect", () => {
     expect(active([log("EDU_STUDY_L", 45, "09:00"), log("EDU_STUDY_L", 45, "10:00")], "11:00")).toEqual([]);
   });
 
-  it("gives nothing below Level 2 or for Missed Day Entry", () => {
-    expect(logEarnsEffects({ level: 1, missedDayEntry: false })).toBe(false);
-    expect(logEarnsEffects({ level: 2, missedDayEntry: false })).toBe(true);
-    expect(logEarnsEffects({ level: 2, missedDayEntry: true })).toBe(false);
+  it("gives nothing below Level 2 or for a log added to an older day", () => {
+    expect(logEarnsEffects({ level: 1, olderDay: false })).toBe(false);
+    expect(logEarnsEffects({ level: 2, olderDay: false })).toBe(true);
+    expect(logEarnsEffects({ level: 2, olderDay: true })).toBe(false);
     const none = { earnsEffects: false };
     expect(active([log("HLT_MEDITATE_L", 10, "10:00", none)], "11:00")).toEqual([]);
     expect(active([log("HLT_WATER_L", 4, "10:00", none), log("HLT_WATER_L", 2, "10:30")], "11:00")).toEqual([]);

@@ -232,26 +232,52 @@ describe("diminishing returns on log XP", () => {
 describe("correctionBlock", () => {
   const today = "2026-12-01";
   const day = { gameDate: today, lateNightDate: null };
+  const now = new Date("2026-12-01T17:00:00Z"); // noon in New York
+  /** A log made at noon on its own day, unless it says otherwise. */
+  const log = (gameDate: string, more: { loggedAt?: Date; missedDayEntry?: boolean; deletedAt?: Date } = {}) => ({
+    gameDate,
+    loggedAt: new Date(`${gameDate}T17:00:00Z`),
+    missedDayEntry: false,
+    deletedAt: null,
+    ...more,
+  });
 
   it("allows correcting any log from today", () => {
-    expect(correctionBlock({ gameDate: today, deletedAt: null }, day)).toBeNull();
+    expect(correctionBlock(log(today), day, now)).toBeNull();
   });
 
   it("keeps the day that just ended open during its late-night window, then closes it", () => {
-    const yesterday = { gameDate: "2026-11-30", deletedAt: null };
-    expect(correctionBlock(yesterday, { gameDate: today, lateNightDate: "2026-11-30" })).toBeNull();
-    expect(correctionBlock({ ...yesterday, gameDate: "2026-11-29" }, { gameDate: today, lateNightDate: "2026-11-30" })).toBe(
-      "NOT_TODAY",
-    );
-    expect(correctionBlock(yesterday, day)).toBe("NOT_TODAY");
+    const late = { gameDate: today, lateNightDate: "2026-11-30" };
+    expect(correctionBlock(log("2026-11-30"), late, now)).toBeNull();
+    expect(correctionBlock(log("2026-11-29"), late, now)).toBe("CLOSED");
+    expect(correctionBlock(log("2026-11-30"), day, now)).toBe("CLOSED");
   });
 
   it("TC-LOG-003: refuses a log from the previous game day", () => {
-    expect(correctionBlock({ gameDate: "2026-11-30", deletedAt: null }, day)).toBe("NOT_TODAY");
+    expect(correctionBlock(log("2026-11-30"), day, now)).toBe("CLOSED");
+  });
+
+  it("TC-DAY-003, EX-BACKFILL-009: keeps a log added to an earlier day open for 2 hours after it was saved", () => {
+    const loggedAt = now;
+    const after = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+    for (const gameDate of ["2026-11-30", "2026-11-29", "2026-11-28"]) {
+      expect(correctionBlock(log(gameDate, { loggedAt }), day, after(60))).toBeNull();
+      expect(correctionBlock(log(gameDate, { loggedAt }), day, after(119))).toBeNull();
+      expect(correctionBlock(log(gameDate, { loggedAt }), day, after(120))).toBe("CLOSED");
+      expect(correctionBlock(log(gameDate, { loggedAt }), day, after(125))).toBe("CLOSED");
+    }
+    // Added at 11:30 PM, still open at 12:30 AM though the day has left the list.
+    const nextDay = { gameDate: "2026-12-02", lateNightDate: today };
+    const added = log("2026-11-28", { loggedAt: new Date("2026-12-02T04:30:00Z") });
+    expect(correctionBlock(added, nextDay, new Date("2026-12-02T05:30:00Z"))).toBeNull();
+  });
+
+  it("never reopens a log from the old Missed Day Entry", () => {
+    expect(correctionBlock(log("2026-11-29", { loggedAt: now, missedDayEntry: true }), day, now)).toBe("CLOSED");
   });
 
   it("refuses a deleted log", () => {
-    expect(correctionBlock({ gameDate: today, deletedAt: new Date() }, day)).toBe("DELETED");
+    expect(correctionBlock(log(today, { deletedAt: now }), day, now)).toBe("DELETED");
   });
 });
 

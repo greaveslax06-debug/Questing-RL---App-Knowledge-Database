@@ -14,7 +14,7 @@ import {
   judgePeriod,
   judgingRange,
   lastClosedPeriodEnd,
-  rejudgeFilledDay,
+  rejudgeDay,
   sessionsByWeek,
   streakMessage,
   summarizeJudging,
@@ -231,8 +231,8 @@ describe("filled-in days (R4.4)", () => {
   function fill(pattern: string, n: number, best?: number) {
     const { days, state } = run(pattern);
     const through = day(pattern.length);
-    const filled = rejudgeFilledDay({ history: days, filled: day(n), through, best: best ?? state.best });
-    return { before: state, ...filled };
+    const filled = rejudgeDay({ history: days, date: day(n), marked: true, through, best: best ?? state.best });
+    return filled;
   }
 
   it("restores a streak the day broke, 2 days back", () => {
@@ -270,7 +270,7 @@ describe("filled-in days (R4.4)", () => {
     expect(short.effect).toBe("COUNTED");
     expect(short.state).toMatchObject({ count: 0, best: 2 });
     const history = [{ gameDate: day(1), result: "MARKED" as const }, ...short.days];
-    const second = rejudgeFilledDay({ history, filled: day(3), through: day(4), best: short.state.best });
+    const second = rejudgeDay({ history, marked: true, date: day(3), through: day(4), best: short.state.best });
     expect(second.effect).toBe("RESTORED");
     expect(second.state).toMatchObject({ count: 3, best: 3, graceHeld: 0 });
   });
@@ -279,15 +279,15 @@ describe("filled-in days (R4.4)", () => {
     expect(fill("M--M", 3)).toMatchObject({ effect: "COUNTED", state: { count: 2, best: 2 } });
     const { days } = run("M");
     const history = days.map((d) => ({ ...d, gameDate: day(3) }));
-    const early = rejudgeFilledDay({ history, filled: day(2), through: day(3), best: 1 });
+    const early = rejudgeDay({ history, marked: true, date: day(2), through: day(3), best: 1 });
     expect(early).toMatchObject({ effect: "COUNTED", state: { count: 2, best: 2 } });
-    const gap = rejudgeFilledDay({ history, filled: day(1), through: day(3), best: 1 });
+    const gap = rejudgeDay({ history, marked: true, date: day(1), through: day(3), best: 1 });
     expect(gap.days.map((d) => d.result)).toEqual(["MARKED", "MISSED", "MARKED"]);
   });
 
   it("changes nothing for a day that already had a log", () => {
     const { before, state, effect } = fill("MMMM", 2);
-    expect(effect).toBe("ALREADY_MARKED");
+    expect(effect).toBe("NONE");
     expect(state).toEqual(before);
   });
 
@@ -300,9 +300,35 @@ describe("filled-in days (R4.4)", () => {
       { gameDate: day(1), result: "MARKED" as const },
       { gameDate: day(3), result: "MISSED" as const },
     ];
-    const { days, state } = rejudgeFilledDay({ history, filled: day(3), through: day(4), best: 1, passedOver: [day(2), day(4)] });
+    const { days, state } = rejudgeDay({ history, marked: true, date: day(3), through: day(4), best: 1, passedOver: [day(2), day(4)] });
     expect(days.map((d) => d.gameDate)).toEqual([day(3)]);
     expect(state.count).toBe(2);
+  });
+
+  it("EX-BACKFILL-009: taking the day's log back again leaves the streak and the best as they were", () => {
+    for (let length = 1; length <= 10; length++) {
+      for (let bits = 0; bits < 2 ** length; bits++) {
+        const pattern = Array.from({ length }, (_, i) => ((bits >> i) & 1 ? "M" : "-")).join("");
+        for (let n = Math.max(1, length - 2); n <= length; n++) {
+          if (pattern[n - 1] === "M") continue;
+          const filled = fill(pattern, n);
+          const history = [...run(pattern).days.filter((d) => d.gameDate < day(n)), ...filled.days];
+          const back = rejudgeDay({ history, date: day(n), marked: false, through: day(length), best: filled.state.best });
+          expect(back.effect, pattern).toBe("UNMARKED");
+          expect(back.before, pattern).toEqual(filled.state);
+          expect(back.state, pattern).toEqual(filled.before);
+        }
+      }
+    }
+  });
+
+  it("keeps a personal best that the day had nothing to do with", () => {
+    // An older streak of 4 is still the best once the last day is unmarked.
+    const { days, state } = run("MMMM---MM");
+    const back = rejudgeDay({ history: days, date: day(9), marked: false, through: day(9), best: state.best });
+    expect(back).toMatchObject({ before: { count: 2 }, state: { count: 0, best: 4 } });
+    // A best from before this history stays too.
+    expect(rejudgeDay({ history: days, date: day(9), marked: false, through: day(9), best: 40 }).state.best).toBe(40);
   });
 
   it("refuses a day that hasn't been judged", () => {
@@ -446,10 +472,10 @@ describe("Forged Weekly! (R6.5)", () => {
       { gameDate: W1, result: "MARKED" },
       { gameDate: W2, result: "MISSED" },
     ] as const;
-    const again = rejudgeFilledDay({ history, filled: W2, through: "2026-12-20", best: 1, periodDays: 7 });
+    const again = rejudgeDay({ history, marked: true, date: W2, through: "2026-12-20", best: 1, periodDays: 7 });
     expect(again).toMatchObject({ effect: "RESTORED", state: { count: 2, best: 2 } });
     // A week before the first one that counted starts the streak earlier.
-    const earlier = rejudgeFilledDay({ history: [history[0]], filled: "2026-11-30", through: "2026-12-13", best: 1, periodDays: 7 });
+    const earlier = rejudgeDay({ history: [history[0]], marked: true, date: "2026-11-30", through: "2026-12-13", best: 1, periodDays: 7 });
     expect(earlier.state.count).toBe(2);
   });
 });

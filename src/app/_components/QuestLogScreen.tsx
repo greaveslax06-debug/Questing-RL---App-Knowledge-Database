@@ -35,7 +35,7 @@ import type {
 } from "@/lib/types";
 import { COULD_NOT_REACH, MentorLine, OfferCards } from "./OfferCards";
 import { FocusGroup } from "./DailyFocus";
-import { FINISH_YESTERDAY_HREF } from "./FinishYesterday";
+
 import { SheetScreen } from "./SheetScreen";
 import { UpgradeQuestion } from "./UpgradeQuestion";
 import { QuestGroup } from "./QuestGroup";
@@ -578,6 +578,7 @@ function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView })
   const [main] = q.objectives;
   const several = q.objectives.length > 1;
   const turnInMain = !several && !main.done && q.waitsFor === null;
+  const next = q.objectives.find((o) => !o.done) ?? main;
   return (
     <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
       {props.justAccepted && (
@@ -599,10 +600,13 @@ function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView })
       {q.waitsFor && (
         <div className="flex flex-col gap-2">
           <Reason why="It can still complete this quest. What you do today can't.">
-            Did more on {formatWeekday(q.waitsFor)}? Add it before midnight.
+            Did more on {formatWeekday(q.waitsFor.gameDate)}? Add it before midnight.
           </Reason>
-          <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("primary", "md", "w-full text-center")}>
-            Finish yesterday
+          <Link
+            href={turnInHref(next.activityCode, next.remaining, q.waitsFor.dayId)}
+            className={buttonClass("primary", "md", "w-full text-center")}
+          >
+            Log for {formatWeekday(q.waitsFor.gameDate)}
           </Link>
         </div>
       )}

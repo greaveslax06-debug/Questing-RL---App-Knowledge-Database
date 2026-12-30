@@ -1154,7 +1154,7 @@ describe("settleQuests", () => {
     expect(settle({ ...walk, doneAt: PICKED_AT }).completed).toEqual([]);
     const moved = { ...walk, doneAt: new Date(PICKED_AT.getTime() + 60 * 60_000) };
     expect(settle(moved).completed).toHaveLength(1);
-    const back = settleEditedQuests({ quests: [{ ...walkQuest, finishedBy: walk.id }], logs: [walk], activeSlots: [], timeChanged: true });
+    const back = settleEditedQuests({ quests: [{ ...walkQuest, finishedBy: walk.id }], logs: [walk], activeSlots: [], isTimeUp: () => false, timeChanged: true });
     expect(back.undone).toEqual([{ questId: "q-walk", outcome: "RETURNS" }]);
   });
 
@@ -1325,6 +1325,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
       quests: [walk()],
       logs,
       activeSlots: activeSlots.map((slotIndex) => ({ kind: "STANDARD", slotIndex })),
+      isTimeUp: () => false,
       timeChanged: false,
     });
 
@@ -1356,7 +1357,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
     const first = logOf("FIT_WALK_L", 40, 5); // Raised from 10: it now covers the target alone.
     const last = logOf("FIT_WALK_L", 20, 60);
     const finisher = (logs: ProgressLog[], timeChanged: boolean) =>
-      settleEditedQuests({ quests: [{ ...walk(), finishedBy: last.id }], logs, activeSlots: [], timeChanged }).stillComplete;
+      settleEditedQuests({ quests: [{ ...walk(), finishedBy: last.id }], logs, activeSlots: [], isTimeUp: () => false, timeChanged }).stillComplete;
     expect(finisher([first, last], false)).toEqual([{ questId: "q-walk", finishedBy: last.id, nextCardsOn: null }]);
     expect(finisher([first], false)).toEqual([{ questId: "q-walk", finishedBy: first.id, nextCardsOn: null }]);
     expect(finisher([first, last], true)).toEqual([{ questId: "q-walk", finishedBy: first.id, nextCardsOn: null }]);
@@ -1386,7 +1387,7 @@ describe("settleEditedQuests: a log behind a completed quest was edited", () => 
       pickedAt: new Date(PICKED_AT.getTime() + 60_000),
       objective: { id: "o-newer", activity: activity("FIT_GYM_L"), targetAmount: 30 },
     };
-    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeSlots: [], timeChanged: false }).undone).toEqual([
+    expect(settleEditedQuests({ quests: [walk(), newer], logs: [], activeSlots: [], isTimeUp: () => false, timeChanged: false }).undone).toEqual([
       { questId: "q-newer", outcome: "RETURNS" },
       { questId: "q-walk", outcome: "SLOT_TAKEN" },
     ]);

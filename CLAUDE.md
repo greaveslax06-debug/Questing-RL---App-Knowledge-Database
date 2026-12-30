@@ -13,7 +13,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 3 (built): more achievements** (`docs/ACHIEVEMENT_SYSTEM.md`), R3.1 to R3.4 in the spec: the achievement catalog (R3.1), the rules library (R3.2), unlocking in the app with the backfill (R3.3) and the Achievements tab (R3.4).
 
-**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Finishing yesterday's logout is in Round 9.
+**Round 4 (built): the daily loop** (`docs/DAYS_AND_TIME_ZONES.md` v0.5, `docs/STREAK_SYSTEM.md` v0.3, `docs/LOGOUT_RITUAL.md` v0.7), R4.1 to R4.4 in the spec: the midnight days rules library (R4.1, built), midnight days in the app (R4.2, built), End the day (R4.3, built), Missed Day Entry (R4.4, built) and the day recap (R4.5, built; the spec has it under R4.3). Round 12 replaced Missed Day Entry.
 
 **Round 5 (built): attributes and load pools** (`docs/CHARACTER_CREATION.md` v0.6, `docs/ATTRIBUTES.md` v0.4, `docs/QUEST_SYSTEM.md` v0.4, `docs/ACTIVITY_CATALOG.md` v0.4), R5.1 to R5.4 in the spec: the character creation intake (R5.1, built), the attribute and load pool rules library (R5.2, built), attributes in the app (R5.3, built), and diminishing returns with the room check (R5.4, built). Vitality is on hold, so six attributes are built.
 
@@ -23,13 +23,13 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 7 (built): Elite quests and upgrades** (`docs/QUEST_SYSTEM.md`, `docs/LEVEL_UNLOCKS.md`, `docs/DAYS_AND_TIME_ZONES.md`), R7.1 to R7.5 in the spec: the Elite and upgrade rules library (R7.1, built), when it was done (R7.1b, built), Elite quests in the app (R7.2, built), choosing Elite quests and the 4th card (R7.3, built), upgrades and rarity (R7.4, built), simpler activities (R7.3b, built after R7.4) and Boxing in the catalog (R7.5, built).
 
-**Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built).
+**Round 9 (built): automatic logout and finishing yesterday's logout** (`docs/LOGOUT_RITUAL.md`), R9.1 and R9.2 in the spec: rules and records (R9.1, built) and finish yesterday in the app (R9.2, built). Round 12 replaced both screens.
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
 **Round 11 (built): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, built).
 
-**Round 12 (not started): your own activities and new unlocks**, R12.0 to R12.4 in the spec. Build each only when the user says so.
+**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built). Build each of the others only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -107,16 +107,16 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - A day **closes** when its window ends. Until then its logs can still be changed or deleted. Streak judging waits for it.
 - **Time zone:** it follows the device and isn't a setting. The character sheet request carries it in the `X-Time-Zone` header; when it's valid and different, the server saves it straight away and returns `TIME_ZONE_CHANGED` (the one-line notice).
   - After a move west, the player stays on their date until it comes round in the new zone.
-  - A date skipped by a move far east is passed over (`PassedOverDate`): neither marked nor missed, and never offered for Missed Day Entry.
+  - A date skipped by a move far east is passed over (`PassedOverDate`): neither marked nor missed, and never listed under Another day.
   - A change closes the day that just ended if it's made during the late-night window (decided 12/11/2026).
 - Bedtime and wake time changes apply straight away, as often as the player likes.
-- **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `missedDayEntryDates` (`missedDays.ts`) lists the days that can be filled in.
+- **In code:** rules are in `gameDay.ts`. A `DayClock` is the time zone plus `floorDate`, the lowest date the player can be on (`Character.floorDate`: their first game date, or the one they were on at their last time zone change). `dayStateAt` gives today, the window's date and `closedThrough`; `logGameDate` and `changeTimeZone` do the rest. Services read it through `services/day.ts`. `otherDays` (`anotherDay.ts`) lists the earlier days that can be logged to.
 - Day-change effects (daily limits, the fresh quests question, stale quests) are worked out on the next request. No scheduled jobs are needed so far.
 
 ### End the day (`docs/LOGOUT_RITUAL.md`)
 - The "End the day" button on the character sheet opens `/end-day`: the day recap, then the logout log ("What else did you do today?", with the same quick picks, search and categories as the log screen), then a close with that day's XP, completed quests and streak. Skipping the log is always allowed. The player stays signed in.
 - The day is recorded (`EndedDay`, one row per character per game date) when the player moves on to the close, not when they open the logout log. Ending it again changes nothing and shows the close with the latest numbers. It grants nothing and locks nothing: logging still works.
-- An ended day can't be filled in with Missed Day Entry.
+- An ended day can still be logged to with Another day.
 - **Late-night window:** it asks "It's late. Are you ending Monday, December 7?" first. The answer goes along with every log made in that visit, so it isn't asked again for each one. The app sends only YES or NO; without an answer the server refuses with 409 `LATE_NIGHT_ANSWER_NEEDED`. A yes after 3:00 AM is refused (409 `DAY_CLOSED`), so it never ends the new day by mistake.
 - **Day recap ("Today so far"):** the day's focus quests, quests completed that day, quests its logs moved forward, every activity logged (still correctable there), and the XP, achievements, buffs and debuffs earned. It updates after each log, and shows the day being ended after midnight.
   - In the late-night window, the day that just ended shows each quest as that day left it, even if a log for the new day has moved or completed it since.
@@ -124,31 +124,21 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - The recap's and the close's XP is every `XpLog` entry of that game date: logs after corrections, quests and achievements.
 - **In code:** rules are in `game/endDay.ts`, the service is `services/endDay.ts` (`POST /api/day/end`). The recap comes with each open day's logs (`services/dayRecap.ts`, `GET /api/logs/today`). The log screen and the logout log share `Logbook.tsx`.
 
-### Finishing yesterday (`docs/LOGOUT_RITUAL.md`, Rules for Finishing Yesterday's Logout)
-- A day the player didn't end closes at 3:00 AM and counts as ended automatically. Nothing records that: it's a day with no `EndedDay` row.
-- **Which day:** the last date the player had before today, from 3:00 AM until midnight, once. Never one they ended, filled in or finished, or one before their first game date. A date a time zone change skipped is passed over. It doesn't matter whether they opened the app on it.
-- **The question** ("Anything to add?") comes before anything else that day, on any screen drawn from the character sheet: then the daily login, streak news and achievements, the sleep check-in, the daily focus, choosing an avatar, and an upgrade question, one at a time. Skip (or Escape) puts it away. The "Finish yesterday" link stays on the character sheet until midnight.
-- **The screen** (`/finish-yesterday`): that day's recap, up to 30 activities to add, a review, then the close with that day's numbers. Nothing is saved before the review, everything is saved in one request, and none of it can be changed afterward. Adding nothing still finishes the day.
-- **What's added counts as if it was logged on time:** toward the quests that were active that day, streaks, attributes, buffs and debuffs, within that day's limits. Whether it earns effects follows the player's level now, and debuffs from it lower only what's logged later today.
-- **An added activity's time** starts at the last moment of that day, after every quest picked then. The player can pick another time on that day; the server refuses any other.
-- **The app never sends a date.** It sends back the id the server gave the day (`pastDayId`), and an id for a day that can't be finished any more is refused (409 `DAY_NOT_OPEN`).
-- **What waits while the day can be finished:** an Elite quest whose last day it was, and its place in Missed Day Entry's list. The quest log shows that quest as "Time's up" with a link; today's logs can't complete it. A finished day is never listed.
-- **What waits while the question isn't answered:** judging that day for streaks, so there's no news of a break or a used Grace, and "Still on your path?" (an answer to it is refused). Older days are still judged.
-- **After a Skip** that day is judged, so finishing it later judges it again, like Missed Day Entry.
-- **The record:** `LateLogout`, one row per character per game date, with `skippedAt` and `finishedAt`.
-- **Known limit:** streak news is sent once. Closing the app while the question is up loses the message about earlier days, never the streak.
-- **In code:** rules are in `game/finishYesterday.ts` and `judgeThrough` (`game/streaks.ts`). `pastDays` (`services/day.ts`) gives the day to finish, the one to ask about and the ones Missed Day Entry lists; `judgingDay` (`services/streaks.ts`) holds back judging. The service is `services/finishYesterday.ts` (`/api/day/yesterday` and `/skip`), and the screens are `FinishYesterday.tsx` and `FinishYesterdayScreen.tsx`. Moments wait in `GameState.tsx`.
-
-### Missed Day Entry (`docs/LOGOUT_RITUAL.md`, Missed Day Entry; `docs/STREAK_SYSTEM.md`, Filled-In Days)
-- "Fill in a missed day" shows on the character sheet and in the logout log when the server lists eligible days. It opens `/missed-day`: pick a day, add that day's activities, save them all in one request. Nothing is saved until then.
-- **Eligible days:** the 3 days before today that have closed, on or after the character's first game date (`Character.firstGameDate`), not ended with End the day, not already filled in or finished, and not passed over. Yesterday isn't listed while it can still be finished (above). A day that already has logs is eligible.
-- The app never sends a date. It sends back the id the server gave the day, and the server matches it against its own list; anything else is refused (409 `DAY_NOT_OPEN`).
-- Each day can be filled in once (`FilledDay`, one row per character per game date). If one activity is refused, nothing is saved and the day stays open.
-- The logs get that day's date and full rewards, with limits shared with the day's other logs. Mastery XP for a skill that isn't in a slot stays hidden, like any log's. They can't be corrected afterward, because the day is closed.
-- **No quest credit:** the logs carry `ActivityLog.missedDayEntry`, and quest progress always skips them.
-- **Streak:** judged again from that day on. A Grace used that day is given back (and can cover a later missed day), and a streak the day broke is restored. The personal best never goes down, and earned achievements stay.
-- **Moments:** STREAK_RESTORED and STREAK_GRACE_RETURNED, then the usual ones.
-- **In code:** `rejudgeFilledDay` (`game/streaks.ts`), `countFilledDay` (`services/streaks.ts`), `fillMissedDay` and `getMissedDays` (`services/missedDays.ts`, `/api/missed-days`).
+### Logging for another day (`docs/LOGOUT_RITUAL.md`, Logging for Another Day; `docs/STREAK_SYSTEM.md`, Filled-In Days)
+- "When did you finish?" has an Another day button, on the log form and on Turn in, with the 3 days before today. End the day's logout log doesn't have it.
+- **Listed days:** never one before the character's first game date or one a time zone change passed over. A day that was ended, filled in or finished is listed too. In the late-night window, picking yesterday there also answers the late-night question.
+- **The app never sends a date.** It sends back the id the server gave the day (`dayId`), and an id that isn't listed any more is refused (409 `DAY_NOT_OPEN`). A time on another day is refused too.
+- **Its time** is the last moment of that day, unless the player picks that morning, that afternoon or another time on it.
+- **It counts as if it was logged on time:** full rewards within that day's limits, attributes, and quests that were active when it was done. It marks the day for streaks: a Grace used that day comes back, and a streak it broke is restored.
+- **Buffs and debuffs:** only yesterday's logs earn them and are changed by them. Older days do neither (`addedToOlderDay`).
+- **Changing it:** for 2 hours after it was first saved, by the server's clock (`changeableUntil`), even after its day has left the list. Editing doesn't start them again. After that it's refused (409 `LOG_CLOSED`). It shows on the log screen under its own date until then. A log made while its day was open follows Corrections, below.
+  - Deleting one works out that day and every later one again. The warning also names what the streaks lose and a Grace it would use. Streak achievements it no longer supports are taken back with their XP, and so is the personal best it raised (decided 12/29/2026).
+- **The morning question** ("Nothing logged yesterday. Add something?") shows from 3:00 AM until midnight, only when yesterday has no logs and wasn't ended with End the day. A sleep check-in alone doesn't count as a log. It comes before streak news, the daily login and everything else that day.
+  - "Open the log" opens the log with yesterday picked. "Not now" puts it away for the day (`LateLogout.skippedAt`). Logging something for yesterday settles it too, even if that log is deleted.
+  - While it waits, yesterday isn't judged for streaks, and "Still on your path?" waits.
+- **An Elite quest whose last day was yesterday** waits until midnight. Logs for any of the 3 days can complete it, and today's can't. Deleting the log that finished it, once its time is up, ends it (EXPIRED) and deals new cards.
+- **From before Round 12:** logs made with Missed Day Entry keep `ActivityLog.missedDayEntry`. They can't be changed and never count toward quests. `FilledDay` is only history.
+- **In code:** rules are in `game/anotherDay.ts`, `rejudgeDay` (`game/streaks.ts`) and `correctionBlock` (`game/logging.ts`). `pastDays` (`services/day.ts`) lists the days, `createLog` and `correctLog` (`services/logs.ts`) save and change the logs, `recountDay` (`services/streaks.ts`) works the streaks out again, and `skipYesterday` is in `services/yesterday.ts`. The screens are `DoneAtField.tsx`, `Logbook.tsx` and `YesterdayQuestion.tsx`, and the warning's text is in `lib/editWarning.ts`.
 
 ### Character creation and the intake (`docs/CHARACTER_CREATION.md`)
 - Six screens: avatar and name, about you, how active you are, interests, starter skills, your day. Every question says why it's asked.
@@ -201,7 +191,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Recaps:** one at Level 10 (everything since the start) and one at Level 20 (everything since the last recap), with the title, quests completed, time logged, top 3 slotted skills by mastery XP earned, longest main streak and attribute levels gained.
   - Each is saved once (`LevelRecap`) and never changes. `coversThrough` is where the next one starts. A character past Level 20 without one gets a single recap of everything (decided 12/28/2026).
   - The level-up screen's button opens it (RECAP_READY), before the level-up's smaller cards. Otherwise it opens at the next visit, until the player closes it (`openedAt`, `POST /api/recaps`). It stays on the Achievements tab.
-- Both wait while the app asks about finishing yesterday, so what's added there counts.
+- Both wait while the question about yesterday is unanswered, so what's logged for it counts.
 - **In code:** rules are in `game/titles.ts` and `game/recaps.ts`. `settleTitleAndRecap` (`services/titles.ts`) runs at the end of every sheet load that can show moments, so new ways to level up need nothing extra. Screens are in `Recap.tsx`.
 
 ### Kren's Codex and the Elite introduction (`docs/LEVEL_UNLOCKS.md`; `docs/QUEST_SYSTEM.md`)
@@ -218,7 +208,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **The quest log** shows the focus on top, and it can be chosen, changed or cleared there until midnight. A new choice replaces the unfinished ones.
 - **A finished quest keeps its place** for the day, marked Done (decided 12/28/2026). One that's dropped, swapped, expired or closed leaves the focus: only quests that are ACTIVE or COMPLETED are read from `FocusQuest`. An undone one is back as not done.
 - **Can't be chosen:** a quest waiting for its upgrade answer, or an Elite quest whose time is up.
-- **In the day recap** (End the day and finishing yesterday), each focus quest is finished, moved forward, resting or not started, as that day left it. Resting is a quest with progress that didn't move that day (decided 12/28/2026). Part of an Elite session counts as moving forward.
+- **In the day recap** (End the day), each focus quest is finished, moved forward, resting or not started, as that day left it. Resting is a quest with progress that didn't move that day (decided 12/28/2026). Part of an Elite session counts as moving forward.
 - Refused with `FOCUS_LOCKED` (below Level 7), `FOCUS_FULL` or `QUEST_NOT_FOUND`.
 - **In code:** rules are in `game/focus.ts`, the service is `services/focus.ts` (`POST /api/focus`, `loadFocusResults` for the recap), and the screens are in `DailyFocus.tsx`.
 
@@ -226,7 +216,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - From Level 13, attributes and the mastery of skills in a slot fade when they go unused. The numbers are `SKILL_UPKEEP` in `config.ts`.
 - **Losing:** 2% of what's left (1% for the Knowledge attribute) once 14 full game days have passed, then every 7. Never below 75% of the best. Passed-over dates aren't counted. Mastery XP stays whole, so a skill under 25 mastery XP doesn't fade.
 - **The days start** at the last log for it, at Level 13 (`Character.upkeepStartsOn`, set at the first visit from then on), or when the skill was put in its slot (`SkillStay`), whichever is latest. Any log counts, even one that paid nothing. For Sleep, only a check-in of Decent or better.
-- **A loss waits** until the day before it has closed and the question about finishing that day is answered, like streak news.
+- **A loss waits** until the day before it has closed and the question about that day is answered, like streak news.
 - **Coming back:** below its best, what a log earns for it counts double up to the best, after buffs and reductions. Character XP is never doubled.
 - **Never saved:** `CharacterSkill.totalXp` and `AttributeCredit.points` are what logs earned, before fading and doubling. Never show them or compare levels with them: use `loadMastery` or `loadAttributeUpkeep`, which work out the total and the best from them day by day. So a log added, changed or deleted later works the fading out again.
 - **A log action** loads the mastery (`masteryNow`) before its change is saved, and passes it to `settleDay`, which compares it with the mastery after, at the same moment.
@@ -268,7 +258,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **Pools:** Physical (Strength, Endurance, Dexterity), Mental (Knowledge, Focus, Charisma) and Recovery (Vitality's activities; never fills). A pool's fill is its load ÷ the highest adjusted optimal load among its attributes.
 - **Diminishing returns:** XP pays 100% under a fill of 1, 50% under 2, 25% under 3, then 10%.
   - **Logs:** character and mastery XP are multiplied by the average of the bands the log's load covers and rounded, before the 2-log limit and the 15 XP cap. Log XP is flat per log, so splitting a session keeps the reduction the same, not the XP (decided 12/13/2026).
-  - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and Missed Day Entry follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
+  - **Log XP sticks (Q1):** a new log works out only its own XP, from what the day's other logs were already paid. Logs already saved keep theirs, even if a training answer changed in between. A correction or delete works out that log and the day's later ones again, in the order they were made; earlier logs keep theirs. Late-night logs and logs for an earlier day follow the same rule. In code: `payOrder` and `recalculateDay` (`game/rewards.ts`). Attribute credit is different: the whole day is still credited again.
   - **Quests:** the band the pool is in on the game date the completing log counts for, leaving out the quest's own logs. Set at completion: later corrections never change that band (only the buffs, below), unless one undoes the quest and it's completed again.
   - **What was paid:** `Quest.xpReward` is the card's XP. The `XpLog` entry (the latest, if an edit undid the quest) is what it paid, and that's what screens show (`xpPaid`).
   - The day's logs, or a quest's moment, say in one gentle line when XP was reduced (`reducedPool`).
@@ -284,8 +274,8 @@ Well Rested follows the sleep check-in (below).
 - **Strength:** buffs add up to at most 25%, then debuffs come off. "Everything" is character and mastery XP from quests and logs; the rest change only mastery XP. Achievements and the check-in never change.
 - **Order:** diminishing returns × effects, rounded once (`reducedXp`), then the daily limits.
 - **Overtrained:** a day's strain (load × intensity score ÷ 5) for Strength, Endurance or Dexterity reaches 3 times its age-adjusted optimal load. The next day, each strained attribute also earns 25% fewer credited points.
-- **Missed Day Entry** earns no effects and isn't changed by any.
-- **Which logs can earn them:** `ActivityLog.earnsEffects`, set when a log is made: the player was Level 2 before it, and it isn't Missed Day Entry. It's false for every log from before R6.3, so the past starts nothing.
+- **A log for a day before yesterday** earns no effects and isn't changed by any.
+- **Which logs can earn them:** `ActivityLog.earnsEffects`, set when a log is made: the player was Level 2 before it, and it isn't for a day before yesterday. It's false for every log from before R6.3, so the past starts nothing.
 - **Paying (R7.1b):** a log keeps the multipliers it was paid with (`characterEffect`, `masteryEffect`, and `paidMultiplier` for diminishing returns). When a change alters the buffs or debuffs on logs done after it, those logs are paid again with the same diminishing returns, in the same transaction, the new day's included while a 4-hour buff ran past midnight. Their own `XpLog` entries follow.
   - A quest uses the effects that were active when the log that finished it was done (`Quest.finishedById`), and its XP is dated to that log's day. When they change, a completed quest is paid again, up or down, with the same pool share (`Quest.poolMultiplier`), and its `XpLog` entry follows (`repayQuests`, QUEST_XP_CHANGED). The app warns before lowering it. Quests completed before R7.1b keep what they paid.
 - **Strain** is saved per day and attribute (`AttributeCredit.strain`). A day credited again uses the day before's strain, and passed-over dates are skipped.
@@ -310,7 +300,7 @@ Well Rested follows the sleep check-in (below).
   - A corrected amount picks the version again. Logs already saved keep theirs until then. A changed quest card's target picks its version too (Modifying, below).
   - In code: `versionForAmount` and `versionsByAmount` (`game/versions.ts`), `activitiesToLog` (`services/logs.ts`).
 - **One entry per activity (R7.3b):** search, quick picks and the category lists show each activity once, by its own name. For a KIND activity, the form opens on the action the search named, or else the one logged last. In code: `groupActivities` and `openingVersion` (`lib/activities.ts`).
-- **The form's first amount (R7.3b):** the last one logged for the activity, or for the chosen action. The first time, it's the Light default, or the action's. Turn in starts with what the quest needs, and an edit with the log's own amount. The server sends `lastLogs` with the open days' logs and the missed days. In code: `startingAmount` (`lib/activities.ts`), `loadLastLogs` (`services/activities.ts`).
+- **The form's first amount (R7.3b):** the last one logged for the activity, or for the chosen action. The first time, it's the Light default, or the action's. Turn in starts with what the quest needs, and an edit with the log's own amount. The server sends `lastLogs` with the open days' logs. In code: `startingAmount` (`lib/activities.ts`), `loadLastLogs` (`services/activities.ts`).
 - Each log gives the catalog row's `character_xp` and `skill_xp`, less when its load pool is full (Diminishing returns, above).
 - Only the first 2 logs of each activity per game day give XP, counting all its versions together (its `activity_group`). Later logs still count toward quests.
 - Character XP from logs is capped at 15 per game day.
@@ -320,7 +310,7 @@ Well Rested follows the sleep check-in (below).
   - The server takes a time in the current game day up to now, and until 3:00 AM one in the day that just ended, which decides the log's day without the late-night question. It refuses the rest (`TIME_IN_FUTURE`, `TIME_NOT_OPEN`).
   - **Two orders:** the 2-log limit, the 15 XP cap and diminishing returns go by `loggedAt`. Buffs, debuffs and quest progress go by `doneAt`, and logs are listed by it.
   - Adding a log never lowers what another log or a quest was paid. Extra XP from a buff fits in what's left of the cap.
-  - Missed Day Entry doesn't ask, and logs from before R7.1b use the time they were made.
+  - Another day picks one of the 3 days before (Logging for another day, above). Logs from before R7.1b use the time they were made.
   - In code: `doneAtGameDate` and `dayTimes` (`game/gameDay.ts`), `DoneAtField.tsx`, `lib/doneAt.ts`.
 - **Search ("Help me find it"):** exact alias matches first, with the alias shown, then name matches, then "Also known as" for parts of an alias. In code: `searchActivities` (`lib/search.ts`). The skill picker's search is separate.
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
@@ -329,16 +319,16 @@ Well Rested follows the sleep check-in (below).
 - **Log cards (R11.2):** each log shows what it added to its attribute, a bar with the new part in cream, and any mastery it raised, but no XP. The day's XP from logs shows once, by the heading, with a line for each reason a log paid less.
   - **What a log added** is the day's credit with it, less the credit without it, in the order logged (`logCredits`, `game/attributes.ts`). The logs' shares add up to the day's credit. A log that added nothing says so in words, and Vitality's show no points.
   - "Mastery up" shows only for a skill in a slot, on the log that raised it when it was made (`masteryRise`, `gainsAsLogged`).
-  - End the day, Missed Day Entry and finishing yesterday use the same cards. In code: `LogCard.tsx`, `lib/paidLess.ts`, `logViews` (`services/logs.ts`).
+  - End the day uses the same cards. In code: `LogCard.tsx`, `lib/paidLess.ts`, `logViews` (`services/logs.ts`).
 - **Quick picks:** 8 one-tap buttons. First the activities of the player's open quests, then the most logged (ties: most recent), then the catalog's default set.
 - **Corrections (Q8):** tapping a log opens it for editing (`EditLog` in `Logbook.tsx`; `correctLog`, `services/logs.ts`).
-  - The player can change a log's activity, action, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
+  - The player can change a log's activity, action, amount or time, or delete it, from the current game day only, plus those of the day that just ended until 3:00 AM. A late log has 2 hours instead (Logging for another day, above). It keeps its game date, so a new time has to be on that day. The version works as it does for a new log.
   - Work out the log's XP and the day's later logs again afterwards (Log XP sticks, above), with the daily limits and quest progress. When only the time changed, no log is paid again: only what buffs did changes (`EFFECTS_ONLY`).
   - A correction never lowers the character level (the XP becomes owed). It can lower a skill's mastery, including back to "not started".
   - **Undoing a quest:** logs behind a completed quest aren't locked. After an edit, the quest is checked again with every log done since its pick. If it still reaches its target, nothing changes. If not, it's undone and what it paid is taken back. It returns to its slot with the progress it still has, and the slot's open cards are cleared. If a new quest was picked there, it's closed (status UNDONE). A quest for the same activity in another slot doesn't stop it from returning, and a log then counts toward both (R6.1).
-  - **Achievements** the edit makes untrue are taken back with their XP: the quest, Two Roads and category kinds, never level or streak ones. They can be earned again.
+  - **Achievements** the edit makes untrue are taken back with their XP: the quest, Two Roads and category kinds, and streak ones when a late log is changed or deleted, never level ones. They can be earned again.
   - **XP taken back** is an `XpLog` entry (`QUEST_UNDONE`, `ACHIEVEMENT_TAKEN_BACK`) with the original's source, `payout` number and game date. A quest completed again gets the next `payout`, so it pays once overall.
-  - **The warning:** an edit that would lower shown mastery or what a completed quest paid, undo a quest or take back an achievement is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
+  - **The warning:** an edit that would lower shown mastery or what a completed quest paid, undo a quest, take back an achievement, or lower a streak or use a Grace (late logs only) is refused with 409 `EDIT_WARNING`, naming each with its XP, until it's sent again with `?confirm=true`. Nothing is saved before that.
   - **History:** `LogCorrection` keeps the old and new activity version, amount and time, and `CorrectionUndo` what the edit undid. The player never sees it.
   - In code: `settleEditedQuests` (`game/settle.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
 
@@ -370,7 +360,7 @@ Well Rested follows the sleep check-in (below).
   - COUNT, REPS, PAGES and CUPS objectives only accept the same activity.
   - Amounts beyond the target are dropped. One log can count toward several quests.
 - **Completion:** as soon as the target is reached, grant the quest XP (after diminishing returns), write the `XpLog` entry and deal a new offer for that slot, all in one transaction. There's no daily limit on quests.
-- **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored.
+- **Turn in:** each active quest has a Turn in button. It opens the log screen with the quest's activity and the amount still needed filled in (`/log?activity=FIT_WALK_L&amount=10`), worked out on the server. The player can change it; the log is saved and checked like any other. The link only fills in the form: an unknown activity or a bad amount is ignored. `day=` with a listed day's id opens the form with that day picked.
 - **Dropping (Q6):** any active quest can be dropped from the quest log, at any time and any level (`dropQuest`, `POST /api/quests/[id]/drop`). Its progress is lost and its slot gets fresh Random cards, which can include the dropped activity. Its logs, their XP and the day's modified-quest limit stay.
 - **Stale quests (Q6):** a quest that hasn't moved for 3 game days (`STANDARD_QUESTS.staleAfterDays`) asks "Still on your path?" on its panel, with Keep and Swap (`answerStaleQuest`, `POST /api/quests/[id]/stale`).
   - The days count from its last progress, its pick or its last Keep, whichever is latest: last moved on Monday, it asks on Thursday from midnight. Passed-over dates don't count.
@@ -414,7 +404,7 @@ All built (R7.1 to R7.4).
 - **Cards:** Random, attribute and skill offers in the usual order, with no room check. Random and attribute cards roll 50 to 150 XP; skill cards and modified cards pay a flat 50.
   - An offer is never filled with other versions. An attribute or a skill that runs short deals activities that show only on a Standard card (decided 12/25/2026).
   - Modify changes only the activity (`changeEliteCard`). The version and target come from the catalog, and a request for another is refused (`ACTIVITY_NOT_ALLOWED`, `TARGET_FIXED`). One modified quest per activity per game day, Standard and Elite together.
-- **Timer:** 7 days, not counting the day of the pick. It counts from the answer when an upgrade was offered. Picked on a Friday, it ends when the next Friday closes at 3:00 AM (`Quest.endsOn`), or, while that day can still be finished, when it's finished or at midnight (Finishing yesterday, above). The next sheet load ends it (EXPIRED, `expireEliteQuests`) with no penalty and deals new cards.
+- **Timer:** 7 days, not counting the day of the pick. It counts from the answer when an upgrade was offered. Picked on a Friday, it ends when the next Friday closes at 3:00 AM (`Quest.endsOn`), but it waits until midnight for logs from the 3 days before (Logging for another day, above). The next sheet load ends it (EXPIRED, `expireEliteQuests`) with no penalty and deals new cards.
 - **Wait:** a completed quest's slot gets new cards 3 game days later (Monday to Thursday). It counts from the game date of the log that finished it (`Quest.nextCardsOn`), and until then the slot shows the date. Dropped and expired quests don't start the wait. Undoing a quest cancels it, and the quest returns with its time left. Neither date moves when a time zone change skips a date (decided 12/25/2026).
 - **Pay** (`questXp`): base XP × rarity × diminishing returns × effects, rounded once. Elite quests skip diminishing returns.
 - **In code:** `game/settle.ts` settles both kinds after a log or an edit. `QuestObjective.sessions` is null for a Standard quest or a project. Progress rows hold only full sessions, so a day that's short comes from the logs (`eliteQuestStates`). Slots are dealt by `dealMissingOffers`, and the sheet sends `eliteSlots`.
@@ -436,11 +426,11 @@ All built (R7.1 to R7.4).
 
 ### Streaks (`docs/STREAK_SYSTEM.md`)
 - Rules are in `src/server/game/streaks.ts`. The service is `src/server/services/streaks.ts`.
-- **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Yesterday waits while the question about finishing it is unanswered. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
+- **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Yesterday waits while the question about it is unanswered. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
 - **Named streaks (R6.5):** they follow the same rules as the main streak, each with its own count, personal best and Grace. Achievements follow only the main streak.
-  - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and Missed Day Entry can't change it.
+  - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and a check-in can't be filled in later.
   - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
-  - Filling in a missed day that completes its week judges that week again (`countFilledWeek`).
+  - A log for an earlier day, or deleting one, judges that day's week again.
   - The Character tab shows the main streak at the top and each named streak the player has in a card below (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The daily login names the ones running.
   - In code: the list is `STREAKS` in `config.ts`. `firstPeriod` and `markedPeriods` (`services/streaks.ts`) say where each starts and what marks it, and `judgeStreaks` judges them all.
 - **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up, for every streak judged. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
@@ -539,9 +529,9 @@ All built (R7.1 to R7.4).
   - A skill slot holds one skill the player is building mastery in. A **swap** puts another skill in a filled one.
 - **Game day:** the player's day, from midnight to midnight in their time zone.
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
-- **Filled-in day:** a past game date the player filled in with Missed Day Entry. Each day can be filled in once.
-- **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, but not filled in later.
-- **Late logout:** yesterday's logout, finished the next day with "Finish yesterday". Its record is `LateLogout`.
+- **Late log:** a log for one of the 3 days before today, made after that day closed. It can be changed for 2 hours.
+- **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, and later with Another day.
+- **`LateLogout`:** the record that the question about yesterday was answered. Before Round 12 it also meant yesterday was finished.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
 - **Load:** how much work a log was. A load of 1 is one default Light session.

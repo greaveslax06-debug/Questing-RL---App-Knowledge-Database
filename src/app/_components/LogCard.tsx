@@ -13,13 +13,11 @@ export function LogsHeading(props: {
   xp?: number;
   logs: readonly LogView[];
   isToday: boolean;
-  /** Whether the day's logs count toward quests, which a filled-in day's don't. */
-  forQuests?: boolean;
   /** Inside the day recap, where the title is a smaller heading. */
   inRecap?: boolean;
 }) {
   const Heading = props.inRecap ? "h3" : "h2";
-  const lines = props.xp === undefined ? [] : paidLessLines(props.logs, { isToday: props.isToday, forQuests: props.forQuests ?? true });
+  const lines = props.xp === undefined ? [] : paidLessLines(props.logs, { isToday: props.isToday });
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
@@ -45,14 +43,14 @@ export function LogsHeading(props: {
 }
 
 /** One log. With `onEdit`, a tap on the card opens it for editing. */
-export function LogCard({ log, showTime = true, onEdit }: { log: LogView; showTime?: boolean; onEdit?: () => void }) {
+export function LogCard({ log, onEdit }: { log: LogView; onEdit?: () => void }) {
   const content = (
     <>
       <ActivityBadge art={log.art} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 text-lg font-semibold leading-snug">{logLine(log)}</span>
-          {showTime && <span className="shrink-0 text-sm text-quiet">{formatClock(log.doneAt)}</span>}
+          <span className="shrink-0 text-sm text-quiet">{formatClock(log.doneAt)}</span>
         </span>
         {log.attribute && <Built attribute={log.art.attribute} gain={log.attribute} />}
         {log.masteryUp && (
@@ -60,6 +58,9 @@ export function LogCard({ log, showTime = true, onEdit }: { log: LogView; showTi
             <GameIcon name="crown" className="size-5" />
             {log.masteryUp.restored ? `${log.skillName} is back to Mastery ${log.masteryUp.to}` : `${log.skillName} mastery up`}
           </span>
+        )}
+        {log.changeableUntil && (
+          <span className="text-sm text-quiet">You can change this until {formatClock(log.changeableUntil)}.</span>
         )}
       </span>
     </>

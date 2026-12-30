@@ -1,7 +1,7 @@
 // End the day (docs/LOGOUT_RITUAL.md, MVP: End the Day). Pure rules.
 //
 // Ending a day records it once and locks nothing: logging still works afterward. An ended
-// day can't be filled in with Missed Day Entry (missedDays.ts).
+// day can still be logged to for the 3 days after it (anotherDay.ts).
 
 import { dayStateAt, type DayClock, type GameDate, type LateNightAnswer } from "./gameDay";
 

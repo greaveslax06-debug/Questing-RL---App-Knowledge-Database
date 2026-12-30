@@ -9,8 +9,7 @@ export type FirstTimeLine =
   | "sleep-check-in"
   | "daily-focus"
   | "turn-in-amount"
-  | "quest-upgrade"
-  | "missed-day";
+  | "quest-upgrade";
 
 type Memory = Pick<Storage, "getItem" | "setItem">;
 

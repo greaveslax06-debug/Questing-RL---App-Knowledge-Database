@@ -163,19 +163,18 @@ export async function eliteQuestStates(
 
 /**
  * Ends the active Elite quests whose time is up: their last day has closed, at 3:00 AM
- * (docs/QUEST_SYSTEM.md, Elite quest timer). One whose last day was yesterday waits while that day
- * can still be finished. Nothing is lost but the quest, and its slot is free for new cards. The
- * caller holds the character's lock. Returns how many ended.
+ * (docs/QUEST_SYSTEM.md, Elite quest timer). One whose last day was yesterday waits until midnight
+ * for what the player adds to the days it ran. Nothing is lost but the quest, and its slot is free
+ * for new cards. The caller holds the character's lock. Returns how many ended.
  */
 export async function expireEliteQuests(tx: Tx, characterId: string, now: Date): Promise<number> {
-  const clock = dayClock(await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }));
-  const { toFinish } = await pastDays(tx, characterId, now);
+  const isTimeUp = await eliteTimeCheck(tx, characterId, now);
   const active = await tx.quest.findMany({
     where: { characterId, kind: "ELITE", status: "ACTIVE" }, // No end date until its upgrade is answered.
     select: { id: true, endsOn: true },
   });
   const ended = active
-    .filter((q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, clock, toFinish?.gameDate ?? null))
+    .filter((q) => q.endsOn && isTimeUp(gameDateFromDb(q.endsOn)))
     .map((q) => q.id);
   if (ended.length === 0) return 0;
   await tx.quest.updateMany({
@@ -185,13 +184,20 @@ export async function expireEliteQuests(tx: Tx, characterId: string, now: Date):
   return ended.length;
 }
 
+/** Says whether an Elite quest that runs through a date is out of time now. */
+async function eliteTimeCheck(tx: Tx, characterId: string, now: Date): Promise<(endsOn: GameDate) => boolean> {
+  const clock = dayClock(await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }));
+  const { yesterday } = await pastDays(tx, characterId, now);
+  return (endsOn) => isEliteTimeUp(endsOn, now, clock, yesterday);
+}
+
 export type UndoneQuest = { questId: string; activityName: string; xpTakenBack: number; outcome: UndoneQuestOutcome };
 
 /**
  * After a log edit, undoes the completed quests it leaves short of their target
  * (docs/ACTIVITY_CATALOG.md, Log corrections): takes back what each one paid, dated to the day
  * it was paid on, and either puts the quest back in its slot, clearing the cards on show there,
- * or closes it. Run it before planQuestProgress, which then treats a returned quest like any
+ * closes it, or ends it when it's an Elite quest whose time is up. Run it before planQuestProgress, which then treats a returned quest like any
  * other active one. The caller takes the XP off the character.
  */
 export async function undoShortQuests(
@@ -217,6 +223,7 @@ export async function undoShortQuests(
     logs: await logsSincePicks(tx, characterId, quests),
     activeSlots,
     timeChanged,
+    isTimeUp: await eliteTimeCheck(tx, characterId, now),
   });
   const stored = storedProgress(quests);
   for (const p of progress) await saveProgress(tx, stored, p);
@@ -245,7 +252,7 @@ export async function undoShortQuests(
       data:
         outcome === "RETURNS"
           ? { ...unpaid, status: "ACTIVE", activeSlotKey: openSlotKey(characterId, quest) }
-          : { ...unpaid, status: "UNDONE", droppedAt: now },
+          : { ...unpaid, status: outcome === "TIME_UP" ? "EXPIRED" : "UNDONE", droppedAt: now },
     });
     // The unique (source, payout) lets each payout be taken back once.
     const paid = await latestPayout(tx, characterId, questId);

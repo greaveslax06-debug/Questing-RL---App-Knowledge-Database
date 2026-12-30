@@ -25,7 +25,7 @@ import type { LevelRecap } from "@prisma/client";
 // Identity titles and level recaps (docs/LEVEL_UNLOCKS.md, R10.2 of docs/IMPLEMENTATION_SPEC.md).
 // Both are settled wherever the character sheet is loaded, which every action does, so a level-up
 // from any of them gets its title and recap in the same request. They wait while the app asks
-// about finishing yesterday, so what's added there counts.
+// about yesterday, so what's added there counts.
 
 const TITLE_SELECT = {
   id: true,

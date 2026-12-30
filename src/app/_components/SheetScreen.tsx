@@ -8,11 +8,12 @@ import { AvatarQuestion } from "./AvatarPicker";
 import { FocusChooser, useFocusQuestion } from "./DailyFocus";
 import { DailyLogin } from "./DailyLogin";
 import { useCharacterSheet, useGameState } from "./GameState";
-import { YesterdayQuestion } from "./FinishYesterday";
+
 import { MomentOverlay } from "./Moments";
 import { EliteGuide, QuestGuide } from "./QuestGuide";
 import { WaitingRecap, useWaitingRecap } from "./Recap";
 import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
+import { YesterdayQuestion } from "./YesterdayQuestion";
 import { ErrorNotice, Notice } from "./ui";
 
 export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
@@ -47,7 +48,7 @@ export function SheetScreen(props: {
   if (!sheet) return <p className="py-12 text-center text-quiet">{props.loading}</p>;
 
   // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
-  const asking = sheet.yesterday?.askNow === true;
+  const asking = sheet.yesterdayQuestion !== null;
   const login = !asking && sheet.loginDue && begunOn !== sheet.gameDate;
   const waiting = asking || login;
   const showRecap = !waiting && events.length === 0 && recap !== null;
@@ -60,7 +61,7 @@ export function SheetScreen(props: {
   const settled = ready && !showGuide && !showEliteGuide;
   return (
     <>
-      {asking && <YesterdayQuestion yesterday={sheet.yesterday!} onUpdate={updateSheet} onGone={reload} />}
+      {sheet.yesterdayQuestion && <YesterdayQuestion yesterday={sheet.yesterdayQuestion} onUpdate={updateSheet} />}
       {login && <DailyLogin sheet={sheet} onBegin={() => beginDay(sheet.gameDate)} />}
       {!waiting && events.length > 0 && (
         <MomentOverlay

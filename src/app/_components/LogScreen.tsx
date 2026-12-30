@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/lib/format";
-import { readTurnIn } from "@/lib/turnIn";
+import { readLogDay, readTurnIn } from "@/lib/turnIn";
 import type { ActivitiesResponse, TodayLogs } from "@/lib/types";
 import { Logbook, useLogbook } from "./Logbook";
 import { ErrorNotice, Eyebrow } from "./ui";
@@ -27,6 +27,8 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
   const [turnIn] = useState(() =>
     readTurnIn(new URLSearchParams(window.location.search), props.catalog.activities),
   );
+  // It names the day at the top too, until the player picks another day or today.
+  const [forDay, setForDay] = useState(() => readLogDay(new URLSearchParams(window.location.search), props.today.otherDays));
   // Drop the link so a refresh after logging opens the log screen as usual.
   useEffect(() => {
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
@@ -35,10 +37,10 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <Eyebrow>{formatGameDate(props.today.gameDate)}</Eyebrow>
+        <Eyebrow>{formatGameDate(forDay ? forDay.gameDate : props.today.gameDate)}</Eyebrow>
         <h1 className="text-4xl font-bold">Log activity</h1>
       </header>
-      <Logbook catalog={props.catalog} today={props.today} onToday={props.onToday} turnIn={turnIn} />
+      <Logbook catalog={props.catalog} today={props.today} onToday={props.onToday} turnIn={turnIn} forDay={forDay} onForDay={setForDay} />
     </div>
   );
 }

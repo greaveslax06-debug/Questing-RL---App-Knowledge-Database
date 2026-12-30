@@ -74,6 +74,13 @@ export function previousGameDate(date: GameDate, passedOver: readonly GameDate[]
   return previous;
 }
 
+/** The player's game date after `date`, skipping any date a time zone change passed over. */
+export function nextGameDate(date: GameDate, passedOver: readonly GameDate[]): GameDate {
+  let next = shiftGameDate(date, 1);
+  while (passedOver.includes(next)) next = shiftGameDate(next, 1);
+  return next;
+}
+
 /** What the server needs to tell a player's game date. */
 export type DayClock = {
   /** IANA name, e.g. "America/New_York" */
@@ -207,7 +214,7 @@ export function doneAtGameDate(doneAt: Date, now: Date, clock: DayClock): DoneAt
 /** When an open day starts, and what This morning and This afternoon mean on it. */
 export type DayTimes = { startsAt: Date; morningAt: Date; afternoonAt: Date };
 
-/** `gameDate` is today, or the day that just ended while its window is open. */
+/** `gameDate` is today, or an earlier day the player can log to. */
 export function dayTimes(gameDate: GameDate, now: Date, clock: DayClock): DayTimes {
   const isToday = gameDate === dayStateAt(now, clock).gameDate;
   const at = (minutes: number) =>

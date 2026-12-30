@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { achievementsEarnedOn, daySummary, dayToEnd, questsMovedForward, standingRewards } from "./endDay";
-import { missedDayEntryDates } from "./missedDays";
+import { otherDays } from "./anotherDay";
 
 // New York is UTC-5 in December, so 05:00Z is midnight and 08:00Z is 3:00 AM.
 const NY = { timeZone: "America/New_York", floorDate: "2026-12-01" };
@@ -33,19 +33,12 @@ describe("the day End the day ends", () => {
     expect(dayToEnd(at("01T05:30:00"), NY, null)).toEqual({ ok: true, gameDate: "2026-12-01" });
   });
 
-  it("EX-BACKFILL-004: the day it ends can't be filled in with Missed Day Entry", () => {
+  it("the day it ends can still be logged to", () => {
     const ended = dayToEnd(at("08T05:30:00"), NY, "YES");
     if (!ended.ok) throw new Error("expected a day");
     expect(
-      missedDayEntryDates({
-        now: at("09T17:00:00"),
-        clock: NY,
-        createdOn: "2026-12-01",
-        endedDates: [ended.gameDate],
-        filledDates: [],
-        passedOverDates: [],
-      }),
-    ).toEqual(["2026-12-08", "2026-12-06"]);
+      otherDays({ now: at("09T17:00:00"), clock: NY, createdOn: "2026-12-01", passedOverDates: [] }),
+    ).toContain(ended.gameDate);
   });
 });
 

@@ -370,9 +370,9 @@ export async function getCharacterSheet(
   }
   const eliteSlotCount = eliteQuestSlots(summary.progress.level);
   const eliteWaits = eliteSlotCount > 0 ? await eliteSlotWaits(prisma, character.id, gameDate) : new Map<number, GameDate>();
-  const { toFinish, askAbout, fillable } = await pastDays(prisma, character.id, now);
+  const { yesterday, askAbout } = await pastDays(prisma, character.id, now);
   const timeUp = questsOf("ELITE").some(
-    (q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, dayClock(character), toFinish?.gameDate ?? null),
+    (q) => q.endsOn && isEliteTimeUp(gameDateFromDb(q.endsOn), now, dayClock(character), yesterday),
   );
   if (
     timeUp ||
@@ -502,7 +502,7 @@ export async function getCharacterSheet(
       return {
         slotIndex,
         upgrade: (picked && waiting.get(picked.id)) ?? null,
-        quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate, toFinish?.gameDate ?? null) : null,
+        quest: quest ? eliteQuestView(quest, eliteStates.get(quest.id)!, gameDate, yesterday) : null,
         offer: slotOffer("ELITE", slotIndex),
         nextCardsOn: picked ? null : (eliteWaits.get(slotIndex) ?? null),
       };
@@ -570,12 +570,7 @@ export async function getCharacterSheet(
     streak,
     namedStreaks: await namedStreakViews(character, now, askAbout),
     dayEnded: await isDayEnded(prisma, character.id, gameDate),
-    yesterday: toFinish && {
-      id: pastDayId("yesterday", character.id, toFinish.gameDate),
-      gameDate: toFinish.gameDate,
-      askNow: askAbout !== null,
-    },
-    missedDays: fillable,
+    yesterdayQuestion: askAbout === null ? null : { dayId: pastDayId(character.id, askAbout), gameDate: askAbout },
   };
 }
 
@@ -782,17 +777,19 @@ function eliteQuestView(
   quest: QuestRow,
   states: readonly EliteObjectiveProgress[],
   today: GameDate,
-  /** Yesterday, while it can still be finished. */
-  toFinish: GameDate | null,
+  /** Yesterday, once it has closed. */
+  yesterday: GameDate | null,
 ): ActiveEliteQuestView {
   const endsOn = gameDateFromDb(quest.endsOn!);
+  const waitsFor = endsOn < today ? yesterday : null;
   return {
     id: quest.id,
     rarity: quest.rarity,
     objectives: quest.objectives.map((o, i) => {
       const state = states[i];
-      // A session is one day's, so what's left of it starts over each day.
-      const todayAmount = state.days.find((d) => d.gameDate === today)?.amount ?? 0;
+      // A session is one day's, so what's left of it starts over each day. One that waits can only
+      // use its last day.
+      const todayAmount = state.days.find((d) => d.gameDate === (waitsFor ?? today))?.amount ?? 0;
       const sessionDone = todayAmount >= o.targetAmount;
       const counted = o.sessions === null ? state.progress : sessionDone ? 0 : todayAmount;
       return {
@@ -813,7 +810,7 @@ function eliteQuestView(
     }),
     endsOn,
     daysLeft: eliteDaysLeft(endsOn, today),
-    waitsFor: endsOn < today ? toFinish : null,
+    waitsFor: waitsFor === null ? null : { dayId: pastDayId(quest.characterId, waitsFor), gameDate: waitsFor },
     xpReward: fullXp(quest, quest.rarity),
     mentor: { speaker: quest.speaker, line: quest.flavorText },
   };

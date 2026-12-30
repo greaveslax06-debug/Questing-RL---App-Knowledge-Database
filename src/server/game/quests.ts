@@ -607,7 +607,7 @@ export type ProgressLog = {
   doneAt: Date;
   /** The day it counts for. In the late-night window that can be the day that just ended. */
   gameDate: GameDate;
-  /** Added later through Missed Day Entry: never counts toward a quest. */
+  /** Added through Missed Day Entry, which Round 12 replaced: never counts toward a quest. */
   missedDayEntry: boolean;
   amount: number;
   activity: QuestActivity;
