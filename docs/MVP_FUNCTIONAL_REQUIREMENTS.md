@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-30 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.26  
+Version: 0.27  
 Status: Draft  
 Last Updated: 12/29/2026  
 Owner: Travis
@@ -499,7 +499,7 @@ A log that counted toward a completed quest shall be editable. If an edit leaves
 
 ### **REQ-LOG-003**
 
-The system shall end a day the user didn't end at 3:00 AM, and shall let the user finish it once, until midnight that day. Activities added shall count as if logged on time, including for quests, streaks, buffs and daily limits. Rules: \[PRODUCT\]LOGOUT\_RITUAL (decided 12/27/2026). From Round 12, the system shall instead let users log for any of the 3 days before today from the log form, count those logs toward quests that were active then, let users change them for 2 hours after saving, and ask about yesterday only when nothing was logged then (B-100, decided 12/29/2026).
+The system shall end a day the user didn't end at 3:00 AM, and shall let the user finish it once, until midnight that day. Activities added shall count as if logged on time, including for quests, streaks, buffs and daily limits. Rules: \[PRODUCT\]LOGOUT\_RITUAL (decided 12/27/2026). From Round 12, the system shall instead let users log for any of the 3 days before today from the log form, count those logs toward quests that were active then, let users change them for 2 hours after saving, and ask about yesterday only when nothing was logged then and the user didn't end that day (B-100, decided 12/29/2026).
 
 ### **REQ-LOG-004**
 
@@ -573,5 +573,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/28/2026: v0.23. REQ-STREAK-007, REQ-UNLOCK-012 and 013 and REQ-LOG-005 are new, for Round 12: the fitness streak, faster skill swaps, monthly reports and your own activities (decided 12/28/2026).  
 * 12/28/2026: v0.24. REQ-LOOK-004 is new, for music and sound in Round 12 (decided 12/28/2026).  
 * 12/28/2026: v0.25. REQ-LOOK-005 is new, for shorter text (R11.6, decided 12/28/2026).  
-* 12/29/2026: v0.26. REQ-LOG-003 covers logging for another day, from Round 12 (B-100, decided 12/29/2026).
+* 12/29/2026: v0.26. REQ-LOG-003 covers logging for another day, from Round 12 (B-100, decided 12/29/2026).  
+* 12/29/2026: v0.27. REQ-LOG-003: yesterday isn't asked about when the user ended that day (B-100, decided 12/29/2026).
 

@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-30 -->
 
 # **Logout Ritual**
 
-Version: 0.20  
+Version: 0.21  
 **Status:** Draft  
 Last Updated: 12/29/2026  
 **Owner:** Travis  
@@ -58,13 +58,14 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * It replaces Missed Day Entry and finishing yesterday's logout, with their screens, links and reminders, and the rule that a day can be filled in only once. The two sections below describe the app until then.  
 > * What it gives: full rewards within that day's limits, the day's streak mark (a Grace used that day is given back, and a streak the day broke is restored), and quest credit. A log counts toward any quest that was active when the activity was done, on all 3 days (decided 12/29/2026).  
 > * The time: it starts at the end of the day picked, so the log counts toward every quest that was active then. The player can pick morning, afternoon or another time that day instead.  
-> * Fixing mistakes: a log added to an earlier day can be changed or deleted for 2 hours after it's saved. After that it's final (decided 12/29/2026). The form says so in one short line before saving. Changing or deleting one works that day out again, its streak and quests included, with the usual warning before anything is taken back.  
-> * The nudge: when nothing was logged yesterday, the first visit of the day says "Nothing logged yesterday. Add something?" It opens the log form with yesterday picked. If yesterday has a log, nothing is asked, and there are no other reminders (decided 12/29/2026).  
+> * Fixing mistakes: a log added to an earlier day can be changed or deleted for 2 hours after it's saved. After that it's final (decided 12/29/2026). The form says so in one short line before saving. Changing or deleting one works that day out again, its streak and quests included, with the usual warning before anything is taken back. That includes the personal best and any streak achievement the log earned. Deleting the log that finished an Elite quest, once its time is up, ends the quest and deals new cards (decided 12/29/2026).  
+> * The nudge: when nothing was logged yesterday, the first visit of the day says "Nothing logged yesterday. Add something?" It opens the log form with yesterday picked. If yesterday has a log, or was ended with End the day, nothing is asked, and there are no other reminders (decided 12/29/2026). Logging something for yesterday settles the question, even if that log is deleted later (as built in R12.0).  
 > * The nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now (decided 12/29/2026). Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
 > * A day ended with End the day can still be added to (decided 12/29/2026). The server lists the days, never one before the character was created or one skipped by a time zone change. The 2 hours run past midnight, even when the day has left the list (decided 12/29/2026).  
 > * Activities added to yesterday earn buffs and debuffs as if logged on time. Older days earn none and aren't changed by any (decided 12/29/2026). A sleep check-in can't be filled in. These are today's rules.  
-> * An Elite quest whose last day was yesterday waits until midnight, and only yesterday's activities can complete it (decided 12/29/2026). One that ended earlier doesn't come back. A dropped quest gets no credit, and a quest finished this way counts as finished on the day the activity was done (decided 12/29/2026).  
-> * End the day, its recap and the late-night question stay as they are.
+> * An Elite quest whose last day was yesterday waits until midnight, and logs for any of the 3 listed days can complete it. Today's logs can't (decided 12/29/2026). One that ended earlier doesn't come back. A dropped quest gets no credit, and a quest finished this way counts as finished on the day the activity was done (decided 12/29/2026).  
+> * End the day, its recap and the late-night question stay as they are. The logout log has no Another day button (decided 12/29/2026).  
+> * The day the player picks stays picked for the next log, until they pick another or leave the screen (as built in R12.0).
 
 ## **Rules for Finishing Yesterday's Logout (Round 9\)**
 
@@ -137,4 +138,5 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/29/2026: v0.17. Added the day's journey, for a later round (B-093, decided 12/29/2026).  
 > * 12/29/2026: v0.18. The day's journey plays after "What else did you do today?", and activities wait on the path as lights (B-093, decided 12/29/2026).  
 > * 12/29/2026: v0.19. Four rules for logging on another day are decided: the morning's order, days already ended, buffs, and Elite quests (B-100).  
-> * 12/29/2026: v0.20. The last rules for logging on another day are decided: Not now, a sleep check-in alone, the 2 hours past midnight, dropped quests, and the day a quest counts as finished (B-100).
+> * 12/29/2026: v0.20. The last rules for logging on another day are decided: Not now, a sleep check-in alone, the 2 hours past midnight, dropped quests, and the day a quest counts as finished (B-100).  
+> * 12/29/2026: v0.21. Rules decided while R12.0 was built: no morning question after End the day, which logs can complete an Elite quest that ended yesterday, what deleting a late log takes back, and no Another day button in the logout log (B-100, decided 12/29/2026).

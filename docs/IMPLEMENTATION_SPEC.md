@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-30 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.45  
+Version: 0.47  
 Status: Draft  
-Last Updated: 12/29/2026  
+Last Updated: 12/30/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -793,14 +793,15 @@ Not in this round: quest chains (Level 19, Round 13), Elite quests from a player
 > * Remove the Missed Day Entry and Finish yesterday screens, their rows on the character sheet, their link in the logout log and their API routes. The shorter lines R11.6 gave those screens go with them.  
 > * An Elite quest whose last day was yesterday waits until midnight, since yesterday can no longer be finished early. A quest dropped by the player gets no credit from a late log, and a quest finished by one counts as finished on the day the activity was done (decided 12/29/2026).  
 > * New lines follow the Say Less rules, one short line per spot. Check the wording with Travis first.  
+> * Decided during the build (12/29/2026): the morning question isn't shown when yesterday was ended with End the day. The logout log has no Another day button. An Elite quest that ended yesterday can be completed by logs for any of the 3 listed days until midnight, but not by today's. Changing or deleting a late log takes back the personal best and any streak achievement it earned, after a warning. Deleting the log that finished an Elite quest, once its time is up, ends the quest and deals new cards.  
 > * Database: no migration expected. Logs already made through Missed Day Entry keep their mark and still don't count toward quests, so past quests don't change. Say so if the build finds it needs one.  
 > * **Done when:** TC-DAY-001 to 005 pass, TC-FINISH-001 to 006 are retired, and nothing in the app opens the old screens.
 
 ### **R12.1: Weight training and the fitness streak**
 
-> * Before starting: the catalog sheet renames Gym to Weight training, with "gym" and the old names kept as search words, and the sync brings it in. The activity's codes stay FIT\_GYM, so past logs and quests keep their history. The tests that use the old names need updating.  
+> * Before starting: the sync must bring in the rename. The catalog sheet now calls Gym "Weight training" (done 12/29/2026), with "gym", "gym session", "gym workout" and the old names as search words. The activity's codes stay FIT\_GYM, so past logs and quests keep their history. With the new catalog, 841 of the 842 tests pass (checked 12/29/2026). The one to update is in src/lib/activities.test.ts, which expects FIT\_GYM\_H to show as "Gym".  
 > * Forged Weekly\! counts days with physical activity instead of gym sessions. A day counts once its physical logs add up to at least 5 minutes, or once one activity without minutes reaches its smallest version (10 push-ups, 5 pull-ups, 15 squats or one camping trip).  
-> * Physical means every Fitness and Sports activity, plus camping, gardening and paddling (the list of hobbies is proposed).  
+> * Physical means every Fitness and Sports activity, plus camping, gardening and paddling (decided 12/30/2026).  
 > * The goal stays 3 days a week. Weeks already judged keep their result, and the current streak carries on.  
 > * The streak's messages say active days instead of gym sessions.  
 > * Database: no migration, but the live database needs the new seed.  
@@ -914,4 +915,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/28/2026: v0.42. Added R11.6 (say less): shorter text on every screen, once Travis approves the list of lines (B-096, decided 12/28/2026).  
 > * 12/29/2026: v0.43. R11.6 is ready to build: the 116 approved lines are in the spec, "first time" is per device, and the connection error keeps its full wording (B-096, decided 12/29/2026). Added R12.0, the first step of Round 12: log for any of the last 3 days from the log form (B-100, decided 12/29/2026).  
 > * 12/29/2026: v0.44. R11.6 is built, with details from the build. The open rules of R12.0 are decided: the morning's order, days already ended, buffs, and Elite quests (B-100, decided 12/29/2026).  
-> * 12/29/2026: v0.45. The last open rules of R12.0 are decided, so nothing in it is a proposal (B-100, decided 12/29/2026).
+> * 12/29/2026: v0.45. The last open rules of R12.0 are decided, so nothing in it is a proposal (B-100, decided 12/29/2026).  
+> * 12/29/2026: v0.46. R12.0 is built, with the rules decided during the build (B-100). For R12.1, Gym is renamed Weight training in the catalog sheet, and the one test that needs updating is named (B-089).  
+> * 12/30/2026: v0.47. The hobbies that count toward the fitness streak are decided, so R12.1 has no open rules (B-089, decided 12/30/2026).

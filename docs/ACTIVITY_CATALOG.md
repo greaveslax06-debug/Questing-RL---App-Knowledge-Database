@@ -1,8 +1,8 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-30 -->
 
 # **Activity Catalog**
 
-**Version: 0.23**  
+**Version: 0.24**  
 **Status:** Draft, light version approved for MVP  
 **Last Updated: 12/29/2026**  
 **Owner:** Travis  
@@ -158,7 +158,7 @@ The catalog lives in a Google Sheet ([\[DATA\_SCHEMAS\]ACTIVITY\_CATALOG](https:
 | :---- | :---- | :---- |
 | code | FIT\_GYM\_H | Unique per version and never changes once seeded. Category prefix, activity, then L, M or H. |
 | activity\_group | FIT\_GYM | Links the three versions of one activity. |
-| name | Gym \- Heavy session | Shown in full only when an activity's versions are different actions. Everywhere else the player sees just the activity and the amount (B-084, decided 12/26/2026). Names start with the activity, so its versions sit together in the list, then a dash and words that fit each version: the amount for activities counted in units ("Push-ups \- 30 reps", "Water \- 2 cups"), a short description for time-based ones ("Run \- Easy jog", "Run \- Long run"), and the action for activities whose versions are different actions ("Golf \- Full round"). The intensity column keeps LIGHT, MODERATE and HEAVY behind the scenes, old names stay as aliases, and a log card shows the amount actually logged ("Run \- 42 min") (decided 12/14/2026, refined 12/15/2026). |
+| name | Weight training \- Heavy session | Shown in full only when an activity's versions are different actions. Everywhere else the player sees just the activity and the amount (B-084, decided 12/26/2026). Names start with the activity, so its versions sit together in the list, then a dash and words that fit each version: the amount for activities counted in units ("Push-ups \- 30 reps", "Water \- 2 cups"), a short description for time-based ones ("Run \- Easy jog", "Run \- Long run"), and the action for activities whose versions are different actions ("Golf \- Full round"). The intensity column keeps LIGHT, MODERATE and HEAVY behind the scenes, old names stay as aliases, and a log card shows the amount actually logged ("Run \- 42 min") (decided 12/14/2026, refined 12/15/2026). |
 | intensity | HEAVY | LIGHT, MODERATE or HEAVY. Sets the rewards and which quest rarity uses this version. |
 | category | FITNESS | Must match the SkillCategory enum. |
 | specialization | Strength Training | Groups activities within a category. Shown even when the skill isn't in one of the player's skill slots. |
@@ -233,4 +233,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/28/2026: v0.20. All identity titles are in Round 10 (decided 12/28/2026), and details from the R7.3b build.  
 > * 12/28/2026: v0.21. Every activity has an icon from Round 11, one for each specialization plus nine single activities (B-058, decided 12/28/2026).  
 > * 12/28/2026: v0.22. Added Your Own Activities, for Round 12 (B-088). Gym will be renamed Weight training in Round 12, and searching "gym" will still find it (B-089, decided 12/28/2026).  
-> * 12/29/2026: v0.23. From Round 12, the log form can log for any of the 3 days before today (B-100, decided 12/29/2026).
+> * 12/29/2026: v0.23. From Round 12, the log form can log for any of the 3 days before today (B-100, decided 12/29/2026).  
+> * 12/29/2026: v0.24. Gym is renamed Weight training in the catalog sheet. Its codes stay FIT\_GYM, and "gym", "gym session", "gym workout" and the old names still find it (B-089).

@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-29 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1S71BH5WKFyU2W_3uVXoLx-tP3KSqnU6UQSTljaUdXzY/edit | Exported 2026-12-30 -->
 
 # **Streak System**
 
-Version: 0.18  
+Version: 0.20  
 Status: Draft  
-Last Updated: 12/29/2026  
+Last Updated: 12/30/2026  
 Owner: Travis  
 Related: \[PROGRESSION\]ACHIEVEMENT\_SYSTEM, \[PROGRESSION\]SLEEP\_SYSTEM, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]LOGOUT\_RITUAL, \[PROGRESSION\]CURRENCIES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES
 
@@ -75,7 +75,7 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Breaking**
 
 > * A missed period with no Grace held ends the streak. The count and the progress toward Grace go back to 0\.  
-> * The longest streak is kept as a personal best.  
+> * The longest streak is kept as a personal best. From Round 12, changing or deleting a log that was added to an earlier day takes back the personal best it raised, and any streak achievement it no longer supports (B-100, decided 12/29/2026).  
 > * The broken message is gentle, and nothing else is lost: no XP, levels or items.
 
 ## **Weekly Streaks**
@@ -120,7 +120,7 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 ## **Open Decisions**
 
 > * Which named streaks ship in the MVP: decided 12/24/2026. Well Rested\! and Forged Weekly\!, both in Round 6\.  
-> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). It's in Round 12, so the Gym rule above stays until then. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026). The goal stays 3 days a week, weeks already judged aren't judged again, and the current streak carries on. The Gym activity is renamed Weight training (decided 12/28/2026). The physical hobbies are every Sports activity, plus camping, gardening and paddling, and a player's own activity counts when the one it copies does (proposed 12/28/2026).  
+> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). It's in Round 12, so the Gym rule above stays until then. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026). The goal stays 3 days a week, weeks already judged aren't judged again, and the current streak carries on. The Gym activity is renamed Weight training (decided 12/28/2026). The physical hobbies are every Sports activity, plus camping, gardening and paddling (decided 12/30/2026). A player's own activity counts when the one it copies does (proposed 12/28/2026).  
 > * Streak-at-risk timing.
 
 ## **Change Log**
@@ -142,4 +142,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/28/2026: v0.15. The rest of the fitness streak: 3 days a week, past weeks aren't judged again, and Gym becomes Weight training (B-089, decided 12/28/2026).  
 > * 12/28/2026: v0.16. From Round 12, guild doors open onto the login fire (decided 12/28/2026).  
 > * 12/28/2026: v0.17. In a later round, a stone circle surrounds the fire, which still shows only the streak by its size (B-098, decided 12/28/2026).  
-> * 12/29/2026: v0.18. The fire stands alone at login, and the attribute orbs move into the guild hall (B-098, decided 12/29/2026). From Round 12, earlier days are filled in from the log form (B-100).
+> * 12/29/2026: v0.18. The fire stands alone at login, and the attribute orbs move into the guild hall (B-098, decided 12/29/2026). From Round 12, earlier days are filled in from the log form (B-100).  
+> * 12/29/2026: v0.19. Changing or deleting a log added to an earlier day can lower the personal best again (B-100, decided 12/29/2026). The Gym activity is now called Weight training in the catalog (B-089).  
+> * 12/30/2026: v0.20. The physical hobbies for the fitness streak are every Sports activity, plus camping, gardening and paddling (B-089, decided 12/30/2026).
