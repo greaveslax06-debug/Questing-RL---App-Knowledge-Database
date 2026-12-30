@@ -13,7 +13,7 @@ export function CodexScreen() {
       {(sheet) => (
         <div className="flex flex-col gap-4">
           {sheet.codex === null ? (
-            <Panel>The Codex is still sealed. Keep leveling up, and Kren will open it to you.</Panel>
+            <Panel>Still sealed. Kren opens it as you level up.</Panel>
           ) : (
             <>
               <p className="text-sm text-quiet">Loremancer Kren studies why people keep going. These pages are yours to keep.</p>

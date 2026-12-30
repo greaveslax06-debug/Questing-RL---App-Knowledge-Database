@@ -781,7 +781,7 @@ function checkLoggable(activity: Activity | null | undefined, amount: number): a
 
 function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): string {
   return reason === "ABOVE_MAX"
-    ? `That's more than one log can hold (up to ${max}). Split a long session into more than one log.`
+    ? `One log holds up to ${max}. Split longer sessions.`
     : "Enter an amount above zero.";
 }
 

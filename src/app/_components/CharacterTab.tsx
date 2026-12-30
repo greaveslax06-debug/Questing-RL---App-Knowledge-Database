@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { formatAmount, formatDuration, formatGameDate, formatList, formatQuestsCompleted, formatWeekday } from "@/lib/format";
+import { formatAmount, formatDuration, formatGameDate, formatList } from "@/lib/format";
 import type { SleepRating } from "@/lib/sleep";
 import { streakLength } from "@/lib/streaks";
 import type { AttributeView, CharacterSheet, QuestKind, StreakView } from "@/lib/types";
@@ -17,6 +17,7 @@ import { missedDayLine } from "./MissedDayLink";
 import type { SheetUpdate } from "./SheetScreen";
 import { SleepCard } from "./SleepCheckIn";
 import { WaitingRow } from "./WaitingRow";
+import { useFirstTime } from "./useFirstTime";
 import { XpBar } from "./XpBar";
 import {
   AttributeBadge,
@@ -26,6 +27,7 @@ import {
   InlineIcon,
   Panel,
   ProgressBar,
+  Reason,
   StreakFlame,
   attributeBarTone,
   buttonClass,
@@ -48,7 +50,7 @@ export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () =>
       {sheet.namedStreaks.length > 0 && (
         <Card className="flex flex-col gap-3">
           {sheet.namedStreaks.map((streak) => (
-            <NamedStreak key={streak.name} streak={streak} status={streakStatus(streak, sheet.sleepCheckIn?.rating ?? null)} />
+            <NamedStreak key={streak.name} streak={streak} slept={sheet.sleepCheckIn?.rating ?? null} />
           ))}
         </Card>
       )}
@@ -57,7 +59,7 @@ export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () =>
       <footer className="flex flex-col gap-1 text-center text-sm">
         {sheet.nextUnlock && <NextUnlock next={sheet.nextUnlock} />}
         <p className="text-quiet">
-          {formatGameDate(sheet.gameDate)} · {sheet.character.totalXp} XP earned in total · {formatQuestsCompleted(sheet.questsCompleted)}
+          {formatGameDate(sheet.gameDate)} · {sheet.character.totalXp} XP · {sheet.questsCompleted} {sheet.questsCompleted === 1 ? "quest" : "quests"}
         </p>
       </footer>
     </div>
@@ -66,9 +68,9 @@ export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () =>
 
 /** How today is going for the main streak. */
 function mainStreakStatus({ streak, fire }: CharacterSheet): string {
-  if (streak.count > 0) return streakStatus(streak, null);
-  if (fire.stage === null) return "Log any activity today to light your fire.";
-  return streak.todayMarked ? "Your fire is lit. Day 1 counts tomorrow." : "Your fire is lit. Log any activity today to keep it burning.";
+  if (streak.count > 0) return streak.todayMarked ? "Today counts." : "Log anything today to keep it going.";
+  if (fire.stage === null) return "Log anything today to light it.";
+  return streak.todayMarked ? "Your fire is lit. Day 1 counts tomorrow." : "Log anything today to keep it burning.";
 }
 
 /** The name, level and title, the main streak, and the XP bar. A tap on the streak opens the rest of it. */
@@ -215,9 +217,9 @@ function attributeLine({ builtBy, recent }: AttributeView): string {
   if (recent.logs === 0) return `Built by ${builtBy}.`;
   const logs = recent.logs === 1 ? "1 log" : `${recent.logs} logs`;
   const time =
-    recent.minutes === 0 ? "" : recent.allTimed ? `, ${formatDuration(recent.minutes)} in all` : `, including ${formatDuration(recent.minutes)}`;
+    recent.minutes === 0 ? "" : recent.allTimed ? `, ${formatDuration(recent.minutes)}` : `, including ${formatDuration(recent.minutes)}`;
   const gained = recent.upFrom === null ? "" : ` Up from ${recent.upFrom}.`;
-  return `${logs} in the last ${recent.days} days${time}.${gained}`;
+  return `${logs} in ${recent.days} days${time}.${gained}`;
 }
 
 /** Everything that waits for the player, the day's own things first. */
@@ -233,7 +235,7 @@ function Waiting(props: { sheet: CharacterSheet; onOpenSkills: () => void; onUpd
         <WaitingRow
           icon="reading"
           title="Finish yesterday"
-          line={`${formatWeekday(sheet.yesterday.gameDate)} is open until midnight, and it still counts.`}
+          line="Open until midnight."
           action="Open"
           href={FINISH_YESTERDAY_HREF}
         />
@@ -245,7 +247,7 @@ function Waiting(props: { sheet: CharacterSheet; onOpenSkills: () => void; onUpd
         <WaitingRow
           icon="star"
           title="A quest can become rarer"
-          line="Choose how the quest you accepted begins."
+          line="Choose how it begins."
           action="Open"
           href="/quests"
         />
@@ -275,43 +277,64 @@ function Waiting(props: { sheet: CharacterSheet; onOpenSkills: () => void; onUpd
 
 const STREAK_ICONS: Record<StreakView["unit"], GameIconName> = { day: "flame", night: "moon", week: "hammer" };
 
-/** Whether the period under way counts yet, and what would make it. */
-function streakStatus({ unit, todayMarked, week }: StreakView, slept: SleepRating | null): string {
-  if (week) {
-    const soFar = `${week.sessions} of ${week.target} this week`;
-    return todayMarked ? `${soFar}. This week counts toward your streak.` : `${soFar}. Each day with 30 minutes at the gym counts.`;
+/** Whether last night counts, and what would make it. */
+function nightStatus(todayMarked: boolean, slept: SleepRating | null): string {
+  if (todayMarked) return "Last night counts.";
+  return slept === "ROUGH" ? "Tonight is another chance." : "Decent or better keeps it going.";
+}
+
+/** How the week is going: checked off, or with what counts toward it behind a tap. */
+function WeekStatus({ week, done }: { week: NonNullable<StreakView["week"]>; done: boolean }) {
+  const soFar = `${week.sessions} of ${week.target} this week`;
+  if (!done) {
+    return (
+      <Reason why="Each day with 30 minutes at the gym counts." className="text-sm text-quiet">
+        {soFar}
+      </Reason>
+    );
   }
-  if (unit === "day") return todayMarked ? "Today counts toward your streak." : "Log any activity today to keep your streak going.";
-  if (todayMarked) return "Last night counts toward your streak.";
-  return slept === "ROUGH" ? "Rough nights happen. Tonight is another chance." : "A check-in of Decent or better keeps your streak going.";
+  return (
+    <p className="text-sm text-quiet">
+      <InlineIcon name="check" className="text-good" />
+      <span className="sr-only">Done: </span>
+      {soFar}
+    </p>
+  );
 }
 
 /**
  * A named streak: the count, the Grace held, and how the night or week is going. Opening it shows
  * the rest. The count goes up when a night or week is judged.
  */
-function NamedStreak({ streak, status }: { streak: StreakView; status: string }) {
+function NamedStreak({ streak, slept }: { streak: StreakView; slept: SleepRating | null }) {
+  const [open, setOpen] = useState(false);
   return (
-    <details className="flex flex-col gap-2">
-      <summary className="cursor-pointer">
-        <span className="font-semibold">
-          <InlineIcon name={STREAK_ICONS[streak.unit]} className="text-tone tone-streak" />
-          {streak.name} {streakLength(streak.count, streak.unit)}
-        </span>
-        <span className="ml-3 text-sm text-quiet" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
-          <span aria-hidden="true">
-            <InlineIcon name="sunrise" className="text-accent" />
-            {streak.graceHeld}
+    <div>
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer">
+          <span className="font-semibold">
+            <InlineIcon name={STREAK_ICONS[streak.unit]} className="text-tone tone-streak" />
+            {streak.name} {streakLength(streak.count, streak.unit)}
           </span>
-        </span>
-        <span className="block text-sm text-quiet">{status}</span>
-      </summary>
-      <StreakDetails streak={streak} />
-    </details>
+          <span className="ml-3 text-sm text-quiet" aria-label={`${streak.graceHeld} Ilyra's Grace held`}>
+            <span aria-hidden="true">
+              <InlineIcon name="sunrise" className="text-accent" />
+              {streak.graceHeld}
+            </span>
+          </span>
+          {!streak.week && <span className="block text-sm text-quiet">{nightStatus(streak.todayMarked, slept)}</span>}
+        </summary>
+        {/* Only once it's open, because the line about Grace is in full the first time it's seen. */}
+        {open && <StreakDetails streak={streak} />}
+      </details>
+      {/* Outside the row, which a tap already opens. */}
+      {streak.week && <WeekStatus week={streak.week} done={streak.todayMarked} />}
+    </div>
   );
 }
 
 function StreakDetails({ streak }: { streak: StreakView }) {
+  const inFull = useFirstTime("grace");
   return (
     <>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -328,8 +351,9 @@ function StreakDetails({ streak }: { streak: StreakView }) {
       </dl>
       {streak.message && <p className="mt-2 text-sm">{streak.message}</p>}
       <p className="mt-2 text-sm italic text-quiet">
-        Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed {streak.unit},
-        so your streak lives on.
+        {inFull
+          ? `Ilyra, goddess of the dawn, rewards those who keep showing up. Each Grace you hold covers one missed ${streak.unit}, so your streak lives on.`
+          : `Each Grace covers one missed ${streak.unit}.`}
       </p>
     </>
   );
@@ -343,15 +367,17 @@ function EndDay({ ended }: { ended: boolean }) {
         <InlineIcon name="moon" />
         End the day
       </Link>
-      <p className="text-sm text-quiet">
-        {ended
-          ? "You've ended today. Anything else you do still counts."
-          : "Add what's left to tell, then see how your day went."}
-      </p>
+      {ended ? <p className="text-sm text-quiet">Day ended. New logs still count.</p> : <HowTheDayEnds />}
     </div>
   );
 }
 
+function HowTheDayEnds() {
+  const inFull = useFirstTime("end-day");
+  return inFull && <p className="text-sm text-quiet">Add what&apos;s left to tell, then see how your day went.</p>;
+}
+
+/** The first thing the next level brings, with the rest behind a tap. */
 function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> }) {
   const parts = [
     next.modifyQuests ? "the power to modify quests" : null,
@@ -367,8 +393,18 @@ function NextUnlock({ next }: { next: NonNullable<CharacterSheet["nextUnlock"]> 
     ...codexUnlocks(next),
   ].flatMap((part) => part ?? []);
   return (
-    <p className="text-sm">
-      <span className="font-semibold text-accent">Next unlock:</span> Level {next.level} brings {formatList(parts)}.
-    </p>
+    <Reason centered why={`Next unlock: Level ${next.level} brings ${formatList(parts)}.`} className="text-sm">
+      <span className="font-semibold text-accent">Level {next.level}:</span> {firstUnlock(next) ?? parts[0]}
+    </Reason>
   );
+}
+
+/** The first unlock in fewer words, or null when it's short already, such as "a new quest slot". */
+function firstUnlock(next: NonNullable<CharacterSheet["nextUnlock"]>): string | null {
+  if (next.modifyQuests) return "modify your quests";
+  if (next.questSlots + next.eliteSlots + next.skillSlots > 0) return null;
+  if (next.offerCards !== null) return `${next.offerCards} cards per offer`;
+  if (next.dailyFocus) return "a daily focus";
+  if (next.skillUpkeep) return "skill upkeep";
+  return null;
 }

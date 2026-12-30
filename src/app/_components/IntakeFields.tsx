@@ -24,7 +24,7 @@ import {
   type WeightUnit,
 } from "@/lib/intake";
 import type { InterestsByCategory, IntakeAnswers, YearRange } from "@/lib/types";
-import { Button, Chip, ErrorNotice, Input, Notice, ToggleButton, InlineIcon } from "./ui";
+import { Button, Chip, ErrorNotice, Input, Notice, Reason, ToggleButton, InlineIcon } from "./ui";
 
 // The three intake screens (docs/CHARACTER_CREATION.md, screens 2 to 4), shared by character
 // creation, the "Complete your character" card and settings. Every question says why it's
@@ -162,6 +162,9 @@ export function IntakeFields(props: FieldsProps & { screen: IntakeScreen; intere
   }
 }
 
+const TARGETS_REASON = "For hydration and nutrition targets later on.";
+const TARGETS_WHY = "It doesn't change your training.";
+
 function AboutFields({ draft, onChange }: FieldsProps) {
   const deviceUnit = useDeviceWeightUnit();
   const unit = draft.weightUnit ?? deviceUnit;
@@ -171,7 +174,7 @@ function AboutFields({ draft, onChange }: FieldsProps) {
         <label htmlFor="birthYear" className="font-semibold">
           What year were you born?
         </label>
-        <p className="text-sm text-quiet">Your age helps us pace workouts so you recover well.</p>
+        <p className="text-sm text-quiet">Helps us pace your workouts.</p>
         <Input
           id="birthYear"
           inputMode="numeric"
@@ -186,7 +189,8 @@ function AboutFields({ draft, onChange }: FieldsProps) {
 
       <Choice
         title="What's your sex? (optional)"
-        reason="Saved for hydration and nutrition targets later on. It doesn't change your training."
+        reason={TARGETS_REASON}
+        why={TARGETS_WHY}
         options={SEXES}
         labels={SEX_LABELS}
         value={draft.sex}
@@ -197,9 +201,9 @@ function AboutFields({ draft, onChange }: FieldsProps) {
         <label htmlFor="weight" className="font-semibold">
           What do you weigh? (optional)
         </label>
-        <p className="text-sm text-quiet">
-          Saved for hydration and nutrition targets later on. It doesn&apos;t change your training.
-        </p>
+        <Reason why={TARGETS_WHY} className="text-sm text-quiet">
+          {TARGETS_REASON}
+        </Reason>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             id="weight"
@@ -230,13 +234,16 @@ function AboutFields({ draft, onChange }: FieldsProps) {
 function ActiveFields({ draft, onChange }: FieldsProps) {
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-quiet">
-        Answer for how things are now. It tells us how much training is right for you, so your usual workout never
-        counts as too much.
-      </p>
+      <Reason
+        why="It tells us how much training is right for you, so your usual workout never counts as too much."
+        className="text-sm text-quiet"
+      >
+        Answer for how things are now.
+      </Reason>
       <Choice
         title="How often do you do strength training?"
-        reason="Gym, bodyweight or climbing. It sets where your Strength training starts."
+        reason="Gym, bodyweight or climbing."
+        why="It sets where your Strength training starts."
         options={TRAINING_FREQUENCIES}
         labels={FREQUENCY_LABELS}
         value={draft.strengthFrequency}
@@ -244,7 +251,8 @@ function ActiveFields({ draft, onChange }: FieldsProps) {
       />
       <Choice
         title="How often do you do cardio?"
-        reason="Walking, running, cycling, swimming or sports. It sets where your Endurance training starts."
+        reason="Walking, running, cycling, swimming or sports."
+        why="It sets where your Endurance training starts."
         options={TRAINING_FREQUENCIES}
         labels={FREQUENCY_LABELS}
         value={draft.cardioFrequency}
@@ -282,7 +290,7 @@ function InterestFields({
       <div>
         <p className="font-semibold">What are you into?</p>
         <p className="text-sm text-quiet">
-          Pick 1 to {MAX_INTERESTS}. They help us suggest skills and quests you&apos;ll enjoy.
+          Pick 1 to {MAX_INTERESTS}. They shape your skills and quests.
         </p>
         <p role="status" className="pt-2 text-sm font-semibold">
           {picked.length} of {MAX_INTERESTS} chosen
@@ -319,6 +327,8 @@ function InterestFields({
 function Choice<T extends string>(props: {
   title: string;
   reason: string;
+  /** More about it, behind a tap on the reason. */
+  why?: string;
   options: readonly T[];
   labels: Record<T, string>;
   value: T | null;
@@ -327,7 +337,13 @@ function Choice<T extends string>(props: {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="font-semibold">{props.title}</legend>
-      <p className="text-sm text-quiet">{props.reason}</p>
+      {props.why ? (
+        <Reason why={props.why} className="text-sm text-quiet">
+          {props.reason}
+        </Reason>
+      ) : (
+        <p className="text-sm text-quiet">{props.reason}</p>
+      )}
       <div className="flex flex-wrap gap-2">
         {props.options.map((option) => (
           <ToggleButton key={option} selected={props.value === option} onClick={() => props.onPick(option)}>

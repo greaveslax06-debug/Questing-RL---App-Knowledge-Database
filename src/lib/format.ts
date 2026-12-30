@@ -105,16 +105,25 @@ export function howOften(quest: { kind: QuestKind; sessions: number | null }): s
   return quest.sessions === 1 ? "In one day" : `${quest.sessions} sessions, one a day`;
 }
 
+/** A short line, and the reason that opens behind a tap on it (the Reason component). */
+export type LineWithReason = { line: string; why: string };
+
 /** The gentle line for XP that diminishing returns lowered, for a quest or for some of a day's logs. */
-export function reducedXpLine(pool: EffortPool, what: "logs" | "quest"): string {
+export function reducedXp(pool: EffortPool, what: "logs" | "quest"): LineWithReason {
   const tired = pool === "PHYSICAL" ? "body" : "mind";
-  return `Your ${tired} has done more than a full day's work, so ${what === "quest" ? "this quest" : "some of these logs"} gave less XP. Rest is part of the journey too.`;
+  return {
+    line: `Less XP: your ${tired} needs rest`,
+    why: `Your ${tired} has done more than a full day's work, so ${what === "quest" ? "this quest" : "some of these logs"} gave less XP. Rest is part of the journey too.`,
+  };
 }
 
 /** On a quest card whose load pool is already full today. */
-export function fullPoolLine(pool: EffortPool): string {
+export function fullPool(pool: EffortPool): LineWithReason {
   const tired = pool === "PHYSICAL" ? "body" : "mind";
-  return `Your ${tired} has already done a full day's work, so this quest will pay less today.`;
+  return {
+    line: "Pays less today",
+    why: `Your ${tired} has already done a full day's work, so this quest will pay less today.`,
+  };
 }
 
 /** Follows a log of an activity with a safety note (docs/ACTIVITY_CATALOG.md, safety_note). */

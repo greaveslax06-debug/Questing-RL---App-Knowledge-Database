@@ -4,8 +4,8 @@ import { InlineIcon, buttonClass } from "./ui";
 
 export const missedDayLine = (days: readonly string[]) =>
   days.length === 1
-    ? `Did something on ${formatGameDate(days[0])} that isn't here yet? It still counts.`
-    : "Did something in the last few days that isn't here yet? It still counts.";
+    ? `Something missing on ${formatGameDate(days[0])}? It still counts.`
+    : "Something missing lately? It still counts.";
 
 /**
  * The way into Missed Day Entry from the logout log. Shown only when the server lists days that

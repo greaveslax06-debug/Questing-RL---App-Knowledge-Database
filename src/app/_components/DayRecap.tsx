@@ -51,7 +51,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
 
       {isEmpty && (
         <p className="text-sm text-quiet">
-          Nothing is written for {word} yet. Anything you add below joins your chronicle.
+          Nothing written for {word} yet.
         </p>
       )}
 

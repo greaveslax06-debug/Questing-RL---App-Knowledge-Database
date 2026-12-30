@@ -27,9 +27,11 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 10 (built): the level journey** (`docs/LEVEL_UNLOCKS.md`, `docs/CHARACTER_AND_MASTERY.md`, `docs/ATTRIBUTES.md`, `docs/QUEST_SYSTEM.md`), R10.1 to R10.5 in the spec: skill swaps and suggestions (R10.1, built), identity titles and recaps (R10.2, built), the daily focus (R10.3, built), skill upkeep, which is mastery and attribute decay (R10.4, built), and Kren's Codex (R10.5, built). New unlocks for Levels 14, 17 and 19 aren't designed yet.
 
-**Round 11 (in progress): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, only once the approved list of lines is in the spec). Build each only when the user says so.
+**Round 11 (built): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, built).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics, music and sound. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
+**Round 12 (not started): your own activities and new unlocks**, R12.0 to R12.4 in the spec. Build each only when the user says so.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -511,6 +513,10 @@ All built (R7.1 to R7.4).
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".
   - Be encouraging and never shame the player. Misses are always handled gently.
   - "Level" is only the character's; skills have mastery.
+  - **Say less (R11.6 in the spec):** every new line is short, a few words where it can be. A reason goes behind a tap on the line it explains, with the shared `Reason` component, never inside another button, a link or a `<summary>`.
+  - A line that explains how something works shows in full the first time on each device, then short: `useFirstTime`, with its name in `lib/firstTime.ts`. Call it only where the line is on the screen.
+  - Health and safety lines, privacy lines, warnings before something is deleted or taken back, and the connection error always show in full.
+  - The approved lines are in the spec. Don't reword them, or shorten a line that isn't on the list, without asking.
 
 ## Glossary
 

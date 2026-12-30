@@ -20,6 +20,7 @@ import { EntryList, LogSummary, type DayEntry as Entry } from "./DayEntries";
 import { LogsHeading } from "./LogCard";
 import { ActivityForm, ActivityPicker } from "./Logbook";
 import { MomentOverlay } from "./Moments";
+import { useFirstTime } from "./useFirstTime";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, InlineIcon, buttonClass } from "./ui";
 
 // Missed Day Entry (docs/LOGOUT_RITUAL.md): pick one of the days the server lists, add
@@ -119,12 +120,10 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         </Notice>
       )}
       {days.length === 0 ? (
-        <p>Every recent day is already written in your chronicle. Nothing is missing.</p>
+        <p>Nothing is missing.</p>
       ) : (
         <section className="flex flex-col gap-3">
-          <p className="text-sm text-quiet">
-            Your deeds still happened, even if they weren&apos;t written down. Which day do you want to fill in?
-          </p>
+          <WhichDay />
           <ul className="flex flex-col gap-3">
             {days.map((day) => (
               <li key={day.id}>
@@ -148,6 +147,15 @@ function MissedDayVisit({ fromEndDay }: { fromEndDay: boolean }) {
         </section>
       )}
     </div>
+  );
+}
+
+function WhichDay() {
+  const inFull = useFirstTime("missed-day");
+  return (
+    <p className="text-sm text-quiet">
+      {inFull && "Your deeds still happened, even if they weren't written down. "}Which day do you want to fill in?
+    </p>
   );
 }
 
@@ -240,8 +248,7 @@ function DayEntry(props: {
         <h2 className="text-xl font-semibold">What did you do that day?</h2>
         {entries.length === 0 ? (
           <p className="text-sm text-quiet">
-            Add everything you remember, then save it all together. These deeds earn XP and count toward your streak, but
-            not toward quests.
+            Add it all, then save. It counts for XP and your streak, not quests.
           </p>
         ) : (
           <>
@@ -291,9 +298,9 @@ function DayHeader({ day, onBack }: { day: MissedDayView; onBack?: () => void })
 function streakLine({ count, effect }: FilledDayView["streak"]): string {
   if (effect === "ALREADY_MARKED") return "That day already counted toward your streak.";
   // A later day without a log still ended it; that day may be one they can fill in too.
-  if (count === 0) return "That day counts now, but a later day with nothing logged still ended that streak.";
+  if (count === 0) return "That day counts now, but a later empty day still ended that streak.";
   if (effect === "RESTORED") return "That day counts now, and your streak lives on.";
-  if (effect === "GRACE_RETURNED") return "That day counts now, and the Grace it used is yours again.";
+  if (effect === "GRACE_RETURNED") return "That day counts now, and you got its Grace back.";
   return "That day counts toward your streak now.";
 }
 

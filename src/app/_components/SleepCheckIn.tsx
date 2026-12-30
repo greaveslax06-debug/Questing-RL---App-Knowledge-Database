@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { SLEEP_RATINGS, SLEEP_RATING_LABELS, type SleepRating } from "@/lib/sleep";
 import type { ApiError, CharacterResponse, CharacterSheet, GameEvent, SleepCheckInView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
-import { ErrorNotice, MomentDialog, Panel, ToggleButton, InlineIcon } from "./ui";
+import { useFirstTime } from "./useFirstTime";
+import { ErrorNotice, MomentDialog, Panel, Reason, ToggleButton, InlineIcon } from "./ui";
 
 // The morning sleep check-in (docs/SLEEP_SYSTEM.md): a one-tap rating. It's asked once on
 // opening the app, after the login screen, and stays on the Character tab until midnight.
@@ -55,7 +56,7 @@ function Ratings(props: { rating: SleepRating | null; busy: boolean; onPick: (ra
   );
 }
 
-const ROUGH_NIGHT = "Rough nights happen to every adventurer. Go gently today.";
+const ROUGH_NIGHT = "Rough nights happen. Go gently today.";
 
 /** The check-in on the Character tab, where it can be made or changed until midnight. */
 export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; onUpdate: SheetUpdate }) {
@@ -71,14 +72,23 @@ export function SleepCard({ checkIn, onUpdate }: { checkIn: SleepCheckInView; on
         How did you sleep last night?
       </h2>
       <Ratings rating={checkIn.rating} busy={busy} onPick={(rating) => void pick(rating)} />
-      <p role="status" className="text-sm text-quiet">
-        {checkIn.rating === null
-          ? "One tap is all it takes, any time before midnight."
-          : `${checkIn.does ? `Well Rested: ${checkIn.does}.` : ROUGH_NIGHT} Change it any time before midnight, and it counts from your next deed.`}
-      </p>
+      <div role="status" className="text-sm text-quiet empty:hidden">
+        {checkIn.rating === null ? (
+          <HowToCheckIn />
+        ) : (
+          <Reason why="Change it any time before midnight. It counts from your next log.">
+            {checkIn.does ? `Well Rested: ${checkIn.does}` : ROUGH_NIGHT}
+          </Reason>
+        )}
+      </div>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </Panel>
   );
+}
+
+function HowToCheckIn() {
+  const inFull = useFirstTime("sleep-check-in");
+  return inFull && <p>One tap is all it takes, any time before midnight.</p>;
 }
 
 /** Where the morning question stands. The screen keeps it, so its other dialogs can wait for it. */

@@ -5,7 +5,7 @@ import { formatGameDate } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet, SkillSlotView } from "@/lib/types";
 import type { SheetUpdate } from "./SheetScreen";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Button, Chip, ErrorNotice, Panel, InlineIcon } from "./ui";
+import { Button, Chip, ErrorNotice, Panel, InlineIcon, Reason } from "./ui";
 
 // Choosing a skill for a slot: filling an empty one, or swapping the skill in a filled one
 // (docs/LEVEL_UNLOCKS.md, Skill slots). Both suggest what the player has been logging.
@@ -118,10 +118,11 @@ export function SwapSlot({ skill, skillSlots, onCancel, onSaved }: FormProps & {
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
           <li>You can swap this slot again in {skillSlots.swapDays} days.</li>
           <li>
-            {skill.name} keeps its mastery, out of sight, and still grows whenever you log it. You&apos;ll see it all again when it&apos;s
-            back in a slot.
+            <Reason why="It's out of sight until it's back in a slot.">{skill.name} keeps its mastery and still grows.</Reason>
           </li>
-          <li>Quests you&apos;ve accepted for {skill.name} stay. Cards for it that you haven&apos;t picked make way for others.</li>
+          <li>
+            <Reason why="Cards for it that you haven't picked make way for others.">Its accepted quests stay.</Reason>
+          </li>
         </ul>
         <ErrorNotice>{error}</ErrorNotice>
         <div className="flex gap-2">

@@ -13,6 +13,7 @@ import {
   Input,
   Panel,
   RadioRow,
+  Reason,
   RowButton,
   SafetyNote,
   Select,
@@ -110,10 +111,10 @@ export function ModifyCard(props: {
           {finding ? "Find an activity" : "Modify this card"}
         </h3>
         {!finding && (
-          <p className="text-sm text-quiet">
-            {isElite && "You can change an Elite quest's activity, but not its target. "}
-            Any change makes it a flat {props.xp} XP. Reset card brings back the quest you were dealt.
-          </p>
+          <div className="text-sm text-quiet">
+            {isElite && <p>You can change the activity, not the target.</p>}
+            <Reason why="Reset card brings back the quest you were dealt.">Any change makes it {props.xp} XP.</Reason>
+          </div>
         )}
       </div>
 
@@ -283,7 +284,7 @@ function ActivityFinder(props: {
         )}
         <ul className="flex flex-col gap-1">
           {tab === "search" && query.trim() !== "" && results.length === 0 && (
-            <li className="text-sm text-quiet">Nothing matches that yet. Try another word, or look by attribute or skill.</li>
+            <li className="text-sm text-quiet">No match. Try another word, or look by attribute or skill.</li>
           )}
           {tab === "search" && results.map((m) => <SearchResult key={m.activity.group} match={m} onPick={props.onPick} />)}
           {groupActivities(listed).sort(byLabel).map((g) => (
