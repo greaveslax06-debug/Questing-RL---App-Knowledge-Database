@@ -2,7 +2,7 @@
 
 # **Streak System**
 
-Version: 0.20  
+Version: 0.22  
 Status: Draft  
 Last Updated: 12/30/2026  
 Owner: Travis  
@@ -19,7 +19,7 @@ Each streak has:
 > * **Name:** for example "Well Rested\!"  
 > * **Condition:** what has to happen, for example a sleep score of Moderate or better.  
 > * **Period:** a day or a week.  
-> * **Target:** how many times per period. Most daily streaks need 1\. "3 gym sessions a week" needs 3\.  
+> * **Target:** how many times per period. Most daily streaks need 1\. "3 active days a week" needs 3\.  
 > * **Active message:** shown while the streak is going, for example "Well Rested\! You have been getting good sleep every night."  
 > * **Broken message:** shown when it ends, and always gentle, for example "Your Well Rested streak ended at 12 nights. Tonight is a fresh start."
 
@@ -33,7 +33,7 @@ Each streak has:
 ## **Streaks in the MVP**
 
 > * **The main streak:** a game day with at least one logged activity (decided 12/04/2026). Any log counts, even one past the daily reward limits or for a skill that isn't in a slot. A log deleted before the day change no longer counts. This is the streak tracked by the 3, 7, 30, 100 and 365-day achievements in \[PROGRESSION\]ACHIEVEMENT\_SYSTEM.  
-> * **Named streaks** such as Well Rested\! and "3 gym sessions a week" follow the same rules. For Well Rested\!, a day with no sleep check-in is a miss (decided 12/24/2026). It counts from the player's first check-in, and Missed Day Entry can't fill in a check-in. The MVP has two named streaks, Well Rested\! and Forged Weekly\! (see Weekly Streaks), and both come in Round 6 (decided 12/24/2026). Streak achievements follow only the main streak.
+> * **Named streaks** such as Well Rested\! and "3 active days a week" follow the same rules. For Well Rested\!, a day with no sleep check-in is a miss (decided 12/24/2026). It counts from the player's first check-in, and Missed Day Entry can't fill in a check-in. The MVP has two named streaks, Well Rested\! and Forged Weekly\! (see Weekly Streaks), and both come in Round 6 (decided 12/24/2026). Streak achievements follow only the main streak.
 
 ## **Ilyra's Grace**
 
@@ -81,12 +81,12 @@ Note: because a Grace can be re-earned straight away, a player who marks 3 days 
 ## **Weekly Streaks**
 
 > * Weekly streaks use the same rules, counted in weeks. A week runs Monday to Sunday by game date, in the player's time zone.  
-> * Example: "3 gym sessions a week" earns a mark for each week with 3 or more gym sessions, so the first Grace takes 3 weeks.  
-> * A session is a day whose qualifying logs add up to the activity's default amount, and only one session counts per day, the same as Elite quest sessions (\[PROGRESSION\]QUEST\_SYSTEM, Quest Progress).  
-> * Forged Weekly\! (decided 12/24/2026): a week with 3 or more gym sessions earns a mark. Only the Gym activity counts, and a day is a session once its gym logs add up to 30 minutes. Sessions filled in with Missed Day Entry count.  
+> * Example: "3 active days a week" earns a mark for each week with 3 or more active days, so the first Grace takes 3 weeks.  
+> * A day counts once, however much is logged on it.  
+> * Forged Weekly\! (decided 12/24/2026): a week with 3 or more active days earns a mark. Any physical activity counts, and a day is active once its physical logs add up to at least 5 minutes, or once one activity without minutes reaches its smallest version, such as 10 push-ups (B-089, built 12/30/2026). Until R12.1 it counted 3 gym sessions of 30 minutes. Days filled in later count.  
 > * A week is judged once Sunday's late-night window closes, at 3:00 AM on Monday. Until then the streak shows the week so far, for example "2 of 3 this week".  
-> * It stays hidden until the player's first week with 3 sessions has been judged, and counts from that week, so nobody sees a streak they never started. Weeks from before the streak goes live count too.  
-> * Its messages, until final text is written: active "Forged Weekly\! {count} weeks of 3 gym sessions." Broken "Your Forged Weekly streak ended at {count} weeks. This week is a fresh start."
+> * It stays hidden until the player's first week with 3 active days has been judged, and counts from that week, so nobody sees a streak they never started. Weeks from before the streak goes live count too.  
+> * Its messages, until final text is written: active "Forged Weekly\! {count} weeks of 3 active days." Broken "Your Forged Weekly streak ended at {count} weeks. This week is a fresh start."
 
 ## **Filled-In Days**
 
@@ -120,7 +120,7 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 ## **Open Decisions**
 
 > * Which named streaks ship in the MVP: decided 12/24/2026. Well Rested\! and Forged Weekly\!, both in Round 6\.  
-> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). It's in Round 12, so the Gym rule above stays until then. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026). The goal stays 3 days a week, weeks already judged aren't judged again, and the current streak carries on. The Gym activity is renamed Weight training (decided 12/28/2026). The physical hobbies are every Sports activity, plus camping, gardening and paddling (decided 12/30/2026). A player's own activity counts when the one it copies does (proposed 12/28/2026).  
+> * Forged Weekly\! becomes a fitness streak (B-089): decided 12/27/2026 that any physical activity will count toward it, not only Gym. That's everything in Fitness, plus physical hobbies such as tennis, climbing and paddling. A day counts once it has at least 5 minutes of physical activity in all (decided 12/28/2026). Built 12/30/2026 (R12.1). As built: amounts of one activity without minutes add up over the day, so 5 push-ups twice make an active day, but different ones don't add up together or with minutes. A player who never had the streak gets it from past weeks by the new rule. A late log can still turn an already judged week into one that counts, when it brings the week to 3 active days. Activities without minutes count from their smallest version: 10 push-ups, 5 pull-ups, 15 squats or one camping trip (decided 12/28/2026). The goal stays 3 days a week, weeks already judged aren't judged again, and the current streak carries on. The Gym activity is renamed Weight training (decided 12/28/2026). The physical hobbies are every Sports activity, plus camping, gardening and paddling (decided 12/30/2026). A player's own activity counts when the one it copies does. One with standard amounts counts when its skill is physical: any Fitness or Sports skill, plus Camping, Gardening and Paddling (B-088, decided 12/30/2026).  
 > * Streak-at-risk timing.
 
 ## **Change Log**
@@ -144,4 +144,6 @@ Ilyra's Grace replaces Resolve and currency-bought streak protection (decided 11
 > * 12/28/2026: v0.17. In a later round, a stone circle surrounds the fire, which still shows only the streak by its size (B-098, decided 12/28/2026).  
 > * 12/29/2026: v0.18. The fire stands alone at login, and the attribute orbs move into the guild hall (B-098, decided 12/29/2026). From Round 12, earlier days are filled in from the log form (B-100).  
 > * 12/29/2026: v0.19. Changing or deleting a log added to an earlier day can lower the personal best again (B-100, decided 12/29/2026). The Gym activity is now called Weight training in the catalog (B-089).  
-> * 12/30/2026: v0.20. The physical hobbies for the fitness streak are every Sports activity, plus camping, gardening and paddling (B-089, decided 12/30/2026).
+> * 12/30/2026: v0.20. The physical hobbies for the fitness streak are every Sports activity, plus camping, gardening and paddling (B-089, decided 12/30/2026).  
+> * 12/30/2026: v0.21. Forged Weekly\! now describes active days, as built in R12.1 (B-089).  
+> * 12/30/2026: v0.22. Which of a player's own activities count toward Forged Weekly\! (B-088, decided 12/30/2026).

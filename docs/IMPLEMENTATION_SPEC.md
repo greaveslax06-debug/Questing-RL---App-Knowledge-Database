@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.47  
+Version: 0.48  
 Status: Draft  
 Last Updated: 12/30/2026  
 Owner: Travis  
@@ -813,7 +813,8 @@ Not in this round: quest chains (Level 19, Round 13), Elite quests from a player
 > * The app sends only the name, the activity it's like (or the skill, for standard amounts), the changed skill and easier, same or harder. The server works out everything else and ignores any XP or amounts the app sends.  
 > * The new activity works everywhere activities do: search, quick picks, the logout log, logging for another day and log corrections. It shows the icon of the activity it copies, or of the skill's type.  
 > * From Level 2, the player can create a Standard quest from it for a flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
-> * A list in Settings shows the player's activities, up to 10, where they can be renamed, changed or deleted. Where the list goes is proposed.  
+> * A list in Settings shows the player's activities, up to 10, where they can be renamed, changed or deleted (decided 12/30/2026). Deleting one that's in an active quest warns first, then drops the quest.  
+> * A copy counts toward Forged Weekly\! when the activity it copies does. One with standard amounts counts when its skill is physical: any Fitness or Sports skill, plus Camping, Gardening and Paddling (decided 12/30/2026).  
 > * Database: the player's activities, and what each log was worth when it was made. A migration, no seed.  
 > * **Done when:** TC-OWN-001 to 004 pass, EX-ACT-006 and 007 hold, the XpLog total still matches the character's XP, and the live database is migrated.
 
@@ -917,4 +918,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/29/2026: v0.44. R11.6 is built, with details from the build. The open rules of R12.0 are decided: the morning's order, days already ended, buffs, and Elite quests (B-100, decided 12/29/2026).  
 > * 12/29/2026: v0.45. The last open rules of R12.0 are decided, so nothing in it is a proposal (B-100, decided 12/29/2026).  
 > * 12/29/2026: v0.46. R12.0 is built, with the rules decided during the build (B-100). For R12.1, Gym is renamed Weight training in the catalog sheet, and the one test that needs updating is named (B-089).  
-> * 12/30/2026: v0.47. The hobbies that count toward the fitness streak are decided, so R12.1 has no open rules (B-089, decided 12/30/2026).
+> * 12/30/2026: v0.47. The hobbies that count toward the fitness streak are decided, so R12.1 has no open rules (B-089, decided 12/30/2026).  
+> * 12/30/2026: v0.48. R12.1 is built. The last rules of R12.2 are decided, so nothing in it is a proposal (B-088, decided 12/30/2026).
