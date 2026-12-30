@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formatAmount, formatTimeLeft } from "@/lib/format";
 import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
-import { ActivityBadge, Card, ChevronIcon, IconBadge, cx, type GameIconName } from "./ui";
+import { ActivityBadge, Card, ChevronIcon, IconBadge, Reason, cx, type GameIconName } from "./ui";
 
 // The active buffs and debuffs on the Character tab (docs/BUFFS_DEBUFFS.md, Display). The server
 // decides what's active and when it ends; this only counts down to it.
@@ -23,9 +23,13 @@ export function Effects({ effects }: { effects: EffectView[] }) {
     <section className="flex flex-col gap-3">
       <h2 className="sr-only">Buffs and debuffs</h2>
       {active.length === 0 ? (
-        <p className="text-center text-sm text-quiet">
-          No buffs right now. Meditate, train or spend time outdoors, and what you do next earns more.
-        </p>
+        <Reason
+          centered
+          why="Meditate, train or spend time outdoors, and what you do next earns more."
+          className="text-sm text-quiet"
+        >
+          No buffs right now.
+        </Reason>
       ) : (
         <ul className="flex flex-col gap-2">
           {active.map((e) => (

@@ -51,16 +51,10 @@ function SignIn({ failed }: { failed: boolean }) {
         <h1 className="text-5xl font-bold">Questing RL</h1>
       </div>
       <p className="text-base text-quiet">
-        Your real life is the game world. Every walk, study block and gym session moves your
-        adventurer forward.
+        Every walk, study block and workout moves your adventurer forward.
       </p>
       <Panel tone="accent" padding="lg" className="flex w-full flex-col items-center gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-bold">Begin your adventure</h2>
-          <p className="text-sm text-quiet">
-            New here? Your character awaits. Returning? Your quest log is right where you left it.
-          </p>
-        </div>
+        <h2 className="text-2xl font-bold">Begin your adventure</h2>
         {failed && (
           <Notice role="status">
             The gates didn&apos;t open that time, so nothing was saved. Try again whenever you&apos;re ready.

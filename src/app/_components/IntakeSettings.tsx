@@ -22,7 +22,7 @@ import {
 import { saveSetting } from "./saveSetting";
 import { useSkillCatalog } from "./SkillChooser";
 import { WaitingRow } from "./WaitingRow";
-import { Button, Card, ErrorNotice, Panel } from "./ui";
+import { Button, Card, ErrorNotice, Panel, Reason } from "./ui";
 
 // The intake after character creation: the card for characters made before it, and the
 // answers on the Settings screen, where each can be changed and the optional ones deleted.
@@ -36,7 +36,7 @@ export function IntakeCard() {
     <WaitingRow
       icon="writing"
       title="Complete your character"
-      line="A few questions, so your training fits you. Answer whenever you're ready."
+      line="A few questions, so your training fits you."
       action="Begin"
       href="/complete-character"
     />
@@ -100,9 +100,9 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
     <Card as="details" className="text-sm">
       <summary className="cursor-pointer font-semibold">Your answers</summary>
       <div className="mt-3 flex flex-col gap-5">
-        <p className="text-quiet">
-          Only you can see these. A changed answer counts from today on, and past days stay as they were.
-        </p>
+        <Reason why="Past days stay as they were." className="text-quiet">
+          Only you can see these. Changes count from today on.
+        </Reason>
         {notice && <p role="status">{notice}</p>}
         <ErrorNotice>{error}</ErrorNotice>
         {INTAKE_SCREENS.map((screen) => (

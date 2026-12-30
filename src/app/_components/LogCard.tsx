@@ -1,7 +1,7 @@
 import { formatClock, formatPoints, logLine } from "@/lib/format";
 import { paidLessLines } from "@/lib/paidLess";
 import type { LogAttributeView, LogView } from "@/lib/types";
-import { ActivityBadge, AttributeIcon, Card, GameIcon, ProgressBar, attributeBarTone, cx, toneClass } from "./ui";
+import { ActivityBadge, AttributeIcon, Card, GameIcon, ProgressBar, Reason, attributeBarTone, cx, toneClass } from "./ui";
 
 // Logged activities as cards (R11.2): what each one built, and no XP. The day's XP from logs shows
 // once, beside the heading, with why any of them paid less.
@@ -35,10 +35,10 @@ export function LogsHeading(props: {
           </p>
         )}
       </div>
-      {lines.map((line) => (
-        <p key={line} className="text-sm text-quiet">
+      {lines.map(({ line, why }) => (
+        <Reason key={line} why={why} className="text-sm text-quiet">
           {line}
-        </p>
+        </Reason>
       ))}
     </div>
   );

@@ -262,9 +262,9 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
     });
     if (!result.ok) {
       if (result.reason === "NO_REROLLS_LEFT") {
-        refuse(409, "NO_REROLLS_LEFT", "This slot's rerolls are used up for today. Pick a card, or come back tomorrow for more.");
+        refuse(409, "NO_REROLLS_LEFT", "No rerolls left today.");
       }
-      refuse(409, "NO_NEW_CARD", "There's no other quest to deal right now, so your reroll is safe. Pick one of these cards, or modify it.");
+      refuse(409, "NO_NEW_CARD", "No other cards right now. Your reroll is safe.");
     }
 
     await saveCard(tx, context, { offerId: offer.id, position: card.position, card: result.card });
@@ -283,7 +283,7 @@ export function rerollOfferCard(userId: string, offerId: string, position: numbe
 const CHANGE_REFUSALS: Record<ChangeRefusal, string> = {
   LEVEL_TOO_LOW: "You'll learn to modify quests at Level 2. Keep going, adventurer.",
   ACTIVITY_NOT_ALLOWED: "That activity can't become a quest. Choose another.",
-  ACTIVITY_IN_USE: "That activity is already in one of your quests or on another of your cards. Choose another.",
+  ACTIVITY_IN_USE: "You already have that one. Choose another.",
   ALREADY_MODIFIED_TODAY: PICK_BLOCK_LINES.ALREADY_MODIFIED_TODAY,
   TARGET_TOO_LOW: "That's below the smallest target for this quest. Raise it a little.",
   TARGET_TOO_HIGH: "That's more than one log of this activity can hold. Lower the target a little.",
@@ -427,11 +427,11 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
         ? context.catalog.find((a) => a.skillId === source.skillId)!.skillName
         : ATTRIBUTE_INFO[source.attribute].name;
     if (allOnActiveQuests(candidates.eligible, activeQuests)) {
-      refuse(409, "ALREADY_ON_QUEST", `There's already a quest for ${name} in your quest log. Finish or drop that one, then create another.`);
+      refuse(409, "ALREADY_ON_QUEST", `You already have a ${name} quest. Finish or drop it first.`);
     }
     if (!(await dealSourceOffer(tx, context, { kind, slotIndex }, source, candidates))) {
       const quests = kind === "ELITE" ? "Elite quest" : "quest";
-      refuse(409, "NO_NEW_CARD", `Every ${quests} for ${name} is already on your open cards. You'll find them in your quest log.`);
+      refuse(409, "NO_NEW_CARD", `Every ${quests} for ${name} is already on your cards.`);
     }
   });
 }
@@ -444,7 +444,7 @@ function noOpenSlotLine(kind: QuestSlot["kind"], level: number): string {
   }
   return eliteQuestSlots(level) === 0
     ? "Elite quests await you at a higher level. Keep going, adventurer."
-    : "No Elite slot is open right now. Your quest log shows when the next one is.";
+    : "No Elite slot is open right now.";
 }
 
 /** The character's active quest, or "not found". */

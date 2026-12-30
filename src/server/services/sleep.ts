@@ -31,7 +31,7 @@ async function openCheckIn(tx: Tx, userId: string, now: Date) {
     refuse(409, "CHECK_IN_LOCKED", "The morning check-in opens at Level 2.");
   }
   if (!isCheckInOpen(now, dayClock(character))) {
-    refuse(409, "CHECK_IN_CLOSED", "The night isn't over yet. The check-in opens at 3:00 AM.");
+    refuse(409, "CHECK_IN_CLOSED", "The check-in opens at 3:00 AM.");
   }
   return { characterId: character.id, gameDate: gameDateToDb(dayState(character, now).gameDate) };
 }

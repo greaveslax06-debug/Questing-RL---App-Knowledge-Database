@@ -7,7 +7,7 @@ import { readCreateQuest, type CreateQuestInput } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet } from "@/lib/types";
 import { COULD_NOT_REACH, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
-import { Button, Notice, Panel, Tag, buttonClass } from "./ui";
+import { Button, Notice, Panel, Reason, Tag, buttonClass } from "./ui";
 
 // Create a quest for an attribute or a skill (docs/QUEST_SYSTEM.md, Getting cards). Opening the
 // screen asks the server for its cards: the ones already there, or new ones when there are none.
@@ -24,7 +24,7 @@ export function CreateQuestScreen() {
         ) : (
           <Panel as="section" padding="lg" className="flex flex-col gap-3">
             <h1 className="text-4xl font-bold">Create a quest</h1>
-            <p>Tap an attribute or a skill on your character sheet to create a quest for it.</p>
+            <p>Tap an attribute or skill on your character sheet.</p>
             <SheetLink />
           </Panel>
         )
@@ -113,7 +113,7 @@ function CreateQuest(props: {
     return (
       <Panel as="section" padding="lg" className="flex flex-col gap-3">
         <h1 className="text-4xl font-bold">{title}</h1>
-        <Notice role="status">Those cards are no longer on the table. New ones are ready when you are.</Notice>
+        <Notice role="status">Those cards are gone. New ones are ready.</Notice>
         <Button onClick={askAgain}>Deal new cards</Button>
       </Panel>
     );
@@ -124,9 +124,9 @@ function CreateQuest(props: {
       <h1 id="create-quest-title" className="text-xl font-bold">
         <Tag>{isElite ? "Elite" : "Open"}</Tag> {title}
       </h1>
-      <p className="text-sm text-quiet">
-        The one you accept fills your first open {isElite ? "Elite" : "quest"} slot. These cards wait here until you&apos;re ready.
-      </p>
+      <Reason why="These cards wait here until you're ready." className="text-sm text-quiet">
+        Fills your first open {isElite ? "Elite" : "quest"} slot.
+      </Reason>
       <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />
       <SheetLink />
     </Panel>

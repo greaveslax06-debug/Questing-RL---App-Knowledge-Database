@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AVATARS, AVATAR_DESCRIPTIONS, type Avatar, type AvatarLook } from "@/lib/avatars";
 import type { CharacterSheet } from "@/lib/types";
 import { saveSetting } from "./saveSetting";
-import { AvatarArch, AvatarImage, Button, Card, DialogCard, ErrorNotice, cx } from "./ui";
+import { AvatarArch, AvatarImage, Button, Card, DialogCard, ErrorNotice, Reason, cx } from "./ui";
 
 // Choosing an avatar (R11.3): in character creation, at the next visit of a character made before
 // avatars, and in Settings. The app sends only which one; the server says which look it has.
@@ -84,7 +84,7 @@ export function AvatarQuestion({ look, onUpdate }: { look: AvatarLook; onUpdate:
         Who&apos;s setting out?
       </h2>
       <p id="avatar-detail" className="text-sm text-quiet">
-        Give your character a face. It&apos;s only a look, and you can switch any time in Settings.
+        Give your character a face. Switch any time in Settings.
       </p>
       <AvatarPicker
         picked={picked}
@@ -160,7 +160,9 @@ export function YourAvatar(props: { avatar: Avatar; look: AvatarLook; onUpdate: 
       )}
       {picked && (
         <>
-          <p className="text-quiet">It&apos;s only a look, so switch as often as you like. Your level, title and quests stay the same.</p>
+          <Reason why="It's only a look. Your level, title and quests stay the same." className="text-quiet">
+            Switch as often as you like.
+          </Reason>
           <AvatarPicker picked={picked} look={props.look} onPick={setPicked} />
           <ErrorNotice>{error}</ErrorNotice>
           <div className="flex gap-2">

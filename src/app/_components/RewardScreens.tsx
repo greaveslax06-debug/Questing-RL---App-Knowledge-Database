@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import { activityIconName } from "@/lib/activityArt";
 import type { Avatar, AvatarLook } from "@/lib/avatars";
-import { formatClock, formatList, formatPoints, howOften, reducedXpLine, whatToDo, withRelated } from "@/lib/format";
+import { formatClock, formatList, formatPoints, howOften, reducedXp, whatToDo, withRelated } from "@/lib/format";
 import type { CodexEntryView, GameEvent, LevelUnlocksView, QuestGainBar } from "@/lib/types";
 import { CodexText } from "./Codex";
 import {
@@ -11,6 +11,7 @@ import {
   Panel,
   ProgressBar,
   RarityTag,
+  Reason,
   RewardScreen,
   attributeBarTone,
   toneClass,
@@ -45,6 +46,7 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
   const { character, mastery, attribute } = quest.gains;
   const often = howOften(quest);
   const related = withRelated(quest.related);
+  const reduced = quest.reducedPool && reducedXp(quest.reducedPool, "quest");
   return (
     <RewardScreen
       {...screen}
@@ -101,7 +103,11 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
           order={2}
         />
       )}
-      {quest.reducedPool && <p className="text-center text-sm text-quiet">{reducedXpLine(quest.reducedPool, "quest")}</p>}
+      {reduced && (
+        <Reason centered why={reduced.why} className="text-sm text-quiet">
+          {reduced.line}
+        </Reason>
+      )}
       {buffs.map((b) => (
         <p key={b.name} className="text-center text-quiet">
           <strong className="font-semibold text-foreground">{b.name}</strong> {buffLasts(b)}

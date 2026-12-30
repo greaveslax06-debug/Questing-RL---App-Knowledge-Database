@@ -9,7 +9,7 @@ import { YourAvatar } from "./AvatarPicker";
 import { SleepLength, TimeField } from "./DayFields";
 import { IntakeCard, YourAnswers } from "./IntakeSettings";
 import { SheetScreen } from "./SheetScreen";
-import { Button, Card, ErrorNotice, Panel } from "./ui";
+import { Button, Card, ErrorNotice, Panel, Reason } from "./ui";
 
 // Settings: the avatar, the sleep schedule and the intake answers. The account options (signing out)
 // come from the page, because they run on the server.
@@ -112,10 +112,9 @@ function SleepEditor(props: {
 
   return (
     <Panel className="flex flex-col gap-3">
-      <p className="text-quiet">
-        Your usual sleep. It applies straight away and doesn&apos;t change when your day begins: that&apos;s always
-        midnight, in the time zone of your device.
-      </p>
+      <Reason why="Your day always begins at midnight, in the time zone of your device." className="text-quiet">
+        Your usual sleep. It applies straight away.
+      </Reason>
       <div className="flex gap-4">
         <TimeField id="settingsBedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
         <TimeField id="settingsWakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />

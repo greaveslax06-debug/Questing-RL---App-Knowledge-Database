@@ -21,7 +21,7 @@ import {
   type IntakeScreen,
 } from "./IntakeFields";
 import { SkillChooser, skillNames, useSkillCatalog } from "./SkillChooser";
-import { Card, Chip, Eyebrow, Input, GameIcon, InlineIcon, cx } from "./ui";
+import { Card, Chip, Eyebrow, Input, GameIcon, InlineIcon, Reason, cx } from "./ui";
 
 // Six short steps: avatar and name, the three intake screens, starter skills, your day. Every question
 // says why it's asked (docs/CHARACTER_CREATION.md, Design Rules). The server checks
@@ -160,9 +160,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
               setError(null);
             }}
           />
-          <p className="text-sm text-quiet">
-            Your avatar stands on your character sheet. It&apos;s only a look, and you can switch any time in Settings.
-          </p>
+          <p className="text-sm text-quiet">Switch any time in Settings.</p>
           <label htmlFor="name" className="mt-2 font-semibold">
             Character name
           </label>
@@ -185,11 +183,9 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
         <section className="flex flex-col gap-4">
           <div>
             <h2 className="text-xl font-semibold">Choose your starter skills</h2>
-            <p className="text-sm text-quiet">
-              Pick 1 to {MAX_STARTER_SKILLS} skills you want to master, from any part of life. Your quests
-              are drawn from them first. Any slots you leave open can be filled later, whenever
-              you&apos;re ready.
-            </p>
+            <Reason why="Your quests are drawn from these first. You can fill open slots later." className="text-sm text-quiet">
+              Pick 1 to {MAX_STARTER_SKILLS} skills to master.
+            </Reason>
           </div>
           {catalog && (
             <>
@@ -210,7 +206,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
                   </div>
                 )}
                 {picks.some((id) => prefilled.includes(id)) && (
-                  <p className="text-sm text-quiet">We started you off from your interests. Tap any to remove it.</p>
+                  <p className="text-sm text-quiet">Picked from your interests. Tap to remove.</p>
                 )}
               </Card>
               {toChoose.length > 0 && (
@@ -255,17 +251,18 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your time zone</p>
             <p>{formatTimeZone(timeZone)}</p>
-            <p className="text-sm text-quiet">
-              Each day of your adventure runs from midnight to midnight, local time. This comes from
-              your device and keeps up with you when you travel.
-            </p>
+            <Reason
+              why="Your time zone comes from your device and keeps up with you when you travel."
+              className="text-sm text-quiet"
+            >
+              Your days run midnight to midnight.
+            </Reason>
           </div>
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Your usual sleep</p>
-            <p className="text-sm text-quiet">
-              Your standing target for rest. It doesn&apos;t change when your day begins, and you can
-              change it later.
-            </p>
+            <Reason why="It doesn't change when your day begins." className="text-sm text-quiet">
+              Your target for rest. Change it any time.
+            </Reason>
             <div className="flex gap-4">
               <TimeField id="bedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
               <TimeField id="wakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />

@@ -15,7 +15,7 @@ type Yesterday = NonNullable<CharacterSheet["yesterday"]>;
 
 export const FINISH_YESTERDAY_HREF = "/finish-yesterday";
 
-/** "Monday closed before you ended it. Anything to add?" Skip only puts the question away. */
+/** "Anything to add?" Skip only puts the question away. */
 export function YesterdayQuestion(props: {
   yesterday: Yesterday;
   onUpdate: SheetUpdate;
@@ -59,7 +59,7 @@ export function YesterdayQuestion(props: {
         eyebrow: formatGameDate(gameDate),
         title: "Anything to add?",
         lines: [
-          `${formatWeekday(gameDate)} closed before you ended it. If you did something that isn't written down yet, it still counts.`,
+          `Did something ${formatWeekday(gameDate)} that isn't logged? It still counts.`,
         ],
       }}
       momentKey="yesterday"

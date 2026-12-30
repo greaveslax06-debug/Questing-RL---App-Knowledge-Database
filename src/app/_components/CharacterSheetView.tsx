@@ -199,8 +199,7 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
       <section className="flex flex-col gap-5">
         <h2 className="text-xl font-semibold">Achievements</h2>
         <p className="text-sm text-quiet">
-          Your deeds will be recorded here. Complete quests, keep your streak and grow your skills, and the
-          achievements you&apos;re working toward will appear.
+          Your achievements will appear here.
         </p>
       </section>
     );

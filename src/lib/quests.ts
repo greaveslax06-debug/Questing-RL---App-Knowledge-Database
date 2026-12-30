@@ -55,10 +55,10 @@ export type PickBlock = "ACTIVITY_IN_USE" | "SEALED" | "ALREADY_MODIFIED_TODAY";
 
 /** What the card says about it, and the server when a pick is sent anyway. */
 export const PICK_BLOCK_LINES: Record<PickBlock, string> = {
-  ACTIVITY_IN_USE: "You're already on a quest for this activity. Finish or drop that one first, then this card can be yours.",
+  ACTIVITY_IN_USE: "You're already on this quest. Finish or drop it first.",
   SEALED:
     "Your body comes first, adventurer. This heavy trial stays sealed for now. Reroll it, change it to something lighter, or update your answer in Settings.",
-  ALREADY_MODIFIED_TODAY: "You've already shaped a quest from this activity today. Choose another, or come back tomorrow.",
+  ALREADY_MODIFIED_TODAY: "Already used today. Choose another activity.",
 };
 
 /** Body of POST /api/quests/fresh: the answer to "Want fresh quests for today?". */

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction, fullPoolLine, howOften, whatToDo } from "@/lib/format";
+import { formatAmount, formatFraction, fullPool, howOften, whatToDo } from "@/lib/format";
 import { PICK_BLOCK_LINES } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
 import { ModifyCard, type CardChange } from "./ModifyCard";
@@ -12,6 +12,7 @@ import {
   ErrorNotice,
   IconButton,
   ParchmentCard,
+  Reason,
   RerollIcon,
   SafetyNote,
   SealIcon,
@@ -67,7 +68,7 @@ export function OfferCards(props: {
   return (
     <>
       <p className="text-sm text-quiet">
-        Rerolls left today: {rerolls.left} of {rerolls.perDay}
+        Rerolls: {rerolls.left} of {rerolls.perDay}
       </p>
       {offer.cards.map((card) => {
         const message = error?.position === card.position ? error.message : null;
@@ -119,6 +120,7 @@ function QuestCard(props: {
   const pillMax = card.sessions ?? card.targetAmount;
   const often = howOften({ kind: offer.kind, sessions: card.sessions });
   const sealed = card.blocked === "SEALED";
+  const paysLess = card.fullPool && fullPool(card.fullPool);
   const faded = card.blocked !== null && "opacity-90 grayscale";
   return (
     <ParchmentCard
@@ -167,7 +169,11 @@ function QuestCard(props: {
           </span>
         </p>
       )}
-      {card.fullPool && <p className="text-sm">{fullPoolLine(card.fullPool)}</p>}
+      {paysLess && (
+        <Reason centered why={paysLess.why} className="text-sm">
+          {paysLess.line}
+        </Reason>
+      )}
       <div className="flex w-full flex-col gap-2">
         <Button
           onClick={() => props.onAct("pick")}

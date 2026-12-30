@@ -77,7 +77,7 @@ export function SkillChooser(props: {
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-2">
             {matches.length === 0 && (
-              <li className="text-sm text-quiet">No skills match that yet. Try another word, or browse below.</li>
+              <li className="text-sm text-quiet">No match. Try another word, or browse below.</li>
             )}
             {matches.map((m) => (
               <li key={m.skillId} className="flex items-center justify-between gap-3">

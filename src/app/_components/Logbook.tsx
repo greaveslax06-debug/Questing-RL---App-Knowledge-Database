@@ -46,6 +46,7 @@ import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { MomentOverlay } from "./Moments";
 import { LogCard, LogsHeading } from "./LogCard";
+import { useFirstTime } from "./useFirstTime";
 import {
   ActivityBadge,
   ActivityIcon,
@@ -219,14 +220,14 @@ export function Logbook(props: {
           title="Today's logs"
           day={today}
           isToday
-          empty="Nothing logged yet today. Every step counts."
+          empty="Nothing logged yet."
           onEdit={edit}
         />
       )}
       {!props.recapOf && today.lateNight && today.lateNight.logs.length > 0 && (
         <LogList
           title={formatGameDate(today.lateNight.gameDate)}
-          note="This day is still open for a little while, so you can change its logs."
+          note="Still open for changes."
           day={today.lateNight}
           isToday={false}
           onEdit={edit}
@@ -243,11 +244,9 @@ export function Logbook(props: {
 /** What a buff the log started does. One from earlier in the day may already have run out. */
 function buffLine(e: Extract<GameEvent, { type: "BUFF_STARTED" }>): string {
   const lasts = e.endsAt === null ? "for the rest of the day" : `until ${formatClock(e.endsAt)}`;
-  if (e.since === null) return `${e.name} ${e.again ? "starts over" : "begins"}: ${e.does} ${lasts}. It starts with your next deed.`;
-  if (e.endsAt !== null && new Date(e.endsAt) <= new Date()) {
-    return `${e.name} ran from ${formatClock(e.since)} to ${formatClock(e.endsAt)}: ${e.does} for what you did in that time.`;
-  }
-  return `${e.name} ${e.again ? "started over" : "began"} at ${formatClock(e.since)}: ${e.does} ${lasts}.`;
+  if (e.since === null) return `${e.name}: ${e.does} ${lasts}, from your next log`;
+  if (e.endsAt === null) return `${e.name}: ${e.does} ${lasts}, from ${formatClock(e.since)}`;
+  return `${e.name}: ${e.does}, ${formatClock(e.since)} to ${formatClock(e.endsAt)}`;
 }
 
 /** What happened, for the message after logging. The XP shows beside the day's logs. */
@@ -255,13 +254,13 @@ function eventLines(events: GameEvent[]): string[] {
   return events.flatMap((e) => {
     switch (e.type) {
       case "LEVEL_UP":
-        return [`Level up! You reached Level ${e.to}.`];
+        return [`Level ${e.to}!`];
       case "NEW_SKILL":
-        return [`New skill! ${e.skillName} reached Mastery 1.`];
+        return [`New skill: ${e.skillName}`];
       case "SKILL_LEVEL_UP":
-        return [`Mastery up! ${e.skillName} reached Mastery ${e.to}.`];
+        return [`${e.skillName}: Mastery ${e.to}!`];
       case "ATTRIBUTE_LEVEL_UP":
-        return [`Attribute up! ${e.name} is now ${e.to}.`];
+        return [`${e.name}: ${e.to}!`];
       case "MASTERY_RESTORED":
         return [`${e.skillName} is back to Mastery ${e.to}.`];
       case "ATTRIBUTE_RESTORED":
@@ -271,7 +270,7 @@ function eventLines(events: GameEvent[]): string[] {
       case "QUEST_UNDONE":
         return [
           e.outcome === "RETURNS"
-            ? `Your ${activityBaseName(e.activityName)} quest is back in your quest log, with the progress it still has.`
+            ? `Your ${activityBaseName(e.activityName)} quest is back in your quest log.`
             : `Your ${activityBaseName(e.activityName)} quest is closed.`,
         ];
       case "ACHIEVEMENT_UNLOCKED":
@@ -279,9 +278,9 @@ function eventLines(events: GameEvent[]): string[] {
       case "BUFF_STARTED":
         return [buffLine(e)];
       case "QUEST_XP_CHANGED":
-        return [`Your ${activityBaseName(e.activityName)} quest now pays ${e.to} XP instead of ${e.from}.`];
+        return [`${activityBaseName(e.activityName)} quest: now ${e.to} XP, was ${e.from}`];
       case "NEW_OFFER":
-        return [`New ${e.kind === "ELITE" ? "Elite " : ""}quest cards await in your quest log.`];
+        return [`New ${e.kind === "ELITE" ? "Elite " : ""}quest cards are ready.`];
       case "STREAK_DAY_MARKED":
         return [`${e.today ? "Today" : formatGameDate(e.gameDate)} counts toward your streak.`];
       default:
@@ -298,7 +297,7 @@ function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): 
   const notes = [`Logged: ${logLine(log)}.`];
   if (log.gameDate !== today) notes.push(`Counted for ${formatGameDate(log.gameDate)}.`);
   // The late-night window ended between the question and the answer.
-  else if (answer === "YES") notes.push("That day has now closed, so this counts for today.");
+  else if (answer === "YES") notes.push("That day closed, so this counts for today.");
   if (log.skillXp > 0) {
     notes.push(`+${log.skillXp} ${log.skillName} mastery XP${log.skillXpDoubled ? ` (${DOUBLED_NOTE})` : ""}`);
   }
@@ -345,7 +344,7 @@ export function ActivityPicker(props: {
         {query.trim() !== "" && (
           <ul className="flex flex-col gap-1">
             {results.length === 0 && (
-              <li className="text-sm text-quiet">Nothing matches that yet. Try another word, or browse below.</li>
+              <li className="text-sm text-quiet">No match. Try another word, or browse below.</li>
             )}
             {found.map((m) => (
               <SearchResult key={m.activity.group} match={m} onPick={pick} />
@@ -591,7 +590,7 @@ export function ActivityForm(props: {
     if (!Number.isFinite(value) || value <= 0) return setInvalid("Enter an amount above zero.");
     if (value > activity.maxAmountPerLog) {
       return setInvalid(
-        `That's more than one log can hold (up to ${formatAmount(activity.maxAmountPerLog, activity.unit)}). Split a long session into more than one log.`,
+        `One log holds up to ${formatAmount(activity.maxAmountPerLog, activity.unit)}. Split longer sessions.`,
       );
     }
     setInvalid(null);
@@ -649,18 +648,15 @@ export function ActivityForm(props: {
           disabled={held}
           onChange={(e) => setAmount(e.target.value)}
         />
-        {filledFromQuest && (
-          <p className="text-sm">Filled in with what your quest still needs. Change it if you did a different amount.</p>
-        )}
-        <p className="text-xs text-quiet">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)} in one log.</p>
+        {filledFromQuest && <FilledFromQuest />}
+        <p className="text-xs text-quiet">Up to {formatAmount(activity.maxAmountPerLog, activity.unit)}</p>
       </div>
 
       {props.when}
 
       {timesThatDay > 0 && (
         <p className="text-sm">
-          You&apos;ve logged this activity {timesThatDay === 1 ? "once" : `${timesThatDay} times`} {props.dayWord}. Log
-          another? Total {props.dayWord}: {timesThatDay + 1}.
+          Logged {howManyTimes(timesThatDay)} {props.dayWord}. Add another?
         </p>
       )}
 
@@ -679,6 +675,18 @@ export function ActivityForm(props: {
         </div>
       )}
     </Panel>
+  );
+}
+
+const howManyTimes = (times: number) => (times === 1 ? "once" : times === 2 ? "twice" : `${times} times`);
+
+/** Under an amount a Turn in link filled in. */
+function FilledFromQuest() {
+  const inFull = useFirstTime("turn-in-amount");
+  return (
+    <p className="text-sm">
+      {inFull ? "Filled in with what your quest still needs. Change it if you did a different amount." : "What your quest still needs."}
+    </p>
   );
 }
 

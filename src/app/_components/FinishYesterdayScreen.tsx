@@ -73,7 +73,7 @@ function FinishYesterdayVisit() {
           <BackLink />
           <h1 className="text-4xl font-bold">Finish yesterday</h1>
         </header>
-        <p role="status">{gone ?? "Yesterday is already written in your chronicle. There's nothing left to finish."}</p>
+        <p role="status">{gone ?? "Yesterday is already finished."}</p>
       </div>
     );
   }
@@ -193,7 +193,7 @@ function YesterdayLog(props: {
           {entries.length > 0 ? (
             <EntryList entries={entries} />
           ) : (
-            <p>You&apos;re adding nothing more to {weekday}. That&apos;s fine too.</p>
+            <p>Nothing more for {weekday}.</p>
           )}
           <p className="text-sm text-quiet">
             Once {weekday} is finished, it&apos;s written in your chronicle and can&apos;t be changed.
@@ -226,7 +226,7 @@ function YesterdayLog(props: {
             ? "That's as much as one day can take at once."
             : entries.length > 0
               ? "Anything else? You can only finish the day once, so add it all first."
-              : "Add anything you didn't log. It counts as if you'd logged it on time, quests included. Nothing to add? That's fine too."}
+              : "Add anything you didn't log. It counts in full, quests included."}
         </p>
         <Button
           size="lg"
@@ -324,6 +324,6 @@ function YesterdayClose({ result }: { result: FinishYesterdayResponse }) {
 
 function streakLine({ streak }: DayCloseView): string {
   if (streak.dayMarked) return "That day counts toward your streak.";
-  if (streak.count > 0) return "Nothing was logged that day, and Ilyra's Grace kept your streak alive.";
-  return "Nothing was logged that day. Any deed today begins a new streak.";
+  if (streak.count > 0) return "Ilyra's Grace kept your streak alive.";
+  return "Log anything today to begin a new streak.";
 }

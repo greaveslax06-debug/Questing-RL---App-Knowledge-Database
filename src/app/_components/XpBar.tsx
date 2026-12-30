@@ -1,5 +1,5 @@
 import type { LevelView } from "@/lib/types";
-import { ProgressBar } from "./ui";
+import { ProgressBar, Reason } from "./ui";
 
 /** A character level bar, or with `mastery` a skill's mastery bar ("Level" only ever means the character). */
 export function XpBar({ progress, label, mastery = false }: { progress: LevelView; label: string; mastery?: boolean }) {
@@ -19,17 +19,24 @@ export function XpBar({ progress, label, mastery = false }: { progress: LevelVie
         large={!mastery}
         valueText={xpOwed > 0 ? `${xpOwed} XP owed before progress resumes` : undefined}
       />
-      <p className="text-xs text-quiet">
-        {xpOwed > 0
-          ? `${xpOwed} XP owed from a corrected log. Earn it back, and your progress toward the next level resumes.`
-          : mastery
+      {xpOwed > 0 ? (
+        <Reason
+          why="It's from a corrected log. Earn it back, and your progress toward the next level resumes."
+          className="text-xs text-quiet"
+        >
+          {xpOwed} XP owed
+        </Reason>
+      ) : (
+        <p className="text-xs text-quiet">
+          {mastery
             ? xpForNextLevel === null
               ? "Highest mastery reached"
               : `${xpIntoLevel} / ${xpForNextLevel} mastery XP to Mastery ${progress.level + 1}`
             : xpForNextLevel === null
               ? "Max level reached"
               : `${xpIntoLevel} / ${xpForNextLevel} XP to the next level`}
-      </p>
+        </p>
+      )}
     </div>
   );
 }

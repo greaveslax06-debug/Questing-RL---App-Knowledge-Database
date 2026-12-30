@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityBaseName, formatAmount, formatCounter, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, formatWeekday, howOften, questKindName, reducedXpLine, shownActivity, unitName, whatToDo, withRelated } from "./format";
+import { activityBaseName, formatAmount, formatCounter, formatDuration, formatFraction, formatGameDate, formatProgress, formatTimeLeft, formatTimeOfDay, formatWeekday, howOften, questKindName, reducedXp, shownActivity, unitName, whatToDo, withRelated } from "./format";
 
 describe("display formatting", () => {
   it("names amounts in their unit", () => {
@@ -64,8 +64,10 @@ describe("display formatting", () => {
   });
 
   it("names what's tired when XP is reduced", () => {
-    expect(reducedXpLine("PHYSICAL", "logs")).toMatch(/^Your body .* some of these logs gave less XP/);
-    expect(reducedXpLine("MENTAL", "quest")).toMatch(/^Your mind .* this quest gave less XP/);
+    expect(reducedXp("PHYSICAL", "logs").line).toBe("Less XP: your body needs rest");
+    expect(reducedXp("PHYSICAL", "logs").why).toMatch(/^Your body .* some of these logs gave less XP/);
+    expect(reducedXp("MENTAL", "quest").line).toBe("Less XP: your mind needs rest");
+    expect(reducedXp("MENTAL", "quest").why).toMatch(/^Your mind .* this quest gave less XP/);
   });
 
   it("shows progress toward a target, with the unit once", () => {

@@ -37,9 +37,7 @@ function Account() {
   return (
     <Card className="flex flex-col gap-3 text-sm">
       <h2 className="text-xl font-semibold">Your account</h2>
-      <p className="text-quiet">
-        You&apos;re signed in with Google. Your character and quests will be here when you return.
-      </p>
+      <p className="text-quiet">Signed in with Google.</p>
       <form
         action={async () => {
           "use server";

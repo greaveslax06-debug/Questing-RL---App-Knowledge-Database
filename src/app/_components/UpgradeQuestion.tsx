@@ -5,8 +5,9 @@ import { howOften, whatToDo } from "@/lib/format";
 import { RARITY_LABELS } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestAskView, QuestKind, UpgradeOfferView } from "@/lib/types";
 import { COULD_NOT_REACH } from "./OfferCards";
+import { useFirstTime } from "./useFirstTime";
 import { XpReward } from "./XpReward";
-import { Button, Card, DialogCard, ErrorNotice, RarityTag, SafetyNote, ActivityIcon } from "./ui";
+import { Button, Card, DialogCard, ErrorNotice, RarityTag, Reason, SafetyNote, ActivityIcon } from "./ui";
 
 /**
  * The upgrade a pick rolled, answered as the last step of accepting the quest. It can't be put
@@ -59,11 +60,15 @@ export function UpgradeQuestion(props: {
       <h2 id="upgrade-title" tabIndex={-1} className="text-3xl font-bold">
         {upgrade ? `${RARITY_LABELS[upgrade.rarity]} upgrade` : "Your quest is ready"}
       </h2>
-      <p id="upgrade-detail" className="text-sm text-quiet">
-        {upgrade
-          ? "This quest can become a greater one. It asks for more and pays more. Choose how it begins."
-          : "The upgrade it was offered isn't open to you right now, so it begins as you picked it."}
-      </p>
+      <div id="upgrade-detail" className="text-sm text-quiet">
+        {upgrade ? (
+          <WhatUpgradesDo />
+        ) : (
+          <Reason centered why="The upgrade it was offered isn't open to you right now.">
+            It begins as you picked it.
+          </Reason>
+        )}
+      </div>
       {upgrade && (
         <Card rarity={upgrade.rarity} className="flex w-full flex-col gap-2 text-left">
           <div className="flex items-center justify-between gap-3">
@@ -96,6 +101,15 @@ export function UpgradeQuestion(props: {
       </Button>
       <ErrorNotice>{error}</ErrorNotice>
     </DialogCard>
+  );
+}
+
+function WhatUpgradesDo() {
+  const inFull = useFirstTime("quest-upgrade");
+  return (
+    <p>
+      {inFull ? "This quest can become a greater one. It asks for more and pays more. Choose how it begins." : "Asks for more, pays more."}
+    </p>
   );
 }
 

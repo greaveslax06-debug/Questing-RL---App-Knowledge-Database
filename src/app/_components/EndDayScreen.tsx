@@ -57,7 +57,7 @@ function LogoutLog(props: {
       const asExpected = answer === "YES" ? day === latest.lateNight?.gameDate : day === latest.gameDate;
       if (!asExpected) {
         if (day !== latest.lateNight?.gameDate) {
-          setNotice(`${formatGameDate(day)} has closed, and its deeds are safe in your chronicle. A new day has begun.`);
+          setNotice(`${formatGameDate(day)} is closed and safe. A new day has begun.`);
         }
         setAnswer(null);
         setChosenDay(latest.lateNight ? null : latest.gameDate);
@@ -111,9 +111,7 @@ function LogoutLog(props: {
         <Logbook catalog={props.catalog} today={today} onToday={props.onToday} answer={answer} recapOf={ending ?? today.gameDate}>
           <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
-            <p className="text-sm text-quiet">
-              Add anything you haven&apos;t logged yet. Nothing more to add? That&apos;s fine too.
-            </p>
+            <p className="text-sm text-quiet">Nothing more to add? That&apos;s fine.</p>
             <ErrorNotice>{error}</ErrorNotice>
             <Button size="lg" disabled={saving} onClick={() => end(ending ?? today.gameDate)}>
               {saving ? "Closing the day…" : "That's everything, end the day"}
@@ -139,7 +137,7 @@ function DayClose({ result }: { result: EndDayResponse }) {
 
       <div className="flex flex-col gap-3 text-center">
         <p className="text-sm text-quiet">
-          Rest well, {character.name}. If you remember another deed, you can still log it.
+          Rest well, {character.name}. You can still log more.
         </p>
         <Link href="/" className={buttonClass("primary", "lg")}>
           Back to your character sheet
@@ -176,7 +174,7 @@ function streakLine({ today, streak }: DayCloseView): string {
   const day = today ? "Today" : "That day";
   return streak.dayMarked
     ? `${day} counts toward your streak.`
-    : `Nothing is logged for ${today ? "today" : "that day"} yet. Any activity you add will count toward your streak.`;
+    : "Nothing logged yet. Anything you add counts toward your streak.";
 }
 
 function CloseRow(props: { icon: GameIconName; label: string; value: string; children?: React.ReactNode }) {

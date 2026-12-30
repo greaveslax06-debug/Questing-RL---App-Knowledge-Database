@@ -50,6 +50,7 @@ import {
   ProgressBar,
   RARITY_TEXT,
   RarityTag,
+  Reason,
   SafetyNote,
   ActivityBadge,
   ActivityIcon,
@@ -330,10 +331,12 @@ function FreshQuestsPanel(props: {
         <h2 id="fresh-quests-title" className="text-xl font-semibold">
           Want fresh quests for today?
         </h2>
-        <p className="text-sm text-quiet">
-          Some of your cards are from an earlier day. Trade them for new ones, or keep them. Quests you&apos;ve accepted
-          stay either way.
-        </p>
+        <Reason
+          why="Some of your cards are from an earlier day. Trade them for new ones, or keep them."
+          className="text-sm text-quiet"
+        >
+          Quests you&apos;ve accepted stay either way.
+        </Reason>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => answer("YES")} disabled={saving !== null}>
@@ -360,7 +363,7 @@ function WaitingQuest({ name }: { name: string }) {
       <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold outline-none">
         {name}
       </h2>
-      <p>This quest begins once you&apos;ve answered its upgrade.</p>
+      <p>Waiting for your answer.</p>
     </ParchmentSheet>
   );
 }
@@ -401,13 +404,17 @@ function SlotDetails(props: {
       <h2 id={DETAILS_HEADING} tabIndex={-1} className="text-2xl font-bold outline-none">
         {nextCardsOn ? "Rest after your trial" : "Resting quest slot"}
       </h2>
-      <p className="text-quiet">
-        {nextCardsOn
-          ? `You've earned a breather. New Elite quest cards arrive on ${formatGameDate(nextCardsOn)}.`
-          : slot.kind === "ELITE"
-            ? "No Elite quests are left to offer right now. New ones arrive as your other quests move on."
-            : "You've done so much today that no new quests are left to offer. Fresh ones arrive with the new day."}
-      </p>
+      {nextCardsOn ? (
+        <p className="text-quiet">New Elite cards on {formatGameDate(nextCardsOn)}.</p>
+      ) : slot.kind === "ELITE" ? (
+        <Reason why="New ones arrive as your other quests move on." className="text-quiet">
+          No Elite quests right now.
+        </Reason>
+      ) : (
+        <Reason why="You've done so much today that no new quests are left to offer." className="text-quiet">
+          That&apos;s all for today. New quests tomorrow.
+        </Reason>
+      )}
       <CreatedOffers offers={created} />
     </Panel>
   );
@@ -574,7 +581,7 @@ function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView })
   return (
     <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
       {props.justAccepted && (
-        <Notice role="status">Elite quest accepted. Activities you log from now on count toward it.</Notice>
+        <Notice role="status">Elite quest accepted. Logs count from now on.</Notice>
       )}
       <QuestHeading
         art={main.art}
@@ -591,10 +598,9 @@ function ActiveEliteQuest(props: DetailsProps & { quest: ActiveEliteQuestView })
       ))}
       {q.waitsFor && (
         <div className="flex flex-col gap-2">
-          <p>
-            Did more on {formatWeekday(q.waitsFor)} than you logged? Add it before midnight, and it can still complete
-            this quest. What you do today can&apos;t.
-          </p>
+          <Reason why="It can still complete this quest. What you do today can't.">
+            Did more on {formatWeekday(q.waitsFor)}? Add it before midnight.
+          </Reason>
           <Link href={FINISH_YESTERDAY_HREF} className={buttonClass("primary", "md", "w-full text-center")}>
             Finish yesterday
           </Link>
@@ -643,7 +649,9 @@ function EliteObjective(props: { objective: EliteObjectiveView; named: boolean; 
         />
         <p className="text-sm font-semibold tabular-nums">{progress}</p>
         {open && !o.done && o.today?.sessionDone && (
-          <p className="text-sm text-quiet">Today&apos;s session is done. Each day counts once, so the next one waits for tomorrow.</p>
+          <Reason why="Each day counts once, so the next one waits for tomorrow." className="text-sm text-quiet">
+            Today&apos;s session is done.
+          </Reason>
         )}
         {open && !o.done && o.today && !o.today.sessionDone && o.today.amount > 0 && (
           <p className="text-sm text-quiet">Today&apos;s session: {formatProgress(o.today.amount, o.amount, o.unit)}</p>
@@ -667,7 +675,7 @@ function ActiveQuest(props: DetailsProps & { quest: ActiveQuestView }) {
   const progress = formatProgress(q.progress, q.targetAmount, q.unit);
   return (
     <ParchmentSheet aria-labelledby={DETAILS_HEADING} className="flex flex-col gap-3">
-      {props.justAccepted && <Notice role="status">Quest accepted. Activities you log from now on count toward it.</Notice>}
+      {props.justAccepted && <Notice role="status">Quest accepted. Logs count from now on.</Notice>}
       <QuestHeading art={q.art} title={whatToDo(q)} note={q.skillName} />
       <MentorLine mentor={q.mentor} />
       <div className="flex flex-col gap-1">
@@ -687,7 +695,7 @@ function ActiveQuest(props: DetailsProps & { quest: ActiveQuestView }) {
       {q.stale && (
         <LetGoQuestion
           title="Still on your path?"
-          text={`This quest has been waiting for you. Keep it for as long as you like, or swap it for new cards.${
+          text={`Keep it, or swap it for new cards.${
             q.progress > 0 ? " Swapping lets its progress go." : ""
           }`}
           keep={{ label: saving === "KEEP" ? "Keeping…" : "Keep", onClick: () => send("KEEP") }}

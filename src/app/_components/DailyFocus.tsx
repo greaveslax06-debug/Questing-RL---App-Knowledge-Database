@@ -6,6 +6,7 @@ import type { ApiError, CharacterResponse, CharacterSheet, FocusView, QuestKind,
 import { COULD_NOT_REACH } from "./OfferCards";
 import type { SheetUpdate } from "./SheetScreen";
 import { QuestGroup } from "./QuestGroup";
+import { useFirstTime } from "./useFirstTime";
 import {
   Button,
   DialogCard,
@@ -115,8 +116,8 @@ export function FocusChooser(props: {
         </h2>
         <p id="focus-chooser-detail" className="text-sm text-quiet">
           {focus.finished.length === 0
-            ? `Choose up to ${focus.max} quests to keep in sight.`
-            : `You've already finished ${focus.finished.length}. Choose up to ${places} more.`}
+            ? `Choose up to ${focus.max}.`
+            : `${focus.finished.length} done. Choose up to ${places} more.`}
         </p>
         <ul className="flex w-full flex-col gap-2 text-left">
           {choices.map((q) => {
@@ -163,6 +164,11 @@ export function FocusChooser(props: {
       </DialogCard>
     </div>
   );
+}
+
+function HowFocusWorks({ max }: { max: number }) {
+  const inFull = useFirstTime("daily-focus");
+  return <span className="text-sm text-quiet">{inFull ? `Keep up to ${max} quests here until midnight` : `Up to ${max} quests`}</span>;
 }
 
 /**
@@ -212,7 +218,7 @@ export function FocusGroup(props: {
             <RowButton onClick={() => setChoosing(true)}>
               <span className="flex flex-col">
                 <span className="text-lg font-medium leading-snug">Choose today&apos;s focus</span>
-                <span className="text-sm text-quiet">Keep up to {focus.max} quests here until midnight</span>
+                <HowFocusWorks max={focus.max} />
               </span>
             </RowButton>
           </li>
