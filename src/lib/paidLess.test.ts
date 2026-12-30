@@ -8,7 +8,7 @@ const log = (over: Partial<Parameters<typeof paidLessLines>[0][number]> = {}) =>
   reducedPool: null,
   ...over,
 });
-const today = { isToday: true, forQuests: true };
+const today = { isToday: true };
 
 describe("TC-LOG-008: why the day's logs paid less, beside its XP", () => {
   it("says nothing when every log paid in full", () => {
@@ -24,8 +24,11 @@ describe("TC-LOG-008: why the day's logs paid less, beside its XP", () => {
       },
     ]);
     const golf = log({ rewarded: false, activityName: "Golf - Driving range" });
-    expect(paidLessLines([past, golf], { isToday: false, forQuests: false })).toEqual([
-      { line: "Guitar and Golf: XP is full for that day", why: "You've already earned XP twice that day from Guitar and Golf." },
+    expect(paidLessLines([past, golf], { isToday: false })).toEqual([
+      {
+        line: "Guitar and Golf: quests only from here",
+        why: "You've already earned XP twice that day from Guitar and Golf, so anything past that goes toward quests.",
+      },
     ]);
   });
 
@@ -40,9 +43,9 @@ describe("TC-LOG-008: why the day's logs paid less, beside its XP", () => {
     expect(lines[1].why).toMatch(/^Your body .* some of these logs gave less XP/);
   });
 
-  it("names the day, not today, when finishing yesterday", () => {
+  it("names the day, not today, for an earlier day's logs", () => {
     const past = log({ rewarded: false, capReached: true });
-    expect(paidLessLines([past], { isToday: false, forQuests: true }).map((l) => l.line)).toEqual([
+    expect(paidLessLines([past], { isToday: false }).map((l) => l.line)).toEqual([
       "Guitar: quests only from here",
       "Activity XP is full for that day",
     ]);

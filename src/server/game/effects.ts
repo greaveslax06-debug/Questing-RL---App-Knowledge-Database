@@ -2,8 +2,8 @@
 // Scores). Effects aren't added up as they happen: they're worked out from the logs each time,
 // so editing or deleting a log changes them too.
 //
-// Missed Day Entry logs earn no effects (logEarnsEffects) and aren't changed by any, so never
-// ask for the effects of one.
+// A log added to a day older than yesterday earns no effects and isn't changed by any
+// (addedToOlderDay). Neither is one from the old Missed Day Entry.
 
 import { settle, strainedAttributes, type StrainLimits } from "./attributes";
 import {
@@ -48,6 +48,8 @@ export type EffectLog = {
   intensityScore: number;
   /** See logEarnsEffects. A log that doesn't counts toward no buff, daily total or strain. */
   earnsEffects: boolean;
+  /** Whether buffs and debuffs change what it pays, and what a quest it finishes pays. */
+  takesEffects: boolean;
 };
 
 /** The order things were done in. Of two done at the same time, the one logged first comes first. */
@@ -71,9 +73,12 @@ export function logsBeforeChange(
   return inDoneOrder(before ? [...others, before] : others);
 }
 
-/** Whether a log can earn effects. `level` is the character's level before the log. */
-export function logEarnsEffects(log: { level: number; missedDayEntry: boolean }): boolean {
-  return hasStatusEffects(log.level) && !log.missedDayEntry;
+/**
+ * Whether a log can earn effects. `level` is the character's level before the log, and `olderDay`
+ * whether it was added to a day before yesterday (addedToOlderDay).
+ */
+export function logEarnsEffects(log: { level: number; olderDay: boolean }): boolean {
+  return hasStatusEffects(log.level) && !log.olderDay;
 }
 
 // ---------------------------------------------------------------------------

@@ -8,7 +8,7 @@
 // earn one straight away, and progress beyond a requirement carries over.
 //
 // The same walk rebuilds a streak from the start of its history, for R2.4's first
-// judging and for Missed Day Entry (`rejudgeFilledDay`).
+// judging and for a log added to an earlier day (`rejudgeDay`).
 //
 // A day is judged only once it closes, at the end of its late-night window (`judgingRange`
 // with `DayState.closedThrough`), and a date skipped by a time zone change is passed over:
@@ -27,7 +27,7 @@ export type PeriodDays = 1 | 7;
 export type StreakState = {
   /** Marked days in the current streak. Grace days don't add to it. */
   count: number;
-  /** The longest count reached. Never goes down. */
+  /** The longest count reached. Only taking back a log added to an earlier day lowers it. */
   best: number;
   graceHeld: number;
   /** Marks toward the next Grace. */
@@ -128,50 +128,63 @@ export function judgeDays(params: {
 }
 
 /**
- * What filling in a day did to the streak:
+ * What a change to a judged day did to the streak. When the day got its first log:
  * - RESTORED: it undid the break, and the streak runs on.
  * - GRACE_RETURNED: a Grace spent on that day is held again.
  * - COUNTED: the day is now marked, with neither of those.
- * - ALREADY_MARKED: the day already had a log, so nothing changed.
+ * When its last log was taken away again, UNMARKED. NONE when its mark didn't change.
  */
-export type FilledDayEffect = "RESTORED" | "GRACE_RETURNED" | "COUNTED" | "ALREADY_MARKED";
+export type RejudgeEffect = "RESTORED" | "GRACE_RETURNED" | "COUNTED" | "UNMARKED" | "NONE";
 
 /**
- * Judges a streak again after one of its judged days is filled in (STREAK_SYSTEM,
- * Filled-In Days). `history` is every judged day so far, oldest first; `through` is the
- * last date judged. The walk replays the days before `filled` to find the streak as it
- * stood then, marks `filled`, and judges the days after it again: a Grace spent on it is
- * given back (and can cover a later day), and a break it caused is undone. The filled day
- * can come before the first judged one. The personal best never goes below `best`.
- * `days` holds the results from `filled` on.
+ * Judges a streak again after a log was added to one of its judged days, or changed or deleted
+ * there (STREAK_SYSTEM, Filled-In Days). `history` is every judged day so far, oldest first;
+ * `through` is the last date judged; `marked` is whether `date` earns its mark now. The walk
+ * replays the days before `date` to find the streak as it stood then, and judges `date` and the
+ * days after it again: a Grace spent on it is given back (and can cover a later day), and a
+ * break it caused is undone, or the other way round. `date` can come before the first judged day.
+ *
+ * Marking a day never lowers the personal best below `best`. Taking a mark away takes back what it
+ * added to the best (EX-BACKFILL-009). `days` holds the results from `date` on, and `before` the
+ * streak as it was.
  */
-export function rejudgeFilledDay(params: {
+export function rejudgeDay(params: {
   history: readonly { gameDate: GameDate; result: DayResult }[];
-  filled: GameDate;
+  date: GameDate;
+  marked: boolean;
   through: GameDate;
   best: number;
   passedOver?: Iterable<GameDate>;
   periodDays?: PeriodDays;
-}): { days: JudgedDay[]; state: StreakState; effect: FilledDayEffect } {
-  const { history, filled, through } = params;
-  if (filled > through) throw new Error(`${filled} isn't judged yet`);
+}): { days: JudgedDay[]; before: StreakState; state: StreakState; effect: RejudgeEffect } {
+  const { history, date, through, best } = params;
+  if (date > through) throw new Error(`${date} isn't judged yet`);
   const passedOver = [...(params.passedOver ?? [])];
-  const marked = history.filter((d) => d.result === "MARKED").map((d) => d.gameDate);
-  const first = history[0]?.gameDate ?? filled;
+  const marks = history.filter((d) => d.result === "MARKED").map((d) => d.gameDate);
+  const wasMarked = marks.includes(date);
+  const first = history[0]?.gameDate ?? date;
 
   const walk = (from: GameDate, loggedDates: GameDate[]) => {
     const { days, state } = judgeDays({ state: NEW_STREAK, loggedDates, from, to: through, passedOver, periodDays: params.periodDays });
-    const fromFilled = days.filter((d) => d.gameDate >= filled);
-    return { days: fromFilled, state, summary: summarizeJudging(fromFilled) };
+    const fromDate = days.filter((d) => d.gameDate >= date);
+    return { days: fromDate, state, summary: summarizeJudging(fromDate) };
   };
-  const before = walk(first, marked);
-  const after = walk(filled < first ? filled : first, [...marked, filled]);
+  const before = walk(first, marks);
+  const others = marks.filter((d) => d !== date);
+  const after = walk(date < first ? date : first, params.marked ? [...others, date] : others);
 
-  let effect: FilledDayEffect = "COUNTED";
-  if (marked.includes(filled)) effect = "ALREADY_MARKED";
-  else if (before.summary.endedAt !== null && after.summary.endedAt === null) effect = "RESTORED";
-  else if (after.summary.graceUsed < before.summary.graceUsed) effect = "GRACE_RETURNED";
-  return { days: after.days, state: { ...after.state, best: Math.max(params.best, after.state.best) }, effect };
+  let effect: RejudgeEffect = "NONE";
+  if (params.marked && !wasMarked) {
+    if (before.summary.endedAt !== null && after.summary.endedAt === null) effect = "RESTORED";
+    else if (after.summary.graceUsed < before.summary.graceUsed) effect = "GRACE_RETURNED";
+    else effect = "COUNTED";
+  } else if (wasMarked && !params.marked) {
+    effect = "UNMARKED";
+  }
+  // A best that this history can't account for isn't this day's to take back.
+  const bestAfter =
+    effect === "UNMARKED" && before.state.best >= best ? after.state.best : Math.max(best, after.state.best);
+  return { days: after.days, before: { ...before.state, best }, state: { ...after.state, best: bestAfter }, effect };
 }
 
 /**
@@ -191,7 +204,7 @@ export function judgingRange(params: {
 }
 
 /**
- * The last date streaks are judged through while the app asks about finishing `askingAbout`
+ * The last date streaks are judged through while the app asks about `askingAbout`
  * (`yesterdayToAskAbout`). That day waits for the answer, so there's no news yet that it broke a
  * streak or used a Grace; the days before it don't wait. With nothing to ask, it's every closed
  * date.

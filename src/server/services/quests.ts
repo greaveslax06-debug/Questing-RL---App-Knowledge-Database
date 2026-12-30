@@ -503,7 +503,7 @@ export function dropQuest(userId: string, questId: string, now: Date, rng: Rng) 
 /**
  * Answers "Still on your path?" on a stale quest. Keep starts its days again; Swap works like a
  * drop. Refused when the question isn't waiting, so an old screen can't swap a quest that has
- * moved since, and while the app asks about finishing yesterday, which could still move it.
+ * moved since, and while the app asks about yesterday, which could still move it.
  */
 export function answerStaleQuest(userId: string, questId: string, answer: "KEEP" | "SWAP", now: Date, rng: Rng) {
   return runQuestAction(userId, now, async (tx) => {

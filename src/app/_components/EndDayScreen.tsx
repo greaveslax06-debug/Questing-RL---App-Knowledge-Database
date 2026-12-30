@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/lib/format";
 import type { ActivitiesResponse, ApiError, DayCloseView, EndDayResponse, LateNightAnswer, TodayLogs } from "@/lib/types";
 import { LateNightQuestion, Logbook, fetchTodayLogs, useLogbook } from "./Logbook";
-import { MissedDayLink } from "./MissedDayLink";
+
 import { MomentOverlay } from "./Moments";
 import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, InlineIcon, buttonClass, type GameIconName } from "./ui";
 
@@ -117,7 +117,6 @@ function LogoutLog(props: {
               {saving ? "Closing the day…" : "That's everything, end the day"}
             </Button>
           </Panel>
-          {today.missedDays.length > 0 && <MissedDayLink days={today.missedDays} />}
         </Logbook>
       )}
     </div>
@@ -133,7 +132,7 @@ function DayClose({ result }: { result: EndDayResponse }) {
   return (
     <div className="flex flex-col gap-6">
       {events.length > 0 && <MomentOverlay events={events} character={character} onDone={closeMoments} />}
-      <CloseSummary close={close} streakLine={streakLine(close)} />
+      <CloseSummary close={close} />
 
       <div className="flex flex-col gap-3 text-center">
         <p className="text-sm text-quiet">
@@ -147,8 +146,8 @@ function DayClose({ result }: { result: EndDayResponse }) {
   );
 }
 
-/** What a day added up to, shared with finishing yesterday. */
-export function CloseSummary({ close, streakLine }: { close: DayCloseView; streakLine: string }) {
+/** What the day added up to. */
+function CloseSummary({ close }: { close: DayCloseView }) {
   const quests = close.questsCompleted;
   return (
     <>
@@ -163,7 +162,7 @@ export function CloseSummary({ close, streakLine }: { close: DayCloseView; strea
           {quests.length > 0 && quests.map((q) => q.activityName).join(", ")}
         </CloseRow>
         <CloseRow icon="flame" label="Streak" value={close.streak.count === 1 ? "1 day" : `${close.streak.count} days`}>
-          {streakLine}
+          {streakLine(close)}
         </CloseRow>
       </dl>
     </>

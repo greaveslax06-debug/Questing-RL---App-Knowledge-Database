@@ -7,9 +7,10 @@ import { correctLog } from "@/server/services/logs";
 // PATCH: change the activity, version, amount or time of one of today's logs.
 // Body: { amount, activityCode?, doneAt? }.
 // DELETE: delete one of today's logs.
-// Until 3:00 AM the logs of the day that just ended can be changed too.
+// Until 3:00 AM the logs of the day that just ended can be changed too, and one added to an earlier
+// day for 2 hours after it was saved. After that both answer 409 LOG_CLOSED.
 // Both answer 409 EDIT_WARNING (with details) if the change would lower a skill's mastery, undo
-// a completed quest, lower what one paid or take back an achievement; repeat with ?confirm=true once the player has
+// a completed quest, lower what one paid, take back an achievement or cost streak days; repeat with ?confirm=true once the player has
 // confirmed. The character level never drops, so a log's own XP needs no confirmation.
 
 const logId = z.string().min(1).max(64);

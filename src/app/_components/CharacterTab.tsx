@@ -10,10 +10,10 @@ import { upkeepLine } from "@/lib/upkeep";
 import { CodexLink } from "./Codex";
 import { CreateQuestLinks } from "./CreateQuestLinks";
 import { Effects } from "./Effects";
-import { FINISH_YESTERDAY_HREF } from "./FinishYesterday";
+
 import { IntakeCard } from "./IntakeSettings";
 import { codexUnlocks, journeyUnlocks, upgradesUnlock } from "./Moments";
-import { missedDayLine } from "./MissedDayLink";
+
 import type { SheetUpdate } from "./SheetScreen";
 import { SleepCard } from "./SleepCheckIn";
 import { WaitingRow } from "./WaitingRow";
@@ -231,18 +231,7 @@ function Waiting(props: { sheet: CharacterSheet; onOpenSkills: () => void; onUpd
   return (
     <>
       {sheet.sleepCheckIn && <SleepCard checkIn={sheet.sleepCheckIn} onUpdate={props.onUpdate} />}
-      {sheet.yesterday && (
-        <WaitingRow
-          icon="reading"
-          title="Finish yesterday"
-          line="Open until midnight."
-          action="Open"
-          href={FINISH_YESTERDAY_HREF}
-        />
-      )}
-      {sheet.missedDays.length > 0 && (
-        <WaitingRow icon="candle" title="Fill in a missed day" line={missedDayLine(sheet.missedDays)} action="Open" href="/missed-day" />
-      )}
+
       {slots.some((s) => s.upgrade) && (
         <WaitingRow
           icon="star"

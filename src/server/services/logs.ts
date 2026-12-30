@@ -2,6 +2,7 @@ import "server-only";
 import type { Activity, Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { attributeProgress, creditsEndingAt, logMultipliers, poolOf, type LogCredit } from "@/server/game/attributes";
+import { changeableUntil, endOfPastDay, pastTimeProblem } from "@/server/game/anotherDay";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
 import { versionForAmount } from "@/server/game/versions";
 import { loadLastLogs } from "@/server/services/activities";
@@ -17,7 +18,15 @@ import {
   type LogEffects,
 } from "@/server/game/rewards";
 import { xpWhenItLeftNow } from "@/server/game/skillSwaps";
-import { dayTimes, doneAtGameDate, logGameDate, type DayState, type GameDate, type LateNightAnswer } from "@/server/game/gameDay";
+import {
+  dayTimes,
+  doneAtGameDate,
+  logGameDate,
+  nextGameDate,
+  type DayState,
+  type GameDate,
+  type LateNightAnswer,
+} from "@/server/game/gameDay";
 import type { Rng } from "@/server/game/quests";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dealMissingOffers } from "@/server/services/offers";
@@ -37,9 +46,15 @@ import {
   startedBuffs,
   type EffectLog,
 } from "@/server/game/effects";
-import { ATTRIBUTE_INFO, EFFECTS } from "@/server/game/config";
+import { ANOTHER_DAY, ATTRIBUTE_INFO, EFFECTS } from "@/server/game/config";
 import { effectsAfterLog, effectsForLog, loadEffectDay, loadEffectLog, type EffectDay } from "@/server/services/effects";
-import { creditAttributes, loadAttributeUpkeep, loadDayPools, loadLogCredits } from "@/server/services/attributes";
+import {
+  allPassedOverDates,
+  creditAttributes,
+  loadAttributeUpkeep,
+  loadDayPools,
+  loadLogCredits,
+} from "@/server/services/attributes";
 import {
   loadAchievementFacts,
   planAchievements,
@@ -53,13 +68,15 @@ import {
   dayState,
   gameDateFromDb,
   gameDateToDb,
+  pastDayId,
   pastDays,
+  settleYesterdayQuestion,
   type DayClockRow,
 } from "@/server/services/day";
 import { loadDayRecaps } from "@/server/services/dayRecap";
 import { withCharacterGains, withLogGains } from "@/server/services/questGains";
 import { firstTrainedAt } from "@/server/services/mastery";
-import { markedDayJustNow } from "@/server/services/streaks";
+import { judgingDay, markedDayJustNow, recountDay, streakRows, type StreakLoss } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { loadMastery, masteryNow, type Mastery, type SkillMastery } from "@/server/services/upkeep";
 import { artOf } from "@/lib/activityArt";
@@ -70,6 +87,7 @@ import type {
   LateNightDetails,
   LogActionResponse,
   LogAttributeView,
+  LateDay,
   LogView,
   OpenDay,
   TodayLogs,
@@ -94,6 +112,10 @@ import type {
 // In the late-night window (docs/DAYS_AND_TIME_ZONES.md, The Game Day) a log needs the
 // player's yes or no: yes counts it for the day that just ended. A time before midnight
 // answers it. That day's logs stay open to corrections until the window ends.
+//
+// A log can also be added to one of the 3 days before today (docs/LOGOUT_RITUAL.md, Logging for
+// Another Day). It gets that day's date and limits, and the streaks are judged again from there.
+// It can be changed for 2 hours after it was saved.
 
 type Result =
   | { ok: true; response: LogActionResponse }
@@ -126,6 +148,8 @@ type Correction = {
   facts: Awaited<ReturnType<typeof loadAchievementFacts>>;
   /** Only the time changed, so no log is paid again. Only what buffs did can change. */
   timeOnly: boolean;
+  /** What it cost the streaks, when the log's day had already closed. */
+  streakLosses: StreakLoss[];
 };
 
 /**
@@ -165,7 +189,7 @@ async function settleLogs(
   const pools = await loadDayPools(tx, characterId, gameDate);
   const multipliers = logMultipliers(payOrder(pools.logs, change), pools.optimal);
 
-  // Buffs and debuffs go by when each log was done. Missed Day Entry isn't changed by any.
+  // Buffs and debuffs go by when each log was done. One added to an older day isn't changed by any.
   const effectDay = await loadEffectDay(tx, characterId, gameDate);
   const dayBeforeChange = {
     ...effectDay,
@@ -173,7 +197,7 @@ async function settleLogs(
   };
   const effectsIn = (day: EffectDay, l: (typeof dayLogs)[number]): LogEffects | null => {
     const log = day.logs.find((e) => e.id === l.id);
-    if (!log || l.missedDayEntry) return null;
+    if (!log?.takesEffects) return null;
     const active = effectsForLog(day, log);
     const skill = { skillName: l.activity.skill.name, category: l.activity.category };
     return { character: effectMultiplier(active, "CHARACTER"), mastery: effectMultiplier(active, skill) };
@@ -260,23 +284,19 @@ async function settleLogs(
  * the new logs (or of the corrected log and those after it), character XP, skill XP (hidden
  * until the skill is in a slot), which skills have reached Level 1, quest progress and the
  * achievements all of that earns, and the day's attribute credit. Logs and completed quests
- * whose buffs the change altered have their XP follow, those of the next day included. Writes
+ * whose buffs the change altered have their XP follow, those of later days included. Writes
  * an XpLog entry for the XP of each new log (or one for a correction's change), plus one per
  * quest or achievement reward given or taken back.
  * The character level never drops (XP taken back becomes XP owed). A correction that lowers
- * mastery the player can see or what a quest paid, undoes a completed quest or takes back an
- * achievement is refused (rolled back) until the player has confirmed it.
+ * mastery the player can see or what a quest paid, undoes a completed quest, takes back an
+ * achievement or costs a streak is refused (rolled back) until the player has confirmed it.
  */
-export async function settleDay(
+async function settleDay(
   tx: Tx,
   params: {
     character: { id: string; totalXp: number; levelReached: number };
+    /** The day of the log. */
     gameDate: GameDate;
-    /**
-     * The new day, when `gameDate` is the one before it: in the late-night window, or as yesterday
-     * is finished. Buffs and debuffs the change alters can reach the new day's logs.
-     */
-    nextDate: GameDate | null;
     /** The logs just made, or the correction. */
     change: { newLogIds: readonly string[] } | Correction;
     /** Every skill's mastery before the change was saved (masteryNow). */
@@ -287,7 +307,7 @@ export async function settleDay(
     rng: Rng;
   },
 ): Promise<GameEvent[]> {
-  const { character, gameDate, nextDate, mastery } = params;
+  const { character, gameDate, mastery } = params;
   const correction = "correctionId" in params.change ? params.change : null;
   const newLogIds = "newLogIds" in params.change ? params.change.newLogIds : [];
   const dbDate = gameDateToDb(gameDate);
@@ -299,7 +319,15 @@ export async function settleDay(
     : { newLogIds };
   const inDay = { characterId: character.id, correction, newLogIds };
   const day = await settleLogs(tx, { ...inDay, gameDate, change });
-  const days = nextDate === null ? [day] : [day, await settleLogs(tx, { ...inDay, gameDate: nextDate, change: "EFFECTS_ONLY" })];
+  const days = [day];
+  // The days since then, up to today: the buffs and debuffs the change alters can reach the next
+  // day's logs, and one of these days' logs can be what finishes a quest now.
+  const { settledThrough } = mastery;
+  const today = mastery.today ?? gameDate;
+  const passedOver = gameDate < today ? await allPassedOverDates(tx, character.id) : [];
+  for (let date = nextGameDate(gameDate, passedOver); date <= today; date = nextGameDate(date, passedOver)) {
+    days.push(await settleLogs(tx, { ...inDay, gameDate: date, change: "EFFECTS_ONLY" }));
+  }
   const characterXpDelta = days.reduce((sum, d) => sum + d.recalc.characterXpDelta, 0);
   const skillXpDelta = (skillId: string) => days.reduce((sum, d) => sum + (d.recalc.skillXpDelta.get(skillId) ?? 0), 0);
 
@@ -309,7 +337,7 @@ export async function settleDay(
     effectFor: (logId) => {
       for (const { gameDate: date, effectDay } of days) {
         const log = effectDay.logs.find((l) => l.id === logId && l.gameDate === date);
-        if (log) return effectMultiplier(effectsForLog(effectDay, log), "CHARACTER");
+        if (log) return log.takesEffects ? effectMultiplier(effectsForLog(effectDay, log), "CHARACTER") : null;
       }
       return null;
     },
@@ -430,12 +458,15 @@ export async function settleDay(
     skills,
   });
   // Everything above rolls back unless the player has confirmed what the edit takes away.
-  if (!params.confirmed && (masteryLoss || undoneQuests.length + loweredQuests.length + takenBack.length > 0)) {
+  const streakLosses = correction?.streakLosses ?? [];
+  const losses = undoneQuests.length + loweredQuests.length + takenBack.length + streakLosses.length;
+  if (!params.confirmed && (masteryLoss || losses > 0)) {
     throw new EditWarning({
       skills: (masteryLoss?.skills ?? []).map(({ skillName, from, to }) => ({ skillName, from, to })),
       quests: undoneQuests.map(({ activityName, xpTakenBack, outcome }) => ({ activityName, xpTakenBack, outcome })),
       lowered: loweredQuests.map(({ activityName, from, to }) => ({ activityName, xpTakenBack: from - to })),
       achievements: takenBack.map(({ title, xpTakenBack }) => ({ title, xpTakenBack })),
+      streaks: streakLosses,
     });
   }
   if (characterXpAfter !== character.totalXp || levelReached !== character.levelReached) {
@@ -472,8 +503,6 @@ export async function settleDay(
     await saveAchievements(tx, { characterId: character.id, earned: achievements.earned, gameDate: dbDate, now: params.now }),
   );
 
-  const { settledThrough } = mastery;
-  const today = mastery.today ?? gameDate;
   const attributeEvents = await creditAttributes(tx, character.id, gameDate, { today, settledThrough });
 
   // A completed Standard quest's slot gets a new offer, and so does any slot a level-up unlocked.
@@ -561,13 +590,13 @@ async function runLogAction(
       character,
       today,
       events: await withLogGains(outcome.events, now),
-      log: [...today.logs, ...(today.lateNight?.logs ?? [])].find((l) => l.id === outcome.logId) ?? null,
+      log: [today, today.lateNight, ...today.late].flatMap((d) => d?.logs ?? []).find((l) => l.id === outcome.logId) ?? null,
     },
   };
 }
 
 /** Refuses a time an activity can't have been done at. */
-export function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", gameDate?: GameDate): never {
+function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", gameDate?: GameDate): never {
   if (reason === "IN_FUTURE") refuse(400, "TIME_IN_FUTURE", "That time hasn't come yet. Pick one that has passed.");
   if (reason === "DAY_NOT_OPEN") {
     refuse(400, "TIME_NOT_OPEN", "That day is already written in your chronicle. Pick a time from today.");
@@ -577,28 +606,28 @@ export function refuseTime(reason: "IN_FUTURE" | "DAY_NOT_OPEN" | "OTHER_DAY", g
 
 /**
  * Logs an activity. The client sends only the activity, the amount (which picks the version
- * when the versions add up), the time it was done if that isn't now and, in the late-night
- * window, yes or no; the server decides the rest, the date included (EX-STREAK-003, EX-ACT-004).
+ * when the versions add up), the time it was done if that isn't now, which of the listed days it
+ * was if that isn't today and, in the late-night window, yes or no; the server decides the rest,
+ * the date included (EX-STREAK-003, EX-ACT-004).
  */
-export function createLog(
+export async function createLog(
   userId: string,
-  input: { activityCode: string; amount: number; doneAt?: Date; lateNight?: LateNightAnswer },
+  input: { activityCode: string; amount: number; dayId?: string; doneAt?: Date; lateNight?: LateNightAnswer },
   now: Date,
   rng: Rng,
 ) {
+  // Loaded before the transaction, which may be using the only database connection.
+  const streaks = await streakRows();
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
 
     const [activity] = await activitiesToLog(tx, [input]);
 
-    const date = input.doneAt
-      ? doneAtGameDate(input.doneAt, now, dayClock(character))
-      : logGameDate(now, dayClock(character), input.lateNight ?? null);
-    if (!date.ok) {
-      if (date.reason === "LATE_NIGHT_ANSWER_NEEDED") throw new LateNightQuestion(date.askAbout);
-      refuseTime(date.reason);
-    }
-    const { gameDate, lateNight } = date;
+    const { gameDate, doneAt } = input.dayId
+      ? await onAnotherDay(tx, character, { dayId: input.dayId, doneAt: input.doneAt }, now)
+      : onOpenDay(character, input, now);
+    const day = dayState(character, now);
+    const { listed, yesterday } = await pastDays(tx, character.id, now);
     const mastery = await masteryNow(tx, character.id, now);
 
     const log = await tx.activityLog.create({
@@ -609,43 +638,94 @@ export function createLog(
         attribute: activity.attribute,
         gameDate: gameDateToDb(gameDate),
         loggedAt: now,
-        doneAt: input.doneAt ?? now,
+        doneAt,
         // Before the log: the one that reaches Level 2 earns nothing yet.
         earnsEffects: logEarnsEffects({
           level: characterProgress(character.totalXp, character.levelReached).level,
-          missedDayEntry: false,
+          olderDay: listed.includes(gameDate) && gameDate !== yesterday && gameDate !== day.lateNightDate,
         }),
       },
       select: { id: true },
     });
 
+    // The streaks first: achievements read them when the day is settled.
+    let streakEvents: GameEvent[] = [];
+    if (hasClosed(gameDate, day)) {
+      await settleYesterdayQuestion(tx, character.id, gameDate, now);
+      const counted = { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now) };
+      streakEvents = (await recountDay(tx, counted)).events;
+    }
     const events = await settleDay(tx, {
       character,
       gameDate,
-      nextDate: lateNight ? dayState(character, now).gameDate : null,
       change: { newLogIds: [log.id] },
       mastery,
       confirmed: true, // A new log never takes anything away.
       now,
       rng,
     });
-    // A day's first log means the day will count toward the main streak once it's judged.
-    if (await markedDayJustNow(tx, character.id, gameDate)) {
-      events.push({ type: "STREAK_DAY_MARKED", gameDate, today: !lateNight });
+    // A day's first log means the day counts toward the main streak, once it's judged. The news
+    // of a streak that came back says so already.
+    const mainIsBack = streakEvents.some(
+      (e) => (e.type === "STREAK_RESTORED" || e.type === "STREAK_GRACE_RETURNED") && e.streak.name === null,
+    );
+    if (!mainIsBack && (await markedDayJustNow(tx, character.id, gameDate))) {
+      events.push({ type: "STREAK_DAY_MARKED", gameDate, today: gameDate === day.gameDate });
     }
-    return { events, logId: log.id };
+    return { events: [...streakEvents, ...events], logId: log.id };
   });
+}
+
+type PlayerDay = Awaited<ReturnType<typeof lockCharacter>>;
+
+/** Whether a day before today is past its late-night window. */
+const hasClosed = (gameDate: GameDate, day: DayState) => gameDate !== day.gameDate && gameDate !== day.lateNightDate;
+
+/** Which open day a new log is for, and when it was done. In the late-night window it can take an answer. */
+function onOpenDay(character: PlayerDay, input: { doneAt?: Date; lateNight?: LateNightAnswer }, now: Date) {
+  const date = input.doneAt
+    ? doneAtGameDate(input.doneAt, now, dayClock(character))
+    : logGameDate(now, dayClock(character), input.lateNight ?? null);
+  if (!date.ok) {
+    if (date.reason === "LATE_NIGHT_ANSWER_NEEDED") throw new LateNightQuestion(date.askAbout);
+    refuseTime(date.reason);
+  }
+  return { gameDate: date.gameDate, doneAt: input.doneAt ?? now };
+}
+
+/**
+ * The listed day a new log is for, and when it was done: the end of that day, after every quest
+ * picked then, unless the player picked a time on it. Refuses a day that isn't listed any more.
+ */
+async function onAnotherDay(tx: Tx, character: PlayerDay, input: { dayId: string; doneAt?: Date }, now: Date) {
+  const { listed } = await pastDays(tx, character.id, now);
+  const gameDate = listed.find((date) => pastDayId(character.id, date) === input.dayId);
+  if (gameDate === undefined) refuse(409, "DAY_NOT_OPEN", "That day can't be added to any more. Pick another.");
+  const clock = dayClock(character);
+  if (input.doneAt) {
+    const problem = pastTimeProblem({ doneAt: input.doneAt, gameDate, now, clock });
+    if (problem) refuseTime(problem, gameDate);
+    return { gameDate, doneAt: input.doneAt };
+  }
+  const quests = await tx.quest.findMany({
+    where: { characterId: character.id, status: "ACTIVE", upgradeOffer: null },
+    select: { pickedAt: true, pickedOn: true },
+  });
+  const picks = quests.map((q) => ({ pickedAt: q.pickedAt, pickedOn: gameDateFromDb(q.pickedOn) }));
+  return { gameDate, doneAt: endOfPastDay({ gameDate, now, clock, picks }) };
 }
 
 /**
  * Changes the activity, version, amount or time of one of today's logs, or deletes it. The day
- * that just ended is open too, while its late-night window lasts. The log keeps its game date,
+ * that just ended is open too, while its late-night window lasts, and so is a log added to an
+ * earlier day, for 2 hours after it was saved. The log keeps its game date,
  * and its time unless a new one is sent. When the amount picks the version, it picks it again.
  * Works out that log and the day's later ones again (only what buffs did, when only the time
  * changed), keeps what changed in the log's history, and asks for confirmation (409
- * EDIT_WARNING) before taking back mastery, quest XP, a completed quest or an achievement.
+ * EDIT_WARNING) before taking back mastery, quest XP, a completed quest, an achievement or streak
+ * days.
  */
-export function correctLog(
+export async function correctLog(
   userId: string,
   logId: string,
   change: { amount: number; activityCode?: string; doneAt?: Date } | { delete: true },
@@ -653,6 +733,7 @@ export function correctLog(
   now: Date,
   rng: Rng,
 ) {
+  const streaks = await streakRows();
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
 
@@ -665,11 +746,10 @@ export function correctLog(
 
     const gameDate = gameDateFromDb(log.gameDate);
     const day = dayState(character, now);
-    const block = correctionBlock({ gameDate, deletedAt: log.deletedAt }, day);
+    const block = correctionBlock({ ...log, gameDate }, day, now);
     if (block === "DELETED") refuse(404, "LOG_NOT_FOUND", "That log wasn't found.");
-    if (block === "NOT_TODAY") {
-      refuse(409, "NOT_TODAY", "Only today's logs can be changed. Earlier days are already written in your chronicle.");
-    }
+    if (block === "CLOSED") refuse(409, "LOG_CLOSED", "That log can't be changed any more.");
+    const closed = hasClosed(gameDate, day);
 
     const edit = "amount" in change ? change : null;
     let version = log.activity;
@@ -686,7 +766,10 @@ export function correctLog(
     }
     const newVersion = version.id !== log.activityId;
     const doneAt = edit?.doneAt && edit.doneAt.getTime() !== log.doneAt.getTime() ? edit.doneAt : null;
-    if (doneAt) {
+    if (doneAt && closed) {
+      const problem = pastTimeProblem({ doneAt, gameDate, now, clock: dayClock(character) });
+      if (problem) refuseTime(problem, gameDate);
+    } else if (doneAt) {
       const time = doneAtGameDate(doneAt, now, dayClock(character));
       if (!time.ok) refuseTime(time.reason);
       if (time.gameDate !== gameDate) refuseTime("OTHER_DAY", gameDate);
@@ -694,6 +777,11 @@ export function correctLog(
     const timeOnly = edit !== null && !newVersion && edit.amount === log.amount;
     if (timeOnly && !doneAt) return { events: [], logId: log.id };
     const before = await loadEffectLog(tx, log.id);
+    /** Judges the streaks from the log's day on, as its logs are now. */
+    const recount = async () =>
+      recountDay(tx, { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now) });
+    // A day logged on in its last hours may not be judged yet. It is first, so what the change costs shows.
+    const judged = closed ? (await recount()).events : [];
     const mastery = await masteryNow(tx, character.id, now);
     const facts = await loadAchievementFacts(tx, character.id);
 
@@ -722,11 +810,13 @@ export function correctLog(
           }
         : { deletedAt: now },
     });
+    // Deleting the day's only log doesn't bring the question about it back.
+    if (closed) await settleYesterdayQuestion(tx, character.id, gameDate, now);
+    const recounted = closed ? await recount() : { events: [], losses: [] };
 
     const events = await settleDay(tx, {
       character,
       gameDate,
-      nextDate: gameDate === day.lateNightDate ? day.gameDate : null,
       change: {
         correctedLogId: log.id,
         correctionId: correction.id,
@@ -735,13 +825,14 @@ export function correctLog(
         timeChanged: doneAt !== null,
         facts,
         timeOnly,
+        streakLosses: recounted.losses,
       },
       mastery,
       confirmed,
       now,
       rng,
     });
-    return { events, logId: edit ? log.id : null };
+    return { events: [...judged, ...recounted.events, ...events], logId: edit ? log.id : null };
   });
 }
 
@@ -750,7 +841,7 @@ export function correctLog(
  * one activity can't be logged or has a bad amount. The amount decides the version when an
  * activity's versions add up, whatever version the app sent.
  */
-export async function activitiesToLog(
+async function activitiesToLog(
   tx: Tx,
   entries: readonly { activityCode: string; amount: number }[],
 ): Promise<Activity[]> {
@@ -787,7 +878,8 @@ function amountMessage(reason: "NOT_POSITIVE" | "ABOVE_MAX", max: number): strin
 
 /**
  * Today's logs (deleted ones left out), in the order they were done, with the day's recap, plus those of
- * the day that just ended while its late-night window is open. Null if there's no character.
+ * the day that just ended while its late-night window is open, the days that can be added to and
+ * the logs added to them that can still be changed. Null if there's no character.
  */
 export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs | null> {
   const character = await prisma.character.findUnique({
@@ -803,10 +895,22 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
     select: { pickedAt: true, objectives: { select: { activity: { select: { activityGroup: true } } } } },
   });
 
+  const { listed } = await pastDays(prisma, character.id, now);
+  const logged = await prisma.activityLog.findMany({
+    where: { characterId: character.id, deletedAt: null, gameDate: { in: listed.map(gameDateToDb) } },
+    select: { gameDate: true, activity: { select: { activityGroup: true } } },
+  });
+
   return {
     ...today,
     lateNight,
-    missedDays: (await pastDays(prisma, character.id, now)).fillable,
+    otherDays: listed.map((gameDate) => ({
+      id: pastDayId(character.id, gameDate),
+      gameDate,
+      logged: logged.filter((l) => gameDateFromDb(l.gameDate) === gameDate).map((l) => l.activity.activityGroup),
+      times: isoTimes(dayTimes(gameDate, now, dayClock(character))),
+    })),
+    late: await lateDays(character, openDates, now),
     questPicks: activeQuests.flatMap((q) =>
       q.objectives.map((o) => ({ activityGroup: o.activity.activityGroup, pickedAt: q.pickedAt.toISOString() })),
     ),
@@ -814,8 +918,34 @@ export async function getTodayLogs(userId: string, now: Date): Promise<TodayLogs
   };
 }
 
+/** The logs added to closed days that can still be changed, by day, newest first. */
+async function lateDays(
+  character: DayClockRow & { id: string },
+  openDates: readonly GameDate[],
+  now: Date,
+): Promise<LateDay[]> {
+  const logs = await prisma.activityLog.findMany({
+    where: {
+      characterId: character.id,
+      deletedAt: null,
+      missedDayEntry: false,
+      loggedAt: { gt: new Date(now.getTime() - ANOTHER_DAY.changeableMinutes * 60_000) },
+      gameDate: { notIn: openDates.map(gameDateToDb) },
+    },
+    orderBy: [{ doneAt: "asc" }, { loggedAt: "asc" }, { id: "asc" }],
+    include: LOG_VIEW_INCLUDE,
+  });
+  const views = await logViews(logs, dayState(character, now), now, { addedLate: true });
+  const dates = [...new Set(views.map((l) => l.gameDate))].sort().reverse();
+  return dates.map((gameDate) => ({
+    gameDate,
+    times: isoTimes(dayTimes(gameDate, now, dayClock(character))),
+    ...logsWithXp(views.filter((l) => l.gameDate === gameDate)),
+  }));
+}
+
 /** Days with their logs, in the order they were done, and their recaps, in the order given. */
-export async function dayViews(
+async function dayViews(
   character: DayClockRow & { id: string },
   dates: readonly GameDate[],
   now: Date,
@@ -836,7 +966,7 @@ export async function dayViews(
 }
 
 /** Logs with the character XP they gave together. */
-export function logsWithXp(logs: LogView[]): { logs: LogView[]; logXp: number } {
+function logsWithXp(logs: LogView[]): { logs: LogView[]; logXp: number } {
   return { logs, logXp: logs.reduce((sum, l) => sum + l.characterXp, 0) };
 }
 
@@ -855,6 +985,7 @@ export type LogRow = Prisma.ActivityLogGetPayload<{ include: typeof LOG_VIEW_INC
 /** What a day came to for one log, beside the log itself. */
 type LogContext = {
   day: DayState;
+  now: Date;
   multiplier: number;
   dayCharacterXp: number;
   /** Its skill is in a slot, so its mastery shows. */
@@ -870,7 +1001,7 @@ type LogTiming = {
 };
 
 /** One character's logs as the screens show them, at the day state `day`. */
-export async function logViews(logs: readonly LogRow[], day: DayState, now: Date, timing: LogTiming = {}): Promise<LogView[]> {
+async function logViews(logs: readonly LogRow[], day: DayState, now: Date, timing: LogTiming = {}): Promise<LogView[]> {
   const contextOf = await loadLogContexts(logs, day, now, timing);
   return logs.map((l) => logView(l, contextOf(l)));
 }
@@ -911,6 +1042,7 @@ export async function loadLogContexts(
   }
   return (l) => ({
     day,
+    now,
     multiplier: multipliers.get(l.id) ?? 1,
     dayCharacterXp: dayXp.get(gameDateFromDb(l.gameDate)) ?? 0,
     masteryShown: slotted.has(l.activity.skillId),
@@ -923,7 +1055,7 @@ export async function loadLogContexts(
 export const trainedBefore = (l: LogRow, { firstLoggedAt }: SkillMastery) => firstLoggedAt !== null && firstLoggedAt < l.loggedAt;
 
 function logView(l: LogRow, context: LogContext): LogView {
-  const { day, multiplier, dayCharacterXp, masteryShown, mastery, credit } = context;
+  const { day, now, multiplier, dayCharacterXp, masteryShown, mastery, credit } = context;
   // With what counted double while the skill was below its best.
   const gain = mastery.gains.get(l.id);
   const masteryGained = gain?.added ?? l.skillXpAwarded;
@@ -939,7 +1071,7 @@ function logView(l: LogRow, context: LogContext): LogView {
   const gameDate = gameDateFromDb(l.gameDate);
   const { characterXp, skillXp, activityGroup } = l.activity;
   const limits = rewardLimits({ ...l, characterXp, skillXp, activityGroup, multiplier, masteryShown }, dayCharacterXp);
-  const block = correctionBlock({ gameDate, deletedAt: l.deletedAt }, day);
+  const canEdit = correctionBlock({ ...l, gameDate }, day, now) === null;
   return {
     id: l.id,
     gameDate,
@@ -960,7 +1092,8 @@ function logView(l: LogRow, context: LogContext): LogView {
     capReached: limits.capReached,
     attribute: credit && l.attribute !== "VIT" ? attributeView(ATTRIBUTE_INFO[l.attribute].name, credit) : null,
     masteryUp: rise && { to: rise.to, restored: rise.kind === "RESTORED" },
-    canEdit: block === null,
+    canEdit,
+    changeableUntil: canEdit && hasClosed(gameDate, day) ? changeableUntil(l.loggedAt).toISOString() : null,
   };
 }
 

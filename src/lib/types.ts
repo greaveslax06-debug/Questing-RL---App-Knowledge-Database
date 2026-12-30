@@ -223,9 +223,9 @@ export type GameEvent =
   | { type: "STREAK_GRACE_EARNED"; streak: StreakName; earned: number; graceHeld: number; count: number; message: string }
   | { type: "STREAK_GRACE_USED"; streak: StreakName; used: number; graceHeld: number; count: number; message: string }
   | { type: "STREAK_BROKEN"; streak: StreakName; endedAt: number; message: string }
-  /** Filling in a missed day undid a break: the streak runs on (R4.4). */
+  /** A log added to an earlier day undid a break: the streak runs on. */
   | { type: "STREAK_RESTORED"; streak: StreakName; graceHeld: number; count: number; message: string }
-  /** Filling in a missed day gave back the Grace spent on it. */
+  /** A log added to an earlier day gave back the Grace spent on it. */
   | { type: "STREAK_GRACE_RETURNED"; streak: StreakName; graceHeld: number; count: number; message: string };
 
 /** Which bar color an achievement uses: one per kind of progress (R3.4). */
@@ -402,8 +402,10 @@ export type LogView = {
   attribute: LogAttributeView | null;
   /** Set when it raised its skill's mastery, for a skill in a slot. `restored`: back to one it had before. */
   masteryUp: { to: number; restored: boolean } | null;
-  /** Whether it can be edited or deleted: its day is still open. */
+  /** Whether it can be edited or deleted: its day is still open, or it was added later less than 2 hours ago. */
   canEdit: boolean;
+  /** When a log added to an earlier day can't be changed any more, while it still can. Null for the rest. */
+  changeableUntil: string | null;
 };
 
 /** What one log added to its attribute, and the attribute's bar right after it. */
@@ -464,11 +466,23 @@ export type OpenDay = {
   times: { startsAt: string; morningAt: string; afternoonAt: string };
 };
 
+/** An earlier day the player can log to. The app sends its `id` back, never a date. */
+export type OtherDay = Pick<OpenDay, "gameDate" | "times"> & {
+  id: string;
+  /** The activity group of each log it has. */
+  logged: string[];
+};
+
+/** An earlier day's logs that can still be changed for a while. */
+export type LateDay = Pick<OpenDay, "gameDate" | "logs" | "logXp" | "times">;
+
 export type TodayLogs = OpenDay & {
   /** In the late-night window: the day that just ended, whose logs can still be changed. */
   lateNight: OpenDay | null;
-  /** The days that can be filled in with Missed Day Entry, newest first. */
-  missedDays: string[];
+  /** The days Another day lists on the log form, newest first. */
+  otherDays: OtherDay[];
+  /** Logs added to an earlier day that can still be changed, by day, newest first. */
+  late: LateDay[];
   /** When each active quest was picked: only what was done after that counts toward it. */
   questPicks: { activityGroup: string; pickedAt: string }[];
   /** What the log form starts with. */
@@ -485,10 +499,10 @@ export type LogActionResponse = {
 };
 
 /**
- * What becomes of a completed quest a log edit undid: back in its slot, or closed because the
- * slot has a new quest.
+ * What becomes of a completed quest a log edit undid: back in its slot, closed because the slot
+ * has a new quest, or ended because it's an Elite quest whose time is up.
  */
-export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN";
+export type UndoneQuestOutcome = "RETURNS" | "SLOT_TAKEN" | "TIME_UP";
 
 /**
  * Sent with a 409 EDIT_WARNING: what the edit would take back. A skill's `to` of 0 means back to
@@ -500,6 +514,11 @@ export type EditWarningDetails = {
   /** Quests that stay completed but would pay less, because a buff they were paid with goes. */
   lowered: { activityName: string; xpTakenBack: number }[];
   achievements: { title: string; xpTakenBack: number }[];
+  /**
+   * Streaks that a late log had kept going. `graceFor` is the day that would use one of Ilyra's
+   * Grace instead, or null.
+   */
+  streaks: (StreakName & { from: number; to: number; graceFor: string | null })[];
 };
 
 /**
@@ -525,55 +544,6 @@ export type DayCloseView = {
 
 /** POST /api/day/end. */
 export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView };
-
-/**
- * GET /api/day/yesterday: the day that can still be finished, with its recap and logs, or null.
- * `id` is what the app sends back to finish or skip it. Never a date.
- */
-export type YesterdayResponse = { yesterday: { id: string; day: OpenDay } | null; lastLogs: LastLog[] };
-
-/** POST /api/day/yesterday. `logs` are the ones just added, and `logXp` the character XP they gave together. */
-export type FinishYesterdayResponse = {
-  character: CharacterSheet;
-  events: GameEvent[];
-  close: DayCloseView;
-  logs: LogView[];
-  logXp: number;
-};
-
-/** A day the player can fill in (docs/LOGOUT_RITUAL.md, Missed Day Entry). */
-export type MissedDayView = {
-  /** What the app sends back to pick this day. Never a date. */
-  id: string;
-  gameDate: string;
-  /** The logs the day already has. They share its limits with the entry. */
-  logs: LogView[];
-};
-
-/** GET /api/missed-days: the days that can be filled in, newest first. */
-export type MissedDaysResponse = { days: MissedDayView[]; lastLogs: LastLog[] };
-
-/** What a saved missed-day entry did. */
-export type FilledDayView = {
-  gameDate: string;
-  /** The entry's logs, and the character XP they gave together. */
-  logs: LogView[];
-  logXp: number;
-  streak: {
-    /** The count now. 0 when a later day without a log still ended the streak. */
-    count: number;
-    effect: "RESTORED" | "GRACE_RETURNED" | "COUNTED" | "ALREADY_MARKED";
-  };
-};
-
-/** POST /api/missed-days. `days` are the ones still left to fill in. */
-export type FillMissedDayResponse = {
-  character: CharacterSheet;
-  events: GameEvent[];
-  filled: FilledDayView;
-  days: MissedDayView[];
-  lastLogs: LastLog[];
-};
 
 export type LevelView = {
   level: number;
@@ -725,8 +695,8 @@ export type ActiveEliteQuestView = {
   endsOn: string;
   /** Days left after today: 0 on the last one. */
   daysLeft: number;
-  /** Its time ended yesterday: the date that can still be finished, whose deeds alone can complete it. */
-  waitsFor: string | null;
+  /** Its last day was yesterday: it waits until midnight for what's logged to the days it ran. */
+  waitsFor: { dayId: string; gameDate: string } | null;
   /** Its card's XP times its rarity. */
   xpReward: number;
   mentor: { speaker: string; line: string };
@@ -873,13 +843,11 @@ export type CharacterSheet = {
   /** Whether the player has ended today with End the day. Logging still works. */
   dayEnded: boolean;
   /**
-   * Yesterday, while the player can still finish it (docs/LOGOUT_RITUAL.md): from 3:00 AM until
-   * midnight, if they didn't end it. `askNow` until they finish it or skip the question, which
-   * comes before anything else.
+   * The question about yesterday (docs/LOGOUT_RITUAL.md, Logging for Another Day), which comes
+   * before anything else: set from 3:00 AM until midnight when nothing was logged on it, until the
+   * player answers.
    */
-  yesterday: { id: string; gameDate: string; askNow: boolean } | null;
-  /** The days that can be filled in with Missed Day Entry, newest first. */
-  missedDays: string[];
+  yesterdayQuestion: { dayId: string; gameDate: string } | null;
 };
 
 export type CharacterResponse = { character: CharacterSheet; events: GameEvent[] };

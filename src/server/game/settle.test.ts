@@ -150,8 +150,8 @@ describe("settleQuests with Elite quests", () => {
 });
 
 describe("settleEditedQuests with Elite quests", () => {
-  const edited = (logs: ProgressLog[], finishedBy: string | null, activeSlots: { kind: "STANDARD" | "ELITE"; slotIndex: number }[] = []) =>
-    settleEditedQuests({ quests: [{ ...elite("FIT_GYM_L"), finishedBy }], logs, activeSlots, timeChanged: false });
+  const edited = (logs: ProgressLog[], finishedBy: string | null, activeSlots: { kind: "STANDARD" | "ELITE"; slotIndex: number }[] = [], timeUp = false) =>
+    settleEditedQuests({ quests: [{ ...elite("FIT_GYM_L"), finishedBy }], logs, activeSlots, timeChanged: false, isTimeUp: () => timeUp });
 
   it("TC-QUEST-028: a session left short undoes it, and a Standard quest in the same place doesn't take its slot", () => {
     const logs = [log("FIT_GYM_L", 30, 0), log("FIT_GYM_L", 30, 1), log("FIT_GYM_L", 10, 7)];
@@ -159,6 +159,11 @@ describe("settleEditedQuests with Elite quests", () => {
     expect(result.undone).toEqual([{ questId: "q-elite", outcome: "RETURNS" }]);
     expect(result.progress[0].progress).toBe(2);
     expect(edited(logs, logs[2].id, [{ kind: "ELITE", slotIndex: 0 }]).undone[0].outcome).toBe("SLOT_TAKEN");
+  });
+
+  it("ends an undone quest whose time is up instead of returning it", () => {
+    const logs = [log("FIT_GYM_L", 30, 0), log("FIT_GYM_L", 30, 1)];
+    expect(edited(logs, null, [], true).undone).toEqual([{ questId: "q-elite", outcome: "TIME_UP" }]);
   });
 
   it("keeps the log that finished it while its day is a session, and the wait follows it", () => {

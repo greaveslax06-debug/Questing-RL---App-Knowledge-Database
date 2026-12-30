@@ -12,12 +12,12 @@ import {
   judgeDays,
   judgingRange,
   lastClosedPeriodEnd,
-  rejudgeFilledDay,
+  rejudgeDay,
   sessionsByWeek,
   streakMessage,
   summarizeJudging,
-  type FilledDayEffect,
   type PeriodDays,
+  type RejudgeEffect,
   type StreakState,
   waitingFor,
 } from "@/server/game/streaks";
@@ -32,7 +32,7 @@ import {
 } from "@/server/services/day";
 import { awardAtDayChange } from "@/server/services/achievements";
 import { TRANSACTION_OPTIONS, type Tx } from "@/server/services/tx";
-import type { GameEvent, StreakName, StreakView } from "@/lib/types";
+import type { EditWarningDetails, GameEvent, StreakName, StreakView } from "@/lib/types";
 
 // The main streak and the named ones, Well Rested! and Forged Weekly! (docs/STREAK_SYSTEM.md, R2.4
 // and R6.5 of docs/IMPLEMENTATION_SPEC.md). They share the rules and the tables. What differs is
@@ -46,7 +46,7 @@ import type { GameEvent, StreakName, StreakView } from "@/lib/types";
 // first log, the first check-in, or the first week with 3 gym sessions, and that first judging
 // shows no moments. A week is judged once its Sunday closes.
 //
-// While the app asks about finishing yesterday, that day isn't judged for any streak, so there's
+// While the app asks about yesterday, that day isn't judged for any streak, so there's
 // no news about it before the answer (`judgingDay`).
 //
 // Achievements are checked in the same transaction once days are judged (R3.3), since a
@@ -111,7 +111,7 @@ async function gymSessions(db: ReadDb, characterId: string, from: GameDate | nul
 
 /**
  * The player's day as the streaks see it: every closed date is ready to judge, except yesterday
- * while the app asks about finishing it (docs/STREAK_SYSTEM.md).
+ * while the app asks about it (docs/STREAK_SYSTEM.md).
  */
 export async function judgingDay(
   db: Pick<Tx, "character">,
@@ -272,89 +272,99 @@ async function judgeDaysIn(
   return { judged: true, events: judgingEvents(judged.days, judged.state, streak) };
 }
 
+/** What taking back a late log would cost one streak, for the warning before it's saved. */
+export type StreakLoss = EditWarningDetails["streaks"][number];
+
 /**
- * Puts a day filled in later, through Missed Day Entry or by finishing yesterday, into the main
- * streak (docs/STREAK_SYSTEM.md, Filled-In Days), inside the caller's lock and after the day's
- * logs are saved. A day already judged is judged again, with every judged day after it; then any
- * closed day not judged yet is judged as usual, the filled day included if it was one of them.
- * `hadLogs` is whether the day had a log before the entry. `day` comes from `judgingDay`. Get
- * `streaks` from `streakRows` before the transaction starts.
+ * Judges the streaks again after a log was added to a closed day, or changed or deleted there
+ * (docs/STREAK_SYSTEM.md, Filled-In Days), inside the caller's lock and once the log is saved. The
+ * main streak follows whether that day has a log, and Forged Weekly! whether its week has 3 gym
+ * sessions. Well Rested! never changes: a check-in can't be added later. Closed days not judged
+ * yet are then judged as usual, that day included if it was one of them.
+ *
+ * `day` comes from `judgingDay`. Get `streaks` from `streakRows` before the transaction starts.
+ * `losses` is what the change took from a streak, which the player confirms first.
  */
-export async function countFilledDay(
+export async function recountDay(
   tx: Tx,
-  params: { characterId: string; streaks: StreakRows; gameDate: GameDate; hadLogs: boolean; day: DayState },
-): Promise<{ effect: FilledDayEffect; events: GameEvent[] }> {
-  const { characterId, gameDate, day } = params;
-  const streak = params.streaks.MAIN;
-  const again = await judgeAgain(tx, { characterId, streak, period: gameDate });
-  const judging = await judgeDaysIn(tx, characterId, streak, day);
+  params: { characterId: string; streaks: StreakRows; gameDate: GameDate; day: DayState },
+): Promise<{ events: GameEvent[]; losses: StreakLoss[] }> {
+  const { characterId, streaks, gameDate, day } = params;
+  const main = await judgeAgain(tx, { characterId, streak: streaks.MAIN, period: gameDate });
+  const judging = await judgeDaysIn(tx, characterId, streaks.MAIN, day);
+  const week = await judgeAgain(tx, { characterId, streak: streaks.FORGED_WEEKLY, period: weekStartOf(gameDate) });
   return {
-    effect: again?.effect ?? (params.hadLogs ? "ALREADY_MARKED" : "COUNTED"),
-    events: [...(again?.events ?? []), ...judging.events],
+    events: [...main.events, ...judging.events, ...week.events],
+    losses: [main.loss, week.loss].flatMap((l) => l ?? []),
   };
 }
 
-/**
- * Puts a day filled in later into Forged Weekly!, once its logs are saved. If its week was
- * judged as a miss and now has 3 gym sessions, the streak is judged again from that week. A week not judged yet, or a streak that hasn't begun, waits for the usual judging. Well
- * Rested! never changes: a check-in can't be filled in later.
- */
-export async function countFilledWeek(
-  tx: Tx,
-  params: { characterId: string; streaks: StreakRows; gameDate: GameDate },
-): Promise<GameEvent[]> {
-  const { characterId, streaks } = params;
-  const week = weekStartOf(params.gameDate);
-  const marked = await markedPeriods(tx, "FORGED_WEEKLY", characterId, week, shiftGameDate(week, 6));
-  if (marked.length === 0) return [];
-  return (await judgeAgain(tx, { characterId, streak: streaks.FORGED_WEEKLY, period: week }))?.events ?? [];
-}
+const UNCHANGED = { events: [], loss: null };
 
-/**
- * Marks a period that was already judged and judges the streak again from there. Null when the
- * period hasn't been judged yet.
- */
+/** Judges a streak again from a period that was already judged, by what marks it now. */
 async function judgeAgain(
   tx: Tx,
   params: { characterId: string; streak: StreakRow; period: GameDate },
-): Promise<{ effect: FilledDayEffect; events: GameEvent[] } | null> {
+): Promise<{ events: GameEvent[]; loss: StreakLoss | null }> {
   const { characterId, streak, period } = params;
   const record = await tx.characterStreak.findUnique({
     where: { characterId_streakId: { characterId, streakId: streak.id } },
     include: { periods: { select: { periodDate: true, result: true }, orderBy: { periodDate: "asc" } } },
   });
 
+  // One not judged yet, or a streak that hasn't begun, waits for the usual judging.
   const lastJudged = record?.lastJudgedDate ? gameDateFromDb(record.lastJudgedDate) : null;
-  if (!record || lastJudged === null || period > lastJudged) return null;
+  if (!record || lastJudged === null || period > lastJudged) return UNCHANGED;
+  const lastDay = shiftGameDate(period, streak.periodDays - 1);
+  const marked = (await markedPeriods(tx, streak.code, characterId, period, lastDay)).length > 0;
   const history = record.periods.map((p) => ({ gameDate: gameDateFromDb(p.periodDate), result: p.result }));
   const first = history[0] && history[0].gameDate < period ? history[0].gameDate : period;
-  const rejudged = rejudgeFilledDay({
+  const { days, state, effect } = rejudgeDay({
     history,
-    filled: period,
+    date: period,
+    marked,
     through: lastJudged,
     best: record.best,
     passedOver: streak.periodDays === 1 ? await passedOverDates(tx, characterId, first, lastJudged) : [],
     periodDays: streak.periodDays,
   });
-  const { effect } = rejudged;
+  if (effect === "NONE") return UNCHANGED;
 
-  const stored = new Map(history.map((h) => [h.gameDate, h.result]));
-  const changed = rejudged.days.filter((d) => stored.get(d.gameDate) !== d.result);
-  await tx.streakPeriod.deleteMany({
-    where: { characterStreakId: record.id, periodDate: { in: changed.map((d) => gameDateToDb(d.gameDate)) } },
-  });
-  await tx.streakPeriod.createMany({
-    data: changed.map((d) => ({ characterStreakId: record.id, periodDate: gameDateToDb(d.gameDate), result: d.result })),
-  });
-  await tx.characterStreak.update({ where: { id: record.id }, data: rejudged.state });
+  const neverMarked = !marked && !history.some((d) => d.result === "MARKED" && d.gameDate !== period);
+  if (neverMarked && state.best === 0) {
+    // The streak hasn't begun after all. It counts from its first mark, whenever that comes.
+    await tx.characterStreak.delete({ where: { id: record.id } });
+  } else {
+    const stored = new Map(history.map((h) => [h.gameDate, h.result]));
+    const changed = days.filter((d) => stored.get(d.gameDate) !== d.result);
+    await tx.streakPeriod.deleteMany({
+      where: { characterStreakId: record.id, periodDate: { in: changed.map((d) => gameDateToDb(d.gameDate)) } },
+    });
+    await tx.streakPeriod.createMany({
+      data: changed.map((d) => ({ characterStreakId: record.id, periodDate: gameDateToDb(d.gameDate), result: d.result })),
+    });
+    await tx.characterStreak.update({ where: { id: record.id }, data: state });
+  }
 
-  const { count, graceHeld } = rejudged.state;
-  const message = streakMessage(streak.activeMessage, count);
-  const moment = { streak: streakName(streak), graceHeld, count, message };
-  const events: GameEvent[] = [];
-  if (effect === "RESTORED") events.push({ type: "STREAK_RESTORED", ...moment });
-  if (effect === "GRACE_RETURNED") events.push({ type: "STREAK_GRACE_RETURNED", ...moment });
-  return { effect, events };
+  const usesGrace = effect === "UNMARKED" && streak.code === "MAIN" && days[0].result === "GRACE";
+  const loss = {
+    ...streakName(streak),
+    from: record.count,
+    to: Math.min(record.count, state.count),
+    graceFor: usesGrace ? period : null,
+  };
+  return {
+    events: rejudgeEvents(effect, state, streak),
+    loss: loss.to < loss.from || loss.graceFor !== null ? loss : null,
+  };
+}
+
+/** The good news a newly marked period brought. What a lost mark cost was in the warning. */
+function rejudgeEvents(effect: RejudgeEffect, { count, graceHeld }: StreakState, streak: StreakRow): GameEvent[] {
+  const moment = { streak: streakName(streak), graceHeld, count, message: streakMessage(streak.activeMessage, count) };
+  if (effect === "RESTORED") return [{ type: "STREAK_RESTORED", ...moment }];
+  if (effect === "GRACE_RETURNED") return [{ type: "STREAK_GRACE_RETURNED", ...moment }];
+  return [];
 }
 
 function judgingEvents(days: Parameters<typeof summarizeJudging>[0], after: StreakState, streak: StreakRow): GameEvent[] {
@@ -408,7 +418,7 @@ function streakView(streak: StreakRow, state: StreakState, now: Pick<StreakView,
 export async function namedStreakViews(
   character: DayClockRow & { id: string },
   now: Date,
-  /** Yesterday, while the app asks about finishing it (`pastDays`). */
+  /** Yesterday, while the app asks about it (`pastDays`). */
   askAbout: GameDate | null,
 ): Promise<StreakView[]> {
   const { WELL_RESTED, FORGED_WEEKLY } = await streakRows();

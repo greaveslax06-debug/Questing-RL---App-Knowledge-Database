@@ -3,6 +3,7 @@
 
 import { reducedXp } from "./attributes";
 import { LOGGING } from "./config";
+import { changeableUntil } from "./anotherDay";
 import type { DayState, GameDate } from "./gameDay";
 
 export type DayLog = {
@@ -114,19 +115,23 @@ export function checkLogAmount(amount: number, maxAmountPerLog: number): AmountC
   return { ok: true };
 }
 
-export type CorrectionBlock = "NOT_TODAY" | "DELETED";
+export type CorrectionBlock = "CLOSED" | "DELETED";
 
 /**
- * Why a log can't be edited or deleted, or null if it can. Only logs from the current
- * game day can be corrected, and those of the day that just ended while its late-night
- * window is open. A log behind a completed quest can be edited too: an edit that leaves the
- * quest short undoes it (settleEditedQuests in settle.ts).
+ * Why a log can't be edited or deleted, or null if it can. Logs from the current game day can be
+ * corrected, and those of the day that just ended while its late-night window is open. One added
+ * to an earlier day can be for 2 hours after it was saved, by the server's clock, even once that
+ * day has left the log form's list (TC-DAY-003). A log from the old Missed Day Entry is final. A
+ * log behind a completed quest can be edited too: an edit that leaves the quest short undoes it
+ * (settleEditedQuests in settle.ts).
  */
 export function correctionBlock(
-  log: { gameDate: GameDate; deletedAt: Date | null },
+  log: { gameDate: GameDate; loggedAt: Date; missedDayEntry: boolean; deletedAt: Date | null },
   day: Pick<DayState, "gameDate" | "lateNightDate">,
+  now: Date,
 ): CorrectionBlock | null {
   if (log.deletedAt) return "DELETED";
-  if (log.gameDate !== day.gameDate && log.gameDate !== day.lateNightDate) return "NOT_TODAY";
-  return null;
+  if (log.gameDate === day.gameDate || log.gameDate === day.lateNightDate) return null;
+  // One made on its own day is more than 2 hours old by the time that day closes at 3:00 AM.
+  return !log.missedDayEntry && now < changeableUntil(log.loggedAt) ? null : "CLOSED";
 }

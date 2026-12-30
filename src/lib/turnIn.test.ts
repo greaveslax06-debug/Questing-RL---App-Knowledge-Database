@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTurnIn, turnInHref } from "./turnIn";
+import { logForDayHref, readLogDay, readTurnIn, turnInHref } from "./turnIn";
 import type { ActivityOption } from "./types";
 
 function activity(code: string, extra: Partial<ActivityOption> = {}): ActivityOption {
@@ -61,5 +61,21 @@ describe("Turn in link", () => {
 
   it("accepts an amount right at the activity's limit for one log", () => {
     expect(read("activity=FIT_WALK_L&amount=240")?.amount).toBe(240);
+  });
+});
+
+describe("a link that picks an earlier day", () => {
+  const days = [{ id: "a".repeat(32) }, { id: "b".repeat(32) }];
+  const read = (href: string) => readLogDay(new URL(href, "https://example.com").searchParams, days);
+
+  it("TC-DAY-004: carries the id the server gave the day, with or without an activity", () => {
+    expect(read(logForDayHref(days[1].id))).toBe(days[1]);
+    expect(read(turnInHref("FIT_WALK_L", 10, days[0].id))).toBe(days[0]);
+  });
+
+  it("is ignored for no day, or one that isn't listed any more", () => {
+    expect(read(turnInHref("FIT_WALK_L", 10))).toBeNull();
+    expect(read(logForDayHref("c".repeat(32)))).toBeNull();
+    expect(read("/log?day=2026-12-07")).toBeNull();
   });
 });
