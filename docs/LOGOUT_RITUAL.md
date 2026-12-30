@@ -2,7 +2,7 @@
 
 # **Logout Ritual**
 
-Version: 0.16  
+Version: 0.20  
 **Status:** Draft  
 Last Updated: 12/29/2026  
 **Owner:** Travis  
@@ -16,6 +16,8 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 
 > * **End the day:** the player ends their day with an "End the day" button, which opens with the day recap, then the logout log, which asks "What else did you do today?" It doesn't sign them out: they stay signed in, so there's no Google sign-in each morning (decided 12/09/2026). Signing out stays a separate account option. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf (B-095, decided 12/28/2026). In a later round, the hall also holds an orb for each attribute, so the player ends the day by seeing how balanced they are (\[PROGRESSION\]ATTRIBUTES, B-098, decided 12/29/2026).  
 > * **Day recap:** End the day opens with a recap of the day so far: quests completed and quests that moved forward, every activity logged, and the XP and achievements earned. "What else did you do today?" comes after it. Each activity added there has the time it was done, which starts at Now and can be set to earlier that day (decided 12/25/2026). Buffs and debuffs join the recap in Round 6\. From Round 10, it also shows how the day's focus quests went (\[PROGRESSION\]LEVEL\_UNLOCKS, decided 12/28/2026).  
+> * The day's journey, in a later round, built together with the hall's orbs (B-093 and B-098, decided 12/29/2026): one orb of dark glass glides across the day from morning to night. Each activity waits ahead on the path as a small light in its attribute's color. When the orb reaches it, at the time it was done, that color pours into the orb, brighter for a bigger gain. Level-ups, finished quests and achievements are big bursts. At night the guild doors open, the orb flies into the hall and splits into the six attribute orbs, and the ones trained that day brighten. It takes about 10 seconds, and a tap skips it. A busy day moves faster, not longer. A day with one log is a single glowing color, and a day with nothing logged skips the journey.  
+> * When the journey plays (decided 12/29/2026): at End the day, after "What else did you do today?", as the close of the day, so activities added there are part of it. When the day ended by itself, it plays the next time the app opens, before the morning's doors. With reduced motion, the finished hall shows straight away (proposed).  
 > * The player can log activities that weren't part of a quest, using quick picks, the category dropdown or "Help me find it" search. Rules for logging, rewards and repeat activities are in \[PRODUCT\]ACTIVITY\_CATALOG.  
 > * Skipping is always allowed and costs nothing.  
 > * After the logout log, a short close sums up the day, such as the XP earned, quests completed and the streak. Logging still works afterward: ending the day doesn't lock it. The day counts as ended once the player reaches the close. Between 12:00 and 3:00 AM, the late-night question is asked once, before the logout log, and its answer covers every log made in it. A yes after 3:00 AM is refused, because that day has closed (decided 12/14/2026).
@@ -58,10 +60,10 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * The time: it starts at the end of the day picked, so the log counts toward every quest that was active then. The player can pick morning, afternoon or another time that day instead.  
 > * Fixing mistakes: a log added to an earlier day can be changed or deleted for 2 hours after it's saved. After that it's final (decided 12/29/2026). The form says so in one short line before saving. Changing or deleting one works that day out again, its streak and quests included, with the usual warning before anything is taken back.  
 > * The nudge: when nothing was logged yesterday, the first visit of the day says "Nothing logged yesterday. Add something?" It opens the log form with yesterday picked. If yesterday has a log, nothing is asked, and there are no other reminders (decided 12/29/2026).  
-> * Proposed: the nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now. Not now puts it away for the day. A sleep check-in alone doesn't count as something logged.  
-> * Proposed: a day ended with End the day can still be added to. The server lists the days, never one before the character was created or one skipped by a time zone change. The 2 hours run past midnight, even when the day has left the list.  
-> * Proposed: activities added to yesterday earn buffs and debuffs as if logged on time. Older days earn none and aren't changed by any. A sleep check-in can't be filled in. These are today's rules.  
-> * Proposed: an Elite quest whose last day was yesterday waits until midnight, and only yesterday's activities can complete it. One that ended earlier doesn't come back, and a dropped quest gets no credit. A quest finished this way counts as finished on the day the activity was done.  
+> * The nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now (decided 12/29/2026). Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
+> * A day ended with End the day can still be added to (decided 12/29/2026). The server lists the days, never one before the character was created or one skipped by a time zone change. The 2 hours run past midnight, even when the day has left the list (decided 12/29/2026).  
+> * Activities added to yesterday earn buffs and debuffs as if logged on time. Older days earn none and aren't changed by any (decided 12/29/2026). A sleep check-in can't be filled in. These are today's rules.  
+> * An Elite quest whose last day was yesterday waits until midnight, and only yesterday's activities can complete it (decided 12/29/2026). One that ended earlier doesn't come back. A dropped quest gets no credit, and a quest finished this way counts as finished on the day the activity was done (decided 12/29/2026).  
 > * End the day, its recap and the late-night question stay as they are.
 
 ## **Rules for Finishing Yesterday's Logout (Round 9\)**
@@ -131,4 +133,8 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/27/2026: v0.13. Round 9 decided: a day the player didn't end closes at 3:00 AM for everyone, yesterday can be finished until midnight even after Skip, an added activity starts at the end of yesterday, and an Elite quest on its last day waits. Any yesterday can be finished, even one the player never opened the app on. The question comes first in the morning, and everything is reviewed and saved once (decided 12/27/2026).  
 > * 12/28/2026: v0.14. The day recap shows the daily focus from Round 10 (decided 12/28/2026), and details from the R9 build.  
 > * 12/28/2026: v0.15. From Round 12, finishing End the day opens the guild doors into the hall, where the character's achievements stand on a shelf. The morning's doors open the other way, onto the streak fire (B-091 and B-095, decided 12/28/2026).  
-> * 12/29/2026: v0.16. In a later round, the hall also holds an orb for each attribute (B-098, decided 12/29/2026). The question about yesterday gets shorter wording from R11.6 (B-096). From Round 12, any of the last 3 days can be logged from the log form, in place of Missed Day Entry and finishing yesterday (B-100, decided 12/29/2026).
+> * 12/29/2026: v0.16. In a later round, the hall also holds an orb for each attribute (B-098, decided 12/29/2026). The question about yesterday gets shorter wording from R11.6 (B-096). From Round 12, any of the last 3 days can be logged from the log form, in place of Missed Day Entry and finishing yesterday (B-100, decided 12/29/2026).  
+> * 12/29/2026: v0.17. Added the day's journey, for a later round (B-093, decided 12/29/2026).  
+> * 12/29/2026: v0.18. The day's journey plays after "What else did you do today?", and activities wait on the path as lights (B-093, decided 12/29/2026).  
+> * 12/29/2026: v0.19. Four rules for logging on another day are decided: the morning's order, days already ended, buffs, and Elite quests (B-100).  
+> * 12/29/2026: v0.20. The last rules for logging on another day are decided: Not now, a sleep check-in alone, the 2 hours past midnight, dropped quests, and the day a quest counts as finished (B-100).

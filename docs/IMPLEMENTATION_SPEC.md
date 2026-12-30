@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.43  
+Version: 0.45  
 Status: Draft  
 Last Updated: 12/29/2026  
 Owner: Travis  
@@ -651,6 +651,8 @@ Not in this round: a light mode, gear and cosmetics (B-031), music and sound (Ro
 > * Lines that explain how something works show in full the first time and short after that, on each device (decided 12/29/2026).  
 > * Health and safety lines, privacy lines and warnings before something is deleted or taken back keep their full wording. So does the connection error (decided 12/29/2026).  
 > * Tests that check exact text are updated to match. From then on, every new screen follows the same rules.  
+> * Versions the list doesn't have, decided during the build (12/29/2026): the next unlock (38 and 39\) shows the first thing the level brings, such as "Level 3: a new quest slot", with the full line behind the tap. On a past day, 57 and 58 say "\[Guitar\]: quests only from here" and "Activity XP is full for that day". On the finished quest screen, 59 is short too. A buff still running after something done earlier (68 and 69\) names its times, such as "Focused: \+10% XP, 2:00 PM to 6:00 PM".  
+> * Details from the build: text shown the first time stays in full for that whole visit. Where a browser keeps nothing, it shows in full each time the app is opened. After a Rough night, line 46 has the same tap as line 45\.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-LOOK-002 passes, and every line on the approved list is in the app.
 
@@ -786,9 +788,10 @@ Not in this round: quest chains (Level 19, Round 13), Elite quests from a player
 > * The time question on the log form and on Turn in gets an Another day button with the 3 days before today. The server sends the list of days and checks the day and time of every log. The app never sends a date the server didn't list.  
 > * Logs on all 3 days count toward quests that were active when the activity was done. Rewards stay within that day's limits, and the streak and any Grace are worked out again, as Missed Day Entry does now.  
 > * A log added to an earlier day can be changed or deleted for 2 hours after it was saved, by the server's clock. The same warnings show before anything is taken back. Logs made on the day itself keep today's correction rules.  
-> * The first visit of the day asks "Nothing logged yesterday. Add something?" only when yesterday has no logs. It opens the log form with yesterday picked.  
+> * The first visit of the day asks "Nothing logged yesterday. Add something?" only when yesterday has no logs. It opens the log form with yesterday picked. The question comes before any streak news and before the daily login. Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
+> * A day the player already ended can still be added to. Logs for yesterday earn buffs and debuffs and are changed by them, and logs for older days aren't (decided 12/29/2026).  
 > * Remove the Missed Day Entry and Finish yesterday screens, their rows on the character sheet, their link in the logout log and their API routes. The shorter lines R11.6 gave those screens go with them.  
-> * An Elite quest whose last day was yesterday waits until midnight, since yesterday can no longer be finished early (proposed).  
+> * An Elite quest whose last day was yesterday waits until midnight, since yesterday can no longer be finished early. A quest dropped by the player gets no credit from a late log, and a quest finished by one counts as finished on the day the activity was done (decided 12/29/2026).  
 > * New lines follow the Say Less rules, one short line per spot. Check the wording with Travis first.  
 > * Database: no migration expected. Logs already made through Missed Day Entry keep their mark and still don't count toward quests, so past quests don't change. Say so if the build finds it needs one.  
 > * **Done when:** TC-DAY-001 to 005 pass, TC-FINISH-001 to 006 are retired, and nothing in the app opens the old screens.
@@ -909,4 +912,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/28/2026: v0.40. Added Round 12: R12.1 (weight training and the fitness streak), R12.2 (your own activities) and R12.3 (Levels 14 and 17). R12.4 (music and sound) isn't designed yet (decided 12/28/2026).  
 > * 12/28/2026: v0.41. R12.4's rules: the guild doors, the opening song, background sound and four sound effects. It waits for its art and audio files (decided 12/28/2026).  
 > * 12/28/2026: v0.42. Added R11.6 (say less): shorter text on every screen, once Travis approves the list of lines (B-096, decided 12/28/2026).  
-> * 12/29/2026: v0.43. R11.6 is ready to build: the 116 approved lines are in the spec, "first time" is per device, and the connection error keeps its full wording (B-096, decided 12/29/2026). Added R12.0, the first step of Round 12: log for any of the last 3 days from the log form (B-100, decided 12/29/2026).
+> * 12/29/2026: v0.43. R11.6 is ready to build: the 116 approved lines are in the spec, "first time" is per device, and the connection error keeps its full wording (B-096, decided 12/29/2026). Added R12.0, the first step of Round 12: log for any of the last 3 days from the log form (B-100, decided 12/29/2026).  
+> * 12/29/2026: v0.44. R11.6 is built, with details from the build. The open rules of R12.0 are decided: the morning's order, days already ended, buffs, and Elite quests (B-100, decided 12/29/2026).  
+> * 12/29/2026: v0.45. The last open rules of R12.0 are decided, so nothing in it is a proposal (B-100, decided 12/29/2026).

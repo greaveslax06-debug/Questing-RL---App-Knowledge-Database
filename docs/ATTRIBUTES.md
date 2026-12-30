@@ -2,7 +2,7 @@
 
 # **Attributes**
 
-**Version: 0.15**  
+**Version: 0.16**  
 **Status:** Draft  
 **Last Updated: 12/29/2026**  
 **Owner:** Travis  
@@ -146,7 +146,7 @@ Character creation asks for age, sex, weight and training experience (see \[PROD
 > * Each attribute shows a progress bar toward its next level and a line such as "Strength 4 in about 3 sessions", so every session is felt even when the number doesn't change. A correction can lower an attribute with no warning first, because the day is simply credited again, and changing a training answer credits today again with the new answer (decided 12/14/2026).  
 > * Each attribute has its own icon and color, which every activity that trains it also uses. They're in \[ART\]VISUAL\_DIRECTION, and Vitality gets its own when it's no longer on hold (B-058, decided 12/28/2026).  
 > * In a later round, the guild hall holds six glass orbs, one for each attribute, which the player sees when they walk in at the end of the day (B-098, decided 12/28/2026). They show balance, while the fire outside at login shows only the streak, so the morning screen stays uncluttered (decided 12/29/2026). An orb's brightness counts the days that attribute was trained in the last 14 days. Step 1, resting glass, is no days. Step 2 is 1 day, step 3 is 2, step 4 is 3, step 5 is 4, step 6 is 5 or 6, and step 7, a full blaze, is 7 days or more. Training every other day is enough for the full blaze, so rest days never hurt.  
-> * A player is balanced when all six orbs are at step 4 or higher (decided 12/28/2026). Proposed: the hearth in the hall then burns white-gold, and the login fire keeps its natural color. The orbs only show what's already logged: they earn nothing and change no points.  
+> * A player is balanced when all six orbs are at step 4 or higher (decided 12/28/2026). The hearth in the hall then burns white-gold (decided 12/29/2026), and the login fire keeps its natural color. The orbs only show what's already logged: they earn nothing and change no points.  
 > * Proposed for the orbs: a day counts once the attribute earns any points that day, and the day being ended is one of the 14 days. Vitality has no orb while it's on hold.
 
 ## **Readiness and Training Load (Post-MVP)**
@@ -219,4 +219,5 @@ Readiness will be part of the quest selection logic in [\[AI\_SYSTEMS\]Quest\_Re
 > * 12/28/2026: v0.12. Decay is built in Round 10\. The days start at Level 13, the warning shows 3 days before, and skill mastery follows the same rules (decided 12/28/2026).  
 > * 12/28/2026: v0.13. Each attribute has an icon and a color, from Round 11 (decided 12/28/2026).  
 > * 12/28/2026: v0.14. The stone circle, for a later round: an orb for each attribute, with seven steps set by the days trained in the last 14 (B-098, decided 12/28/2026).  
-> * 12/29/2026: v0.15. The orbs move from the login fire into the guild hall, where the player sees them at the end of the day (B-098, decided 12/29/2026). The example of an attribute's line is shorter (B-096).
+> * 12/29/2026: v0.15. The orbs move from the login fire into the guild hall, where the player sees them at the end of the day (B-098, decided 12/29/2026). The example of an attribute's line is shorter (B-096).  
+> * 12/29/2026: v0.16. The hall's hearth burns white-gold when the player is balanced (B-098, decided 12/29/2026).
