@@ -122,3 +122,11 @@ describe("searchActivities", () => {
     });
   });
 });
+
+describe("TC-STREAK-014: Gym is now Weight training (R12.1)", () => {
+  it('is found by "gym" and by its old names', () => {
+    for (const words of ["gym", "gym session", "gym workout", "light gym session", "heavy gym session"]) {
+      expect(searchActivities(catalogOptions(), words)[0].activity.label, words).toBe("Weight training");
+    }
+  });
+});

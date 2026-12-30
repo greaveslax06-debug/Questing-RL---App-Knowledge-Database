@@ -274,10 +274,10 @@ function nightStatus(todayMarked: boolean, slept: SleepRating | null): string {
 
 /** How the week is going: checked off, or with what counts toward it behind a tap. */
 function WeekStatus({ week, done }: { week: NonNullable<StreakView["week"]>; done: boolean }) {
-  const soFar = `${week.sessions} of ${week.target} this week`;
+  const soFar = `${week.activeDays} of ${week.target} this week`;
   if (!done) {
     return (
-      <Reason why="Each day with 30 minutes at the gym counts." className="text-sm text-quiet">
+      <Reason why="Each day with 5 minutes of physical activity counts." className="text-sm text-quiet">
         {soFar}
       </Reason>
     );

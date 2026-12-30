@@ -3,21 +3,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseActivities } from "@/server/catalog/catalog";
 import { parseCsv } from "@/server/catalog/csv";
-import { GYM_SESSION, WELL_RESTED_STREAK } from "./config";
+import { FORGED_WEEKLY_STREAK, WELL_RESTED_STREAK } from "./config";
 import { dayStateAt, logGameDate, shiftGameDate, weekStartOf, type DayClock } from "./gameDay";
 import {
   NEW_STREAK,
+  activeDates,
+  activeDaysByWeek,
   forgedWeeks,
   graceRequirement,
-  gymSessionDates,
+  isPhysical,
   judgeDays,
   judgePeriod,
   judgingRange,
   lastClosedPeriodEnd,
   rejudgeDay,
-  sessionsByWeek,
   streakMessage,
   summarizeJudging,
+  type PhysicalLog,
   type StreakState,
 } from "./streaks";
 
@@ -416,10 +418,17 @@ describe("Well Rested! (R6.5)", () => {
   });
 });
 
-describe("Forged Weekly! (R6.5)", () => {
+describe("Forged Weekly! (R6.5, active days from R12.1)", () => {
   // 2026-12-07 is a Monday.
   const [W1, W2, W3, W4] = ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"];
-  const gym = (gameDate: string, amount = 30) => ({ gameDate, amount });
+  const catalog = parseActivities(parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")));
+  /** A physical log, as the service passes it: with the smallest version's amount if it isn't timed. */
+  const did = (gameDate: string, activityGroup: string, amount: number): PhysicalLog => {
+    const versions = catalog.filter((a) => a.activityGroup === activityGroup);
+    if (!isPhysical(versions[0])) throw new Error(`${activityGroup} isn't physical`);
+    const timed = versions[0].unit === "MINUTES";
+    return { gameDate, activityGroup, amount, smallest: timed ? null : Math.min(...versions.map((v) => v.defaultAmount)) };
+  };
 
   it("starts a week on Monday, across a year end too", () => {
     expect(["2026-12-07", "2026-12-10", "2026-12-13"].map(weekStartOf)).toEqual([W1, W1, W1]);
@@ -427,16 +436,32 @@ describe("Forged Weekly! (R6.5)", () => {
     expect(weekStartOf("2027-01-03")).toBe(W4);
   });
 
-  it("counts a day once its gym logs add up to 30 minutes, once at most", () => {
-    const dates = gymSessionDates([gym(W1, 15), gym(W1, 15), gym("2026-12-08", 29), gym("2026-12-09", 60), gym("2026-12-09", 60)]);
+  it("counts a day once its physical logs add up to 5 minutes, whatever they were", () => {
+    const logs = [did(W1, "FIT_STRETCH", 3), did(W1, "HOB_GARDEN", 2), did("2026-12-08", "FIT_WALK", 4), did("2026-12-09", "FIT_RUN", 30)];
+    const dates = activeDates([...logs, did("2026-12-09", "FIT_GYM", 60)]);
     expect(dates).toEqual([W1, "2026-12-09"]);
-    expect(sessionsByWeek(dates).get(W1)).toBe(2);
+    expect(activeDaysByWeek(dates).get(W1)).toBe(2);
   });
 
-  it("asks for the Gym's default amount in minutes", () => {
-    const catalog = parseActivities(parseCsv(readFileSync(join(process.cwd(), "prisma", "data", "activities.csv"), "utf8")));
-    const light = catalog.find((a) => a.activityGroup === GYM_SESSION.activityGroup && a.intensity === "LIGHT");
-    expect(light).toMatchObject({ unit: "MINUTES", defaultAmount: GYM_SESSION.minutes });
+  it("counts an activity without minutes from its smallest version", () => {
+    for (const [group, smallest] of [["FIT_PUSHUPS", 10], ["FIT_PULLUPS", 5], ["FIT_SQUATS", 15], ["HOB_CAMP", 1]] as const) {
+      expect(did(W1, group, 1).smallest, group).toBe(smallest);
+      expect(activeDates([did(W1, group, smallest)]), group).toEqual([W1]);
+    }
+    expect(activeDates([did(W1, "FIT_PUSHUPS", 9)])).toEqual([]);
+    expect(activeDates([did(W1, "FIT_PUSHUPS", 5), did(W1, "FIT_PUSHUPS", 5)])).toEqual([W1]);
+    // Different activities, and minutes, don't add up with it.
+    expect(activeDates([did(W1, "FIT_PUSHUPS", 9), did(W1, "FIT_SQUATS", 14), did(W1, "FIT_WALK", 4)])).toEqual([]);
+  });
+
+  it("takes all of Fitness and Sports, camping, gardening and paddling as physical, and nothing else", () => {
+    const groups = (list: typeof catalog) => [...new Set(list.map((a) => a.activityGroup))].sort();
+    const hobbies = ["HOB_BASKET", "HOB_CAMP", "HOB_CLIMB", "HOB_GARDEN", "HOB_GOLF", "HOB_PADDLE", "HOB_PICKLE", "HOB_TENNIS"];
+    const physical = catalog.filter(isPhysical);
+    expect(groups(physical.filter((a) => a.category !== "FITNESS"))).toEqual(hobbies);
+    expect(groups(physical.filter((a) => a.category === "FITNESS"))).toEqual(groups(catalog.filter((a) => a.category === "FITNESS")));
+    // Each is timed in minutes, or has one unit with a smallest version.
+    expect([...new Set(physical.map((a) => a.unit))].sort()).toEqual(["COUNT", "MINUTES", "REPS"]);
   });
 
   it("closes a week when its Sunday closes", () => {
@@ -451,14 +476,24 @@ describe("Forged Weekly! (R6.5)", () => {
     expect(end("2026-12-14T08:00:00Z")).toBe("2026-12-13");
   });
 
-  it("TC-STREAK-012: 3 sessions mark a week; the next has 2, so the streak ends", () => {
-    const sessions = gymSessionDates([W1, "2026-12-09", "2026-12-13", W2, "2026-12-16", "2026-12-16"].map((d) => gym(d)));
-    expect(forgedWeeks(sessions)).toEqual([W1]);
-    const { days } = judgeDays({ state: NEW_STREAK, loggedDates: forgedWeeks(sessions), from: W1, to: "2026-12-20", periodDays: 7 });
+  it("TC-STREAK-014: yoga, tennis and push-ups mark a week; the next has 2 active days, so the streak ends", () => {
+    const logs = [
+      did(W1, "FIT_YOGA", 10),
+      did("2026-12-09", "HOB_TENNIS", 60),
+      did("2026-12-13", "FIT_PUSHUPS", 10),
+      did(W2, "FIT_YOGA", 15),
+      did("2026-12-16", "FIT_YOGA", 15),
+      did("2026-12-17", "FIT_WALK", 4),
+    ];
+    expect(isPhysical(catalog.find((a) => a.activityGroup === "HOB_GUITAR")!)).toBe(false);
+    const weeks = forgedWeeks(activeDates(logs));
+    expect(weeks).toEqual([W1]);
+    const { days } = judgeDays({ state: NEW_STREAK, loggedDates: weeks, from: W1, to: "2026-12-20", periodDays: 7 });
     expect(days.map((d) => [d.gameDate, d.result, d.state.count])).toEqual([
       [W1, "MARKED", 1],
       [W2, "MISSED", 0],
     ]);
+    expect(streakMessage(FORGED_WEEKLY_STREAK.activeMessage, 1)).toBe("Forged Weekly! 1 week of 3 active days.");
   });
 
   it("earns the first Grace after 3 weeks, which covers the next missed one", () => {

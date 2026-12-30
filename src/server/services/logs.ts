@@ -76,7 +76,14 @@ import {
 import { loadDayRecaps } from "@/server/services/dayRecap";
 import { withCharacterGains, withLogGains } from "@/server/services/questGains";
 import { firstTrainedAt } from "@/server/services/mastery";
-import { judgingDay, markedDayJustNow, recountDay, streakRows, type StreakLoss } from "@/server/services/streaks";
+import {
+  isForgedWeek,
+  judgingDay,
+  markedDayJustNow,
+  recountDay,
+  streakRows,
+  type StreakLoss,
+} from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse, type Tx } from "@/server/services/tx";
 import { loadMastery, masteryNow, type Mastery, type SkillMastery } from "@/server/services/upkeep";
 import { artOf } from "@/lib/activityArt";
@@ -629,6 +636,8 @@ export async function createLog(
     const day = dayState(character, now);
     const { listed, yesterday } = await pastDays(tx, character.id, now);
     const mastery = await masteryNow(tx, character.id, now);
+    const closed = hasClosed(gameDate, day);
+    const weekBefore = closed && (await isForgedWeek(tx, character.id, gameDate));
 
     const log = await tx.activityLog.create({
       data: {
@@ -650,9 +659,9 @@ export async function createLog(
 
     // The streaks first: achievements read them when the day is settled.
     let streakEvents: GameEvent[] = [];
-    if (hasClosed(gameDate, day)) {
+    if (closed) {
       await settleYesterdayQuestion(tx, character.id, gameDate, now);
-      const counted = { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now) };
+      const counted = { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now), weekBefore };
       streakEvents = (await recountDay(tx, counted)).events;
     }
     const events = await settleDay(tx, {
@@ -777,9 +786,10 @@ export async function correctLog(
     const timeOnly = edit !== null && !newVersion && edit.amount === log.amount;
     if (timeOnly && !doneAt) return { events: [], logId: log.id };
     const before = await loadEffectLog(tx, log.id);
+    const weekBefore = closed && (await isForgedWeek(tx, character.id, gameDate));
     /** Judges the streaks from the log's day on, as its logs are now. */
     const recount = async () =>
-      recountDay(tx, { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now) });
+      recountDay(tx, { characterId: character.id, streaks, gameDate, day: await judgingDay(tx, character, now), weekBefore });
     // A day logged on in its last hours may not be judged yet. It is first, so what the change costs shows.
     const judged = closed ? (await recount()).events : [];
     const mastery = await masteryNow(tx, character.id, now);
