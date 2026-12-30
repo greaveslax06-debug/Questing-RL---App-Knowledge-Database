@@ -586,15 +586,24 @@ export const WELL_RESTED_STREAK = {
 export const FORGED_WEEKLY_STREAK = {
   code: "FORGED_WEEKLY",
   name: "Forged Weekly!",
-  condition: "A week, Monday to Sunday, with 3 or more gym sessions.",
+  condition: "A week, Monday to Sunday, with 3 or more active days.",
   period: "WEEK",
   target: 3,
-  activeMessage: "Forged Weekly! {count} weeks of 3 gym sessions.",
+  activeMessage: "Forged Weekly! {count} weeks of 3 active days.",
   brokenMessage: "Your Forged Weekly streak ended at {count} weeks. This week is a fresh start.",
 } as const;
 
-/** A day is a gym session once its logs of this activity add up to this many minutes. */
-export const GYM_SESSION = { activityGroup: "FIT_GYM", minutes: 30 } as const;
+/**
+ * docs/STREAK_SYSTEM.md, Weekly Streaks (R12.1): the activities that make an active day, by category,
+ * specialization or activity group, and the minutes they have to add up to. One counted another
+ * way needs its smallest version's amount instead.
+ */
+export const ACTIVE_DAY = {
+  minutes: 5,
+  categories: ["FITNESS"],
+  specializations: ["Sports"],
+  activityGroups: ["HOB_CAMP", "HOB_GARDEN", "HOB_PADDLE"],
+} as const;
 
 /** Every streak, in the order they're shown. */
 export const STREAKS = [MAIN_STREAK, WELL_RESTED_STREAK, FORGED_WEEKLY_STREAK] as const;

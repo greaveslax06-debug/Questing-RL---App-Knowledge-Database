@@ -18,7 +18,7 @@
 // Monday, and a week closes with its Sunday (`lastClosedPeriodEnd`).
 
 import { settle } from "./attributes";
-import { FORGED_WEEKLY_STREAK, GYM_SESSION, ILYRAS_GRACE } from "./config";
+import { ACTIVE_DAY, FORGED_WEEKLY_STREAK, ILYRAS_GRACE } from "./config";
 import { shiftGameDate, weekStartOf, type DayState, type GameDate } from "./gameDay";
 
 /** How long one period of a streak is, in days. */
@@ -230,30 +230,54 @@ export function lastClosedPeriodEnd(closedThrough: GameDate, periodDays: PeriodD
   return shiftGameDate(weekStartOf(nextDay), -1);
 }
 
-/**
- * The dates that were a gym session: their gym logs add up to at least 30 minutes, however
- * they're split. A date is one session at most.
- */
-export function gymSessionDates(logs: readonly { gameDate: GameDate; amount: number }[]): GameDate[] {
-  const minutes = new Map<GameDate, number>();
-  for (const { gameDate, amount } of logs) minutes.set(gameDate, (minutes.get(gameDate) ?? 0) + amount);
-  return [...minutes].filter(([, total]) => settle(total) >= GYM_SESSION.minutes).map(([date]) => date);
+const isIn = (list: readonly string[], value: string) => list.includes(value);
+
+/** Whether an activity is physical: all of Fitness and Sports, camping, gardening and paddling. */
+export function isPhysical(activity: { category: string; specialization: string; activityGroup: string }): boolean {
+  return (
+    isIn(ACTIVE_DAY.categories, activity.category) ||
+    isIn(ACTIVE_DAY.specializations, activity.specialization) ||
+    isIn(ACTIVE_DAY.activityGroups, activity.activityGroup)
+  );
 }
 
-/** Gym sessions in each week, by its Monday. */
-export function sessionsByWeek(sessionDates: readonly GameDate[]): Map<GameDate, number> {
+export type PhysicalLog = {
+  gameDate: GameDate;
+  amount: number;
+  activityGroup: string;
+  /** For an activity that isn't counted in minutes: its smallest version's amount. */
+  smallest: number | null;
+};
+
+/**
+ * The active days: physical logs that add up to at least 5 minutes, or one activity without minutes
+ * that adds up to its smallest version, however they're split. Pass only physical logs, with timed
+ * amounts in minutes. Minutes and other counts never add up together.
+ */
+export function activeDates(logs: readonly PhysicalLog[]): GameDate[] {
+  const totals = new Map<string, { gameDate: GameDate; total: number; needed: number }>();
+  for (const { gameDate, amount, activityGroup, smallest } of logs) {
+    const key = `${gameDate} ${smallest === null ? "" : activityGroup}`;
+    const total = totals.get(key)?.total ?? 0;
+    totals.set(key, { gameDate, total: total + amount, needed: smallest ?? ACTIVE_DAY.minutes });
+  }
+  return [...new Set([...totals.values()].filter((t) => settle(t.total) >= t.needed).map((t) => t.gameDate))];
+}
+
+/** Active days in each week, by its Monday. */
+export function activeDaysByWeek(dates: readonly GameDate[]): Map<GameDate, number> {
   const weeks = new Map<GameDate, number>();
-  for (const date of new Set(sessionDates)) {
+  for (const date of new Set(dates)) {
     const week = weekStartOf(date);
     weeks.set(week, (weeks.get(week) ?? 0) + 1);
   }
   return weeks;
 }
 
-/** The weeks with enough gym sessions for a mark, by their Monday, oldest first. */
-export function forgedWeeks(sessionDates: readonly GameDate[]): GameDate[] {
-  return [...sessionsByWeek(sessionDates)]
-    .filter(([, sessions]) => sessions >= FORGED_WEEKLY_STREAK.target)
+/** The weeks with enough active days for a mark, by their Monday, oldest first. */
+export function forgedWeeks(dates: readonly GameDate[]): GameDate[] {
+  return [...activeDaysByWeek(dates)]
+    .filter(([, days]) => days >= FORGED_WEEKLY_STREAK.target)
     .map(([week]) => week)
     .sort();
 }

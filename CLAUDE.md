@@ -29,7 +29,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 11 (built): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, built).
 
-**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built). Build each of the others only when the user says so.
+**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built). Build each of the others only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -294,7 +294,7 @@ Well Rested follows the sleep check-in (below).
 
 ### Logging (`docs/ACTIVITY_CATALOG.md`)
 - The player picks an activity and an amount. Reject amounts above the activity's `max_amount_per_log`.
-- **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Gym (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
+- **The amount picks the version (Q2b)** when an activity's versions add up (`versions_differ_by` is AMOUNT) and each default amount is above the one before: the heaviest version whose default was reached, or Light below them all. Weight training (30, 45, 60): 44 minutes is Light, 45 Moderate, 60 Heavy.
   - The server ignores the version the app sends for these. The form's safety note follows the amount, from the `startsAt` amounts the server sends.
   - **The player never sees Light, Moderate or Heavy (R7.3b).** KIND activities, whose versions are different actions, ask which one was done, by name.
   - A corrected amount picks the version again. Logs already saved keep theirs until then. A changed quest card's target picks its version too (Modifying, below).
@@ -429,8 +429,8 @@ All built (R7.1 to R7.4).
 - **Judging:** at the first request after a day closes at 3:00 AM (wherever the character sheet loads), every closed day since the last one judged is judged in one locked transaction, with one `StreakPeriod` row per day. Yesterday waits while the question about it is unanswered. Today is never judged, so the count goes up when a day is judged, not when it's logged. A character with no streak record is judged from its first log, and that first judging shows no moments.
 - **Named streaks (R6.5):** they follow the same rules as the main streak, each with its own count, personal best and Grace. Achievements follow only the main streak.
   - **Well Rested!:** a check-in of Decent or better marks the day. It counts from the first check-in. A Rough day and a day with no check-in are misses, and a check-in can't be filled in later.
-  - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more gym sessions. A session is a day whose Gym logs (`FIT_GYM`) add up to 30 minutes. A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
-  - A log for an earlier day, or deleting one, judges that day's week again.
+  - **Forged Weekly!:** a week, Monday to Sunday, with 3 or more active days (R12.1; gym sessions before that). A day is active once its physical logs add up to 5 minutes, or one activity without minutes adds up to its smallest version (10 push-ups, 5 pull-ups, 15 squats, 1 camping trip). Physical is all of Fitness and Sports, plus camping, gardening and paddling (`ACTIVE_DAY` in `config.ts`, `isPhysical` and `activeDates` in `game/streaks.ts`). A week is judged once its Sunday closes, at 3:00 AM on Monday, and saved under its Monday. It's hidden until the first week with 3 has been judged, and counts from that week, past weeks included. A date passed over inside a week changes nothing else about the week.
+  - A log for an earlier day, or deleting one, judges that day's week again, but only if it changes whether the week has 3 active days (`isForgedWeek`). So a week judged by the old gym rule keeps its result.
   - The Character tab shows the main streak at the top and each named streak the player has in a card below (`namedStreaks` on the sheet), with "2 of 3 this week" for Forged Weekly!. The daily login names the ones running.
   - In code: the list is `STREAKS` in `config.ts`. `firstPeriod` and `markedPeriods` (`services/streaks.ts`) say where each starts and what marks it, and `judgeStreaks` judges them all.
 - **Moments:** the request that judges days returns STREAK_GRACE_USED, STREAK_GRACE_EARNED and STREAK_BROKEN, shown as one moment that sums them up, for every streak judged. Today's first log returns STREAK_DAY_MARKED, shown as a short note.
@@ -534,6 +534,7 @@ All built (R7.1 to R7.4).
 - **`LateLogout`:** the record that the question about yesterday was answered. Before Round 12 it also meant yesterday was finished.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.
 - **Intake:** the character creation questions about the player: birth year, training frequency, interests and the optional ones.
+- **Active day:** a day with enough physical activity to count toward Forged Weekly!.
 - **Load:** how much work a log was. A load of 1 is one default Light session.
 - **Load pool:** the attributes that tire the same body or mind: Physical, Mental or Recovery. Its **fill** is how much of the day's optimal load is used.
 - **Interest:** one of the catalog's specializations, such as Music, that the player picked.

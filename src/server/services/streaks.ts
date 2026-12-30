@@ -1,19 +1,19 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db";
-import { FORGED_WEEKLY_STREAK, GYM_SESSION, STREAKS, STREAK_UNITS, type StreakCode } from "@/server/game/config";
+import { ACTIVE_DAY, FORGED_WEEKLY_STREAK, STREAKS, STREAK_UNITS, type StreakCode } from "@/server/game/config";
 import { shiftGameDate, weekStartOf, type DayState, type GameDate } from "@/server/game/gameDay";
-import type { Rng } from "@/server/game/quests";
+import type { ActivityUnit, Rng } from "@/server/game/quests";
 import {
   NEW_STREAK,
+  activeDates,
+  activeDaysByWeek,
   forgedWeeks,
   graceRequirement,
-  gymSessionDates,
   judgeDays,
   judgingRange,
   lastClosedPeriodEnd,
   rejudgeDay,
-  sessionsByWeek,
   streakMessage,
   summarizeJudging,
   type PeriodDays,
@@ -43,7 +43,7 @@ import type { EditWarningDetails, GameEvent, StreakName, StreakView } from "@/li
 // judged, in one transaction with the character row locked. Today is never judged, so a
 // log made or deleted today only decides whether today will count. Dates a time zone
 // change passed over are skipped. A streak with no record yet is judged from the game date of the
-// first log, the first check-in, or the first week with 3 gym sessions, and that first judging
+// first log, the first check-in, or the first week with 3 active days, and that first judging
 // shows no moments. A week is judged once its Sunday closes.
 //
 // While the app asks about yesterday, that day isn't judged for any streak, so there's
@@ -61,7 +61,7 @@ type StreakRow = StreakName & {
 };
 export type StreakRows = Record<StreakCode, StreakRow>;
 
-type ReadDb = Pick<Tx, "activityLog" | "sleepCheckIn">;
+type ReadDb = Pick<Tx, "activity" | "activityLog" | "sleepCheckIn">;
 
 let rows: StreakRows | null = null;
 
@@ -95,18 +95,47 @@ async function loadStreakRow(streak: (typeof STREAKS)[number]): Promise<StreakRo
 
 const streakName = ({ name, unit }: StreakRow): StreakName => ({ name, unit });
 
-/** The gym sessions from `from` (or the start) to `to`. */
-async function gymSessions(db: ReadDb, characterId: string, from: GameDate | null, to: GameDate): Promise<GameDate[]> {
+/** The physical activities (`isPhysical`), as a database filter. */
+const PHYSICAL = {
+  OR: [
+    { category: { in: [...ACTIVE_DAY.categories] } },
+    { specialization: { in: [...ACTIVE_DAY.specializations] } },
+    { activityGroup: { in: [...ACTIVE_DAY.activityGroups] } },
+  ],
+} satisfies Prisma.ActivityWhereInput;
+
+const MINUTES_PER: Partial<Record<ActivityUnit, number>> = { MINUTES: 1, HOURS: 60 };
+
+/** The active days from `from` (or the start) to `to`. */
+async function activeDays(db: ReadDb, characterId: string, from: GameDate | null, to: GameDate): Promise<GameDate[]> {
   const logs = await db.activityLog.findMany({
     where: {
       characterId,
       deletedAt: null,
-      activity: { activityGroup: GYM_SESSION.activityGroup },
+      activity: PHYSICAL,
       gameDate: { gte: from === null ? undefined : gameDateToDb(from), lte: gameDateToDb(to) },
     },
-    select: { gameDate: true, amount: true },
+    select: { gameDate: true, amount: true, activity: { select: { activityGroup: true, unit: true } } },
   });
-  return gymSessionDates(logs.map((l) => ({ gameDate: gameDateFromDb(l.gameDate), amount: l.amount })));
+  const counted = new Set(logs.filter((l) => !MINUTES_PER[l.activity.unit]).map((l) => l.activity.activityGroup));
+  const smallest = new Map<string, number>();
+  if (counted.size > 0) {
+    const versions = await db.activity.findMany({
+      where: { activityGroup: { in: [...counted] } },
+      select: { activityGroup: true, defaultAmount: true },
+    });
+    for (const v of versions) {
+      smallest.set(v.activityGroup, Math.min(v.defaultAmount, smallest.get(v.activityGroup) ?? Infinity));
+    }
+  }
+  return activeDates(
+    logs.map(({ gameDate, amount, activity: { activityGroup, unit } }) => ({
+      gameDate: gameDateFromDb(gameDate),
+      amount: amount * (MINUTES_PER[unit] ?? 1),
+      activityGroup,
+      smallest: smallest.get(activityGroup) ?? null,
+    })),
+  );
 }
 
 /**
@@ -123,7 +152,7 @@ export async function judgingDay(
 
 /** The first period a streak counts from, up to `last`, or null if it hasn't begun. */
 async function firstPeriod(db: ReadDb, code: StreakCode, characterId: string, last: GameDate): Promise<GameDate | null> {
-  if (code === "FORGED_WEEKLY") return forgedWeeks(await gymSessions(db, characterId, null, last))[0] ?? null;
+  if (code === "FORGED_WEEKLY") return forgedWeeks(await activeDays(db, characterId, null, last))[0] ?? null;
   const query = { orderBy: { gameDate: "asc" }, select: { gameDate: true } } as const;
   const gameDate = { lte: gameDateToDb(last) };
   const first =
@@ -141,7 +170,7 @@ async function markedPeriods(
   from: GameDate,
   to: GameDate,
 ): Promise<GameDate[]> {
-  if (code === "FORGED_WEEKLY") return forgedWeeks(await gymSessions(db, characterId, from, to));
+  if (code === "FORGED_WEEKLY") return forgedWeeks(await activeDays(db, characterId, from, to));
   const gameDate = { gte: gameDateToDb(from), lte: gameDateToDb(to) };
   const marked =
     code === "MAIN"
@@ -278,21 +307,27 @@ export type StreakLoss = EditWarningDetails["streaks"][number];
 /**
  * Judges the streaks again after a log was added to a closed day, or changed or deleted there
  * (docs/STREAK_SYSTEM.md, Filled-In Days), inside the caller's lock and once the log is saved. The
- * main streak follows whether that day has a log, and Forged Weekly! whether its week has 3 gym
- * sessions. Well Rested! never changes: a check-in can't be added later. Closed days not judged
+ * main streak follows whether that day has a log, and Forged Weekly! whether its week has 3 active
+ * days. Well Rested! never changes: a check-in can't be added later. Closed days not judged
  * yet are then judged as usual, that day included if it was one of them.
+ *
+ * `weekBefore` is `isForgedWeek` from before the change. A week the change made no difference to
+ * keeps its result, so one judged by the gym rule from before R12.1 stays as it was.
  *
  * `day` comes from `judgingDay`. Get `streaks` from `streakRows` before the transaction starts.
  * `losses` is what the change took from a streak, which the player confirms first.
  */
 export async function recountDay(
   tx: Tx,
-  params: { characterId: string; streaks: StreakRows; gameDate: GameDate; day: DayState },
+  params: { characterId: string; streaks: StreakRows; gameDate: GameDate; day: DayState; weekBefore: boolean },
 ): Promise<{ events: GameEvent[]; losses: StreakLoss[] }> {
-  const { characterId, streaks, gameDate, day } = params;
+  const { characterId, streaks, gameDate, day, weekBefore } = params;
   const main = await judgeAgain(tx, { characterId, streak: streaks.MAIN, period: gameDate });
   const judging = await judgeDaysIn(tx, characterId, streaks.MAIN, day);
-  const week = await judgeAgain(tx, { characterId, streak: streaks.FORGED_WEEKLY, period: weekStartOf(gameDate) });
+  const week =
+    (await isForgedWeek(tx, characterId, gameDate)) === weekBefore
+      ? UNCHANGED
+      : await judgeAgain(tx, { characterId, streak: streaks.FORGED_WEEKLY, period: weekStartOf(gameDate) });
   return {
     events: [...main.events, ...judging.events, ...week.events],
     losses: [main.loss, week.loss].flatMap((l) => l ?? []),
@@ -300,6 +335,12 @@ export async function recountDay(
 }
 
 const UNCHANGED = { events: [], loss: null };
+
+/** Whether the week `gameDate` is in has enough active days for Forged Weekly!. */
+export async function isForgedWeek(db: ReadDb, characterId: string, gameDate: GameDate): Promise<boolean> {
+  const week = weekStartOf(gameDate);
+  return forgedWeeks(await activeDays(db, characterId, week, shiftGameDate(week, 6))).length > 0;
+}
 
 /** Judges a streak again from a period that was already judged, by what marks it now. */
 async function judgeAgain(
@@ -412,7 +453,7 @@ function streakView(streak: StreakRow, state: StreakState, now: Pick<StreakView,
 
 /**
  * The named streaks the player has, for the character sheet. Call after judging. Well Rested!
- * shows from the first check-in, and Forged Weekly! once a week with 3 gym sessions has been
+ * shows from the first check-in, and Forged Weekly! once a week with 3 active days has been
  * judged.
  */
 export async function namedStreakViews(
@@ -426,13 +467,13 @@ export async function namedStreakViews(
   const { gameDate, closedThrough } = waitingFor(dayState(character, now), askAbout);
   // Until Sunday closes at 3:00 AM on Monday and is judged, the week so far is still the one ending.
   const week = weekStartOf(shiftGameDate(closedThrough, 1));
-  const [records, checkIn, sessions] = await Promise.all([
+  const [records, checkIn, active] = await Promise.all([
     prisma.characterStreak.findMany({ where: { characterId, streakId: { in: [WELL_RESTED.id, FORGED_WEEKLY.id] } } }),
     prisma.sleepCheckIn.findUnique({
       where: { characterId_gameDate: { characterId, gameDate: gameDateToDb(gameDate) } },
       select: { rating: true },
     }),
-    gymSessions(prisma, characterId, week, shiftGameDate(week, 6)),
+    activeDays(prisma, characterId, week, shiftGameDate(week, 6)),
   ]);
   const rested = records.find((r) => r.streakId === WELL_RESTED.id);
   const forged = records.find((r) => r.streakId === FORGED_WEEKLY.id);
@@ -443,8 +484,8 @@ export async function namedStreakViews(
   }
   if (forged) {
     const target = FORGED_WEEKLY_STREAK.target;
-    const count = sessionsByWeek(sessions).get(week) ?? 0;
-    views.push(streakView(FORGED_WEEKLY, forged, { todayMarked: count >= target, week: { sessions: count, target } }));
+    const count = activeDaysByWeek(active).get(week) ?? 0;
+    views.push(streakView(FORGED_WEEKLY, forged, { todayMarked: count >= target, week: { activeDays: count, target } }));
   }
   return views;
 }

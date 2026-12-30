@@ -266,7 +266,7 @@ export type StreakView = StreakName & {
    */
   todayMarked: boolean;
   /** A weekly streak's week so far ("2 of 3 this week"). Null for a daily one. */
-  week: { sessions: number; target: number } | null;
+  week: { activeDays: number; target: number } | null;
   /** The streak's active message with the count filled in, or null with no streak running. */
   message: string | null;
 };

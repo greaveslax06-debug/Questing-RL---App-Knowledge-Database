@@ -441,7 +441,7 @@ model Activity {
   id               String           @id @default(cuid())
   code             String           @unique // e.g. "FIT_GYM_L"
   activityGroup    String           // e.g. "FIT_GYM"
-  name             String           // e.g. "Gym - Light session"
+  name             String           // e.g. "Weight training - Light session"
   intensity        Intensity
   category         Category
   specialization   String           // e.g. "Outdoor Training". Can differ from the skill's (Endurance spans Cardio and Outdoor Training)

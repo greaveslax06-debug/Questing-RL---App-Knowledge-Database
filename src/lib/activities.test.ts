@@ -15,7 +15,7 @@ describe("one entry per activity (B-084)", () => {
   });
 
   it("names the action only when versions are different ones", () => {
-    expect(shownName(option("FIT_GYM_H"))).toBe("Gym");
+    expect(shownName(option("FIT_GYM_H"))).toBe("Weight training");
     expect(shownName(option("HOB_GOLF_M"))).toBe("Golf - Driving range");
     expect(actionName(option("HOB_GOLF_M"))).toBe("Driving range");
   });
