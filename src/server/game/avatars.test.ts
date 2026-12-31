@@ -35,11 +35,6 @@ describe("avatars", () => {
     expect([tierReached(8, 9), tierReached(10, 11)]).toEqual([null, null]);
   });
 
-  it("the summit is the same painting as in the art pack", () => {
-    const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
-    expect(read("public/scenes/summit-dawn.svg")).toBe(read("round-11-art/scenes/summit-dawn.svg"));
-  });
-
   it("TC-AVATAR-003: there are three avatars, each with a name and a line", () => {
     expect(AVATARS.map((avatar) => AVATAR_TEXT[avatar])).toEqual([
       { name: "Guard", line: "Steady and strong" },

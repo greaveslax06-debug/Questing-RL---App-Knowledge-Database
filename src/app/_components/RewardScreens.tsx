@@ -2,37 +2,45 @@ import type { ReactNode, Ref } from "react";
 import { activityIconName } from "@/lib/activityArt";
 import type { Avatar, AvatarLook } from "@/lib/avatars";
 import { formatClock, formatList, formatPoints, howOften, reducedXp, whatToDo, withRelated } from "@/lib/format";
+import { BAR_FILLS_FOR, QUEST_TIMING, barFillsAt, countedSoFar, unlockShowsAt } from "@/lib/rewardTiming";
 import type { CodexEntryView, GameEvent, LevelUnlocksView, QuestGainBar } from "@/lib/types";
 import { CodexText } from "./Codex";
+import { sounds } from "./sounds";
 import {
+  Appear,
   AttributeBadge,
   HelmetIcon,
+  LevelRewardScreen,
   Medallion,
   Panel,
   ProgressBar,
+  QuestRewardScreen,
   RarityTag,
   Reason,
-  RewardScreen,
+  at,
   attributeBarTone,
   toneClass,
   type GameIconName,
   type ProgressTone,
 } from "./ui";
 
-// The full screens for a finished quest and a level-up (R11.4 of docs/IMPLEMENTATION_SPEC.md). Everything
-// they show comes with the events; Moments.tsx puts them in order.
+// The full screens for a finished quest and a level-up (R11.4 and R13.3 of docs/IMPLEMENTATION_SPEC.md).
+// Everything they show comes with the events; Moments.tsx puts them in order. Each plays its own sound.
 
 type EventOf<T extends GameEvent["type"]> = Extract<GameEvent, { type: T }>;
 
 type ScreenProps = {
-  momentKey: string;
   avatar: Avatar | null;
   look: AvatarLook;
+  first: boolean;
   onAction: () => void;
   buttonRef: Ref<HTMLButtonElement>;
 };
 
 export const CODEX_OPENS = "Loremancer Kren opens the Codex to you: short pages on why all this works.";
+
+const questSound = () => sounds.playEffect("quest-complete");
+const levelSound = () => sounds.playEffect("level-up");
 
 // ---------------------------------------------------------------------------
 // Quest complete
@@ -48,19 +56,17 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
   const related = withRelated(quest.related);
   const reduced = quest.reducedPool && reducedXp(quest.reducedPool, "quest");
   return (
-    <RewardScreen
+    <QuestRewardScreen
       {...screen}
+      onPeak={questSound}
       title={quest.kind === "ELITE" ? "Elite quest complete" : "Quest complete"}
-      actionLabel="Continue"
       subtitle={
         <>
           <p className="text-lg font-semibold leading-snug">{[whatToDo(quest), related].filter(Boolean).join(" ")}</p>
-          {often && <p>{often}</p>}
-          {quest.rarity !== "COMMON" && (
-            <span className="rounded-md bg-surface px-2">
-              <RarityTag rarity={quest.rarity} />
-            </span>
-          )}
+          <div className="flex flex-wrap items-baseline justify-center gap-x-3">
+            {often && <p className="text-quiet">{often}</p>}
+            {quest.rarity !== "COMMON" && <RarityTag rarity={quest.rarity} />}
+          </div>
         </>
       }
     >
@@ -75,7 +81,6 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
               : `${character.into} / ${character.forNext} XP`
         }
         gain={character}
-        amount={String(character.added)}
         tone="xp"
         toneText="tone-xp"
         order={0}
@@ -86,7 +91,6 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
           name={mastery.skillName}
           detail={`Mastery ${mastery.level}`}
           gain={mastery}
-          amount={String(mastery.added)}
           tone="mastery"
           toneText="tone-mastery"
           order={1}
@@ -97,23 +101,26 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
           badge={<AttributeBadge attribute={attribute.code} size="md" />}
           name={`${attribute.name} ${attribute.level}`}
           gain={attribute}
-          amount={formatPoints(attribute.added)}
           tone={attributeBarTone(attribute.code)}
           toneText={toneClass(attribute.code)}
           order={2}
         />
       )}
-      {reduced && (
-        <Reason centered why={reduced.why} className="text-sm text-quiet">
-          {reduced.line}
-        </Reason>
+      {(reduced || buffs.length > 0) && (
+        <Appear after={QUEST_TIMING.lines} className="flex flex-col gap-1">
+          {reduced && (
+            <Reason centered why={reduced.why} className="text-sm text-quiet">
+              {reduced.line}
+            </Reason>
+          )}
+          {buffs.map((b) => (
+            <p key={b.name} className="text-center text-quiet">
+              <strong className="font-semibold text-good">{b.name}</strong> {buffLasts(b)}
+            </p>
+          ))}
+        </Appear>
       )}
-      {buffs.map((b) => (
-        <p key={b.name} className="text-center text-quiet">
-          <strong className="font-semibold text-foreground">{b.name}</strong> {buffLasts(b)}
-        </p>
-      ))}
-    </RewardScreen>
+    </QuestRewardScreen>
   );
 }
 
@@ -123,13 +130,24 @@ function buffLasts({ since, endsAt }: EventOf<"BUFF_STARTED">): string {
   return `until ${formatClock(endsAt)}`;
 }
 
+/** Counts the number up while its bar fills. It starts when the number appears, so never without motion. */
+function countUp(shown: HTMLElement, added: number) {
+  const since = performance.now();
+  const step = () => {
+    if (!shown.isConnected) return;
+    const share = (performance.now() - since) / BAR_FILLS_FOR;
+    shown.textContent = share < 1 ? `+${countedSoFar(added, share)}` : `+${formatPoints(added)}`;
+    if (share < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
 /** One gain: its icon, what it's called now, how much was added, and its bar filling up. */
 function GainRow(props: {
   badge: ReactNode;
   name: string;
   detail?: string;
   gain: QuestGainBar;
-  amount: string;
   tone: ProgressTone;
   toneText: string;
   /** The bars fill one after another. */
@@ -147,7 +165,17 @@ function GainRow(props: {
             {props.detail && <span className="text-sm text-quiet">{props.detail}</span>}
           </p>
           {added > 0 && (
-            <p className={`shrink-0 font-display text-2xl font-bold leading-none text-tone ${props.toneText}`}>+{props.amount}</p>
+            <p className={`shrink-0 font-display text-2xl font-bold leading-none text-tone ${props.toneText}`}>
+              <span className="sr-only">+{formatPoints(added)}</span>
+              <span
+                aria-hidden="true"
+                className="tabular-nums motion-safe:animate-fade-in-later"
+                style={at(barFillsAt(props.order))}
+                onAnimationStart={(e) => countUp(e.currentTarget, added)}
+              >
+                +{formatPoints(added)}
+              </span>
+            </p>
           )}
         </div>
         <ProgressBar
@@ -157,7 +185,7 @@ function GainRow(props: {
           percent={forNext === null ? 100 : percentOf(into)}
           newPercent={percentOf(newInLevel)}
           tone={props.tone}
-          order={props.order}
+          fillsAt={barFillsAt(props.order)}
           tall
         />
         {added === 0 && <p className="text-sm text-quiet">Has done enough for the day</p>}
@@ -179,6 +207,7 @@ const row = (icon: GameIconName, tone: string, title: string, line: string): Unl
   line,
 });
 
+/** What the avatar earned, in the art's own words. */
 const NEW_LOOKS: Partial<Record<AvatarLook, string>> = {
   10: "First gear",
   20: "Full gear",
@@ -240,31 +269,36 @@ export function LevelUpScreen({ levelUp, title, opensRecap, next, ...screen }: S
   const { unlocks, tier } = levelUp;
   const codex = unlocks.codex?.find((entry) => entry.first);
   const rows = unlockRows(unlocks, title, unlocks.avatarLook && screen.avatar !== null ? screen.look : null);
+  // The Codex comes before everything else the level brings (docs/LEVEL_UNLOCKS.md).
+  const lines = [
+    codex && <FirstCodexEntry entry={codex} />,
+    ...rows.map(({ badge, title: name, line }) => (
+      <div key={name} className="flex items-center gap-3">
+        {badge}
+        <div className="min-w-0 flex-1">
+          <p className="text-lg font-semibold leading-snug">{name}</p>
+          <p className="leading-snug text-quiet">{line}</p>
+        </div>
+      </div>
+    )),
+    next && <p className="text-center text-sm text-quiet">{next}</p>,
+  ].filter(Boolean);
   return (
-    <RewardScreen
+    <LevelRewardScreen
       {...screen}
-      big
-      title={`Level ${levelUp.to}`}
+      onPeak={levelSound}
+      from={levelUp.from}
+      to={levelUp.to}
+      tier={tier}
+      lookBefore={levelUp.lookBefore}
       actionLabel={opensRecap ? "See your journey so far" : "Continue"}
-      subtitle={<p className="font-display text-3xl font-bold leading-none short:text-2xl">{tier ?? "Level up!"}</p>}
     >
-      {/* The Codex comes before everything else the level brings (docs/LEVEL_UNLOCKS.md). */}
-      {codex && <FirstCodexEntry entry={codex} />}
-      {rows.length > 0 && (
-        <ul className="flex flex-col gap-4">
-          {rows.map(({ badge, title: name, line }) => (
-            <li key={name} className="flex items-center gap-3">
-              {badge}
-              <div className="min-w-0 flex-1">
-                <p className="text-lg font-semibold leading-snug">{name}</p>
-                <p className="leading-snug text-quiet">{line}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {next && <p className="text-center text-sm text-quiet">{next}</p>}
-    </RewardScreen>
+      {lines.map((line, i) => (
+        <Appear key={i} after={unlockShowsAt(i)} className="flex flex-col gap-4">
+          {line}
+        </Appear>
+      ))}
+    </LevelRewardScreen>
   );
 }
 

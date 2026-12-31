@@ -1,100 +1,250 @@
+"use client";
+
 import Image from "next/image";
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { figureSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
+import { LEVEL_TIMING, PICTURES_WAIT, QUEST_TIMING } from "@/lib/rewardTiming";
 import { Button } from "./Button";
 import { cx } from "./cx";
+import { PageBorder } from "./Page";
 
-/**
- * A full screen for the big moments (R11.4): the avatar on the summit at dawn, with a panel below it
- * and one button. The panel scrolls when it's long, and the button stays in view. A level-up is
- * `big`. Moments.tsx decides what's shown.
- */
-export function RewardScreen({
-  momentKey,
-  title,
-  subtitle,
-  big = false,
-  avatar,
-  look,
-  actionLabel,
-  onAction,
-  buttonRef,
-  children,
-}: {
-  /** Changes for each moment, so the bars and the avatar arrive again. */
-  momentKey: string;
-  title: string;
-  /** What the title is about, right under it. */
-  subtitle: ReactNode;
-  big?: boolean;
+// The full screens of the big moments (R13.3): a finished quest as a framed picture on the page, and a
+// level-up that fills it. The avatar is a picture of its own in front of the scene. What each shows comes
+// from RewardScreens.tsx, and when from lib/rewardTiming.ts.
+
+const DUSK = "/scenes/summit-dusk.webp";
+const LIGHT = "/scenes/summit-light.webp";
+
+type RewardProps = {
   /** Null for a character who hasn't picked one yet. */
   avatar: Avatar | null;
   look: AvatarLook;
-  actionLabel: string;
+  /** The first of the moments shown together. Only it fades in, so the app doesn't flash between two. */
+  first: boolean;
   onAction: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
+  /** Called as the screen's big moment comes: the seal lands, or the light bursts. */
+  onPeak: () => void;
   children: ReactNode;
-}) {
+};
+
+/** When something plays. Without motion it does nothing, because nothing is animated. */
+export const at = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+
+/** Fades something in at its time. */
+export function Appear({ after, className, children }: { after: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={cx("motion-safe:animate-appear", className)} style={at(after)}>
+      {children}
+    </div>
+  );
+}
+
+function pictureLoads(src: string): Promise<unknown> {
+  const picture = new window.Image();
+  picture.src = src;
+  return picture.decode().catch(() => undefined);
+}
+
+/** False until the pictures are there, so nothing plays over an empty scene. Then `onPeak` is called at its time. */
+function useStarted(pictures: readonly string[], onPeak: () => void, peakAt: number): boolean {
+  const [started, setStarted] = useState(false);
+  const needed = pictures.join(" ");
+  useEffect(() => {
+    let open = true;
+    let frame = 0;
+    let peak: ReturnType<typeof setTimeout> | undefined;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tooLong = new Promise((resolve) => setTimeout(resolve, PICTURES_WAIT));
+    void Promise.race([Promise.all(needed.split(" ").map(pictureLoads)), tooLong]).then(() => {
+      if (!open) return;
+      setStarted(true);
+      // From the first frame that moves, so a sound stays with what it belongs to.
+      frame = requestAnimationFrame(() => {
+        peak = setTimeout(onPeak, still ? 0 : peakAt);
+      });
+    });
+    return () => {
+      open = false;
+      cancelAnimationFrame(frame);
+      clearTimeout(peak);
+    };
+  }, [needed, onPeak, peakAt]);
+  return started;
+}
+
+/** The dialog both screens share, as wide as a page. */
+function Shell(props: { started: boolean; first: boolean; onAction: () => void; className: string; children: ReactNode }) {
   return (
     <div
-      className="fixed inset-0 z-50 bg-background motion-safe:animate-fade-in"
-      onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && onAction()}
+      className={cx("fixed inset-0 z-50 bg-background", props.first && "motion-safe:animate-fade-in")}
+      onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && props.onAction()}
     >
       <div
-        key={momentKey}
         role="dialog"
         aria-modal="true"
         aria-labelledby="moment-title"
         aria-describedby="moment-detail"
-        className="mx-auto flex h-full max-w-md flex-col overflow-hidden pb-safe clear-of-song"
+        className={cx("relative mx-auto h-full max-w-md overflow-hidden pb-safe clear-of-song", props.className, !props.started && "held")}
       >
-        <div className="relative min-h-0 flex-1 bg-dawn @container-size/sky">
-          <Image
-            src="/scenes/summit-dawn.svg"
-            alt=""
-            width={390}
-            height={560}
-            loading="eager"
-            className="absolute inset-x-0 bottom-0 h-auto w-full summit"
-          />
-          {/* Without room above the sunrise, the night sky comes down behind the words. */}
-          <div className="absolute inset-x-0 top-0 hidden h-44 bg-linear-to-b from-dawn via-dawn/85 via-60% to-transparent low-sky:block short:h-40" />
-          <div className="relative flex h-full flex-col items-center gap-1 px-3 pt-6 text-center short:gap-0 short:pt-3">
-            <h2
-              id="moment-title"
-              className={cx(
-                "font-display font-bold text-carved motion-safe:animate-moment-pop",
-                big ? "text-6xl short:text-4xl" : "text-5xl short:text-4xl",
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+function Picture({ src, className, style }: { src: string; className: string; style?: CSSProperties }) {
+  return <Image src={src} alt="" fill unoptimized loading="eager" className={className} style={style} />;
+}
+
+/** The avatar with a soft shadow under its feet. `className` places it on the rock. */
+function Figure({ avatar, look, className, style }: { avatar: Avatar; look: AvatarLook; className: string; style?: CSSProperties }) {
+  return (
+    <div className={cx("aspect-figure", className)} style={style}>
+      <div className="feet-shadow" />
+      <Picture src={figureSrc(avatar, look)} className="object-contain" />
+    </div>
+  );
+}
+
+/** A finished quest: its picture, stamped with the wax seal, and what it gave. */
+export function QuestRewardScreen({ buttonRef, ...props }: RewardProps & { title: string; subtitle: ReactNode }) {
+  const { avatar, look } = props;
+  const started = useStarted(avatar ? [DUSK, figureSrc(avatar, look)] : [DUSK], props.onPeak, QUEST_TIMING.sealLands);
+  return (
+    <Shell started={started} first={props.first} onAction={props.onAction} className="sheet">
+      <div
+        className="relative isolate flex h-full flex-col gap-4 px-page pb-12 pt-11 text-center motion-safe:animate-dip"
+        style={at(QUEST_TIMING.sealLands)}
+      >
+        <PageBorder />
+        <div className="flex flex-col items-center gap-1 motion-safe:animate-appear">
+          <h2 id="moment-title" className="text-balance text-4xl font-bold leading-none text-gold-leaf">
+            {props.title}
+          </h2>
+          {props.subtitle}
+        </div>
+        <div className="flex items-center justify-center picture-room @container-size">
+          <div className="relative picture">
+            <div className="absolute inset-0 overflow-hidden motion-safe:animate-brighten" style={at(QUEST_TIMING.picture)}>
+              <div className="picture-scene">
+                <Picture src={DUSK} className="object-cover" />
+              </div>
+              {avatar && <Figure avatar={avatar} look={look} className="picture-figure" />}
+            </div>
+            <div className="absolute inset-0 picture-frame" />
+            <div className="picture-seal wax-seal motion-safe:animate-stamp" style={at(QUEST_TIMING.seal)} />
+          </div>
+        </div>
+        <div id="moment-detail" className="-mr-3 flex min-h-0 flex-auto flex-col gap-3 pr-3 text-left scrolls-on">
+          {props.children}
+        </div>
+        <Button ref={buttonRef} size="lg" onClick={props.onAction} className="w-full shrink-0">
+          Continue
+        </Button>
+      </div>
+    </Shell>
+  );
+}
+
+// Where each ember starts, across and up from the rock, and how long after the first.
+const EMBERS = [
+  [18, 8, 0],
+  [30, 22, 350],
+  [41, 4, 900],
+  [52, 30, 150],
+  [60, 12, 1250],
+  [68, 26, 600],
+  [74, 6, 1800],
+  [82, 18, 250],
+  [36, 34, 1500],
+  [57, 2, 2000],
+] as const;
+
+/** A level-up: the clouds break open behind the avatar, and in the burst of light the number changes, and the look if it's a new one. */
+export function LevelRewardScreen({ buttonRef, ...props }: RewardProps & {
+  from: number;
+  to: number;
+  /** The tier the level reached, at Levels 10, 20 and 30. */
+  tier: string | null;
+  lookBefore: AvatarLook;
+  actionLabel: string;
+}) {
+  const { avatar, look, lookBefore } = props;
+  const figures = avatar ? [figureSrc(avatar, look), figureSrc(avatar, lookBefore)] : [];
+  const started = useStarted([DUSK, LIGHT, ...figures], props.onPeak, LEVEL_TIMING.burst);
+  const changes = avatar !== null && lookBefore !== look;
+  const numberClass = "font-display text-5xl font-bold leading-none text-gold-leaf phone:text-6xl";
+  return (
+    <Shell started={started} first={props.first} onAction={props.onAction} className="bg-background">
+      <div className="relative flex h-full flex-col pb-12">
+        <div className="relative level-room @container-size/sky">
+          <div className="level-scene">
+            <Picture src={DUSK} className="object-cover" />
+            <Picture src={LIGHT} className="object-cover motion-safe:animate-clouds" style={at(LEVEL_TIMING.clouds)} />
+            <div className="level-glow motion-safe:animate-burst" style={at(LEVEL_TIMING.burst)} />
+            <div className="absolute inset-0 level-dark" />
+          </div>
+          {/* Without room above the sun, the dark sky comes down behind the words. */}
+          <div className="absolute inset-x-0 top-0 hidden h-40 bg-linear-to-b from-background via-background/75 via-60% to-transparent low-sky:block" />
+          <div className="relative flex h-full flex-col items-center pt-11 text-center">
+            <div className="relative">
+              <h2 id="moment-title" className={cx(numberClass, "motion-safe:animate-arrive")} style={at(LEVEL_TIMING.burst)}>
+                Level {props.to}
+              </h2>
+              <p
+                aria-hidden="true"
+                className={cx(numberClass, "absolute inset-0 whitespace-nowrap opacity-0 motion-safe:animate-leave")}
+                style={at(LEVEL_TIMING.burst)}
+              >
+                Level {props.from}
+              </p>
+            </div>
+            {props.tier && (
+              <Appear after={LEVEL_TIMING.tier} className="mt-1 font-display text-2xl font-bold leading-none">
+                {props.tier}
+              </Appear>
+            )}
+            <div className="relative min-h-0 w-full flex-1">
+              {avatar && changes && (
+                <Figure
+                  avatar={avatar}
+                  look={lookBefore}
+                  className="level-figure opacity-0 motion-safe:animate-leave"
+                  style={at(LEVEL_TIMING.burst)}
+                />
               )}
-            >
-              {title}
-            </h2>
-            <div className="flex flex-col items-center gap-1 text-on-dawn">{subtitle}</div>
-            <div className="flex min-h-0 w-full flex-1 flex-col justify-end on-summit">
               {avatar && (
-                <div className={cx("relative h-full w-full motion-safe:animate-moment-pop", big ? "max-h-76" : "max-h-64")}>
-                  <Image
-                    src={figureSrc(avatar, look)}
-                    alt=""
-                    fill
-                    unoptimized
-                    loading="eager"
-                    className="object-contain object-bottom"
-                  />
-                </div>
+                <Figure
+                  avatar={avatar}
+                  look={look}
+                  className={cx("level-figure", changes && "motion-safe:animate-change")}
+                  style={at(LEVEL_TIMING.burst)}
+                />
               )}
+              {EMBERS.map(([across, up, later]) => (
+                <span
+                  key={across}
+                  aria-hidden="true"
+                  className="ember opacity-0 motion-safe:animate-ember"
+                  style={{ left: `${across}%`, bottom: `${up}%`, ...at(LEVEL_TIMING.embers + later) }}
+                />
+              ))}
             </div>
           </div>
         </div>
-        <div className="relative mx-3 mb-4 flex max-h-reward-panel shrink-0 flex-col gap-4 rounded-lg frame sheet p-4">
-          <div id="moment-detail" className="-mr-2 flex min-h-0 flex-col gap-4 overflow-y-auto pr-2">
-            {children}
-          </div>
-          <Button ref={buttonRef} size="lg" onClick={onAction} className="w-full shrink-0">
-            {actionLabel}
+        <div className="pointer-events-none absolute inset-0 isolate">
+          <PageBorder />
+        </div>
+        <div id="moment-detail" className="relative flex min-h-0 flex-auto flex-col gap-4 px-page pt-6 scrolls-on">
+          {props.children}
+        </div>
+        <div className="relative shrink-0 px-page motion-safe:animate-appear-tappable" style={at(LEVEL_TIMING.button)}>
+          <Button ref={buttonRef} size="lg" onClick={props.onAction} className="w-full">
+            {props.actionLabel}
           </Button>
         </div>
       </div>
-    </div>
+    </Shell>
   );
 }

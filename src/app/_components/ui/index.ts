@@ -30,7 +30,7 @@ export { ProgressBar, barToneClass } from "./ProgressBar";
 export type { ProgressTone } from "./ProgressBar";
 export { RarityTag } from "./RarityTag";
 export { Reason } from "./Reason";
-export { RewardScreen } from "./RewardScreen";
+export { Appear, LevelRewardScreen, QuestRewardScreen, at } from "./RewardScreen";
 export { Brazier, StreakFlame } from "./StreakFire";
 export { SafetyNote } from "./SafetyNote";
 export { Switch } from "./Switch";

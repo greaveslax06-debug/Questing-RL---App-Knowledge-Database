@@ -31,7 +31,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -179,14 +179,16 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - A tap on the streak or an attribute opens its details, one attribute at a time.
 - Something new that waits for the player is a `WaitingRow`. In code: `CharacterTab.tsx`.
 
-### Reward screens (R11.4 in the spec)
-- **A finished quest** gets a full screen: the avatar on the summit, then a bar each for character XP, mastery and the attribute, and any buff the log started. An ordinary log only fills the bar on its card.
+### Reward screens (R11.4 and R13.3 in the spec)
+- **A finished quest** gets a full screen: the avatar on the mountain at dusk in a framed picture, stamped with the wax seal, then a bar each for character XP, mastery and the attribute, and any buff the log started. An ordinary log only fills the bar on its card.
   - Character XP is the quest's plus the finishing log's, before achievements. Mastery and the attribute are that log's own, as its card shows them. When one log finishes several quests, its share is on the first screen.
   - No mastery bar for a skill that isn't in a slot, and no attribute bar for Vitality's activities.
   - A bar that reaches the next level stops full at the level it was on, and the new look waits for the level-up screen.
-- **A level-up** gets a bigger one: the level, its tier at 10, 20 and 30 (`LEVEL_TIERS`), a new title, one short row for each unlock, and the avatar's new look. A new unlock needs a row in `unlockRows` and words in `nextUnlockLine`.
+- **A level-up** fills the page: the clouds break open behind the avatar, and in the burst of light the old number turns into the new one, and the old look into the new one at 10, 20 and 30. Then come the level, its tier at 10, 20 and 30 (`LEVEL_TIERS`), a new title, one short row for each unlock, and the avatar's new look. A new unlock needs a row in `unlockRows` and words in `nextUnlockLine`.
 - **Order:** as the events arrive, one at a time. Only the recap moves, to right after its level-up. Everything else keeps its smaller card (`MomentDialog`).
-- Every animation is under `motion-safe:`, so reduced motion shows the final state.
+- **When each part plays** is in `lib/rewardTiming.ts`, sounds included: they come with the seal and the burst of light. Nothing starts until the pictures have loaded, or 1.5 seconds have passed.
+- Every animation is under `motion-safe:`, so reduced motion shows the final state. A number counts up only when its animation starts.
+- **The scene** is `public/scenes/summit-dusk.webp` and `summit-light.webp`, which line up, with the avatar from `public/figures/` in front. Their places are utilities in `globals.css` (`picture-...`, `level-...`). On a short screen the picture gets smaller before the list scrolls.
 - **In code:** rules are in `game/questGains.ts`, the service in `services/questGains.ts`, the screens in `RewardScreens.tsx` and `ui/RewardScreen.tsx`, and the order in `Moments.tsx`.
 
 ### Identity titles and recaps (`docs/LEVEL_UNLOCKS.md`)
@@ -480,7 +482,7 @@ All built (R7.1 to R7.4).
 ### Music and sound (R12.4 in the spec)
 - **The opening song** starts on the tap of Begin the day and plays to its end over every screen. "Stop the song" ends it. It never starts again that day, because the login screen doesn't come back.
 - **Backgrounds:** outdoors on the character sheet, End the day and the Codex, with night from 7:00 PM to 5:00 AM by the device's clock. A library on the quest log and Create a quest. The other screens are quiet.
-- **Effects:** a finished quest, a level-up and an achievement, each as its own screen opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
+- **Effects:** a finished quest with its seal, a level-up with its burst of light, an achievement as its card opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
 - **Nothing before the first tap** of a visit: an effect from before it is dropped. A sound that can't load is left out, with no error.
 - **Settings** has a switch each for music, background sound and sound effects, all on at first. Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
 - Everything pauses while the app is hidden. Reduced motion doesn't change sound.
@@ -524,7 +526,7 @@ All built (R7.1 to R7.4).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
-  - **The look (R13.1):** the black book, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest. The login and reward screens keep their drawn scenes until R13.5 and R13.3.
+  - **The look (R13.1):** the black book, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest. The login screen keeps its drawn scene until R13.5.
   - **Every screen is a `Page`:** near-black vellum with the gold border, which grows with a long page. On a big screen it keeps a phone's width.
   - **On a page, things are rows, not boxes.** `Card` is a row with a thin gold line under it, and a plain `Panel` is a form or details between two lines. Only something that waits for the player gets a box (`tone="accent"`), and the choices in a dialog (`FramedCard`). `Divider` goes between two parts of a page.
   - **Titles** in gold leaf: every `h1`, and `text-gold-leaf` for others.
