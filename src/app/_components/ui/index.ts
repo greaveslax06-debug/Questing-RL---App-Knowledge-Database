@@ -33,6 +33,7 @@ export { Reason } from "./Reason";
 export { RewardScreen } from "./RewardScreen";
 export { Brazier, StreakFlame } from "./StreakFire";
 export { SafetyNote } from "./SafetyNote";
+export { Switch } from "./Switch";
 export { Tabs } from "./Tabs";
 export { Tag } from "./Tag";
 export type { TabItem } from "./Tabs";

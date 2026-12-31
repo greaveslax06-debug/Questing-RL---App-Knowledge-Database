@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TIME_ZONE_HEADER } from "@/lib/character";
 import type { ApiError, CharacterResponse, CharacterSheet, GameEvent } from "@/lib/types";
 import { detectTimeZone } from "./DayFields";
+import { sounds } from "./sounds";
 
 // What the signed-in screens share: the latest character sheet, so moving between the tabs
 // shows it at once while a fresh one loads, and whether the player is in the game, which
@@ -99,7 +100,11 @@ export function useGameState(): GameState {
 /** Placed on "/", which is both the sign-in screen and the character sheet, to say which it is. */
 export function InGame({ value }: { value: boolean }) {
   const { setInGame } = useGameState();
-  useEffect(() => setInGame(value), [setInGame, value]);
+  useEffect(() => {
+    setInGame(value);
+    // Signing out ends the opening song too.
+    if (!value) sounds.stopSong();
+  }, [setInGame, value]);
   return null;
 }
 

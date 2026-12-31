@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { AttributeTone } from "@/lib/activityArt";
 import { formatList } from "@/lib/format";
+import { momentSound, type EffectName } from "@/lib/sound";
 import type { CharacterSheet, CodexEntryView, GameEvent, LevelUnlocksView, RecapView } from "@/lib/types";
 import { useGameState } from "./GameState";
 import { RecapDetails, recapMoment } from "./Recap";
 import { CODEX_OPENS, CodexPanel, LevelUpScreen, QuestCompleteScreen } from "./RewardScreens";
+import { sounds } from "./sounds";
 import { MomentDialog, type MomentContent } from "./ui";
 
 // Moments: the quest-complete, achievement, level-up and new-skill celebrations, shown one
@@ -23,6 +25,8 @@ type LevelMoment = { key: string; levelUp: EventOf<"LEVEL_UP">; title: EventOf<"
 
 type CardMoment = MomentContent & {
   key: string;
+  /** What it plays as it opens. Most cards are silent. */
+  sound?: EffectName | null;
   recap?: RecapView;
   /** The Codex's first entry, shown in full under the lines. `after` comes below it. */
   codex?: { entry: CodexEntryView; after: string[] };
@@ -146,6 +150,7 @@ function backfillMoment(e: Extract<GameEvent, { type: "ACHIEVEMENTS_BACKFILLED" 
   const more = count - shown.length;
   return {
     key,
+    sound: momentSound(e.type),
     icon: "trophy",
     eyebrow: count === 1 ? "Achievement unlocked" : `${count} achievements unlocked`,
     title: "Your deeds are remembered",
@@ -232,6 +237,7 @@ function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock):
         return [
           {
             key,
+            sound: momentSound(e.type),
             icon: "trophy",
             eyebrow: "Achievement unlocked",
             title: e.title,
@@ -320,6 +326,14 @@ function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock):
   });
 }
 
+/** What a moment plays as it opens, or null. */
+function soundOf(moment: Moment | undefined): EffectName | null {
+  if (!moment) return null;
+  if ("quest" in moment) return momentSound(moment.quest.type);
+  if ("levelUp" in moment) return momentSound(moment.levelUp.type);
+  return moment.sound ?? null;
+}
+
 /**
  * Shows the moments in `events` one after another, then calls `onDone`. Renders nothing
  * when there are none.
@@ -346,6 +360,14 @@ export function MomentOverlay(props: {
   useEffect(() => {
     button.current?.focus();
   }, [index]);
+
+  const sound = soundOf(moment);
+  useEffect(() => {
+    if (!sound) return;
+    // A moment later, so React's double run in development plays it once.
+    const soon = setTimeout(() => sounds.playEffect(sound));
+    return () => clearTimeout(soon);
+  }, [index, sound]);
 
   if (!moment) return null;
   const last = index === moments.length - 1;

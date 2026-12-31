@@ -13,6 +13,7 @@ import { MomentOverlay } from "./Moments";
 import { EliteGuide, QuestGuide } from "./QuestGuide";
 import { WaitingRecap, useWaitingRecap } from "./Recap";
 import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
+import { sounds } from "./sounds";
 import { YesterdayQuestion } from "./YesterdayQuestion";
 import { ErrorNotice, Notice } from "./ui";
 
@@ -62,7 +63,15 @@ export function SheetScreen(props: {
   return (
     <>
       {sheet.yesterdayQuestion && <YesterdayQuestion yesterday={sheet.yesterdayQuestion} onUpdate={updateSheet} />}
-      {login && <DailyLogin sheet={sheet} onBegin={() => beginDay(sheet.gameDate)} />}
+      {login && (
+        <DailyLogin
+          sheet={sheet}
+          onBegin={() => {
+            sounds.playSong();
+            beginDay(sheet.gameDate);
+          }}
+        />
+      )}
       {!waiting && events.length > 0 && (
         <MomentOverlay
           events={withCurrentStreaks(events, [sheet.streak, ...sheet.namedStreaks])}

@@ -173,6 +173,8 @@
   --spacing-tab-bar: 5rem;
   /* The smallest thing a finger can tap comfortably: 44 pixels. */
   --spacing-touch: 2.75rem;
+  /* The button that stops the opening song, with the room around it. */
+  --spacing-song-spot: 3.75rem;
   /* The most of the screen a big moment's panel takes. It scrolls past that. */
   --spacing-reward-panel: 62dvh;
   /* Stone and metal have crisp corners. */
@@ -498,6 +500,25 @@
 /* Keeps clear of a phone's home bar. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Where the button that stops the opening song sits: above the tab bar and left of the raised Log
+   button, or in the middle at the very bottom of a dialog or full screen, which covers the bar and
+   leaves room for it (clear-of-song). */
+@utility song-spot {
+  bottom: calc(var(--spacing-tab-bar) + env(safe-area-inset-bottom) + 0.5rem);
+  justify-content: flex-start;
+
+  :root:has([aria-modal="true"]) & {
+    justify-content: center;
+    bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  }
+}
+
+@utility clear-of-song {
+  :root:has(.song-spot) & {
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing-song-spot));
+  }
 }
 
 @layer base {

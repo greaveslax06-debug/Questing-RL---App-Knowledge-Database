@@ -5,6 +5,7 @@ import Image from "next/image";
 import { formatGameDate } from "@/lib/format";
 import { streakLength } from "@/lib/streaks";
 import type { CharacterSheet, StreakView } from "@/lib/types";
+import { sounds } from "./sounds";
 import { Brazier, Button, InlineIcon, cx, type GameIconName } from "./ui";
 
 // The daily login (R11.5, round-11-art/screens/daily-login.jpg): the first visit of each game day
@@ -35,6 +36,8 @@ function fireWords({ fire, streak }: CharacterSheet): { title: string; line: str
 export function DailyLogin({ sheet, onBegin }: { sheet: CharacterSheet; onBegin: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
+  // The song starts on the tap below, so it's fetched while the player reads.
+  useEffect(() => sounds.prepareSong(), []);
   const { title, line } = fireWords(sheet);
   const running = sheet.namedStreaks.filter((s) => s.count > 0);
   return (
