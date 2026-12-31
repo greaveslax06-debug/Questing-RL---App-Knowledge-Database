@@ -46,7 +46,7 @@ export function RewardScreen({
         aria-modal="true"
         aria-labelledby="moment-title"
         aria-describedby="moment-detail"
-        className="mx-auto flex h-full max-w-md flex-col overflow-hidden pb-safe"
+        className="mx-auto flex h-full max-w-md flex-col overflow-hidden pb-safe clear-of-song"
       >
         <div className="relative min-h-0 flex-1 bg-dawn @container-size/sky">
           <Image

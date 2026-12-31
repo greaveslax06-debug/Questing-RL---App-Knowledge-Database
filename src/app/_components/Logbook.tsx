@@ -27,6 +27,7 @@ import {
 import { warningText } from "@/lib/editWarning";
 import { EDIT_CONFIRM_PARAM } from "@/lib/logs";
 import { searchActivities, type ActivityMatch } from "@/lib/search";
+import { logSound } from "@/lib/sound";
 import type {
   ActivitiesResponse,
   ActivityOption,
@@ -48,6 +49,7 @@ import { DayRecap } from "./DayRecap";
 import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtField";
 import { useGameState } from "./GameState";
 import { MomentOverlay } from "./Moments";
+import { sounds } from "./sounds";
 import { LogCard, LogsHeading } from "./LogCard";
 import { CreateOwnActivity } from "./OwnActivityForm";
 import { useFirstTime } from "./useFirstTime";
@@ -215,6 +217,8 @@ export function Logbook(props: {
           onLogged={(result, given) => {
             setChosen(null);
             setTurnInAmount(null);
+            const sound = logSound(result.log, result.events);
+            if (sound) sounds.playEffect(sound);
             applyResult(result, [], result.log ? logNotes(result.log, result.today.gameDate, given) : []);
           }}
         />

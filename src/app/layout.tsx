@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { GameStateProvider } from "./_components/GameState";
+import { SoundStage } from "./_components/Sound";
 import { TabBar } from "./_components/TabBar";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <GameStateProvider>
           {children}
           <TabBar />
+          <SoundStage />
         </GameStateProvider>
       </body>
     </html>

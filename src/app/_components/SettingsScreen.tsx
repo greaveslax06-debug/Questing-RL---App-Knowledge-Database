@@ -9,11 +9,12 @@ import { YourAvatar } from "./AvatarPicker";
 import { SleepLength, TimeField } from "./DayFields";
 import { IntakeCard, YourAnswers } from "./IntakeSettings";
 import { SheetScreen } from "./SheetScreen";
+import { SoundSettings } from "./Sound";
 import { YourActivities } from "./YourActivities";
 import { Button, Card, ErrorNotice, Panel, Reason } from "./ui";
 
-// Settings: the avatar, the player's own activities, the sleep schedule and the intake answers. The account options (signing out)
-// come from the page, because they run on the server.
+// Settings: the avatar, the player's own activities, the sleep schedule, sound and the intake answers.
+// The account options (signing out) come from the page, because they run on the server.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
 export function SettingsScreen() {
@@ -28,6 +29,7 @@ function SettingsVisit() {
           {sheet.avatar && <YourAvatar avatar={sheet.avatar} look={sheet.look} onUpdate={onUpdate} />}
           <YourActivities canCreateQuests={sheet.modifyQuests.attributeKinds.length > 0} onUpdate={onUpdate} />
           <YourDay day={sheet.day} onUpdate={onUpdate} />
+          <SoundSettings />
           {sheet.intake.complete ? <YourAnswers intake={sheet.intake} onUpdate={onUpdate} /> : <IntakeCard />}
         </div>
       )}

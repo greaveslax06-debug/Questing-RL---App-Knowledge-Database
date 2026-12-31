@@ -24,7 +24,7 @@ export function DialogCard({
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 motion-safe:animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 clear-of-song motion-safe:animate-fade-in">
       <div
         ref={ref}
         tabIndex={-1}
@@ -69,7 +69,7 @@ export function MomentDialog({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 motion-safe:animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 clear-of-song motion-safe:animate-fade-in"
       onKeyDown={(e: KeyboardEvent) => e.key === "Escape" && onAction()}
     >
       <div

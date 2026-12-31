@@ -29,9 +29,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 11 (built): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, built).
 
-**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built) and your own activities (R12.2, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026). R12.4 is music and sound. Build it only when the user says so.
+**Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
+**Later rounds. Do not build these until their round, even though other docs describe them:** the black book and the guild hall (Round 13), quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -79,6 +79,7 @@ src/server/services/catalog.ts   whose activities a query reads: the catalog's, 
 src/server/catalog/       parses and validates the catalog CSVs for the seed (pure, tested)
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
+public/sounds/            copies of round-12-sounds, which a test compares
 prisma/schema.prisma
 prisma/seed.ts
 prisma/data/activities.csv    exported from the ACTIVITY_CATALOG sheet; never edit by hand
@@ -471,6 +472,17 @@ All built (R7.1 to R7.4).
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP), with the unlock's own id as its source. Challenge Accepted unlocks the same way as the rest.
 - **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Started ones are greyed out with a slim, muted bar in their kind's theme color (`bg-progress-level` and so on) and show only the title; a tap shows the description, XP and "7/10".
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
+
+### Music and sound (R12.4 in the spec)
+- **The opening song** starts on the tap of Begin the day and plays to its end over every screen. "Stop the song" ends it. It never starts again that day, because the login screen doesn't come back.
+- **Backgrounds:** outdoors on the character sheet, End the day and the Codex, with night from 7:00 PM to 5:00 AM by the device's clock. A library on the quest log and Create a quest. The other screens are quiet.
+- **Effects:** a finished quest, a level-up and an achievement, each as its own screen opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
+- **Nothing before the first tap** of a visit: an effect from before it is dropped. A sound that can't load is left out, with no error.
+- **Settings** has a switch each for music, background sound and sound effects, all on at first. Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
+- Everything pauses while the app is hidden. Reduced motion doesn't change sound.
+- **Files** play at full volume, as they are. A new one goes in `round-12-sounds/` with its source and license in the README, then in `public/sounds/`.
+- A dialog or full screen needs `clear-of-song`, which leaves room for the Stop button.
+- **In code:** what plays when is in `lib/sound.ts`, the player in `lib/soundPlayer.ts` (Web Audio, tested with a stand-in), the app's one player in `sounds.ts`, and the Stop button and switches in `Sound.tsx`.
 
 ## Catalog data
 
