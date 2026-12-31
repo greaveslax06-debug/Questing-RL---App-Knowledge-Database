@@ -91,8 +91,10 @@ async function main() {
 
   // Rows in the database that the exports no longer list are left alone (history may
   // point at them). Retire an activity by setting active to FALSE in the sheet instead.
+  // Activities players created aren't the catalog's, so they're never counted here.
+  const catalogOnly = { ownActivityId: null };
   const csvCodes = new Set(activities.map((a) => a.code));
-  const extra = (await prisma.activity.findMany({ select: { code: true } })).filter(
+  const extra = (await prisma.activity.findMany({ where: catalogOnly, select: { code: true } })).filter(
     (a) => !csvCodes.has(a.code),
   );
   if (extra.length > 0) {
@@ -105,8 +107,8 @@ async function main() {
 
   const [skillCount, activityCount, activeCount, lineCount, achievementCount] = await Promise.all([
     prisma.skill.count(),
-    prisma.activity.count(),
-    prisma.activity.count({ where: { active: true } }),
+    prisma.activity.count({ where: catalogOnly }),
+    prisma.activity.count({ where: { active: true, ...catalogOnly } }),
     prisma.mentorLine.count(),
     prisma.achievement.count(),
   ]);

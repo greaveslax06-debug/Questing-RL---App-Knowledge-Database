@@ -43,6 +43,9 @@ export type QuestActivity = {
   /** CHOSEN waits until the player has chosen the activity once (chosenGroups). */
   randomPool: "EVERYONE" | "CHOSEN";
   active: boolean;
+  /** Set for an activity the player created (ownActivities.ts), with the activity group it copies, if any. */
+  ownActivityId?: string | null;
+  likeGroup?: string | null;
 };
 
 export type MentorLineRef = { id: string; category: string; status: string };
@@ -81,10 +84,13 @@ function isStandardQuestActivity(a: QuestActivity): boolean {
   return canChangeInto(a) && a.intensity === "LIGHT" && a.questKinds.includes("STANDARD");
 }
 
-/** Whether a card can be changed into an activity: any active one except sleep and naps. */
-export function canChangeInto(a: Pick<QuestActivity, "active" | "activityGroup">): boolean {
+/**
+ * Whether a card can be changed into an activity: any active one except sleep and naps, or a player's own
+ * copy of a nap.
+ */
+export function canChangeInto(a: Pick<QuestActivity, "active" | "activityGroup" | "likeGroup">): boolean {
   const never = STANDARD_QUESTS.neverQuestGroups as readonly string[];
-  return a.active && !never.includes(a.activityGroup);
+  return a.active && !never.includes(a.likeGroup ?? a.activityGroup);
 }
 
 /** Standard quest activities for skills in the player's skill slots. */
@@ -133,11 +139,12 @@ export function inDealOrder(
   return { eligible, fallbacks: [sameCategory, rest] };
 }
 
-/** Where an offer's cards come from: the usual draw, or an attribute or skill the player tapped. */
+/** Where an offer's cards come from: the usual draw, what the player tapped, or their own activity. */
 export type CardSource =
   | { kind: "RANDOM" }
   | { kind: "ATTRIBUTE"; attribute: BuiltAttribute }
-  | { kind: "SKILL"; skillId: string };
+  | { kind: "SKILL"; skillId: string }
+  | { kind: "OWN"; ownActivityId: string };
 
 /** One version of an activity, on a card or in an active quest. */
 export type VersionRef = Pick<QuestActivity, "code" | "activityGroup">;
@@ -165,6 +172,8 @@ export type CardCandidates = {
  *   slot's just completed activity and without activities that wait to be chosen.
  * - Attribute: activities that raise it. Only the ones that wait to be chosen are left out.
  * - Skill: activities that train it, all of them, for a flat reward.
+ * - Own: the activity the player created, for a flat reward. Nothing else ever deals it, because its
+ *   rows have no quest types.
  *
  * An activity in an active quest isn't dealt in any version. One on an open card isn't either,
  * except as another version when an attribute or a skill runs short (decided 12/24/2026).
@@ -198,6 +207,15 @@ export function cardCandidates(
     return {
       ...standardQuestCandidates(catalog.filter(canDeal), slottedSkillIds, slottedCategories, params.fullPools),
       excludedGroups: new Set([...groupsInUse, ...params.justCompleted]),
+    };
+  }
+
+  if (source.kind === "OWN") {
+    const isIt = (a: QuestActivity) => a.ownActivityId === source.ownActivityId && a.intensity === "LIGHT";
+    return {
+      eligible: catalog.filter((a) => isIt(a) && canChangeInto(a)),
+      excludedGroups: new Set(groupsInUse),
+      flatXp: STANDARD_QUESTS.flatXp,
     };
   }
 
@@ -587,8 +605,12 @@ export function isQuestStale(params: {
  * - Same activity, versions differ by KIND: the same version or a heavier one.
  * - Another activity: only for MINUTES or HOURS objectives, with the same skill, the
  *   same unit and an intensity_score at least as high.
+ * - An activity the player created: only its own logs, whatever it was changed to since, in the same
+ *   unit. They count toward no other quest (docs/ACTIVITY_CATALOG.md, Your Own Activities).
  */
 export function logCountsToward(objective: QuestActivity, log: QuestActivity): boolean {
+  const own = objective.ownActivityId ?? null;
+  if (own !== null || (log.ownActivityId ?? null) !== null) return log.ownActivityId === own && log.unit === objective.unit;
   if (log.activityGroup === objective.activityGroup) {
     if (objective.versionsDifferBy === "AMOUNT") return true;
     return INTENSITY_RANK[log.intensity] >= INTENSITY_RANK[objective.intensity];

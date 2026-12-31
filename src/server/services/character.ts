@@ -22,6 +22,7 @@ import { calendarDateIn, type GameDate } from "@/server/game/gameDay";
 import { NO_ANSWERS, changeIntake } from "@/server/game/intake";
 import { nextSwapOn } from "@/server/game/skillSwaps";
 import { canModifyQuests, eliteQuestSlots, hasSkillUpkeep, hasStatusEffects, nextLevelUnlock, openCodexEntries } from "@/server/game/slots";
+import { CATALOG_ONLY } from "@/server/services/catalog";
 import { DAY_CLOCK_SELECT, dayClock, dayState, gameDateFromDb, gameDateToDb, isDayEnded, pastDayId, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
@@ -63,7 +64,7 @@ import { settleTitleAndRecap, titleAndRecapsView } from "@/server/services/title
 import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server/services/attributes";
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
-import { artOf, type ActivityArt } from "@/lib/activityArt";
+import { artOf } from "@/lib/activityArt";
 import { shownActivity } from "@/lib/format";
 import type {
   ActiveEliteQuestView,
@@ -318,6 +319,7 @@ export async function getCharacterSheet(
             },
           },
           sourceSkill: { select: { name: true } },
+          sourceOwnActivity: { select: { name: true } },
         },
       },
       quests: {
@@ -417,7 +419,7 @@ export async function getCharacterSheet(
     modifyUnlocked ? questKindsToCreate({ has, open: openSlots }) : [];
   const slottedActivities = (
     await prisma.activity.findMany({
-      where: { active: true, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
+      where: { active: true, ...CATALOG_ONLY, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
       include: { skill: { select: { name: true } } },
     })
   ).map(toQuestActivity);
@@ -610,6 +612,7 @@ type OfferRow = Prisma.QuestOfferGetPayload<{
       };
     };
     sourceSkill: { select: { name: true } };
+    sourceOwnActivity: { select: { name: true } };
   };
 }>;
 
@@ -623,7 +626,7 @@ export function rerollsLeft(
   return slotRerollsLeft(row ? { gameDate: gameDateFromDb(row.gameDate), count: row.used } : null, today);
 }
 
-/** The attribute or skill an offer was created from, or null for a Random one. */
+/** What an offer was created from, or null for a Random one. */
 function sourceView(offer: OfferRow): CreatedOfferView["source"] | null {
   const source = offerSource(offer);
   switch (source.kind) {
@@ -633,6 +636,8 @@ function sourceView(offer: OfferRow): CreatedOfferView["source"] | null {
       return { kind: "ATTRIBUTE", id: source.attribute, name: ATTRIBUTE_INFO[source.attribute].name };
     case "SKILL":
       return { kind: "SKILL", id: source.skillId, name: offer.sourceSkill?.name ?? "" };
+    case "OWN":
+      return { kind: "OWN", id: source.ownActivityId, name: offer.sourceOwnActivity?.name ?? "" };
   }
 }
 
@@ -724,13 +729,14 @@ async function upgradeOfferView(
           versionsDifferBy: true,
           safetyNote: true,
           activityGroup: true,
+          likeGroup: true,
           specialization: true,
           attribute: true,
         },
       })
     : [];
   const ask = (
-    activity: Parameters<typeof shownActivity>[0] & ActivityArt & { safetyNote: string | null },
+    activity: Parameters<typeof shownActivity>[0] & Parameters<typeof artOf>[0] & { safetyNote: string | null },
     { targetAmount, sessions }: { targetAmount: number; sessions: number | null },
   ): QuestAskView => ({
     art: artOf(activity),
@@ -824,7 +830,7 @@ async function completedQuests(characterId: string): Promise<CompletedQuestView[
     where: { characterId, status: "COMPLETED" },
     orderBy: { completedAt: "desc" },
     take: COMPLETED_QUESTS_SHOWN,
-    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true } } } } },
+    include: { objectives: { orderBy: OBJECTIVE_ORDER, include: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, likeGroup: true, specialization: true, attribute: true } } } } },
   });
   const paid = await questXpPaid(prisma, characterId, quests.map((q) => q.id));
   return quests.map((q) => ({

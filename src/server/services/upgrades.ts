@@ -13,6 +13,7 @@ import {
   standardUpgrade,
   type UpgradeRarity,
 } from "@/server/game/upgrades";
+import { visibleTo } from "@/server/services/catalog";
 import { loadChosen, toQuestActivity } from "@/server/services/offers";
 import type { Tx } from "@/server/services/tx";
 
@@ -39,9 +40,16 @@ async function loadSlotCap(db: Db, characterId: string, { kind, slotIndex }: Que
   );
 }
 
-async function loadCatalog(db: Db): Promise<{ catalog: EliteActivity[]; idByCode: Map<string, string> }> {
+async function loadCatalog(
+  db: Db,
+  characterId: string,
+): Promise<{ catalog: EliteActivity[]; idByCode: Map<string, string> }> {
   // Stable order, so the rng alone decides the related activities.
-  const rows = await db.activity.findMany({ include: { skill: { select: { name: true } } }, orderBy: { code: "asc" } });
+  const rows = await db.activity.findMany({
+    where: visibleTo(characterId),
+    include: { skill: { select: { name: true } } },
+    orderBy: { code: "asc" },
+  });
   return { catalog: rows.map(toQuestActivity), idByCode: new Map(rows.map((a) => [a.code, a.id])) };
 }
 
@@ -99,7 +107,7 @@ export async function rollQuestUpgrade(
   const { characterId, level, slot, asked, modified, exerciseLimitation, now, rng } = params;
   const rarity = rollUpgrade({ level, modified, rng });
   if (!rarity) return null;
-  const [{ catalog }, cap] = await Promise.all([loadCatalog(tx), loadSlotCap(tx, characterId, slot)]);
+  const [{ catalog }, cap] = await Promise.all([loadCatalog(tx, characterId), loadSlotCap(tx, characterId, slot)]);
   let related: string[] = [];
   if (slot.kind === "ELITE") {
     const slots = await tx.skillSlot.findMany({ where: { characterId }, select: { skillId: true } });
@@ -132,7 +140,7 @@ export async function waitingUpgrade(
   const { characterId, exerciseLimitation, quest } = params;
   const { kind, upgradeOffer, upgradeRelated, objectives } = quest;
   if (upgradeOffer === null || upgradeOffer === "COMMON") return null;
-  const [{ catalog, idByCode }, cap] = await Promise.all([loadCatalog(db), loadSlotCap(db, characterId, quest)]);
+  const [{ catalog, idByCode }, cap] = await Promise.all([loadCatalog(db, characterId), loadSlotCap(db, characterId, quest)]);
   const [{ activity, targetAmount }] = objectives;
   const upgrade = bestUpgrade({
     kind,

@@ -135,7 +135,7 @@ export function ModifyCard(props: {
       ) : (
         <>
           <div className="flex items-center gap-3">
-            <ActivityBadge art={activity} />
+            <ActivityBadge art={activity.art} />
             <p className="min-w-0 flex-1">
               <span className="block font-semibold">{isElite ? shownName(activity) : activityBaseName(activity.name)}</span>
               <span className="text-sm text-quiet">
@@ -290,7 +290,7 @@ function ActivityFinder(props: {
           {groupActivities(listed).sort(byLabel).map((g) => (
             <li key={g.group}>
               <RowButton onClick={() => props.onPick(g.versions)}>
-                <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
+                <ActivityName art={g.versions[0].art}>{g.label}</ActivityName>
                 <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
               </RowButton>
             </li>

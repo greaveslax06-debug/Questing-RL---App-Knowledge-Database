@@ -101,6 +101,8 @@ const PHYSICAL = {
     { category: { in: [...ACTIVE_DAY.categories] } },
     { specialization: { in: [...ACTIVE_DAY.specializations] } },
     { activityGroup: { in: [...ACTIVE_DAY.activityGroups] } },
+    { likeGroup: { in: [...ACTIVE_DAY.activityGroups] } },
+    { ownActivityId: { not: null }, likeGroup: null, skill: { name: { in: [...ACTIVE_DAY.ownSkills] } } },
   ],
 } satisfies Prisma.ActivityWhereInput;
 

@@ -3,6 +3,7 @@ import { prisma } from "@/server/db";
 import { CATEGORIES } from "@/lib/categories";
 import type { InterestsByCategory, SkillsByCategory } from "@/lib/types";
 import type { GameDate } from "@/server/game/gameDay";
+import { CATALOG_ONLY } from "@/server/services/catalog";
 import { suggestSkills, suggestionsFrom } from "@/server/game/skillSwaps";
 import { gameDateToDb } from "@/server/services/day";
 import type { Tx } from "@/server/services/tx";
@@ -29,7 +30,7 @@ export async function listSkillsByCategory(): Promise<SkillsByCategory> {
  */
 export async function listInterests(): Promise<InterestsByCategory> {
   const rows = await prisma.activity.findMany({
-    where: { active: true },
+    where: { active: true, ...CATALOG_ONLY },
     distinct: ["specialization", "skillId"],
     select: { category: true, specialization: true, skill: { select: { id: true, name: true } } },
     orderBy: [{ specialization: "asc" }, { skill: { name: "asc" } }],
@@ -74,7 +75,7 @@ export async function suggestedSkills(
 /** Every specialization a player can pick as an interest. */
 export async function interestNames(db: Pick<Tx, "activity">): Promise<Set<string>> {
   const rows = await db.activity.findMany({
-    where: { active: true },
+    where: { active: true, ...CATALOG_ONLY },
     distinct: ["specialization"],
     select: { specialization: true },
   });

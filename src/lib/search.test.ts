@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openingVersion } from "./activities";
 import { catalogOptions } from "./catalogOptions.fixture";
-import { searchActivities, searchSkillsByActivity } from "./search";
+import { closeMatches, searchActivities, searchSkillsByActivity } from "./search";
 import type { ActivityOption } from "./types";
 
 function act(name: string, skillName: string, aliases: string[] = [], specialization = "Sports"): ActivityOption {
@@ -24,6 +24,8 @@ function act(name: string, skillName: string, aliases: string[] = [], specializa
     attribute: "DEX",
     canBeQuest: true,
     elite: null,
+    own: false,
+    art: { activityGroup: name, specialization, attribute: "DEX" },
   };
 }
 
@@ -128,5 +130,33 @@ describe("TC-STREAK-014: Gym is now Weight training (R12.1)", () => {
     for (const words of ["gym", "gym session", "gym workout", "light gym session", "heavy gym session"]) {
       expect(searchActivities(catalogOptions(), words)[0].activity.label, words).toBe("Weight training");
     }
+  });
+});
+
+describe("TC-OWN-001: close matches come first (R12.2)", () => {
+  const close = (name: string) => closeMatches(catalogOptions(), name).map((m) => m.activity.label);
+
+  it("finds activities by a word in the name, however it ends", () => {
+    expect(close("Trail jogging")).toContain("Run");
+    expect(close("Morning swim club")).toContain("Swim");
+    expect(close("tennis")[0]).toBe("Tennis");
+  });
+
+  it("lists each activity once, and a few at most", () => {
+    const labels = close("strength workout and light stretching walk");
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels.length).toBeLessThanOrEqual(6);
+  });
+
+  it("finds nothing for a name that's like nothing, or empty", () => {
+    expect(close("Zzyzx")).toEqual([]);
+    expect(close("")).toEqual([]);
+  });
+
+  it("finds an own activity in any language, with or without its accents", () => {
+    const own = { ...act("Pétanque", "Golf"), own: true };
+    const katana = { ...act("居合道", "Golf"), own: true };
+    expect(searchActivities([own, katana], "petanque")).toHaveLength(1);
+    expect(searchActivities([own, katana], "居合")).toHaveLength(1);
   });
 });

@@ -196,6 +196,7 @@ model Character {
   recaps          LevelRecap[]
   focusQuests     FocusQuest[]
   skillStays      SkillStay[]
+  ownActivities   OwnActivity[]
 }
 
 // A quest the player chose as part of a game day's focus (docs/LEVEL_UNLOCKS.md, Daily Focus).
@@ -434,6 +435,7 @@ model Skill {
   characters CharacterSkill[]
   offers     QuestOffer[]
   stays      SkillStay[]
+  ownActivities OwnActivity[]
 }
 
 // One row per activity version (408 rows: 136 groups x Light, Moderate, Heavy).
@@ -465,8 +467,14 @@ model Activity {
   defaultQuickPick Boolean          @default(false)
   active           Boolean          @default(true) // False = retired: can't be logged or dealt, history stays
   effectRules      Json             @default("[]") // The buffs and debuffs a log can earn: EffectRule[] in src/server/game/effects.ts
+  // Set for an activity a player created (OwnActivity), which only they can see. Null for the catalog's:
+  // every query that lists or finds activities says whose it wants (services/catalog.ts).
+  ownActivityId    String?
+  // The activity group it copies, which it shares its daily limit with. Null for standard amounts.
+  likeGroup        String?
 
   skill      Skill            @relation(fields: [skillId], references: [id])
+  ownActivity OwnActivity?    @relation(fields: [ownActivityId], references: [id], onDelete: Cascade)
   logs       ActivityLog[]
   cards      QuestCard[]
   changedCards QuestCard[] @relation("ChangedCards")
@@ -476,6 +484,39 @@ model Activity {
 
   @@index([skillId])
   @@index([activityGroup])
+  @@index([ownActivityId])
+}
+
+// How an activity a player created compares with the one it's like.
+enum OwnDifficulty {
+  EASIER
+  SAME
+  HARDER
+}
+
+// An activity a player created (docs/ACTIVITY_CATALOG.md, Your Own Activities). Its Light, Moderate and
+// Heavy versions are Activity rows, so logs and quests treat it like any other. A new match, skill or
+// difficulty makes new rows, in an activity group of their own, and retires the ones before, so every
+// log keeps what it was worth when it was made. A new name goes on all of them.
+model OwnActivity {
+  id          String        @id @default(cuid())
+  characterId String
+  name        String
+  // The name in lower case while the player has it, null once it's deleted. Two can't share a name.
+  nameKey     String?
+  likeGroup   String?       // The activity group it copies, or null for standard amounts
+  difficulty  OwnDifficulty @default(SAME)
+  skillId     String
+  edition     Int           @default(1) // Which set of rows is the current one
+  createdAt   DateTime      @default(now())
+  deletedAt   DateTime?
+
+  character Character    @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  skill     Skill        @relation(fields: [skillId], references: [id])
+  versions  Activity[]
+  offers    QuestOffer[]
+
+  @@unique([characterId, nameKey])
 }
 
 // Flavor text for quest cards (MentorLines tab). Placeholders for now.
@@ -691,6 +732,7 @@ enum OfferSource {
   RANDOM
   ATTRIBUTE // From an attribute the player tapped, in sourceAttribute
   SKILL     // From a skill the player tapped, in sourceSkillId
+  OWN       // For an activity the player created, in sourceOwnActivityId
 }
 
 // The cards dealt for one empty slot. Saved so reopening the app shows the same cards.
@@ -708,6 +750,7 @@ model QuestOffer {
   source          OfferSource @default(RANDOM)
   sourceAttribute Attribute?
   sourceSkillId   String?
+  sourceOwnActivityId String?
   // The game date it was dealt on, or last got fresh cards on.
   gameDate    DateTime    @db.Date
   createdAt   DateTime    @default(now())
@@ -715,6 +758,7 @@ model QuestOffer {
 
   character   Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
   sourceSkill Skill?      @relation(fields: [sourceSkillId], references: [id])
+  sourceOwnActivity OwnActivity? @relation(fields: [sourceOwnActivityId], references: [id], onDelete: Cascade)
   cards       QuestCard[]
 
   @@index([characterId, status])

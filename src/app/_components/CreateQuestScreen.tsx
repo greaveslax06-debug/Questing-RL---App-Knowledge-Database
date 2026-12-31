@@ -9,7 +9,7 @@ import { COULD_NOT_REACH, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
 import { Button, Notice, Panel, Reason, Tag, buttonClass } from "./ui";
 
-// Create a quest for an attribute or a skill (docs/QUEST_SYSTEM.md, Getting cards). Opening the
+// Create a quest for an attribute, a skill or an activity of the player's own (docs/QUEST_SYSTEM.md, Getting cards). Opening the
 // screen asks the server for its cards: the ones already there, or new ones when there are none.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit fresh. */
@@ -77,7 +77,7 @@ function CreateQuest(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asks, onUpdate]);
 
-  const id = "skillId" in wanted ? wanted.skillId : wanted.attribute;
+  const id = "skillId" in wanted ? wanted.skillId : "ownActivityId" in wanted ? wanted.ownActivityId : wanted.attribute;
   const isElite = wanted.kind === "ELITE";
   const offer = sheet.createdOffers.find((o) => o.kind === wanted.kind && o.source.id === id);
   const name =

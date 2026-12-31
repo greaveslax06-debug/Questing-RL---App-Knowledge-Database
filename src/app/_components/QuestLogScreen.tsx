@@ -233,7 +233,7 @@ function SlotRow(props: { slot: LogSlot; created: boolean; selected: boolean; on
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span
               className={cx(
-                "text-lg font-medium leading-snug",
+                "min-w-0 text-lg font-medium leading-snug",
                 rarity === null ? "text-quiet" : rarity !== "COMMON" && RARITY_TEXT[rarity],
               )}
             >

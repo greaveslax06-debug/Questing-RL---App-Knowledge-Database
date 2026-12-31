@@ -243,6 +243,25 @@ export const LOGGING = {
   afternoonMinutes: 15 * 60,
 } as const;
 
+/** docs/ACTIVITY_CATALOG.md, Your Own Activities (R12.2). */
+export const OWN_ACTIVITIES = {
+  /** How many a player can have at a time. */
+  max: 10,
+  /** How much less a harder copy needs, and how much more an easier one. */
+  amountChangePercent: 25,
+  /** A copy's minutes round to the nearest 5. */
+  minutesStep: 5,
+  /** For one that's like nothing in the catalog. The XP is what every activity pays (a test checks it). */
+  standard: {
+    maxAmountPerLog: 240,
+    versions: [
+      { intensity: "LIGHT", minutes: 15, characterXp: 2, skillXp: 5, attributePoints: 1 },
+      { intensity: "MODERATE", minutes: 30, characterXp: 3, skillXp: 10, attributePoints: 2 },
+      { intensity: "HEAVY", minutes: 60, characterXp: 5, skillXp: 20, attributePoints: 3 },
+    ],
+  },
+} as const;
+
 /**
  * The attributes, by their catalog code (docs/ATTRIBUTES.md). Vitality (VIT) is on hold:
  * its activities earn no attribute points, but still belong to the Recovery pool.
@@ -603,6 +622,8 @@ export const ACTIVE_DAY = {
   categories: ["FITNESS"],
   specializations: ["Sports"],
   activityGroups: ["HOB_CAMP", "HOB_GARDEN", "HOB_PADDLE"],
+  /** For a player's own activity with standard amounts, which has no activity to go by. */
+  ownSkills: ["Camping", "Gardening", "Paddling"],
 } as const;
 
 /** Every streak, in the order they're shown. */

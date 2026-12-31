@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseActivities } from "../server/catalog/catalog";
 import { parseCsv } from "../server/catalog/csv";
 import { versionStarts } from "../server/game/versions";
+import { artOf } from "./activityArt";
 import type { ActivityOption } from "./types";
 
 /** The real catalog as the app gets it, for tests: active activities, Light to Heavy. */
@@ -16,5 +17,7 @@ export function catalogOptions(): ActivityOption[] {
     loggable: true,
     canBeQuest: true,
     elite: null,
+    own: false,
+    art: artOf({ ...a, likeGroup: null }),
   }));
 }

@@ -236,9 +236,13 @@ export async function undoShortQuests(
   }
 
   const results: UndoneQuest[] = [];
-  for (const { questId, outcome } of undone) {
+  for (const { questId, outcome: settled } of undone) {
     const quest = quests.find((q) => q.id === questId)!;
     const { kind, slotIndex } = quest;
+    // A quest for the player's own activity has nothing to return to once that's been deleted, or
+    // changed into something it can't be a quest for (services/ownActivities.ts). It closes instead.
+    const { ownActivityId, active } = quest.objectives[0].activity;
+    const outcome = settled === "RETURNS" && ownActivityId !== null && !active ? "SLOT_TAKEN" : settled;
     if (outcome === "RETURNS") {
       await tx.questOffer.updateMany({
         where: { characterId, kind, slotIndex, status: "OPEN" },
