@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 // Lets the tab bar's background reach the bottom edge of phones with a home bar.
-export const viewport: Viewport = { viewportFit: "cover", colorScheme: "dark", themeColor: "#0a1220" };
+export const viewport: Viewport = { viewportFit: "cover", colorScheme: "dark", themeColor: "#0b0a0a" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -104,6 +104,7 @@ export async function loadAchievementsView(db: Db, characterId: string, level: n
       description: p.description,
       xpReward: p.xpReward,
       progressKind: p.progressKind,
+      category: p.category,
       current: p.current,
       target: p.target,
     })),

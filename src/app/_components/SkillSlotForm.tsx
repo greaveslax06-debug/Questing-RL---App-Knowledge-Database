@@ -55,7 +55,7 @@ function ChooseSkill(props: {
   const toggle = (id: string, name: string) => onPick(picked === id ? null : { id, name });
   return (
     <Panel className="flex flex-col gap-3">
-      <p className="font-semibold">{props.title}</p>
+      <p className="text-lg font-semibold">{props.title}</p>
       {skillSlots.suggested.length > 0 && (
         <div role="group" aria-label="Suggested skills" className="flex flex-col gap-2">
           <p className="text-sm font-semibold">You&apos;ve been practicing these</p>
@@ -156,8 +156,14 @@ export function SwapOption({ skill, disabled, onSwap }: { skill: SkillSlotView; 
     return <p className="text-center text-sm text-balance text-quiet">You can swap this slot again on {formatGameDate(skill.nextSwapOn)}.</p>;
   }
   return (
-    <Button variant="secondary" onClick={onSwap} disabled={disabled} className="w-full text-sm">
-      Swap {skill.name} for another skill
+    <Button
+      variant="secondary"
+      onClick={onSwap}
+      disabled={disabled}
+      aria-label={`Swap ${skill.name} for another skill`}
+      className="w-full"
+    >
+      Swap skill
     </Button>
   );
 }

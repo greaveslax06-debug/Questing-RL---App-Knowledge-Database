@@ -3,6 +3,7 @@
 // more of it. One that's like nothing in the catalog has standard amounts. The player never sets
 // XP, amounts or limits.
 
+import type { ActivityArt } from "@/lib/activityArt";
 import { activityBaseName } from "@/lib/format";
 import { canTrainByStandard, type OwnDifficulty } from "@/lib/ownActivities";
 import { OWN_ACTIVITIES, type Attribute } from "./config";
@@ -95,7 +96,10 @@ export function copyVersions(params: {
 }
 
 /** The attribute most of a skill's activities train. On a tie, the activity named after the skill decides. */
-export function skillAttribute(skillName: string, activities: readonly CatalogVersion[]): Attribute {
+export function skillAttribute(
+  skillName: string,
+  activities: readonly Pick<CatalogVersion, "name" | "intensity" | "attribute">[],
+): Attribute {
   // Each activity counts once. In order of name, so the answer never depends on the database.
   const light = activities.filter((a) => a.intensity === "LIGHT").sort((a, b) => a.name.localeCompare(b.name));
   const counts = new Map<Attribute, number>();
@@ -103,6 +107,22 @@ export function skillAttribute(skillName: string, activities: readonly CatalogVe
   const most = Math.max(...counts.values());
   const tied = light.filter((a) => counts.get(a.attribute) === most);
   return (tied.find((a) => activityBaseName(a.name) === skillName) ?? tied[0]).attribute;
+}
+
+/**
+ * What a skill's icon is picked from: its own activity's when it has only one, or else its
+ * specialization's, in the color of the attribute most of its activities train.
+ */
+export function skillArt(
+  skill: { name: string; specialization: string },
+  activities: readonly Pick<CatalogVersion, "name" | "intensity" | "attribute" | "activityGroup">[],
+): ActivityArt {
+  const groups = new Set(activities.map((a) => a.activityGroup));
+  return {
+    activityGroup: groups.size === 1 ? [...groups][0] : "",
+    specialization: skill.specialization,
+    attribute: activities.length > 0 ? skillAttribute(skill.name, activities) : "",
+  };
 }
 
 /** The versions of an activity that's like nothing in the catalog, from the skill's active activities. */

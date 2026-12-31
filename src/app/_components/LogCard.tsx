@@ -1,9 +1,9 @@
 import { formatClock, formatPoints, logLine } from "@/lib/format";
 import { paidLessLines } from "@/lib/paidLess";
 import type { LogAttributeView, LogView } from "@/lib/types";
-import { ActivityBadge, AttributeIcon, Card, GameIcon, ProgressBar, Reason, attributeBarTone, cx, toneClass } from "./ui";
+import { ActivityBadge, AttributeIcon, Card, GameIcon, ProgressBar, Reason, attributeBarTone, cx } from "./ui";
 
-// Logged activities as cards (R11.2): what each one built, and no XP. The day's XP from logs shows
+// Logged activities, one row each (R11.2, R13.1): what each one built, and no XP. The day's XP from logs shows
 // once, beside the heading, with why any of them paid less.
 
 /** The heading over a day's logs, with their XP. Without `xp`, it's only a heading. */
@@ -21,12 +21,12 @@ export function LogsHeading(props: {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <Heading className={cx("min-w-0 font-semibold", props.inRecap ? "text-lg" : "text-2xl")}>{props.title}</Heading>
+        <Heading className={cx("min-w-0 font-semibold", props.inRecap ? "text-lg" : "text-xl")}>{props.title}</Heading>
         {props.xp !== undefined && props.logs.length > 0 && (
           <p
             className={cx(
-              "shrink-0 font-display font-bold text-gain-glow motion-safe:animate-gain-glow",
-              props.inRecap ? "text-xl" : "text-3xl",
+              "shrink-0 font-display font-bold text-good",
+              props.inRecap ? "text-xl" : "text-2xl",
             )}
           >
             <span className="sr-only">Your logs gave </span>+{props.xp} XP
@@ -65,7 +65,7 @@ export function LogCard({ log, onEdit }: { log: LogView; onEdit?: () => void }) 
       </span>
     </>
   );
-  const layout = "flex w-full items-center gap-3 p-3 text-left";
+  const layout = "flex w-full items-center gap-3 py-3 text-left";
   return (
     <Card as="li" padding="none">
       {onEdit ? (
@@ -80,14 +80,14 @@ export function LogCard({ log, onEdit }: { log: LogView; onEdit?: () => void }) 
   );
 }
 
-/** "Dexterity +1.2", and the attribute's bar as the log left it, with what it added in cream. */
+/** "Dexterity +1.2", and the attribute's bar as the log left it, with what it added in a cream light. */
 function Built({ attribute, gain }: { attribute: string; gain: LogAttributeView }) {
   const { name, added, pointsIntoLevel, pointsForNextLevel, newInLevel } = gain;
   const percentOf = (points: number) => (pointsForNextLevel === null ? 0 : (points / pointsForNextLevel) * 100);
   return (
     <>
-      <span className={cx("flex items-center gap-2 text-tone", toneClass(attribute), added > 0 && "font-semibold")}>
-        <AttributeIcon attribute={attribute} />
+      <span className="flex items-center gap-1.5 text-quiet">
+        <AttributeIcon attribute={attribute} className="size-4" />
         {added > 0 ? `${name} +${formatPoints(added)}` : `${name} has done enough for the day`}
       </span>
       <ProgressBar
@@ -97,6 +97,7 @@ function Built({ attribute, gain }: { attribute: string; gain: LogAttributeView 
         percent={pointsForNextLevel === null ? 100 : percentOf(pointsIntoLevel)}
         newPercent={percentOf(newInLevel)}
         tone={attributeBarTone(attribute)}
+        slim
       />
     </>
   );

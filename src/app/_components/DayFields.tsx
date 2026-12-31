@@ -38,13 +38,15 @@ export function SleepLength({ bedtime, wakeTime }: { bedtime: string; wakeTime: 
 
 export function TimeField(props: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex flex-1 flex-col gap-1">
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
       <label htmlFor={props.id} className="text-sm">
         {props.label}
       </label>
       <Input
         id={props.id}
         type="time"
+        size="sm"
+        className="w-full"
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
       />

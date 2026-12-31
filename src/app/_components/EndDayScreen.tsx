@@ -117,7 +117,7 @@ function LogoutLog(props: {
           answer={answer}
           recapOf={ending ?? today.gameDate}
         >
-          <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
+          <Panel as="section" tone="accent" className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
             <p className="text-sm text-quiet">Nothing more to add? That&apos;s fine.</p>
             <ErrorNotice>{error}</ErrorNotice>
@@ -164,7 +164,7 @@ function CloseSummary({ close }: { close: DayCloseView }) {
         <h1 className="text-4xl font-bold">The day is done</h1>
       </header>
 
-      <dl className="flex flex-col gap-3">
+      <dl className="flex flex-col">
         <CloseRow icon="sparkle" label="XP earned" value={`${close.xpEarned} XP`} />
         <CloseRow icon="scroll" label="Quests completed" value={String(quests.length)}>
           {quests.length > 0 && quests.map((q) => q.activityName).join(", ")}

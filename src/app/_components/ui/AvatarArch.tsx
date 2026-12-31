@@ -2,7 +2,7 @@ import Image from "next/image";
 import { AVATAR_DESCRIPTIONS, avatarSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
 import { cx } from "./cx";
 
-// The avatar and the gold arch it stands in (R11.3, round-11-art/scenes/character-arch.svg).
+// The avatar and the gold arch it stands in (R11.3).
 
 /** One avatar's drawing, as wide as what holds it. */
 export function AvatarImage({ avatar, look, decorative = false }: { avatar: Avatar; look: AvatarLook; decorative?: boolean }) {
@@ -32,14 +32,14 @@ export function AvatarArch(props: { avatar: Avatar | null; look: AvatarLook; sha
           d="M6 334V84C6 40 36 14 73 5c37 9 67 35 67 79v250Z"
           strokeWidth="3"
           vectorEffect="non-scaling-stroke"
-          className={cx("stroke-frame", tall ? "fill-surface" : "fill-arch")}
+          className={cx("stroke-gilding", tall ? "fill-background" : "fill-arch")}
         />
         {tall && (
           <path
             d="M13 327V86c0-38 26-61 60-70 34 9 60 32 60 70v241Z"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
-            className="fill-arch stroke-frame-inner"
+            className="fill-arch stroke-frame"
           />
         )}
         <path d="M73 30 28 327h90Z" className="fill-arch-light" />

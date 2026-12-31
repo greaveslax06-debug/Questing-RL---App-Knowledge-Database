@@ -25,7 +25,7 @@ function SettingsVisit() {
   return (
     <SheetScreen loading="Finding your settings…">
       {(sheet, onUpdate) => (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
           {sheet.avatar && <YourAvatar avatar={sheet.avatar} look={sheet.look} onUpdate={onUpdate} />}
           <YourActivities canCreateQuests={sheet.modifyQuests.attributeKinds.length > 0} onUpdate={onUpdate} />
           <YourDay day={sheet.day} onUpdate={onUpdate} />
@@ -119,7 +119,7 @@ function SleepEditor(props: {
       <Reason why="Your day always begins at midnight, in the time zone of your device." className="text-quiet">
         Your usual sleep. It applies straight away.
       </Reason>
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         <TimeField id="settingsBedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
         <TimeField id="settingsWakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />
       </div>

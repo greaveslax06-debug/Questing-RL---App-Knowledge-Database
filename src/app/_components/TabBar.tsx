@@ -6,7 +6,7 @@ import { useGameState } from "./GameState";
 import { HelmetIcon, QuillIcon, ScrollIcon, SettingsIcon, cx } from "./ui";
 
 // The tab bar fixed along the bottom of every signed-in screen (backlog B-047). Log stands
-// out as a raised gold medallion. Moments (ui/Moment.tsx) sit above the bar.
+// out as a raised medallion, and a ribbon marks the open tab (R13.1). Moments (ui/Moment.tsx) sit above the bar.
 
 const TABS = [
   { href: "/", label: "Character", Icon: HelmetIcon },
@@ -41,7 +41,7 @@ export function TabBar() {
       <div aria-hidden="true" className="shrink-0 pb-safe">
         <div className="h-tab-bar" />
       </div>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-frame bg-bar pb-safe">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-frame bg-bar pb-safe">
         <ul className="mx-auto grid h-tab-bar max-w-md grid-cols-4">
           {TABS.map(({ href, label, Icon, ...tab }) => {
             const selected = href === current;
@@ -57,10 +57,11 @@ export function TabBar() {
                     selected ? "text-accent" : "text-quiet hover:text-foreground",
                   )}
                 >
-                  {selected && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-1 bg-accent" />}
+                  {/* The medallion covers the spot where its ribbon would hang. */}
+                  {selected && !prominent && <span aria-hidden="true" className="absolute top-0 ribbon" />}
                   {prominent ? (
-                    <span className="flex -mt-6 size-16 items-center justify-center rounded-full border-2 border-button-edge medallion glow">
-                      <Icon className="size-8" />
+                    <span className="flex size-15 items-center justify-center medallion tone-xp">
+                      <Icon className="size-7" />
                     </span>
                   ) : (
                     <Icon className="size-6" />

@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// TC-LOOK-001: text can be read on whatever it sits on. The colors are read from the theme itself.
+// TC-LOOK-001 and TC-BOOK-001: text can be read on whatever it sits on, and the page's pictures stay
+// light. The colors are read from the theme itself.
 
 const css = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 
@@ -10,14 +11,13 @@ function variables(block: string): Record<string, string> {
 }
 const blockAfter = (start: string) => css.slice(css.indexOf(start), css.indexOf("\n}", css.indexOf(start)));
 
-const hall = variables(blockAfter(":root {"));
-const parchment = { ...hall, ...variables(blockAfter("@utility parchment {")) };
+const book = variables(blockAfter(":root {"));
 
 /** The colors in a value, following any variable it names. */
-function hexes(theme: Record<string, string>, name: string): string[] {
-  const value = theme[name];
+function hexes(name: string): string[] {
+  const value = book[name];
   if (value === undefined) throw new Error(`No --${name} in the theme`);
-  const named = [...value.matchAll(/var\(--([\w-]+)\)/g)].flatMap(([, other]) => hexes(theme, other));
+  const named = [...value.matchAll(/var\(--([\w-]+)\)/g)].flatMap(([, other]) => hexes(other));
   return [...(value.match(/#[0-9a-f]{6}\b/gi) ?? []), ...named];
 }
 
@@ -46,11 +46,14 @@ const INKS = [
   "rarity-epic",
 ];
 
-function tooFaint(theme: Record<string, string>, inks: string[], grounds: string[]): string[] {
+/** Everything words sit on. The fleck is the lightest spot on the vellum. */
+const PAGE = ["background", "vellum-fleck", "surface", "row"];
+
+function tooFaint(inks: string[], grounds: string[]): string[] {
   return inks.flatMap((ink) =>
     grounds.flatMap((ground) =>
-      hexes(theme, ink).flatMap((text) =>
-        hexes(theme, ground)
+      hexes(ink).flatMap((text) =>
+        hexes(ground)
           .filter((behind) => contrast(text, behind) < 4.5)
           .map((behind) => `${ink} ${text} on ${ground} ${behind}: ${contrast(text, behind).toFixed(2)}`),
       ),
@@ -59,41 +62,59 @@ function tooFaint(theme: Record<string, string>, inks: string[], grounds: string
 }
 
 describe("TC-LOOK-001: the theme's text can be read", () => {
-  it("on stone: the page, panels, rows, the tab bar and a chosen row", () => {
-    const grounds = ["background", "backdrop", "surface", "row", "bar", "chosen-from", "chosen-to"];
-    expect(tooFaint(hall, INKS, grounds)).toEqual([]);
+  it("on the page, a dialog, a field, the tab bar and a chosen row", () => {
+    expect(tooFaint(INKS, [...PAGE, "bar", "chosen-from", "chosen-to"])).toEqual([]);
   });
 
-  it("the attributes' names and the day's XP, on the cards that show them", () => {
-    const tones = ["strength", "endurance", "dexterity", "knowledge", "focus", "charisma", "vitality", "gain", "streak"];
-    expect(tooFaint(hall, tones, ["background", "backdrop", "surface", "row"])).toEqual([]);
+  it("the attributes' names and icons, on the page", () => {
+    const tones = ["strength", "endurance", "dexterity", "knowledge", "focus", "charisma", "vitality"];
+    expect(tooFaint(tones, PAGE)).toEqual([]);
   });
 
-  it("on parchment, its panels and its rows", () => {
-    const grounds = ["parchment", "background", "surface", "row", "chosen-from"];
-    expect(tooFaint(parchment, INKS, grounds)).toEqual([]);
-  });
-
-  it("on main buttons, the quest card's ribbon and Google's own button", () => {
-    const buttons = ["button-top", "button-bottom"];
-    expect(tooFaint(hall, ["button-text"], buttons)).toEqual([]);
-    expect(tooFaint(parchment, ["button-text"], buttons)).toEqual([]);
-    expect(tooFaint(hall, ["seal-text"], ["seal-top", "seal-bottom"])).toEqual([]);
-    expect(tooFaint(hall, ["google-button-text"], ["google-button-fill"])).toEqual([]);
+  it("on main buttons and Google's own button", () => {
+    expect(tooFaint(["button-text"], ["button-fleck"])).toEqual([]);
+    expect(tooFaint(["google-button-text"], ["google-button-fill"])).toEqual([]);
   });
 
   it("on a big moment's sky, and nothing moves when the device asks for less motion", () => {
-    expect(tooFaint(hall, ["carved", "on-dawn"], ["dawn"])).toEqual([]);
-    const screen = readFileSync(new URL("./_components/ui/RewardScreen.tsx", import.meta.url), "utf8");
-    const bar = readFileSync(new URL("./_components/ui/ProgressBar.tsx", import.meta.url), "utf8");
-    const fire = readFileSync(new URL("./_components/ui/StreakFire.tsx", import.meta.url), "utf8");
-    const login = readFileSync(new URL("./_components/DailyLogin.tsx", import.meta.url), "utf8");
-    expect(tooFaint(hall, ["carved", "on-dawn"], ["night"])).toEqual([]);
-    expect(screen + bar + fire).toMatch(/motion-safe:animate-/);
-    expect((screen + bar + fire + login).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
+    expect(tooFaint(["carved", "on-dawn"], ["dawn", "night"])).toEqual([]);
+    const read = (file: string) => readFileSync(new URL(`./_components/${file}.tsx`, import.meta.url), "utf8");
+    const moving = read("ui/RewardScreen") + read("ui/ProgressBar") + read("ui/StreakFire");
+    expect(moving).toMatch(/motion-safe:animate-/);
+    expect((moving + read("DailyLogin")).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
   });
 
   it("looks the same whatever the device is set to", () => {
     expect(css).not.toMatch(/prefers-color-scheme/);
+  });
+});
+
+describe("TC-BOOK-001: the black book", () => {
+  const folder = new URL("../../public/book/", import.meta.url);
+
+  it("every picture the theme names is there, and none is left over", () => {
+    const named = [...css.matchAll(/url\("\/book\/([\w-]+\.webp)"\)/g)].map(([, file]) => file);
+    for (const file of named) expect(existsSync(new URL(file, folder)), file).toBe(true);
+    expect(readdirSync(folder).sort()).toEqual([...new Set(named)].sort());
+  });
+
+  it("they weigh less than 120 KB together, so a screen opens as fast as before", () => {
+    const bytes = readdirSync(folder).reduce((sum, file) => sum + statSync(new URL(file, folder)).size, 0);
+    expect(bytes).toBeLessThan(120 * 1024);
+  });
+
+  it("nothing of the parchment or the blue stone is left", () => {
+    expect(css).not.toMatch(/parchment|--backdrop|--seal/);
+  });
+
+  it("no screen names a color, a font or a size of its own", () => {
+    const screens = readdirSync(new URL("./_components/", import.meta.url), { recursive: true, encoding: "utf8" });
+    const raw = screens
+      .filter((file) => file.endsWith(".tsx"))
+      .filter((file) => {
+        const code = readFileSync(new URL(`./_components/${file.replaceAll("\\", "/")}`, import.meta.url), "utf8");
+        return /#[0-9a-f]{6}\b|\b(?:w|h|p|m|px|py|text|bg|size|gap)-\[/i.test(code);
+      });
+    expect(raw).toEqual([]);
   });
 });

@@ -54,7 +54,7 @@ export function SoundStage() {
         <button
           type="button"
           onClick={() => sounds.stopSong()}
-          className="pointer-events-auto min-h-touch rounded-full frame bg-surface px-4 font-semibold text-accent transition hover:brightness-125 motion-safe:animate-fade-in"
+          className="pointer-events-auto min-h-touch rounded-full border border-frame bg-surface px-4 font-semibold text-accent transition hover:brightness-125 motion-safe:animate-fade-in"
         >
           <InlineIcon name="note" />
           Stop the song

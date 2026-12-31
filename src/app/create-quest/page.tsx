@@ -4,16 +4,17 @@ import { connection } from "next/server";
 import { auth } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { CreateQuestScreen } from "../_components/CreateQuestScreen";
+import { Page } from "../_components/ui";
 
 // Create a quest from an attribute or a skill tapped on the character sheet. The cards come
 // from POST /api/quests/create.
 export default function CreateQuestPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8">
+    <Page>
       <Suspense fallback={<p className="py-12 text-center text-quiet">Shuffling the quest cards…</p>}>
         <Gate />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

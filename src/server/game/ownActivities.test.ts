@@ -18,6 +18,7 @@ import {
   renamedVersion,
   rewardGroup,
   type OwnPlan,
+  skillArt,
 } from "./ownActivities";
 import { canChangeInto, cardCandidates, changeCard, dealOffer, logCountsToward, skillHasQuests, type CardSource } from "./quests";
 import { activeDates, isPhysical } from "./streaks";
@@ -339,5 +340,35 @@ describe("EX-ACT-007: tampering with a created activity", () => {
     expect(message(undefined)).toBe("Give your activity a name.");
     expect(message("a".repeat(OWN_NAME_MAX_LENGTH + 1))).toBeTruthy();
     expect(ownActivityInput.safeParse({ name: "a".repeat(OWN_NAME_MAX_LENGTH), skillId: "s1" }).success).toBe(true);
+  });
+});
+
+describe("TC-BOOK-001: a skill's icon", () => {
+  const activity = (activityGroup: string, attribute: "STR" | "END" | "DEX") => ({
+    activityGroup,
+    attribute,
+    name: activityGroup,
+    intensity: "LIGHT" as const,
+  });
+
+  it("is its only activity's own, on the stone of the attribute it trains", () => {
+    expect(skillArt({ name: "Guitar", specialization: "Music" }, [activity("HOB_GUITAR", "DEX")])).toEqual({
+      activityGroup: "HOB_GUITAR",
+      specialization: "Music",
+      attribute: "DEX",
+    });
+  });
+
+  it("is its specialization's when it has several, on the stone most of them train", () => {
+    const several = [activity("A", "END"), activity("B", "STR"), activity("C", "END")];
+    expect(skillArt({ name: "Endurance", specialization: "Cardio" }, several)).toEqual({
+      activityGroup: "",
+      specialization: "Cardio",
+      attribute: "END",
+    });
+  });
+
+  it("is grey for a skill with no active activity", () => {
+    expect(skillArt({ name: "Lost art", specialization: "Music" }, []).attribute).toBe("");
   });
 });

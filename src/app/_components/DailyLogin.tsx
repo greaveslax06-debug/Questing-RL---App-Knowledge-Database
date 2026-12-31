@@ -8,7 +8,7 @@ import type { CharacterSheet, StreakView } from "@/lib/types";
 import { sounds } from "./sounds";
 import { Brazier, Button, InlineIcon, cx, type GameIconName } from "./ui";
 
-// The daily login (R11.5, round-11-art/screens/daily-login.jpg): the first visit of each game day
+// The daily login (R11.5, round-11-art/screens/daily-login.jpg; its new scene comes in R13.5): the first visit of each game day
 // opens on the player's streaks. The server says when it's due and how big the fire is.
 
 const NAMED_LOOK: Record<StreakView["unit"], { icon: GameIconName; tone: string }> = {

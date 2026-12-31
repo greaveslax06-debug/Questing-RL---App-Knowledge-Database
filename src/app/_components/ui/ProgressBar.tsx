@@ -30,13 +30,16 @@ const TONE_CLASS: Record<ProgressTone, string> = {
   vitality: "tone-vitality",
 };
 
+/** The same color for something beside the bar, such as a medallion. */
+export const barToneClass = (tone: ProgressTone) => TONE_CLASS[tone];
+
 const FILLS_AFTER = ["", "motion-safe:fills-second", "motion-safe:fills-third"] as const;
 
 /**
- * A glowing bar: quest progress, character XP, mastery XP, attributes and achievements.
+ * A bar of polished stone: quest progress, character XP, mastery XP, attributes and achievements.
  * `percent` is how full it is (0 to 100); the aria values say what it measures. `striped`
- * draws XP owed. `slim` draws a thin bar, `tall` one on a big moment's screen, `large` the character's own bar,
- * and `muted` softens its color, for achievements not yet earned. `newPercent` is the last part of `percent`, drawn in cream: what was just added.
+ * draws XP owed. `slim` draws a thin bar, `tall` one on a big moment's screen, `large` the character's own bar with `text` on it,
+ * and `muted` softens its color, for achievements not yet earned. `newPercent` is the last part of `percent`, drawn in a cream light: what was just added.
  * With `order`, bars shown together fill one after another, from 0.
  */
 export function ProgressBar(props: {
@@ -52,6 +55,8 @@ export function ProgressBar(props: {
   slim?: boolean;
   tall?: boolean;
   large?: boolean;
+  /** Written over a `large` bar. */
+  text?: string;
   muted?: boolean;
 }) {
   const filled = Math.min(100, Math.max(0, props.percent));
@@ -64,14 +69,23 @@ export function ProgressBar(props: {
       aria-valuemax={props.max}
       aria-valuenow={props.value}
       aria-valuetext={props.valueText}
-      className={cx("flex rounded-sm bg-well", props.large ? "h-6 border-2 border-frame" : cx("border border-frame-inner", props.slim ? "h-2" : props.tall ? "h-5" : "h-3.5"), TONE_CLASS[props.tone ?? "quest"])}
+      className={cx(
+        "relative flex w-full rounded-md border border-frame bg-well",
+        props.large ? "h-7" : props.slim ? "h-2.5" : props.tall ? "h-5" : "h-3.5",
+        TONE_CLASS[props.tone ?? "quest"],
+      )}
     >
       <div
-        className={cx("h-full rounded-sm", props.striped ? "bar-owed" : "bar-fill", props.muted && "opacity-60 saturate-50")}
+        className={cx("h-full rounded-sm", props.striped ? "bar-owed" : "bar-fill", props.muted && "opacity-80 saturate-50")}
         style={{ width: `${filled - added}%` }}
       />
       {added > 0 && (
         <div className={cx("h-full origin-left rounded-sm bar-new motion-safe:animate-bar-grow", FILLS_AFTER[props.order ?? 0])} style={{ width: `${added}%` }} />
+      )}
+      {props.text && (
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums text-on-bar">
+          {props.text}
+        </span>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import type { ApiError, CharacterResponse, CharacterSheet, QuestAskView, QuestKi
 import { COULD_NOT_REACH } from "./OfferCards";
 import { useFirstTime } from "./useFirstTime";
 import { XpReward } from "./XpReward";
-import { Button, Card, DialogCard, ErrorNotice, RarityTag, Reason, SafetyNote, ActivityIcon } from "./ui";
+import { Button, DialogCard, ErrorNotice, FramedCard, RarityTag, Reason, SafetyNote, ActivityIcon } from "./ui";
 
 /**
  * The upgrade a pick rolled, answered as the last step of accepting the quest. It can't be put
@@ -70,21 +70,21 @@ export function UpgradeQuestion(props: {
         )}
       </div>
       {upgrade && (
-        <Card rarity={upgrade.rarity} className="flex w-full flex-col gap-2 text-left">
+        <FramedCard rarity={upgrade.rarity} className="flex w-full flex-col gap-2 text-left">
           <div className="flex items-center justify-between gap-3">
             <RarityTag rarity={upgrade.rarity} />
             <XpReward xp={upgrade.xpReward} />
           </div>
           <Asks asks={upgrade.asks} kind={kind} />
-        </Card>
+        </FramedCard>
       )}
-      <Card flat className="flex w-full flex-col gap-2 text-left">
+      <FramedCard className="flex w-full flex-col gap-2 text-left">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-semibold">As you picked it</span>
           <XpReward xp={picked.xpReward} />
         </div>
         <Asks asks={picked.asks} kind={kind} />
-      </Card>
+      </FramedCard>
       {upgrade && (
         <Button size="lg" onClick={() => answer("ACCEPT")} disabled={saving !== null} className="mt-2 w-full">
           {saving === "ACCEPT" ? "Upgrading…" : "Take the upgrade"}

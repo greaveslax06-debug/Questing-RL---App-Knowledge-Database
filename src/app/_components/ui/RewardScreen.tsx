@@ -85,7 +85,7 @@ export function RewardScreen({
             </div>
           </div>
         </div>
-        <div className="relative mx-3 mb-4 flex max-h-reward-panel shrink-0 flex-col gap-4 rounded-lg frame bg-surface p-4">
+        <div className="relative mx-3 mb-4 flex max-h-reward-panel shrink-0 flex-col gap-4 rounded-lg frame sheet p-4">
           <div id="moment-detail" className="-mr-2 flex min-h-0 flex-col gap-4 overflow-y-auto pr-2">
             {children}
           </div>

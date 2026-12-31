@@ -206,7 +206,7 @@ export function formatTimeZone(timeZone: string): string {
   return timeZone.replaceAll("_", " ");
 }
 
-/** An ISO instant's calendar date in a named time zone: "December 7, 2026". */
+/** An ISO instant's calendar date in a named time zone: "Dec 7, 2026". */
 export function formatDate(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { timeZone, month: "long", day: "numeric", year: "numeric" });
+  return new Date(iso).toLocaleDateString("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" });
 }

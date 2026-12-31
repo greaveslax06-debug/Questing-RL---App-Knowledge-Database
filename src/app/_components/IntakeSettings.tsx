@@ -22,7 +22,7 @@ import {
 import { saveSetting } from "./saveSetting";
 import { useSkillCatalog } from "./SkillChooser";
 import { WaitingRow } from "./WaitingRow";
-import { Button, Card, ErrorNotice, Panel, Reason } from "./ui";
+import { Button, Card, CardSummary, ErrorNotice, Panel, Reason } from "./ui";
 
 // The intake after character creation: the card for characters made before it, and the
 // answers on the Settings screen, where each can be changed and the optional ones deleted.
@@ -97,8 +97,8 @@ export function YourAnswers({ intake, onUpdate }: { intake: IntakeView; onUpdate
   };
 
   return (
-    <Card as="details" className="text-sm">
-      <summary className="cursor-pointer font-semibold">Your answers</summary>
+    <Card as="details" className="group text-sm">
+      <CardSummary>Your answers</CardSummary>
       <div className="mt-3 flex flex-col gap-5">
         <Reason why="Past days stay as they were." className="text-quiet">
           Only you can see these. Changes count from today on.

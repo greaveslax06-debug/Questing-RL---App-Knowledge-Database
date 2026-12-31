@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 /*
- * The Questing RL theme: the Guild Hall at Night. Dark blue stone, gold frames and glowing
- * bars, with quest details on parchment (round-11-art/README.md has the approved colors).
+ * The Questing RL theme: the black book. Every screen is a page of near-black vellum with a thin
+ * gold border, words in aged gold and warm ivory, and polished stone in the bars
+ * (round-13-art/README.md has the approved colors). The pictures are in public/book/: copies from
+ * the art pack, at the size they're shown.
  *
  * Every color, font, size and spacing value the app uses lives here (fonts are loaded in
  * fonts.ts). Components use the Tailwind tokens below (bg-surface, text-accent,
@@ -16,87 +18,79 @@
 :root {
   color-scheme: dark;
 
-  --background: #0c1524;
-  --backdrop: radial-gradient(ellipse 90% 60% at 50% 38%, #213c62 0%, #13233c 55%, #0a1220 100%);
-  /* A panel, a row inside a panel, and the empty part of a bar. */
-  --surface: #13233a;
-  --row: #101d31;
-  --well: #070d17;
-  --scrim: rgb(4 8 15 / 0.8);
-  /* The tab bar, a shade darker than the page. */
-  --bar: #0a1220;
+  /* Behind the page. */
+  --background: #0b0a0a;
+  /* The page, and the lightest spot on it, for the contrast check. */
+  --vellum: url("/book/vellum.webp");
+  --vellum-fleck: #433324;
+  /* Something solid on the page: the plain vellum's own color, and a shade darker. */
+  --surface: #171311;
+  --row: #100d0c;
+  /* The shade inside a field and a plain button. */
+  --shade: rgb(0 0 0 / 0.3);
+  /* The empty part of a bar. */
+  --well: #08080a;
+  --scrim: rgb(4 3 3 / 0.82);
+  /* The tab bar's leather, and the ribbon on the open tab. */
+  --bar: #100e0d;
+  --ribbon: #6e2320;
 
-  --foreground: #e8edf5;
-  --quiet: #cdd8e8;
+  --foreground: #e6dfcf;
+  --quiet: #b3a994;
   /* Headings, links and the current tab. */
-  --accent: #ffd77a;
+  --accent: #dcc08a;
   --heading: var(--accent);
   /* Something finished or under way that's going well. */
-  --good: #8fe08a;
+  --good: #a9c79a;
 
-  /* A gold frame: its outer line, the gap, and its thin inner line. */
-  --frame: #c1903c;
-  --frame-gap: var(--background);
-  --frame-inner: #6d5426;
-  /* The gold around a sheet of parchment, where the frame itself turns to ink. */
-  --gilding: #c1903c;
+  /* Thin gold lines: a border, the line between two rows, and the edge of a box that waits. */
+  --frame: #7c6237;
+  --frame-inner: rgb(124 98 55 / 0.38);
+  --lit: #b8955a;
+  /* The border around the page, as bright as its corners, and its darker second line. */
+  --gilding: #a47b43;
+  --gilding-dark: #6b5230;
 
-  /* The main button. */
-  --button-top: #f0c766;
-  --button-bottom: #c98f2c;
-  --button-edge: #ffe3a0;
-  --button-shadow: #7a5316;
-  --button-text: #2a1a05;
+  /* The main button: strength's stone, and the lightest spot on it. */
+  --button-edge: #8d4a3e;
+  --button-text: #f6ecdb;
+  --button-fleck: #904b47;
 
-  /* The chosen row in a list. */
-  --chosen-from: #5f4316;
-  --chosen-to: #3a2d1c;
+  /* The chosen row in a list, and a box that waits for the player. */
+  --chosen-from: #3b3223;
+  --chosen-to: #1f1a15;
 
-  /* A sheet of parchment, and the wax red of its ribbon and button. */
-  --parchment: radial-gradient(ellipse at center, #f0dcb0 0%, #dcc08a 70%, #cdae76 100%);
-  --parchment-edge: #3a2412;
-  --seal-top: #a8322a;
-  --seal-bottom: #6f1a16;
-  --seal-text: #fff0d6;
-
-  /* Bars and icons: a light shade for text and the top of a bar, a deep one for its bottom. */
-  --strength: #ff8f78;
-  --strength-deep: #c93a2a;
-  --endurance: #8fe08a;
-  --endurance-deep: #2f9446;
-  --dexterity: #ffc26b;
-  --dexterity-deep: #d57a1c;
-  --knowledge: #8cc4ff;
-  --knowledge-deep: #2b74d0;
-  --focus: #d0a6ff;
-  --focus-deep: #8446cf;
-  --charisma: #ffd77a;
-  --charisma-deep: #cf9327;
+  /* Polished stone for bars and medallions. The other shade is for its icon or name on the page. */
+  --stone-icon: #f3ecdc;
+  --strength: #dd9c8c;
+  --strength-stone: url("/book/strength.webp");
+  --endurance: #a3c7a8;
+  --endurance-stone: url("/book/endurance.webp");
+  --dexterity: #d8a57c;
+  --dexterity-stone: url("/book/dexterity.webp");
+  --knowledge: #9db5dc;
+  --knowledge-stone: url("/book/knowledge.webp");
+  --focus: #c0a9dc;
+  --focus-stone: url("/book/focus.webp");
+  --charisma: #dcc08a;
+  --charisma-stone: url("/book/charisma.webp");
+  --xp: #cdbce0;
+  --xp-stone: url("/book/character-xp.webp");
   /* Vitality is on hold, so what builds it is grey. */
-  --vitality: #9fb0c8;
-  --vitality-deep: #4a5c78;
-  /* The part of a bar that was just added. */
-  --bar-new: #fff2c4;
-  /* The day's XP from logs. */
-  --gain: #a2ec9c;
-  --xp: #c9a8ff;
-  --xp-deep: #7a45d6;
-  --mastery: #8fe08a;
-  --mastery-deep: #2f9446;
-  --quest: #8fe08a;
-  --quest-deep: #2f9446;
-  --streak: #ffb066;
-  --streak-deep: #dc4a1e;
+  --vitality: #b0aca4;
+  --vitality-stone: linear-gradient(#6b6862, #45423d);
+  /* The part of a bar that was just added, over its stone. */
+  --bar-new: rgb(255 240 205 / 0.42);
 
   /* How rare a quest is: grey, green, blue and purple (docs/LEVEL_UNLOCKS.md, Quest Upgrades). */
-  --rarity-common: #c5cedb;
-  --rarity-uncommon: #8fe08a;
-  --rarity-rare: #8cc4ff;
-  --rarity-epic: #d0a6ff;
+  --rarity-common: #b3a994;
+  --rarity-uncommon: #a9c79a;
+  --rarity-rare: #9fbde6;
+  --rarity-epic: #cbb2ee;
 
   /* Inside the avatar's arch, and the beam of light behind it. */
-  --arch: #1b3557;
-  --arch-light: rgb(143 189 245 / 0.14);
+  --arch: #191c24;
+  --arch-light: rgb(190 202 224 / 0.1);
 
   /* The big moments' screens: the top of the dawn sky, and the words on it with their carved edge. */
   --dawn: #1a2c5e;
@@ -124,20 +118,19 @@
   --color-quiet: var(--quiet);
   --color-surface: var(--surface);
   --color-row: var(--row);
+  --color-shade: var(--shade);
   --color-well: var(--well);
   --color-bar: var(--bar);
+  --color-ribbon: var(--ribbon);
   --color-accent: var(--accent);
   --color-heading: var(--heading);
   --color-good: var(--good);
   --color-scrim: var(--scrim);
   --color-frame: var(--frame);
   --color-frame-inner: var(--frame-inner);
-  --color-button-edge: var(--button-edge);
-  --color-button-text: var(--button-text);
-  --color-parchment-edge: var(--parchment-edge);
-  --color-seal-text: var(--seal-text);
+  --color-lit: var(--lit);
+  --color-gilding: var(--gilding);
   --color-xp: var(--xp);
-  --color-gain: var(--gain);
   --color-rarity-common: var(--rarity-common);
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
@@ -171,17 +164,19 @@
   --spacing: 0.25rem;
   /* The bottom tab bar's height (TabBar.tsx), without the phone's own safe area. */
   --spacing-tab-bar: 5rem;
+  /* Between a page's side and its words: clear of the vines, and less on the smallest phones. */
+  --spacing-page: clamp(1.875rem, calc(25.7vw - 3.27rem), 3rem);
   /* The smallest thing a finger can tap comfortably: 44 pixels. */
   --spacing-touch: 2.75rem;
   /* The button that stops the opening song, with the room around it. */
   --spacing-song-spot: 3.75rem;
   /* The most of the screen a big moment's panel takes. It scrolls past that. */
   --spacing-reward-panel: 62dvh;
-  /* Stone and metal have crisp corners. */
-  --radius-sm: 0.125rem;
-  --radius-md: 0.1875rem;
-  --radius-lg: 0.25rem;
-  --radius-2xl: 0.375rem;
+  /* Everything in the book has crisp corners. */
+  --radius-sm: 0.0625rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.125rem;
+  --radius-2xl: 0.125rem;
   /* The avatar's arch on the character sheet and where one is chosen, and an avatar's head and shoulders. */
   --aspect-arch: 146 / 340;
   --aspect-arch-wide: 7 / 10;
@@ -197,9 +192,8 @@
   --animate-fade-in: fade-in 200ms ease-out;
   --animate-moment-pop: moment-pop 450ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
   --animate-moment-glow: moment-glow 1.6s ease-in-out infinite;
-  /* The new part of a log card's bar, and the day's XP beside its logs. */
+  /* The new part of a log's bar. */
   --animate-bar-grow: bar-grow 700ms ease-out 200ms backwards;
-  --animate-gain-glow: gain-glow 2.8s ease-in-out infinite;
 
   /* The streak fire, burning. */
   --animate-flicker: flicker 3.2s ease-in-out infinite;
@@ -220,12 +214,6 @@
   @keyframes bar-grow {
     from {
       transform: scaleX(0);
-    }
-  }
-
-  @keyframes gain-glow {
-    50% {
-      text-shadow: 0 0 18px var(--gain);
     }
   }
 
@@ -266,13 +254,67 @@
 @custom-variant low-sky (@container sky (max-height: 26rem));
 @custom-variant short (@container sky (max-height: 18rem));
 
-/* A gold double frame. A border color utility beside it recolors the outer line. */
+/*
+ * The page's gold border (ui/Page.tsx): two thin lines that meet the corner pieces and the middle
+ * ones, as long as the page is. It sits under the words and over the vellum.
+ */
+@utility page-border {
+  --gilt: var(--gilding), var(--gilding-dark) 30%, var(--gilding) 45%, var(--gilding-dark) 70%, var(--gilding);
+  --gilt-dark: var(--gilding-dark), var(--gilding) 25%, var(--gilding-dark) 60%, var(--gilding-dark);
+  /* The lines on top leave room for a corner and half a middle piece, and the ones at the side for two corners. */
+  --across: calc(50% - 100px) 1px;
+  --down: 1px calc(100% - 146px);
+  position: absolute;
+  inset: 6px 8px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--gilt)) left 74px top 8px / var(--across),
+    linear-gradient(90deg, var(--gilt)) right 74px top 8px / var(--across),
+    linear-gradient(90deg, var(--gilt-dark)) left 74px top 12px / var(--across),
+    linear-gradient(90deg, var(--gilt-dark)) right 74px top 12px / var(--across),
+    linear-gradient(90deg, var(--gilt)) left 74px bottom 8px / var(--across),
+    linear-gradient(90deg, var(--gilt)) right 74px bottom 8px / var(--across),
+    linear-gradient(90deg, var(--gilt-dark)) left 74px bottom 12px / var(--across),
+    linear-gradient(90deg, var(--gilt-dark)) right 74px bottom 12px / var(--across),
+    linear-gradient(var(--gilt)) left 8px center / var(--down),
+    linear-gradient(var(--gilt-dark)) left 12px center / var(--down),
+    linear-gradient(var(--gilt)) right 8px center / var(--down),
+    linear-gradient(var(--gilt-dark)) right 12px center / var(--down);
+  background-repeat: no-repeat;
+}
+@utility page-corner {
+  position: absolute;
+  width: 74px;
+  height: 74px;
+  background: url("/book/border-corner.webp") center / 100% 100%;
+}
+@utility page-middle {
+  position: absolute;
+  left: calc(50% - 26px);
+  width: 52px;
+  height: 17px;
+  background: url("/book/border-middle.webp") center / 100% 100%;
+}
+
+/* A gold line with a diamond in its middle, between two parts of a page (ui/Divider.tsx). */
+@utility divider {
+  aspect-ratio: 680 / 60;
+  max-height: 1.875rem;
+  background: url("/book/divider.webp") center / 100% auto no-repeat;
+}
+
+/* A smaller page over the screen: a dialog. */
+@utility sheet {
+  background: var(--surface) var(--vellum) center / cover;
+}
+
+/* A thin gold double frame. */
 @utility frame {
-  border: 2px solid var(--frame);
+  border: 1px solid var(--frame);
   box-shadow:
-    inset 0 0 0 3px var(--frame-gap),
-    inset 0 0 0 4px var(--frame-inner),
-    0 4px 12px rgb(0 0 0 / 0.35);
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 4px var(--frame-inner);
 }
 
 /* A greater quest's frame takes its rarity's color. */
@@ -286,153 +328,153 @@
   --frame: var(--rarity-epic);
 }
 
-/* The same frame, lit up: something waits for the player here. */
+/* A box that waits for the player, lit from its left. */
 @utility frame-lit {
-  border: 2px solid var(--accent);
-  box-shadow:
-    inset 0 0 0 3px var(--frame-gap),
-    inset 0 0 0 4px var(--frame),
-    0 0 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  border: 1px solid var(--lit);
+  background-image: linear-gradient(100deg, var(--chosen-from), var(--chosen-to) 80%);
 }
 
-/*
- * A sheet of parchment. Everything on it is written in ink: the same tokens (text-quiet,
- * text-accent, bg-surface, the main button) take shades that can be read on parchment.
- */
-@utility parchment {
-  --background: #e6cd99;
-  --surface: #ecd8ab;
-  --row: #e3ca96;
-  --well: #a5854e;
-  --foreground: #2b1b0c;
-  --quiet: #3f2a0d;
-  --accent: #6b2410;
-  --heading: #2b1b0c;
-  --good: #1f4d22;
-  --xp: #4b1f91;
-  --frame: #5a3c18;
-  --frame-gap: #ecd8ab;
-  --frame-inner: #8c6a38;
-  --button-top: var(--seal-top);
-  --button-bottom: var(--seal-bottom);
-  --button-edge: var(--parchment-edge);
-  --button-shadow: transparent;
-  --button-text: var(--seal-text);
-  --chosen-from: #f2e0b6;
-  --chosen-to: #f2e0b6;
-  --rarity-common: #453c31;
-  --rarity-uncommon: #1c4a20;
-  --rarity-rare: #173f7a;
-  --rarity-epic: #54208c;
-  color-scheme: light;
-  color: var(--foreground);
-  background-image: var(--parchment);
-}
-
-/* Parchment's own frame: a dark edge inside a line of gold. */
-@utility parchment-frame {
-  border: 4px solid var(--parchment-edge);
-  box-shadow:
-    0 0 0 2px var(--gilding),
-    0 6px 16px rgb(0 0 0 / 0.35);
-}
-
-/* The main button: gold on stone, wax red on parchment. */
+/* The main button: polished stone under a soft light. */
 @utility button-main {
-  border: 2px solid var(--button-edge);
-  background-image: linear-gradient(var(--button-top), var(--button-bottom));
-  box-shadow:
-    0 3px 0 var(--button-shadow),
-    0 6px 14px rgb(0 0 0 / 0.3);
+  border: 1px solid var(--button-edge);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.1), transparent 45%, rgb(0 0 0 / 0.25)),
+    var(--strength-stone) center / cover;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.5);
   color: var(--button-text);
-}
-
-/* The Log medallion on the tab bar, and small gold tags. */
-@utility medallion {
-  background-image: linear-gradient(var(--button-top), var(--button-bottom));
-  color: var(--button-text);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 
 @utility glow {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 @utility chosen {
   background-image: linear-gradient(90deg, var(--chosen-from), var(--chosen-to));
 }
 
-/* The wax red of a quest card's ribbon. */
-@utility seal {
-  background-image: linear-gradient(var(--seal-top), var(--seal-bottom));
-  color: var(--seal-text);
+/* The ribbon that hangs from the top of the open tab, with a notch in its end. */
+@utility ribbon {
+  width: 0.875rem;
+  height: 1.375rem;
+  background-image: linear-gradient(90deg, rgb(0 0 0 / 0.25), transparent 30%, transparent 70%, rgb(0 0 0 / 0.25));
+  background-color: var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
 }
 
-/* What a bar measures (ui/ProgressBar.tsx): its light shade on top and its deep one below. */
+/* A title in gold leaf. The plain gold shows where letters can't be filled, or the leaf hasn't loaded. */
+@utility text-gold-leaf {
+  color: var(--accent);
+  @supports (background-clip: text) {
+    padding-block: 0.08em;
+    background: var(--accent) url("/book/gold-leaf.webp") left top / 18rem auto;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  @media (forced-colors: active) {
+    background: none;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
+/* What a bar or medallion is about: its stone, and the shade for its name or icon on the page. */
 @utility tone-gold {
   --tone: var(--charisma);
-  --tone-deep: var(--charisma-deep);
+  --stone: var(--charisma-stone);
 }
 @utility tone-strength {
   --tone: var(--strength);
-  --tone-deep: var(--strength-deep);
+  --stone: var(--strength-stone);
 }
 @utility tone-endurance {
   --tone: var(--endurance);
-  --tone-deep: var(--endurance-deep);
+  --stone: var(--endurance-stone);
 }
 @utility tone-dexterity {
   --tone: var(--dexterity);
-  --tone-deep: var(--dexterity-deep);
+  --stone: var(--dexterity-stone);
 }
 @utility tone-knowledge {
   --tone: var(--knowledge);
-  --tone-deep: var(--knowledge-deep);
+  --stone: var(--knowledge-stone);
 }
 @utility tone-focus {
   --tone: var(--focus);
-  --tone-deep: var(--focus-deep);
+  --stone: var(--focus-stone);
 }
 @utility tone-charisma {
   --tone: var(--charisma);
-  --tone-deep: var(--charisma-deep);
+  --stone: var(--charisma-stone);
 }
 @utility tone-vitality {
   --tone: var(--vitality);
-  --tone-deep: var(--vitality-deep);
+  --stone: var(--vitality-stone);
 }
 @utility tone-xp {
   --tone: var(--xp);
-  --tone-deep: var(--xp-deep);
+  --stone: var(--xp-stone);
 }
+/* Mastery and quests are green, and a streak is the red of its embers. */
 @utility tone-mastery {
-  --tone: var(--mastery);
-  --tone-deep: var(--mastery-deep);
+  --tone: var(--endurance);
+  --stone: var(--endurance-stone);
 }
 @utility tone-quest {
-  --tone: var(--quest);
-  --tone-deep: var(--quest-deep);
+  --tone: var(--endurance);
+  --stone: var(--endurance-stone);
 }
 @utility tone-streak {
-  --tone: var(--streak);
-  --tone-deep: var(--streak-deep);
+  --tone: var(--strength);
+  --stone: var(--strength-stone);
 }
 
-/* The filled part of a bar, glowing in its tone. */
+/* The filled part of a bar: its stone, with a soft light along the top and a dark edge below. */
 @utility bar-fill {
-  background-image: linear-gradient(var(--tone), var(--tone-deep) 80%);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--tone-deep) 70%, transparent);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.1) 40%, transparent 70%, rgb(0 0 0 / 0.35)),
+    var(--stone) left center / 9rem;
 }
 
-/* The part of a bar that was just added. */
+/* The part of a bar that was just added: the same stone under a cream light. */
 @utility bar-new {
-  background-color: var(--bar-new);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--bar-new) 60%, transparent);
+  background:
+    linear-gradient(var(--bar-new), var(--bar-new)),
+    var(--stone) right center / 9rem;
 }
 
-/* The day's XP from logs, gently glowing. */
-@utility text-gain-glow {
-  color: var(--gain);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--gain) 55%, transparent);
+/* Numbers written over a bar. The dark edge around them keeps them easy to read on a fleck. */
+@utility text-on-bar {
+  color: var(--stone-icon);
+  text-shadow:
+    0 0 2px rgb(0 0 0 / 0.95),
+    0 0 5px rgb(0 0 0 / 0.9),
+    0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+/* An icon on polished stone, in a brass ring. */
+@utility medallion {
+  border-radius: calc(infinity * 1px);
+  background:
+    url("/book/ring.webp") center / 100% 100%,
+    radial-gradient(circle at 35% 25%, rgb(255 255 255 / 0.2), rgb(0 0 0 / 0.12) 70%),
+    var(--stone) center / cover;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
+  color: var(--stone-icon);
+}
+
+/* The round end of a switch: the same ring around the dark. */
+@utility knob {
+  border-radius: calc(infinity * 1px);
+  background: var(--well) url("/book/ring.webp") center / 100% 100%;
+}
+
+/* A medallion that hasn't been earned: the same one, greyed and darkened. */
+@utility unlit {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+@utility wax-seal {
+  background: url("/book/wax-seal.webp") center / contain no-repeat;
 }
 
 /* Bars shown together fill one after another. */
@@ -469,14 +511,6 @@
   padding-bottom: 12%;
 }
 
-/* An icon on a round badge in its tone, with a gold ring. */
-@utility badge {
-  border: 2px solid var(--gilding);
-  background-image: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tone) 70%, var(--tone-deep)), var(--tone-deep) 75%);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
-  color: white;
-}
-
 /* XP owed on a progress bar: stripes the next XP fills first. */
 @utility bar-owed {
   background-image: repeating-linear-gradient(135deg, var(--tone) 0 4px, transparent 4px 8px);
@@ -490,11 +524,6 @@
 @utility size-text {
   width: 1.25em;
   height: 1.25em;
-}
-
-/* The notched ends of a ribbon (ui/ParchmentCard.tsx). */
-@utility clip-ribbon {
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 50%, 100% 100%, 0 100%, 0.6rem 50%);
 }
 
 /* Keeps clear of a phone's home bar. */
@@ -536,13 +565,15 @@
     @apply font-sans;
   }
 
-  /* The hall's lamplight stays still while the page scrolls over it. */
+  /* The vellum stays still while the words scroll over it, as wide as a page on a big screen. */
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
-    background-image: var(--backdrop);
+    max-width: var(--container-md);
+    margin-inline: auto;
+    background: var(--vellum) center / cover;
   }
 
   h1,
@@ -550,6 +581,10 @@
   h3 {
     color: var(--heading);
     @apply font-display tracking-heading;
+  }
+
+  h1 {
+    @apply text-gold-leaf;
   }
 
   /* What opens when it's tapped is as tall as a button. */

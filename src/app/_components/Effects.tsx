@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { formatAmount, formatTimeLeft } from "@/lib/format";
 import { SLEEP_RATING_LABELS } from "@/lib/sleep";
 import type { EffectView } from "@/lib/types";
-import { ActivityBadge, Card, ChevronIcon, IconBadge, Reason, cx, type GameIconName } from "./ui";
+import { ActivityBadge, Card, ChevronIcon, Medallion, Reason, cx, type GameIconName } from "./ui";
 
 // The active buffs and debuffs on the Character tab (docs/BUFFS_DEBUFFS.md, Display). The server
 // decides what's active and when it ends; this only counts down to it.
@@ -31,7 +31,7 @@ export function Effects({ effects }: { effects: EffectView[] }) {
           No buffs right now.
         </Reason>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {active.map((e) => (
             <li key={e.name}>
               <EffectCard effect={e} now={now} />
@@ -48,9 +48,9 @@ export const effectIcon = (kind: EffectView["kind"]): GameIconName => (kind === 
 /** The icon of what earned a buff last, a moon for a night's sleep, and a grey leaf for a debuff. */
 function EffectBadge({ effect }: { effect: EffectView }) {
   const log = effect.earnedBy.at(-1);
-  if (effect.kind === "DEBUFF") return <IconBadge icon="leaf" tone="tone-vitality" />;
-  if (effect.checkIn) return <IconBadge icon="moon" tone="tone-knowledge" />;
-  return log ? <ActivityBadge art={log.art} /> : <IconBadge icon="star" tone="tone-gold" />;
+  if (effect.kind === "DEBUFF") return <Medallion icon="leaf" tone="tone-vitality" size="sm" />;
+  if (effect.checkIn) return <Medallion icon="moon" tone="tone-knowledge" size="sm" />;
+  return log ? <ActivityBadge art={log.art} size="sm" /> : <Medallion icon="star" tone="tone-gold" size="sm" />;
 }
 
 function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
@@ -68,7 +68,7 @@ function EffectCard({ effect, now }: { effect: EffectView; now: number }) {
             {formatTimeLeft(Date.parse(effect.endsAt) - now)}
           </span>
         </span>
-        <ChevronIcon className="size-5 text-quiet group-open:rotate-180" />
+        <ChevronIcon className="size-4 text-quiet group-open:rotate-180" />
       </summary>
       <div className="mt-2 flex flex-col gap-1 text-sm">
         {effect.note && <p className="italic text-quiet">{effect.note}</p>}

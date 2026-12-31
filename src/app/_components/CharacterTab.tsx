@@ -23,6 +23,8 @@ import {
   AttributeBadge,
   AvatarArch,
   Card,
+  ChevronIcon,
+  Divider,
   GameIcon,
   InlineIcon,
   Panel,
@@ -32,11 +34,10 @@ import {
   attributeBarTone,
   buttonClass,
   cx,
-  toneClass,
   type GameIconName,
 } from "./ui";
 
-// The character sheet's first tab (R11.3, round-11-art/screens/character-sheet.jpg): who the
+// The character sheet's first tab (R11.3, round-13-art/screens/character-sheet.jpg): who the
 // character is, the avatar between the attributes, what's active, what waits, and the day's end.
 
 export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () => void; onUpdate: SheetUpdate }) {
@@ -45,15 +46,14 @@ export function CharacterTab(props: { sheet: CharacterSheet; onOpenSkills: () =>
     <div className="flex flex-col gap-4">
       <Heading sheet={sheet} />
       <AvatarAndAttributes sheet={sheet} />
-      {sheet.effects && <Effects effects={sheet.effects} />}
-      <Waiting sheet={sheet} onOpenSkills={props.onOpenSkills} onUpdate={onUpdate} />
-      {sheet.namedStreaks.length > 0 && (
-        <Card className="flex flex-col gap-3">
-          {sheet.namedStreaks.map((streak) => (
-            <NamedStreak key={streak.name} streak={streak} slept={sheet.sleepCheckIn?.rating ?? null} />
-          ))}
-        </Card>
-      )}
+      <Divider />
+      <div className="flex flex-col">
+        {sheet.effects && <Effects effects={sheet.effects} />}
+        <Waiting sheet={sheet} onOpenSkills={props.onOpenSkills} onUpdate={onUpdate} />
+        {sheet.namedStreaks.map((streak) => (
+          <NamedStreak key={streak.name} streak={streak} slept={sheet.sleepCheckIn?.rating ?? null} />
+        ))}
+      </div>
       <EndDay ended={sheet.dayEnded} />
       {sheet.codex && <CodexLink entries={sheet.codex} />}
       <footer className="flex flex-col gap-1 text-center text-sm">
@@ -92,13 +92,13 @@ function Heading({ sheet }: { sheet: CharacterSheet }) {
           aria-expanded={open}
           aria-controls="streak-details"
           onClick={() => setOpen(!open)}
-          className="flex min-h-touch shrink-0 items-center gap-2 rounded-md text-right tone-streak"
+          className="flex min-h-touch shrink-0 items-center gap-1 rounded-md text-right"
         >
           <span>
-            <span className="block font-display text-2xl font-bold leading-tight text-tone">{streakLength(streak.count, streak.unit)}</span>
+            <span className="block font-display text-xl font-bold leading-tight phone:text-2xl">{streakLength(streak.count, streak.unit)}</span>
             <span className="block text-sm text-quiet underline underline-offset-4">daily streak</span>
           </span>
-          <StreakFlame stage={sheet.fire.stage} className="size-12" />
+          <StreakFlame stage={sheet.fire.stage} className="size-10" />
         </button>
       </div>
       {open && (
@@ -119,7 +119,7 @@ function AvatarAndAttributes({ sheet }: { sheet: CharacterSheet }) {
   const half = Math.ceil(attributes.length / 2);
   const open = attributes.find((a) => a.code === openCode);
   const side = (list: AttributeView[]) => (
-    <ul className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+    <ul className="flex min-w-0 flex-1 flex-col justify-between gap-3">
       {list.map((a) => (
         <li key={a.code}>
           <AttributeBox attribute={a} open={a.code === openCode} onTap={() => setOpenCode(a.code === openCode ? null : a.code)} />
@@ -129,9 +129,9 @@ function AvatarAndAttributes({ sheet }: { sheet: CharacterSheet }) {
   );
   return (
     <section aria-label="Avatar and attributes" className="flex flex-col gap-3">
-      <div className="flex gap-2">
+      <div className="flex">
         {side(attributes.slice(0, half))}
-        <AvatarArch avatar={sheet.avatar} look={sheet.look} shape="tall" className="w-1/3 phone:w-2/5" />
+        <AvatarArch avatar={sheet.avatar} look={sheet.look} shape="tall" className="w-2/5 phone:w-1/2" />
         {side(attributes.slice(half))}
       </div>
       {open && <AttributeDetails key={open.code} attribute={open} createKinds={sheet.modifyQuests.attributeKinds} />}
@@ -148,29 +148,23 @@ function AttributeBox({ attribute: a, open, onTap }: { attribute: AttributeView;
       aria-expanded={open}
       aria-controls={ATTRIBUTE_DETAILS}
       onClick={onTap}
-      className={cx(
-        "flex w-full flex-col gap-1 rounded-lg bg-surface p-2 text-left transition hover:brightness-125",
-        open ? "frame-lit" : "frame",
-        toneClass(a.code),
-      )}
+      className="flex w-full flex-col items-center gap-0.5 rounded-md px-1 text-center transition hover:brightness-125"
     >
-      <span className="text-xs font-semibold text-quiet phone:text-sm">{a.name}</span>
-      <span className="flex items-center justify-between">
-        <span className="font-display text-2xl font-bold leading-none text-tone phone:text-3xl">{a.level}</span>
-        <span className="relative">
-          <AttributeBadge attribute={a.code} />
-          {/* Fading, or about to: the line in the details says which. */}
-          {a.upkeep && (
-            <span
-              role="img"
-              aria-label="Skill upkeep"
-              className="absolute -bottom-1 -right-1 rounded-full border border-frame bg-surface p-0.5 text-accent"
-            >
-              <GameIcon name="leaf" className="size-4" />
-            </span>
-          )}
-        </span>
+      <span className={cx("relative rounded-full", open && "glow")}>
+        <AttributeBadge attribute={a.code} size="md" />
+        {/* Fading, or about to: the line in the details says which. */}
+        {a.upkeep && (
+          <span
+            role="img"
+            aria-label="Skill upkeep"
+            className="absolute -bottom-1 -right-1 rounded-full border border-frame bg-surface p-0.5 text-accent"
+          >
+            <GameIcon name="leaf" className="size-4" />
+          </span>
+        )}
       </span>
+      <span className="font-display text-2xl font-bold leading-none">{a.level}</span>
+      <span className={cx("mb-1 text-sm leading-tight", open ? "font-semibold text-accent" : "text-quiet")}>{a.name}</span>
       <ProgressBar
         label={`${a.name} progress`}
         value={a.pointsIntoLevel}
@@ -206,7 +200,9 @@ function AttributeDetails({ attribute: a, createKinds }: { attribute: AttributeV
         </div>
         {a.upkeep && <p className="mt-1 text-sm">{upkeepLine({ upkeep: a.upkeep, name: a.name, label: a.name, level: a.level })}</p>}
         <p className="mt-1 text-sm text-quiet">{attributeLine(a)}</p>
-        <CreateQuestLinks source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} createKinds={createKinds} />
+        <div className="mt-3 empty:hidden">
+          <CreateQuestLinks source={{ kind: "ATTRIBUTE", id: a.code, name: a.name }} createKinds={createKinds} />
+        </div>
       </Panel>
     </div>
   );
@@ -298,9 +294,10 @@ function WeekStatus({ week, done }: { week: NonNullable<StreakView["week"]>; don
 function NamedStreak({ streak, slept }: { streak: StreakView; slept: SleepRating | null }) {
   const [open, setOpen] = useState(false);
   return (
-    <div>
+    <Card>
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="cursor-pointer">
+        <summary className="relative cursor-pointer list-none pr-6">
+          <ChevronIcon className={cx("absolute right-0 top-3 size-4 text-quiet", open && "rotate-180")} />
           <span className="font-semibold">
             <InlineIcon name={STREAK_ICONS[streak.unit]} className="text-tone tone-streak" />
             {streak.name} {streakLength(streak.count, streak.unit)}
@@ -318,7 +315,7 @@ function NamedStreak({ streak, slept }: { streak: StreakView; slept: SleepRating
       </details>
       {/* Outside the row, which a tap already opens. */}
       {streak.week && <WeekStatus week={streak.week} done={streak.todayMarked} />}
-    </div>
+    </Card>
   );
 }
 
