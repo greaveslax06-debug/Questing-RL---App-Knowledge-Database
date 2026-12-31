@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-30 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-31 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.51  
+Version: 0.52  
 Status: Draft  
-Last Updated: 12/30/2026  
+Last Updated: 12/31/2026  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -824,11 +824,11 @@ Not in this round: the guild doors and hall (Round 13), quest chains (Level 19, 
 
 ### **R12.4: Music and sound**
 
-The rules are decided, but the song and sound files aren't in the repo yet. Don't start until they are. The rules are in \[ART\]AUDIO\_DIRECTION v0.4, repeated here because that doc isn't in the repo. The guild doors and hall moved to Round 13 (decided 12/30/2026).
+The rules are decided and every sound is made. Don't start until the repo's round-12-sounds folder is there. Its README lists each file, how to loop the backgrounds without a gap, and where each file came from. The rules are in \[ART\]AUDIO\_DIRECTION v0.5, repeated here because that doc isn't in the repo. The guild doors and hall moved to Round 13 (decided 12/30/2026).
 
-> * The opening song starts when the player taps Begin the day on the login screen, once each game day (decided 12/30/2026). In R13.5 it moves to the tap that opens the guild doors. The song is Dawn's Edge, 46 seconds long, made by Travis with Suno on a paid plan on 12/30/2026. The file is Dawns\_Edge\_faded.mp3, which already fades to about half as loud after the first 10 seconds, so the app plays it as it is. The repo's list notes the plan and the date.  
+> * The opening song starts when the player taps Begin the day on the login screen, once each game day (decided 12/30/2026). In R13.5 it moves to the tap that opens the guild doors. The song is Dawn's Edge, 46 seconds long, made by Travis with Suno on a paid plan on 12/30/2026. The file is Dawns\_Edge\_faded.mp3, which already fades to about a fifth as loud after the first 10 seconds (decided 12/31/2026), so the app plays it as it is. The repo's list notes the plan and the date.  
 > * The opening song plays to its end behind whatever comes next, then stops. A clear button on the screen ends it at any time.  
-> * Quiet background sound plays under the song and after it. The character sheet is outdoors: light wind with a few birds by day, and insects at night. Night is from 7:00 PM to 5:00 AM in the player's local time (decided 12/30/2026). The quest log sounds like a quiet library. It stays subtle, never busy.  
+> * Quiet background sound plays under the song and after it. The character sheet is outdoors: light wind with a few birds by day, and insects at night. Night is from 7:00 PM to 5:00 AM in the player's local time (decided 12/30/2026). The quest log sounds like a quiet library. It's mostly quiet, with one small sound every 10 to 12 seconds, such as a single chirp, a short cricket call or a page turning (decided 12/31/2026). The files are already balanced against each other, so they all play at full volume.  
 > * Four moments have a sound effect: a finished quest, a level-up, an achievement, and a soft one when a log's bar fills. Ordinary taps have none.  
 > * Browsers block sound until the player taps, so nothing plays before the first tap of a visit, and the app never shows an error for it.  
 > * Settings has a switch each for music, background sound and sound effects, all on at first (decided 12/30/2026). The app pauses all sound when it's in the background.  
@@ -996,4 +996,5 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/30/2026: v0.48. R12.1 is built. The last rules of R12.2 are decided, so nothing in it is a proposal (B-088, decided 12/30/2026).  
 > * 12/30/2026: v0.49. R12.3 is set aside, because Levels 14 and 17 are left open. R12.4 comes after R12.2 (B-090, decided 12/30/2026).  
 > * 12/30/2026: v0.50. Added Round 13, the black book: R13.1 (the look), R13.2 (three avatars), R13.3 (quest complete and level-up), R13.4 (turning pages), R13.5 (the guild doors), R13.6 (the hall and its orbs) and R13.7 (the day's journey). R12.4 is music and sound only, and quest chains move to Round 14 (decided 12/30/2026).  
-> * 12/30/2026: v0.51. R12.4: the opening song is Dawn's Edge, and all three sound switches are on at first, so nothing in Rounds 12 and 13 is a proposal (B-091, decided 12/30/2026).
+> * 12/30/2026: v0.51. R12.4: the opening song is Dawn's Edge, and all three sound switches are on at first, so nothing in Rounds 12 and 13 is a proposal (B-091, decided 12/30/2026).  
+> * 12/31/2026: v0.52. R12.4: all the sounds are made and approved, in the round-12-sounds folder. The song fades to about a fifth as loud, and the backgrounds are mostly quiet (B-091, decided 12/31/2026).

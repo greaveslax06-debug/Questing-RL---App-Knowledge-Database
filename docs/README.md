@@ -7,7 +7,7 @@ These files are Markdown copies of the Questing RL design docs in Google Drive. 
 
 | File | Version | Exported | Source |
 |---|---|---|---|
-| IMPLEMENTATION_SPEC.md | 0.51 | 2026-12-30 | [Drive](https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit) |
+| IMPLEMENTATION_SPEC.md | 0.52 | 2026-12-31 | [Drive](https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit) |
 | VERTICAL_SLICE_SCOPE.md | 0.2 | 2026-12-03 | [Drive](https://docs.google.com/document/d/17XTRbGRrB6gp2RVGEwyWvsm5vPrPn99Ox1-_WPBQ-Dk/edit) |
 | QUEST_SYSTEM.md | 0.31 | 2026-12-30 | [Drive](https://docs.google.com/document/d/1pOjtq7H4UfIIJmSu9TQKVjxNTFXsmGrOS-met8_5pHw/edit) |
 | ACTIVITY_CATALOG.md | 0.25 | 2026-12-30 | [Drive](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit) |
