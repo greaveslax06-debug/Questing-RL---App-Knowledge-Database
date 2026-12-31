@@ -328,9 +328,8 @@ function momentsFrom(events: readonly GameEvent[], nextUnlock: CharacterUnlock):
 
 /** What a moment plays as it opens, or null. */
 function soundOf(moment: Moment | undefined): EffectName | null {
-  if (!moment) return null;
-  if ("quest" in moment) return momentSound(moment.quest.type);
-  if ("levelUp" in moment) return momentSound(moment.levelUp.type);
+  // A finished quest and a level-up play theirs with the seal and the burst of light.
+  if (!moment || "quest" in moment || "levelUp" in moment) return null;
   return moment.sound ?? null;
 }
 
@@ -382,11 +381,12 @@ export function MomentOverlay(props: {
     const worn = props.events.find((e) => e.type === "LEVEL_UP")?.lookBefore ?? look;
     return (
       <QuestCompleteScreen
+        key={moment.key}
         quest={moment.quest}
         buffs={moment.buffs}
-        momentKey={moment.key}
         avatar={avatar}
         look={worn}
+        first={index === 0}
         onAction={advance}
         buttonRef={button}
       />
@@ -396,13 +396,14 @@ export function MomentOverlay(props: {
     const after = moments[index + 1];
     return (
       <LevelUpScreen
+        key={moment.key}
         levelUp={moment.levelUp}
         title={moment.title}
         opensRecap={after !== undefined && "recap" in after}
         next={moment.next}
-        momentKey={moment.key}
         avatar={avatar}
         look={look}
+        first={index === 0}
         onAction={advance}
         buttonRef={button}
       />

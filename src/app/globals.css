@@ -89,11 +89,12 @@
   --rarity-epic: #cbb2ee;
 
 
-  /* The big moments' screens: the top of the dawn sky, and the words on it with their carved edge. */
-  --dawn: #1a2c5e;
+  /* The words on the login screen's sky, with their carved edge. */
   --carved: #ffe3a0;
   --carved-edge: #5a2c0e;
   --on-dawn: #ffffff;
+  /* The light behind a level-up. */
+  --burst: #ffe2a6;
   /* The top of the night sky on the login screen, and the glow of the streak fire. */
   --night: #0a1330;
   --firelight: #ff9a3c;
@@ -132,7 +133,6 @@
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
   --color-rarity-epic: var(--rarity-epic);
-  --color-dawn: var(--dawn);
   --color-on-dawn: var(--on-dawn);
   --color-night: var(--night);
   --color-google-button-fill: var(--google-button-fill);
@@ -165,8 +165,6 @@
   --spacing-touch: 2.75rem;
   /* The button that stops the opening song, with the room around it. */
   --spacing-song-spot: 3.75rem;
-  /* The most of the screen a big moment's panel takes. It scrolls past that. */
-  --spacing-reward-panel: 62dvh;
   /* Everything in the book has crisp corners. */
   --radius-sm: 0.0625rem;
   --radius-md: 0.125rem;
@@ -175,6 +173,8 @@
   /* The avatar in its arch (public/avatars), and an avatar's head and shoulders. */
   --aspect-arch: 440 / 760;
   --aspect-portrait: 7 / 9;
+  /* An avatar without its arch (public/figures). */
+  --aspect-figure: 430 / 830;
   /* The brazier with its fire. */
   --aspect-brazier: 83 / 100;
   /* From here up, a phone has room for the character sheet's larger text. */
@@ -188,6 +188,20 @@
   --animate-moment-glow: moment-glow 1.6s ease-in-out infinite;
   /* The new part of a log's bar. */
   --animate-bar-grow: bar-grow 700ms ease-out 200ms backwards;
+
+  /* The reward screens (ui/RewardScreen.tsx). lib/rewardTiming.ts says when each one starts. */
+  --animate-appear: appear 450ms ease-out backwards;
+  --animate-appear-tappable: appear-tappable 400ms ease-out backwards;
+  --animate-fade-in-later: fade-in 150ms ease-out backwards;
+  --animate-brighten: brighten 1100ms ease-out backwards;
+  --animate-stamp: stamp 230ms cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  --animate-dip: dip 180ms ease-out;
+  --animate-clouds: fade-in 1500ms ease-in-out backwards;
+  --animate-burst: burst 1600ms ease-out backwards;
+  --animate-arrive: arrive 350ms ease-out backwards;
+  --animate-leave: leave 200ms ease-out backwards;
+  --animate-change: fade-in 200ms ease-out backwards;
+  --animate-ember: ember 2700ms ease-out;
 
   /* The streak fire, burning. */
   --animate-flicker: flicker 3.2s ease-in-out infinite;
@@ -208,6 +222,82 @@
   @keyframes bar-grow {
     from {
       transform: scaleX(0);
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  /* A button that can't be tapped by accident before it's there. */
+  @keyframes appear-tappable {
+    from {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  @keyframes brighten {
+    from {
+      filter: brightness(0.35);
+    }
+  }
+
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(2.3) rotate(-24deg);
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dip {
+    40% {
+      transform: translateY(3px);
+    }
+  }
+
+  @keyframes burst {
+    from {
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: scale(1.2);
+    }
+  }
+
+  @keyframes leave {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ember {
+    from {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    25% {
+      opacity: 0.9;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-9rem);
     }
   }
 
@@ -244,9 +334,8 @@
   }
 }
 
-/* How much sky a big moment's panel leaves above it (ui/RewardScreen.tsx): too little to keep its words off the sunrise, or hardly any. */
+/* Too little sky above a scene to keep its words off the light (DailyLogin.tsx, ui/RewardScreen.tsx). */
 @custom-variant low-sky (@container sky (max-height: 26rem));
-@custom-variant short (@container sky (max-height: 18rem));
 
 /*
  * The page's gold border (ui/Page.tsx): two thin lines that meet the corner pieces and the middle
@@ -471,15 +560,7 @@
   background: url("/book/wax-seal.webp") center / contain no-repeat;
 }
 
-/* Bars shown together fill one after another. */
-@utility fills-second {
-  animation-delay: 700ms;
-}
-@utility fills-third {
-  animation-delay: 1200ms;
-}
-
-/* A big moment's title, with a carved edge below it. */
+/* The login screen's title, with a carved edge below it. */
 @utility text-carved {
   color: var(--carved);
   text-shadow:
@@ -499,17 +580,104 @@
   translate: -25% -20%;
 }
 
-/*
- * The painting of the summit (public/scenes/summit-dawn.svg), as wide as its screen. Its lowest part
- * sits behind the panel and fades out there, and the avatar stands on the peak. Both are shares of
- * the width, like the painting.
- */
-@utility summit {
-  translate: 0 16.8%;
-  mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
+/* A list that scrolls when it's long, and fades out at the bottom where there's more. */
+@utility scrolls-on {
+  overflow-y: auto;
+  padding-bottom: 1rem;
+  mask-image: linear-gradient(black calc(100% - 1rem), transparent);
 }
-@utility on-summit {
-  padding-bottom: 12%;
+
+/* Nothing in it moves until its pictures are there. */
+@utility held {
+  & * {
+    animation-play-state: paused !important;
+  }
+}
+
+/*
+ * The reward screens' scenes (ui/RewardScreen.tsx), with the places from round-13-art/README.md. The
+ * summit's paintings are 780 by 1688, and the rock's flat top is at 53.8% of that height. A figure's
+ * feet are at 96.4% of its picture's.
+ *
+ * A finished quest's picture is as wide as the page's words. It gives way first when the screen is
+ * short, and gets smaller as a whole, so nothing in it is cut off.
+ */
+@utility picture-room {
+  flex: 0 1000 calc((min(100vw, var(--container-md)) - 2 * var(--spacing-page)) * 354 / 296);
+  min-height: 8rem;
+}
+@utility picture {
+  width: min(100cqw, 100cqh * 296 / 354);
+  aspect-ratio: 296 / 354;
+}
+@utility picture-scene {
+  position: absolute;
+  top: -33.8%;
+  left: -9.5%;
+  width: 125%;
+  aspect-ratio: 780 / 1688;
+}
+@utility picture-figure {
+  position: absolute;
+  bottom: 9.5%;
+  left: 53%;
+  height: 74.7%;
+  translate: -50%;
+}
+@utility picture-frame {
+  border: 9px solid transparent;
+  border-image: url("/book/picture-frame.webp") 13 / 9px stretch;
+}
+@utility picture-seal {
+  position: absolute;
+  right: -2%;
+  bottom: -6%;
+  width: 27.7%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.55));
+}
+
+/* A level-up's scene fills the page. The rock's top is at the bottom of the room, and the list goes under it. */
+@utility level-room {
+  flex: 0 1000 58%;
+  min-height: 42%;
+}
+@utility level-scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(106cqw, 85.9cqh);
+  aspect-ratio: 780 / 1688;
+  translate: -50% 46.2%;
+}
+@utility level-glow {
+  position: absolute;
+  inset: 8% -10% 45%;
+  opacity: 0.25;
+  background: radial-gradient(closest-side, var(--burst), transparent);
+}
+@utility level-dark {
+  background: linear-gradient(transparent 53.5%, rgb(from var(--background) r g b / 0.6) 57%, rgb(from var(--background) r g b / 0.88) 63%, var(--background) 80%);
+}
+@utility level-figure {
+  position: absolute;
+  bottom: 0;
+  left: 52.8%;
+  height: min(78.6cqw, 100%);
+  translate: -50% 3.6%;
+}
+@utility feet-shadow {
+  position: absolute;
+  inset: 93.5% 2% 0.5%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent);
+}
+@utility ember {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--firelight);
+  box-shadow: 0 0 6px 1px var(--firelight);
 }
 
 /* XP owed on a progress bar: stripes the next XP fills first. */

@@ -33,14 +33,12 @@ const TONE_CLASS: Record<ProgressTone, string> = {
 /** The same color for something beside the bar, such as a medallion. */
 export const barToneClass = (tone: ProgressTone) => TONE_CLASS[tone];
 
-const FILLS_AFTER = ["", "motion-safe:fills-second", "motion-safe:fills-third"] as const;
-
 /**
  * A bar of polished stone: quest progress, character XP, mastery XP, attributes and achievements.
  * `percent` is how full it is (0 to 100); the aria values say what it measures. `striped`
  * draws XP owed. `slim` draws a thin bar, `tall` one on a big moment's screen, `large` the character's own bar with `text` on it,
  * and `muted` softens its color, for achievements not yet earned. `newPercent` is the last part of `percent`, drawn in a cream light: what was just added.
- * With `order`, bars shown together fill one after another, from 0.
+ * `fillsAt` is when that part grows, in milliseconds, for bars that fill one after another.
  */
 export function ProgressBar(props: {
   label: string;
@@ -48,7 +46,7 @@ export function ProgressBar(props: {
   max: number;
   percent: number;
   newPercent?: number;
-  order?: 0 | 1 | 2;
+  fillsAt?: number;
   valueText?: string;
   striped?: boolean;
   tone?: ProgressTone;
@@ -80,7 +78,10 @@ export function ProgressBar(props: {
         style={{ width: `${filled - added}%` }}
       />
       {added > 0 && (
-        <div className={cx("h-full origin-left rounded-sm bar-new motion-safe:animate-bar-grow", FILLS_AFTER[props.order ?? 0])} style={{ width: `${added}%` }} />
+        <div
+          className="h-full origin-left rounded-sm bar-new motion-safe:animate-bar-grow"
+          style={{ width: `${added}%`, animationDelay: props.fillsAt === undefined ? undefined : `${props.fillsAt}ms` }}
+        />
       )}
       {props.text && (
         <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums text-on-bar">

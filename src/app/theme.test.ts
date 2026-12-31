@@ -76,10 +76,10 @@ describe("TC-LOOK-001: the theme's text can be read", () => {
     expect(tooFaint(["google-button-text"], ["google-button-fill"])).toEqual([]);
   });
 
-  it("on a big moment's sky, and nothing moves when the device asks for less motion", () => {
-    expect(tooFaint(["carved", "on-dawn"], ["dawn", "night"])).toEqual([]);
+  it("on the login screen's sky, and nothing moves when the device asks for less motion", () => {
+    expect(tooFaint(["carved", "on-dawn"], ["night"])).toEqual([]);
     const read = (file: string) => readFileSync(new URL(`./_components/${file}.tsx`, import.meta.url), "utf8");
-    const moving = read("ui/RewardScreen") + read("ui/ProgressBar") + read("ui/StreakFire");
+    const moving = read("ui/RewardScreen") + read("ui/ProgressBar") + read("ui/StreakFire") + read("RewardScreens");
     expect(moving).toMatch(/motion-safe:animate-/);
     expect((moving + read("DailyLogin")).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
   });
