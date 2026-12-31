@@ -263,7 +263,7 @@ export function CreateCharacterForm({ birthYears }: { birthYears: YearRange }) {
             <Reason why="It doesn't change when your day begins." className="text-sm text-quiet">
               Your target for rest. Change it any time.
             </Reason>
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               <TimeField id="bedtime" label="Bedtime" value={bedtime} onChange={setBedtime} />
               <TimeField id="wakeTime" label="Wake time" value={wakeTime} onChange={setWakeTime} />
             </div>

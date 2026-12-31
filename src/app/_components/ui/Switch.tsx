@@ -11,14 +11,11 @@ export function Switch({ label, on, onChange }: { label: string; on: boolean; on
       className="flex min-h-touch w-full items-center gap-3 rounded-md text-left transition hover:brightness-125"
     >
       <span className="min-w-0 flex-1">{label}</span>
-      <span aria-hidden="true" className={cx("text-sm", on ? "font-semibold text-accent" : "text-quiet")}>
-        {on ? "On" : "Off"}
-      </span>
       <span
         aria-hidden="true"
-        className={cx("flex h-7 w-12 shrink-0 items-center rounded-full border-2 px-0.5", on ? "border-accent chosen" : "border-quiet bg-well")}
+        className={cx("flex h-7 w-12 shrink-0 items-center rounded-full border px-0.5", on ? "border-lit bg-good/40" : "border-frame bg-well")}
       >
-        <span className={cx("size-5 rounded-full motion-safe:transition", on ? "translate-x-5 bg-accent" : "bg-quiet")} />
+        <span className={cx("size-6 knob motion-safe:transition", on && "translate-x-4.5")} />
       </span>
     </button>
   );

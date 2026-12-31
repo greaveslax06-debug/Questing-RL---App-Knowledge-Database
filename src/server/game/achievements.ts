@@ -206,6 +206,7 @@ export function settleAchievements(params: {
 }
 
 export type BoardEntry = AchievementProgress & {
+  category: AchievementDefinition["category"];
   title: string;
   description: string;
   xpReward: number;
@@ -234,7 +235,13 @@ export function achievementBoard(
 
   const inProgress = catalog
     .filter((a) => !unlockedAt.has(a.code) && !a.hidden)
-    .map((a): BoardEntry => ({ ...achievementProgress(a, facts), title: a.title, description: a.description, xpReward: a.xpReward }))
+    .map((a): BoardEntry => ({
+      ...achievementProgress(a, facts),
+      category: a.category,
+      title: a.title,
+      description: a.description,
+      xpReward: a.xpReward,
+    }))
     .filter((p) => p.started)
     .sort((x, y) => y.current / y.target - x.current / x.target || order.get(x.code)! - order.get(y.code)!);
 

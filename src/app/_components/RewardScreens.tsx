@@ -7,7 +7,7 @@ import { CodexText } from "./Codex";
 import {
   AttributeBadge,
   HelmetIcon,
-  IconBadge,
+  Medallion,
   Panel,
   ProgressBar,
   RarityTag,
@@ -57,7 +57,7 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
           <p className="text-lg font-semibold leading-snug">{[whatToDo(quest), related].filter(Boolean).join(" ")}</p>
           {often && <p>{often}</p>}
           {quest.rarity !== "COMMON" && (
-            <span className="rounded-md bg-surface">
+            <span className="rounded-md bg-surface px-2">
               <RarityTag rarity={quest.rarity} />
             </span>
           )}
@@ -65,7 +65,7 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
       }
     >
       <GainRow
-        badge={<IconBadge icon={HelmetIcon} tone="tone-xp" />}
+        badge={<Medallion icon={HelmetIcon} tone="tone-xp" />}
         name={`Level ${character.level}`}
         detail={
           character.xpOwed > 0
@@ -82,7 +82,7 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
       />
       {mastery && (
         <GainRow
-          badge={<IconBadge icon={activityIconName(mastery.art) ?? "star"} tone="tone-mastery" />}
+          badge={<Medallion icon={activityIconName(mastery.art) ?? "star"} tone="tone-mastery" />}
           name={mastery.skillName}
           detail={`Mastery ${mastery.level}`}
           gain={mastery}
@@ -174,7 +174,7 @@ type UnlockRow = { badge: ReactNode; title: string; line: string };
 
 /** One row, with its icon on a badge in one of the theme's tones. */
 const row = (icon: GameIconName, tone: string, title: string, line: string): UnlockRow => ({
-  badge: <IconBadge icon={icon} tone={tone} />,
+  badge: <Medallion icon={icon} tone={tone} />,
   title,
   line,
 });

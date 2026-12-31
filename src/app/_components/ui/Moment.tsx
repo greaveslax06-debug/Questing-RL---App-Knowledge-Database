@@ -32,7 +32,7 @@ export function DialogCard({
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
-        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame bg-surface px-5 py-6 text-center outline-none motion-safe:animate-moment-pop"
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame sheet px-5 py-6 text-center outline-none motion-safe:animate-moment-pop"
       >
         {children}
       </div>
@@ -78,7 +78,7 @@ export function MomentDialog({
         aria-modal="true"
         aria-labelledby="moment-title"
         aria-describedby="moment-detail"
-        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame bg-surface px-5 py-8 text-center motion-safe:animate-moment-pop"
+        className="flex max-h-full w-full max-w-sm flex-col items-center gap-3 overflow-y-auto rounded-2xl frame sheet px-5 py-8 text-center motion-safe:animate-moment-pop"
       >
         <GameIcon name={moment.icon} className="size-16 text-accent motion-safe:animate-moment-glow" />
         <p className="text-xs font-semibold uppercase tracking-eyebrow text-quiet">{moment.eyebrow}</p>

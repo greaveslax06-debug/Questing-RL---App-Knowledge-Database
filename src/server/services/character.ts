@@ -65,6 +65,7 @@ import { backfillAttributes, fullPoolsToday, loadAttributesView } from "@/server
 import type { CreateCharacterInput } from "@/lib/character";
 import type { ExerciseLimitation } from "@/lib/intake";
 import { artOf } from "@/lib/activityArt";
+import { skillArt } from "@/server/game/ownActivities";
 import { shownActivity } from "@/lib/format";
 import type {
   ActiveEliteQuestView,
@@ -417,12 +418,11 @@ export async function getCharacterSheet(
   const modifyUnlocked = canModifyQuests(summary.progress.level);
   const createKinds = (has: { standard: boolean; elite: boolean }) =>
     modifyUnlocked ? questKindsToCreate({ has, open: openSlots }) : [];
-  const slottedActivities = (
-    await prisma.activity.findMany({
-      where: { active: true, ...CATALOG_ONLY, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
-      include: { skill: { select: { name: true } } },
-    })
-  ).map(toQuestActivity);
+  const slottedRows = await prisma.activity.findMany({
+    where: { active: true, ...CATALOG_ONLY, skillId: { in: character.skillSlots.map((s) => s.skillId) } },
+    include: { skill: { select: { name: true } } },
+  });
+  const slottedActivities = slottedRows.map(toQuestActivity);
   if (hasSkillUpkeep(summary.progress.level) && character.upkeepStartsOn === null) {
     await startUpkeep(prisma, character.id, gameDate);
   }
@@ -437,6 +437,7 @@ export async function getCharacterSheet(
       skillId: slot.skillId,
       name: slot.skill.name,
       category: slot.skill.category,
+      art: skillArt(slot.skill, slottedRows.filter((a) => a.skillId === slot.skillId)),
       unlocked,
       createKinds: createKinds({
         standard: skillHasQuests(slottedActivities, slot.skillId),

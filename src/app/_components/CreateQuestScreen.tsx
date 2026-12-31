@@ -7,7 +7,7 @@ import { readCreateQuest, type CreateQuestInput } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet } from "@/lib/types";
 import { COULD_NOT_REACH, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
-import { Button, Notice, Panel, Reason, Tag, buttonClass } from "./ui";
+import { Button, Notice, Reason, Divider, buttonClass } from "./ui";
 
 // Create a quest for an attribute, a skill or an activity of the player's own (docs/QUEST_SYSTEM.md, Getting cards). Opening the
 // screen asks the server for its cards: the ones already there, or new ones when there are none.
@@ -22,11 +22,11 @@ export function CreateQuestScreen() {
         wanted ? (
           <CreateQuest key={JSON.stringify(wanted)} wanted={wanted} sheet={sheet} onUpdate={onUpdate} />
         ) : (
-          <Panel as="section" padding="lg" className="flex flex-col gap-3">
-            <h1 className="text-4xl font-bold">Create a quest</h1>
+          <section className="flex flex-col gap-3">
+            <h1 className="text-3xl font-bold leading-tight">Create a quest</h1>
             <p>Tap an attribute or skill on your character sheet.</p>
             <SheetLink />
-          </Panel>
+          </section>
         )
       }
     </SheetScreen>
@@ -95,8 +95,8 @@ function CreateQuest(props: {
     const toQuestLog = full || problem.code === "ALREADY_ON_QUEST" || problem.code === "NO_NEW_CARD";
     const retry = problem.code === "FAILED" || problem.code === "UNREACHABLE";
     return (
-      <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
-        <h1 className="text-4xl font-bold">{full ? (isElite ? "No open Elite slot" : "Quest log full") : title}</h1>
+      <section className="flex flex-col gap-3">
+        <h1 className="text-3xl font-bold leading-tight">{full ? (isElite ? "No open Elite slot" : "Quest log full") : title}</h1>
         <p role="status">{problem.message}</p>
         {toQuestLog && (
           <Link href="/quests" className={buttonClass("primary", "md", "text-center")}>
@@ -105,31 +105,32 @@ function CreateQuest(props: {
         )}
         {retry && <Button onClick={askAgain}>Try again</Button>}
         <SheetLink />
-      </Panel>
+      </section>
     );
   }
 
   if (!offer) {
     return (
-      <Panel as="section" padding="lg" className="flex flex-col gap-3">
-        <h1 className="text-4xl font-bold">{title}</h1>
+      <section className="flex flex-col gap-3">
+        <h1 className="text-3xl font-bold leading-tight">{title}</h1>
         <Notice role="status">Those cards are gone. New ones are ready.</Notice>
         <Button onClick={askAgain}>Deal new cards</Button>
-      </Panel>
+      </section>
     );
   }
 
   return (
-    <Panel as="section" tone="open" aria-labelledby="create-quest-title" className="flex flex-col gap-2">
-      <h1 id="create-quest-title" className="text-xl font-bold">
-        <Tag>{isElite ? "Elite" : "Open"}</Tag> {title}
+    <section aria-labelledby="create-quest-title" className="flex flex-col gap-4">
+      <h1 id="create-quest-title" className="text-3xl font-bold leading-tight">
+        {title}
       </h1>
       <Reason why="These cards wait here until you're ready." className="text-sm text-quiet">
         Fills your first open {isElite ? "Elite" : "quest"} slot.
       </Reason>
       <OfferCards key={offer.id} offer={offer} sheet={sheet} onUpdate={onUpdate} onAccepted={() => router.push("/quests")} />
+      <Divider />
       <SheetLink />
-    </Panel>
+    </section>
   );
 }
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CodexText } from "./Codex";
 import { SheetScreen } from "./SheetScreen";
-import { Card, Panel, buttonClass } from "./ui";
+import { Card, buttonClass } from "./ui";
 
 // Kren's Codex: every entry the character's level has opened.
 
@@ -13,11 +13,11 @@ export function CodexScreen() {
       {(sheet) => (
         <div className="flex flex-col gap-4">
           {sheet.codex === null ? (
-            <Panel>Still sealed. Kren opens it as you level up.</Panel>
+            <p>Still sealed. Kren opens it as you level up.</p>
           ) : (
             <>
               <p className="text-sm text-quiet">Loremancer Kren studies why people keep going. These pages are yours to keep.</p>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col">
                 {sheet.codex.map((entry) => (
                   <Card key={entry.level} as="li" className="flex flex-col gap-2">
                     <h2 className="text-xl font-semibold">{entry.title}</h2>

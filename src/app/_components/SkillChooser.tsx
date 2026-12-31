@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CATEGORY_LABELS } from "@/lib/categories";
 import { searchSkillsByActivity } from "@/lib/search";
 import type { ActivityOption, InterestsByCategory, SkillOption, SkillsByCategory, SkillsResponse } from "@/lib/types";
-import { Card, Chip, Input, InlineIcon } from "./ui";
+import { Card, CardSummary, Chip, Input, InlineIcon } from "./ui";
 
 // Two ways to find a skill: search by what you do ("rock climbing" finds Climbing), or
 // open a category and browse every skill in it. Used at character creation and when
@@ -120,14 +120,14 @@ function CategoryList(props: {
   }, [props.skills]);
 
   return (
-    <Card as="details" flat padding="sm">
-      <summary className="cursor-pointer font-semibold">
+    <Card as="details" padding="none" className="group">
+      <CardSummary>
         {props.label}
         <span className="ml-2 text-sm font-normal text-quiet">
           {props.skills.length} skills{props.selectedCount > 0 ? ` · ${props.selectedCount} chosen` : ""}
         </span>
-      </summary>
-      <div className="flex flex-col gap-2 pt-2">
+      </CardSummary>
+      <div className="flex flex-col gap-2 pb-3">
         {groups.map(([specialization, skills]) => (
           <div key={specialization} className="flex flex-col gap-1">
             {groups.length > 1 && <p className="text-xs uppercase tracking-wide text-quiet">{specialization}</p>}

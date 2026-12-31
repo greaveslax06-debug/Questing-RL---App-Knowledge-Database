@@ -27,8 +27,8 @@ export function AvatarPicker(props: { picked: Avatar | null; look: AvatarLook; o
               aria-label={AVATAR_DESCRIPTIONS[avatar]}
               onClick={() => props.onPick(avatar)}
               className={cx(
-                "aspect-portrait overflow-hidden rounded-lg border-2 bg-arch transition",
-                picked ? "border-accent glow" : "border-frame-inner hover:border-frame",
+                "aspect-portrait overflow-hidden rounded-lg border bg-arch transition",
+                picked ? "border-accent glow" : "border-frame hover:border-accent",
               )}
             >
               <Portrait avatar={avatar} look={props.look} />
@@ -133,7 +133,7 @@ export function YourAvatar(props: { avatar: Avatar; look: AvatarLook; onUpdate: 
     <Card className="flex flex-col gap-3 text-sm">
       <div className="flex items-center gap-3">
         {!picked && (
-          <span className="aspect-portrait w-1/4 shrink-0 overflow-hidden rounded-lg border-2 border-frame bg-arch">
+          <span className="aspect-portrait w-1/4 shrink-0 overflow-hidden rounded-lg border border-frame bg-arch">
             <Portrait avatar={props.avatar} look={props.look} />
           </span>
         )}

@@ -5,18 +5,17 @@ import { formatProgress, whatToDo } from "@/lib/format";
 import type { ApiError, CharacterResponse, CharacterSheet, FocusView, QuestKind, QuestRarity } from "@/lib/types";
 import { COULD_NOT_REACH } from "./OfferCards";
 import type { SheetUpdate } from "./SheetScreen";
-import { QuestGroup } from "./QuestGroup";
+import { QUEST_ROW, QuestGroup } from "./QuestGroup";
 import { useFirstTime } from "./useFirstTime";
 import {
   Button,
   DialogCard,
   ErrorNotice,
   Eyebrow,
-  RARITY_TEXT,
   RarityTag,
   RowButton,
   Tag,
-  ActivityIcon,
+  ActivityBadge,
   GameIcon,
   cx,
 } from "./ui";
@@ -131,8 +130,8 @@ export function FocusChooser(props: {
                   disabled={saving || (!isChosen && isFull)}
                   onClick={() => toggle(q.id)}
                   className={cx(
-                    "flex w-full items-center gap-3 rounded-lg border-2 px-3 py-2 text-left disabled:opacity-60",
-                    isChosen ? "border-accent chosen" : "border-frame-inner bg-row",
+                    "flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left disabled:opacity-60",
+                    isChosen ? "border-accent chosen" : "border-frame bg-shade",
                   )}
                 >
                   <GameIcon name="target" className={cx("size-6", isChosen ? "text-accent" : "text-quiet")} />
@@ -202,12 +201,10 @@ export function FocusGroup(props: {
       >
         {props.children}
         {focus.finished.map((q) => (
-          <li key={q.id} className="flex min-h-touch items-center gap-3 rounded-md border-2 border-transparent bg-row px-3 py-2">
-            <ActivityIcon art={q.art} />
+          <li key={q.id} className={QUEST_ROW}>
+            <ActivityBadge art={q.art} size="sm" />
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={cx("min-w-0 text-lg font-medium leading-snug", q.rarity !== "COMMON" && RARITY_TEXT[q.rarity])}>
-                {q.activityName}
-              </span>
+              <span className="min-w-0 text-lg font-medium leading-snug">{q.activityName}</span>
               {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}
             </span>
             <span className="shrink-0 font-semibold text-good">Complete</span>

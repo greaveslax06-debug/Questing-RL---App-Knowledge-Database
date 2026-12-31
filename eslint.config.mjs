@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Sample code that came with the art. The app doesn't use it.
+    "round-13-art/**",
   ]),
 ]);
 

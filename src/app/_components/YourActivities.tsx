@@ -75,7 +75,7 @@ export function YourActivities({ canCreateQuests, onUpdate }: { canCreateQuests:
             {editing === activity.id ? (
               <EditOwnActivity activity={activity} onCancel={() => setEditing(null)} onChanged={changed} />
             ) : (
-              <div className="flex flex-col gap-2 rounded-md bg-row px-3 py-2">
+              <div className="flex flex-col gap-2 py-2">
                 <ActivityName art={activity.art}>
                   <span className="text-base font-semibold wrap-anywhere">{activity.name}</span>
                   <span className="block text-quiet">{aboutOwn(activity)}</span>

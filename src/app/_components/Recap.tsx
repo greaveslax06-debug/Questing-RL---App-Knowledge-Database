@@ -5,7 +5,7 @@ import { formatDate, formatDuration } from "@/lib/format";
 import { streakLength } from "@/lib/streaks";
 import type { RecapView } from "@/lib/types";
 import { useGameState } from "./GameState";
-import { Button, Card, MomentDialog, InlineIcon, type MomentContent } from "./ui";
+import { Button, Card, Divider, MomentDialog, InlineIcon, type MomentContent } from "./ui";
 
 // The recaps at Levels 10 and 20 (docs/LEVEL_UNLOCKS.md, Level Recaps). Each opens by itself once,
 // after the level-up's other moments (Moments.tsx) or at the next visit, and stays on the
@@ -94,8 +94,9 @@ export function Recaps({ recaps }: { recaps: readonly RecapView[] }) {
   if (recaps.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-lg font-semibold">Your journey</h3>
-      <ul className="flex flex-col gap-2">
+      <Divider />
+      <h3 className="text-xl font-semibold">Your journey</h3>
+      <ul className="flex flex-col">
         {recaps.map((r) => (
           <Card as="li" key={r.level} padding="sm" className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
@@ -103,7 +104,7 @@ export function Recaps({ recaps }: { recaps: readonly RecapView[] }) {
                 <InlineIcon name="scroll" className="text-accent" />
                 Level {r.level} recap
               </span>
-              <span className="text-xs text-quiet">{formatDate(`${r.reachedOn}T00:00:00Z`, "UTC")}</span>
+              <span className="text-sm text-quiet">{formatDate(`${r.reachedOn}T00:00:00Z`, "UTC")}</span>
             </div>
             <Button variant="secondary" size="sm" onClick={() => setOpen(r)} aria-label={`Open the Level ${r.level} recap`}>
               Open

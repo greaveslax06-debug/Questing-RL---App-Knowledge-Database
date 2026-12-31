@@ -58,6 +58,7 @@ import {
   ActivityIcon,
   Button,
   Card,
+  CardSummary,
   Chip,
   ErrorNotice,
   Eyebrow,
@@ -397,7 +398,7 @@ export function ActivityPicker(props: {
           placeholder="What did you do?"
         />
         {query.trim() !== "" && (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {results.length === 0 && (
               <li className="text-sm text-quiet">No match. Try another word, or browse below.</li>
             )}
@@ -426,15 +427,15 @@ export function ActivityPicker(props: {
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
         <p className="text-sm font-semibold">Or browse by category</p>
         {CATEGORIES.map((category) => (
-          <Card as="details" flat padding="sm" key={category}>
-            <summary className="cursor-pointer font-semibold">
+          <Card as="details" padding="none" key={category} className="group">
+            <CardSummary>
               {CATEGORY_LABELS[category]}
               <span className="ml-2 text-sm font-normal text-quiet">{groupsByCategory[category].length} activities</span>
-            </summary>
-            <ul className="flex flex-col pt-2">
+            </CardSummary>
+            <ul className="flex flex-col pb-3">
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
                   <RowButton onClick={() => pick(g.versions)}>
@@ -689,7 +690,7 @@ function ActivityForm(props: {
   }
 
   return (
-    <Panel as="section" padding="lg" className="flex flex-col gap-4">
+    <Panel as="section" className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <ActivityBadge art={activity.art} />
         <div className="min-w-0">
@@ -834,7 +835,7 @@ function LogList(props: {
       {logs.length === 0 ? (
         <p className="text-sm text-quiet">{props.empty}</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {[...logs].reverse().map((log) => (
             <LogCard key={log.id} log={log} onEdit={log.canEdit ? () => props.onEdit(log) : undefined} />
           ))}

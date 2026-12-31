@@ -12,9 +12,9 @@ export function Chip({
     <button
       type="button"
       className={cx(
-        "min-h-touch min-w-touch rounded-lg border-2 px-3 font-medium disabled:opacity-40",
+        "min-h-touch min-w-touch rounded-lg border px-3 font-medium disabled:opacity-40",
         size === "sm" ? "py-1 text-sm" : "py-1.5",
-        selected ? "border-accent text-accent chosen" : "border-frame-inner bg-row hover:border-frame",
+        selected ? "border-accent text-accent chosen" : "border-frame bg-shade hover:border-accent",
         className,
       )}
       {...props}

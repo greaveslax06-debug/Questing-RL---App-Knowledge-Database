@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_LABELS } from "@/lib/categories";
-import { formatAmount, formatFraction, fullPool, howOften, whatToDo } from "@/lib/format";
+import { formatAmount, fullPool, howOften, whatToDo } from "@/lib/format";
 import { PICK_BLOCK_LINES } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet, QuestCardView, QuestOfferView } from "@/lib/types";
 import { ModifyCard, type CardChange } from "./ModifyCard";
 import {
   Button,
+  Divider,
   ErrorNotice,
   IconButton,
-  ParchmentCard,
   Reason,
   RerollIcon,
   SafetyNote,
@@ -70,11 +70,10 @@ export function OfferCards(props: {
       <p className="text-sm text-quiet">
         Rerolls: {rerolls.left} of {rerolls.perDay}
       </p>
-      {offer.cards.map((card) => {
+      {offer.cards.map((card, i) => {
         const message = error?.position === card.position ? error.message : null;
-        return modifying === card.position && offer.modifiedXp !== null ? (
+        const shown = modifying === card.position && offer.modifiedXp !== null ? (
           <ModifyCard
-            key={card.position}
             card={card}
             kind={offer.kind}
             attributes={sheet.attributes}
@@ -88,7 +87,7 @@ export function OfferCards(props: {
             }}
           />
         ) : (
-          <div key={card.position} className="flex flex-col">
+          <div className="flex flex-col gap-3">
             <QuestCard
               card={card}
               offer={offer}
@@ -102,6 +101,12 @@ export function OfferCards(props: {
             />
             <ErrorNotice>{message}</ErrorNotice>
           </div>
+        );
+        return (
+          <Fragment key={card.position}>
+            {i > 0 && <Divider />}
+            {shown}
+          </Fragment>
         );
       })}
     </>
@@ -117,15 +122,19 @@ function QuestCard(props: {
   onModify: () => void;
 }) {
   const { card, offer, busy, canReroll } = props;
-  const pillMax = card.sessions ?? card.targetAmount;
   const often = howOften({ kind: offer.kind, sessions: card.sessions });
   const sealed = card.blocked === "SEALED";
   const paysLess = card.fullPool && fullPool(card.fullPool);
   const faded = card.blocked !== null && "opacity-90 grayscale";
   return (
-    <ParchmentCard
-      badge={<CardXp card={card} />}
-      corner={
+    <article className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <div className={cx("flex min-w-0 flex-1 items-center gap-3", faded)}>
+          <ActivityBadge art={card.art} />
+          <p className="min-w-0 text-sm text-quiet">
+            {card.skillName} · {CATEGORY_LABELS[card.category]}
+          </p>
+        </div>
         <IconButton
           label={canReroll ? `Reroll ${card.activityName}` : "No rerolls left in this slot today"}
           onClick={() => props.onAct("reroll")}
@@ -133,23 +142,10 @@ function QuestCard(props: {
         >
           <RerollIcon className={busy === `reroll-${card.position}` ? "size-7 motion-safe:animate-spin" : "size-7"} />
         </IconButton>
-      }
-      pill={{
-        label: `${card.activityName} quest progress`,
-        value: 0,
-        max: pillMax,
-        text: formatFraction(0, pillMax),
-      }}
-    >
-      <div className={cx("flex flex-col items-center gap-3", faded)}>
-        <ActivityBadge art={card.art} />
-        <p className="text-xs text-quiet">
-          {card.skillName} · {CATEGORY_LABELS[card.category]}
-        </p>
-        <h3 className="flex flex-col gap-1 text-balance">
-          <span className="font-display text-2xl font-bold tracking-heading">{whatToDo(card)}</span>
-          {often && <span className="text-xl font-semibold"> {often}</span>}
-        </h3>
+      </div>
+      <div className={cx("flex flex-col gap-2", faded)}>
+        <h3 className="text-2xl font-bold leading-tight text-gold-leaf">{whatToDo(card)}</h3>
+        {often && <p className="font-semibold">{often}</p>}
         {offer.days !== null && (
           <p className="text-sm font-semibold text-accent">{formatAmount(offer.days, "DAYS")} to see it through</p>
         )}
@@ -157,7 +153,7 @@ function QuestCard(props: {
         <SafetyNote note={card.safetyNote} />
       </div>
       {card.blocked && (
-        <p className="flex items-start gap-2 text-left text-sm font-semibold">
+        <p className="flex items-start gap-2 text-sm font-semibold">
           {sealed && <SealIcon className="size-8 text-accent" />}
           <span>
             {PICK_BLOCK_LINES[card.blocked]}{" "}
@@ -170,44 +166,51 @@ function QuestCard(props: {
         </p>
       )}
       {paysLess && (
-        <Reason centered why={paysLess.why} className="text-sm">
+        <Reason why={paysLess.why} className="text-sm">
           {paysLess.line}
         </Reason>
       )}
-      <div className="flex w-full flex-col gap-2">
+      <div className="flex items-end justify-between gap-6">
+        <p className="flex shrink-0 flex-col leading-none">
+          <span className="text-sm text-quiet">Reward</span>
+          <span className="font-display text-3xl font-bold text-xp">
+            <CardXp card={card} />
+          </span>
+        </p>
         <Button
+          size="lg"
           onClick={() => props.onAct("pick")}
           disabled={busy !== null || card.blocked !== null}
-          className="w-full"
+          className="min-w-0 flex-1"
         >
           {sealed ? "Sealed" : busy === `pick-${card.position}` ? "Accepting…" : "Accept quest"}
         </Button>
-        {offer.modifiedXp !== null && (
-          <div className="flex gap-2">
+      </div>
+      {offer.modifiedXp !== null && (
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            onClick={props.onModify}
+            disabled={busy !== null}
+            aria-label={`Modify ${card.activityName}`}
+            className="flex-1"
+          >
+            Modify
+          </Button>
+          {card.dealt && (
             <Button
               variant="secondary"
-              onClick={props.onModify}
+              onClick={() => props.onAct("reset")}
               disabled={busy !== null}
-              aria-label={`Modify ${card.activityName}`}
+              aria-label={`Reset card to ${card.dealt.activityName}`}
               className="flex-1"
             >
-              Modify
+              {busy === `reset-${card.position}` ? "Resetting…" : "Reset card"}
             </Button>
-            {card.dealt && (
-              <Button
-                variant="secondary"
-                onClick={() => props.onAct("reset")}
-                disabled={busy !== null}
-                aria-label={`Reset card to ${card.dealt.activityName}`}
-                className="flex-1"
-              >
-                {busy === `reset-${card.position}` ? "Resetting…" : "Reset card"}
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-    </ParchmentCard>
+          )}
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -217,7 +220,7 @@ function CardXp({ card }: { card: QuestCardView }) {
   return (
     <>
       <span className="sr-only">Was </span>
-      <s className="text-sm">{card.dealt.xpReward} XP</s>
+      <s className="text-base text-quiet">{card.dealt.xpReward}</s>
       <span className="sr-only">, now</span> {card.xpReward} XP
     </>
   );
@@ -225,8 +228,8 @@ function CardXp({ card }: { card: QuestCardView }) {
 
 export function MentorLine({ mentor }: { mentor: { line: string; speaker: string } }) {
   return (
-    <p>
-      “{mentor.line}” <span className="whitespace-nowrap font-bold">{mentor.speaker}</span>
+    <p className="text-quiet">
+      “{mentor.line}” <span className="whitespace-nowrap font-bold text-foreground">{mentor.speaker}</span>
     </p>
   );
 }

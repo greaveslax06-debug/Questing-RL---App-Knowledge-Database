@@ -31,7 +31,9 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Later rounds. Do not build these until their round, even though other docs describe them:** the black book and the guild hall (Round 13), quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
+**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2), quest complete and level-up (R13.3), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+
+**Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
 ## Stack
 
@@ -69,7 +71,7 @@ npm run db:live:seed                     # load the catalog into the live databa
 src/app/                  pages, plus API route handlers in src/app/api/
 src/app/globals.css       the theme: every color, size and spacing value, as Tailwind tokens
 src/app/fonts.ts          the theme's fonts
-src/app/_components/ui/   shared components (Button, Card, Panel, ParchmentCard, ParchmentSheet, icons, Tabs, MomentDialog, RewardScreen...)
+src/app/_components/ui/   shared components (Page, Button, Card, Panel, Medallion, icons, Tabs, MomentDialog, RewardScreen...)
 src/app/_components/TabBar.tsx     the bottom tab bar, and which screens show it
 src/app/_components/GameState.tsx  the character sheet the screens share, and its loading
 src/server/game/          game rules: pure functions, no database or framework imports
@@ -80,6 +82,7 @@ src/server/catalog/       parses and validates the catalog CSVs for the seed (pu
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
 public/sounds/            copies of round-12-sounds, which a test compares
+public/book/              the black book's pictures: small copies of round-13-art, at the size they're shown
 prisma/schema.prisma
 prisma/seed.ts
 prisma/data/activities.csv    exported from the ACTIVITY_CATALOG sheet; never edit by hand
@@ -171,7 +174,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - **In code:** the list and descriptions are in `lib/avatars.ts`, the rule in `game/avatars.ts`, the drawings in `public/avatars/` (copies of `round-11-art/avatars/`, which a test compares), the arch in `ui/AvatarArch.tsx` and the screens in `AvatarPicker.tsx`.
 
 ### The character sheet's first tab (R11.3)
-- In order: name, level and title with the main streak beside them, the XP bar, the avatar in its arch with three attributes on each side, buffs and debuffs, what waits for the player, the named streaks, End the day, the Codex, then the next unlock and the totals.
+- In order: name, level and title with the main streak beside them, the XP bar with its numbers on it, the avatar in its arch with three attributes on each side, buffs and debuffs, what waits for the player, the named streaks, End the day, the Codex, then the next unlock and the totals.
 - A tap on the streak or an attribute opens its details, one attribute at a time.
 - Something new that waits for the player is a `WaitingRow`. In code: `CharacterTab.tsx`.
 
@@ -318,7 +321,7 @@ Well Rested follows the sleep check-in (below).
 - **Safety notes:** an activity with real physical risk has a `safetyNote`, shown on its quest card and on the log screen when it's picked. After it's logged, the take-care line follows (`TAKE_CARE_LINE`).
 - **Names:** the catalog's are "Activity - version". The server sends what the player sees through `shownActivity` (`lib/format.ts`): "Run", or "Golf - Driving range" when versions are different actions, and the unit in the activity's own word (3 "meals"). Never send `activity.name` to a screen. Quests read as `whatToDo`: "Run for 30 minutes", "Water: 6 cups". Elite ones add `howOften`: "3 sessions, one a day".
 - **The log screen (R11.2):** search, quick picks, the category lists, then the day's logs. The message after a log names it with its mastery XP, never its character XP.
-- **Log cards (R11.2):** each log shows what it added to its attribute, a bar with the new part in cream, and any mastery it raised, but no XP. The day's XP from logs shows once, by the heading, with a line for each reason a log paid less.
+- **Log cards (R11.2):** each log shows what it added to its attribute, a bar with the new part in a cream light, and any mastery it raised, but no XP. The day's XP from logs shows once, by the heading, with a line for each reason a log paid less.
   - **What a log added** is the day's credit with it, less the credit without it, in the order logged (`logCredits`, `game/attributes.ts`). The logs' shares add up to the day's credit. A log that added nothing says so in words, and Vitality's show no points.
   - "Mastery up" shows only for a skill in a slot, on the log that raised it when it was made (`masteryRise`, `gainsAsLogged`).
   - End the day uses the same cards. In code: `LogCard.tsx`, `lib/paidLess.ts`, `logViews` (`services/logs.ts`).
@@ -366,7 +369,7 @@ Well Rested follows the sleep check-in (below).
   - In code: `freshQuestsDue` and `dealFreshCards` (`game/quests.ts`), `answerFreshQuests` (`services/quests.ts`, `POST /api/quests/fresh`).
 - **Rerolls (Q4):** each slot has 3 per game day, for any of its cards, counted in `SlotRerolls`. New cards in the slot don't bring them back; a new game day does. They follow the same order as dealing. The new card can't repeat the activity it replaced or any card on show, and its XP is rolled again. A reroll with nothing new to deal is refused and isn't used up.
 - **Picking:** the picked card fills the slot. The slot's other cards are discarded, those from an attribute or a skill included. An activity can be in only one active quest at a time (apart from a quest that returns after a log edit), so a card for one that's already active is refused (409 `ACTIVITY_IN_USE`).
-- **The quest log screen (R11.1):** a list with one row per slot, in groups that fold: Today's focus, Elite, Standard, then Completed (folded at first). A quest in the focus shows only there. A tapped row opens under the list: its quest on parchment, or an open slot's cards and rerolls left ("Choose a new quest"). "4 / 6" is the slots in use of all quest slots. The total of completed quests shows there and on the character sheet (`questsCompleted`).
+- **The quest log screen (R11.1):** a list with one row per slot, in groups that fold: Today's focus, Elite, Standard, then Completed (folded at first). A quest in the focus shows only there. A tapped row opens under the list, on the same page: its quest, or an open slot's cards and rerolls left ("Choose a new quest"). "4 / 6" is the slots in use of all quest slots. The total of completed quests shows there and on the character sheet (`questsCompleted`).
   - In code: `QuestLogScreen.tsx`, `QuestGroup.tsx` and `FocusGroup` (`DailyFocus.tsx`).
 - **Which logs count:** only logs done after the pick (`doneAt`). The Turn in form says when a picked time is too early.
   - Same activity:
@@ -434,7 +437,7 @@ All built (R7.1 to R7.4).
   - Elite: 1 related activity, 2, then 2 with every objective one version heavier (Heavy stays Heavy). Each is one session of its Light version. They're picked at random from the catalog's list, and ones that wait to be chosen only fill in.
   - A quest's objectives are ordered by `QuestObjective.position`: 0 is its own activity, which names the quest and decides its category. The rest are related ones.
   - No card is newly dealt for a related activity while the quest is active, but one already on show can be picked. One log then counts toward both (decided 12/26/2026).
-  - Rarity shows as a colored tag and edge: grey, green, blue or purple. An undone quest returns with its rarity.
+  - Rarity shows as its name in its color: grey, green, blue or purple. The upgrade question gives the greater quest an edge in it too. An undone quest returns with its rarity.
   - Turn in fills in at most one log's maximum.
 - **Stepping down:** an upgrade is offered at the highest rarity that the slot's cap allows and that needs no sealed version, or not at all. The same functions check it again when it's shown and accepted, so it can step down while it waits, but never up.
 - **Slot cap** (`slotRarityCap`): the lowest rarity dropped or swapped there since a quest was last completed. A quest that ran out of time neither sets nor lifts it, and neither does one dropped before R7.4 (`Quest.capsSlot`).
@@ -470,7 +473,7 @@ All built (R7.1 to R7.4).
 - Two Roads needs one completed quest taken as dealt and one modified. A quest is modified when its card was changed; quests from before Q5 and unchanged skill cards count as dealt.
 - A character holds each achievement at most once. Only a log edit can take one back, with its XP (Corrections, above). Earning it again is a new unlock with a new date.
 - **Unlocking:** checked after every log action and at the day change (once streak days are judged), in the same locked transaction. Achievements that pay XP come first; their XP joins the event's other XP before the one level-up check, then level achievements are checked for the level reached. Each unlock gets an `XpLog` entry (none for 0 XP), with the unlock's own id as its source. Challenge Accepted unlocks the same way as the rest.
-- **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Started ones are greyed out with a slim, muted bar in their kind's theme color (`bg-progress-level` and so on) and show only the title; a tap shows the description, XP and "7/10".
+- **Achievements tab:** the server sends the board (`loadAchievementsView`): started achievements, closest to finished first, with each one's numbers in its own terms, and earned ones newest first. The tab shows the last 3 earned (with dates) and the 3 started closest to finished, with "See all" for both full lists. Earned ones carry a red wax seal. Started ones have a dark, unlit medallion and a slim, muted bar in the stone of what they count (`emblemOf`), and show only the title; a tap shows the description, XP and "7/10".
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 
 ### Music and sound (R12.4 in the spec)
@@ -520,11 +523,17 @@ All built (R7.1 to R7.4).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
-  - **The look (R11.1):** the Guild Hall at Night, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest.
-  - Softer text is `text-quiet`, never an opacity. Inside `parchment` the same tokens turn to ink, so a component works on both.
-  - Text needs a contrast of 4.5:1 (`theme.test.ts` checks the theme's colors), anything tapped is at least 44 pixels (`min-h-touch`), and nothing is cut off at 320 pixels wide.
+  - **The look (R13.1):** the black book, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest. The login and reward screens keep their drawn scenes until R13.5 and R13.3.
+  - **Every screen is a `Page`:** near-black vellum with the gold border, which grows with a long page. On a big screen it keeps a phone's width.
+  - **On a page, things are rows, not boxes.** `Card` is a row with a thin gold line under it, and a plain `Panel` is a form or details between two lines. Only something that waits for the player gets a box (`tone="accent"`), and the choices in a dialog (`FramedCard`). `Divider` goes between two parts of a page.
+  - **Titles** in gold leaf: every `h1`, and `text-gold-leaf` for others.
+  - **Stone:** a `tone-` class sets a color for text (`--tone`) and a polished stone for bars and medallions (`--stone`), one for each attribute, plus character XP. Vitality is grey.
+  - **The pictures** in `public/book/` stay under 120 KB together, and a test fails on one the theme doesn't use. Words never go in a picture.
+  - Headings that switch what's shown are `Tabs` with a `TabPanel` of the same `group`. The arrow keys move between them.
+  - Softer text is `text-quiet`, never an opacity.
+  - Text needs a contrast of 4.5:1 over the lightest spot of what it's on (`theme.test.ts` checks the theme's colors), anything tapped is at least 44 pixels (`min-h-touch`), and nothing is cut off at 320 pixels wide.
   - **Icons (R11.2):** never an emoji, which a test checks. `GameIcon` draws one by name from `ui/drawings.ts`, and `InlineIcon` one in a line of text. A new one is drawn in the same line style.
-  - An activity's icon is its own or its specialization's, matched by activity group in `lib/activityArt.ts`, in its attribute's color (grey for Vitality). Use `ActivityIcon` on dark and `ActivityBadge` on parchment, and `AttributeIcon` or `AttributeBadge` for an attribute. A new specialization needs an icon there, or a test fails.
+  - An activity's icon is its own or its specialization's, matched by activity group in `lib/activityArt.ts`, in its attribute's color (grey for Vitality). `ActivityBadge` and `AttributeBadge` show it on its stone (`Medallion` does for any other icon), and `ActivityIcon` and `AttributeIcon` on its own, in a button or a line. A skill's comes from `skillArt` (`game/ownActivities.ts`). A new specialization needs an icon there, or a test fails.
   - Rarity always shows its name beside its color. Google's sign-in button keeps Google's own dark style.
 - **Player-facing text:**
   - Use the RPG voice: quest log, character sheet, adventurer. Never say "tasks" or "productivity".

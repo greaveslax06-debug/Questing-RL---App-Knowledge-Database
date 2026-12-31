@@ -11,12 +11,12 @@ import {
   Button,
   ErrorNotice,
   Input,
-  Panel,
   RadioRow,
   Reason,
   RowButton,
   SafetyNote,
   Select,
+  TabPanel,
   Tabs,
   ActivityBadge,
   type TabItem,
@@ -105,7 +105,7 @@ export function ModifyCard(props: {
   }
 
   return (
-    <Panel as="section" padding="lg" aria-label="Modify this card" className="my-3 flex flex-col gap-4">
+    <section aria-label="Modify this card" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h3 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
           {finding ? "Find an activity" : "Modify this card"}
@@ -207,7 +207,7 @@ export function ModifyCard(props: {
           </div>
         </>
       )}
-    </Panel>
+    </section>
   );
 }
 
@@ -245,8 +245,8 @@ function ActivityFinder(props: {
 
   return (
     <div className="flex flex-col gap-3">
-      <Tabs label="Find an activity" items={FINDER_TABS} selected={tab} onSelect={setTab} />
-      <div role="tabpanel" className="flex flex-col gap-2">
+      <Tabs group="finder" label="Find an activity" items={FINDER_TABS} selected={tab} onSelect={setTab} />
+      <TabPanel group="finder" selected={tab} className="flex flex-col gap-2">
         {tab === "search" && (
           <Input
             type="search"
@@ -282,7 +282,7 @@ function ActivityFinder(props: {
             ))}
           </Select>
         )}
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col">
           {tab === "search" && query.trim() !== "" && results.length === 0 && (
             <li className="text-sm text-quiet">No match. Try another word, or look by attribute or skill.</li>
           )}
@@ -296,7 +296,7 @@ function ActivityFinder(props: {
             </li>
           ))}
         </ul>
-      </div>
+      </TabPanel>
       <Button variant="secondary" onClick={props.onCancel} className="self-start">
         Back
       </Button>

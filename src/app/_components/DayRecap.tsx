@@ -46,7 +46,7 @@ export function DayRecap({ day, isToday, children }: { day: OpenDay; isToday: bo
         <h2 id="day-recap" className="text-xl font-semibold">
           {isToday ? "Today so far" : "The day so far"}
         </h2>
-        {!isEmpty && <span className="shrink-0 font-semibold text-accent">{xpEarned} XP earned</span>}
+        {!isEmpty && <span className="shrink-0 font-semibold text-xp">{xpEarned} XP earned</span>}
       </div>
 
       {isEmpty && (
@@ -140,7 +140,7 @@ function RecapGroup({ title, children }: { title: string; children: ReactNode })
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-lg font-semibold">{title}</h3>
-      <ul className="flex flex-col gap-2">{children}</ul>
+      <ul className="flex flex-col">{children}</ul>
     </div>
   );
 }

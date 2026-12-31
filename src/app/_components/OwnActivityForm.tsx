@@ -137,7 +137,7 @@ export function CreateOwnActivity(props: {
 
   const shell = (heading: string, children: ReactNode, onBack: () => void, next?: ReactNode) => (
     <div ref={top}>
-      <Panel as="section" padding="lg" className="flex flex-col gap-4">
+      <Panel as="section" className="flex flex-col gap-4">
         <div>
           <Eyebrow>Create your own</Eyebrow>
           <h2 className="text-xl font-semibold wrap-anywhere">{heading}</h2>

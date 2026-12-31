@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button, Card, IconBadge, buttonClass, type GameIconName } from "./ui";
+import { Button, Card, Medallion, buttonClass, type GameIconName } from "./ui";
 
 /** Something on the character sheet that waits for the player: what it is, and the way to it. */
 export function WaitingRow(
@@ -9,7 +9,7 @@ export function WaitingRow(
   const label = `${props.action}: ${props.title}`;
   return (
     <Card className="flex items-center gap-3">
-      <IconBadge icon={props.icon} tone="tone-gold" />
+      <Medallion icon={props.icon} tone="tone-gold" size="sm" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{props.title}</p>
         <p className="text-sm text-quiet">{props.line}</p>

@@ -28,10 +28,11 @@ export function attributeBarTone(attribute: string): ProgressTone {
   return attributeTone(attribute) ?? "vitality";
 }
 
+/** `sm` for a row in a list, `md` for anything on its own. */
 type BadgeSize = "sm" | "md";
 const BADGE: Record<BadgeSize, { ring: string; icon: string }> = {
   sm: { ring: "size-9", icon: "size-5" },
-  md: { ring: "size-12", icon: "size-7" },
+  md: { ring: "size-11", icon: "size-6" },
 };
 
 /** An activity's icon as plain strokes, for a line in a list. */
@@ -40,14 +41,25 @@ export function ActivityIcon({ art, className = "size-6" }: { art: ActivityArt; 
   return name && <GameIcon name={name} className={cx("text-tone", toneClass(art.attribute), className)} />;
 }
 
-/** An activity's icon on a round badge with a gold ring, for a card. It works on stone and on parchment. */
-export function ActivityBadge({ art, size = "md" }: { art: ActivityArt; size?: BadgeSize }) {
-  const name = activityIconName(art);
+/** An icon on its stone, in a brass ring. Unlit, it's one that hasn't been earned yet. */
+export function Medallion(props: {
+  icon: GameIconName | ComponentType<{ className?: string }> | null;
+  /** A tone from the theme (`tone-gold`). */
+  tone: string;
+  size?: BadgeSize;
+  unlit?: boolean;
+}) {
+  const { icon: Icon, size = "md" } = props;
   return (
-    <span className={cx("flex shrink-0 items-center justify-center rounded-full badge", BADGE[size].ring, toneClass(art.attribute))}>
-      {name && <GameIcon name={name} className={BADGE[size].icon} />}
+    <span className={cx("flex shrink-0 items-center justify-center medallion", BADGE[size].ring, props.tone, props.unlit && "unlit")}>
+      {typeof Icon === "string" ? <GameIcon name={Icon} className={BADGE[size].icon} /> : Icon && <Icon className={BADGE[size].icon} />}
     </span>
   );
+}
+
+/** An activity's icon on the stone of the attribute it trains. */
+export function ActivityBadge({ art, size = "md" }: { art: ActivityArt; size?: BadgeSize }) {
+  return <Medallion icon={activityIconName(art)} tone={toneClass(art.attribute)} size={size} />;
 }
 
 /** An attribute's own icon as plain strokes. Nothing for Vitality, which is on hold. */
@@ -56,23 +68,8 @@ export function AttributeIcon({ attribute, className = "size-5" }: { attribute: 
   return tone && <GameIcon name={tone} className={cx("text-tone", TONE_CLASS[tone], className)} />;
 }
 
-/** Any icon on a round badge, in a tone from the theme (`tone-gold`): a drawing's name, or one of the app's own icons. */
-export function IconBadge({ icon: Icon, tone }: { icon: GameIconName | ComponentType<{ className?: string }>; tone: string }) {
-  return (
-    <span className={cx("flex shrink-0 items-center justify-center rounded-full badge", BADGE.md.ring, tone)}>
-      {typeof Icon === "string" ? <GameIcon name={Icon} className={BADGE.md.icon} /> : <Icon className={BADGE.md.icon} />}
-    </span>
-  );
-}
-
-/** An attribute's own icon on a round badge. */
+/** An attribute's own icon on its stone. */
 export function AttributeBadge({ attribute, size = "sm" }: { attribute: string; size?: BadgeSize }) {
   const tone = attributeTone(attribute);
-  return (
-    tone && (
-      <span className={cx("flex shrink-0 items-center justify-center rounded-full badge", BADGE[size].ring, TONE_CLASS[tone])}>
-        <GameIcon name={tone} className={BADGE[size].icon} />
-      </span>
-    )
-  );
+  return tone && <Medallion icon={tone} tone={TONE_CLASS[tone]} size={size} />;
 }

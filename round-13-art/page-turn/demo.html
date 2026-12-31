@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page turn</title>
+<style>body{margin:0;background:#050505}#app{position:relative;width:390px;height:844px;margin:0 auto;overflow:hidden;background:#0b0a0a}#under,#wrap,#clip{position:absolute;inset:0}#under{transform-origin:0 60%}#under img{width:390px;height:844px;display:block}#clip{overflow:hidden;z-index:3;pointer-events:none}#shade{position:absolute;left:0;top:0;width:250px;height:844px;opacity:0;background:linear-gradient(90deg,rgba(0,0,0,.8),rgba(0,0,0,.42) 26%,rgba(0,0,0,.14) 60%,rgba(0,0,0,0))}#wrap{z-index:4;perspective:1500px;perspective-origin:45% 38%;pointer-events:none}#box{position:absolute;left:0;top:0;width:390px;height:844px;transform-style:preserve-3d;visibility:hidden}nav{position:absolute;left:0;right:0;bottom:0;height:82px;display:grid;grid-template-columns:repeat(4,1fr);z-index:2}nav button{border:0;background:transparent;cursor:pointer}</style>
+<div id="app"><div id="under"><img alt=""><nav aria-label="Main"><button aria-label="Character"></button><button aria-label="Quests"></button><button aria-label="Log"></button><button aria-label="Settings"></button></nav></div><div id="clip"><div id="shade"></div></div><div id="wrap"><div id="box"></div></div></div>
+<script src="page-turn.js"></script><script>
+const $ = (s) => document.querySelector(s), S = ['character-sheet', 'quest-log', 'log-activity', 'settings'].map((n) => '../screens/' + n + '.jpg');
+const show = (i) => { $('#under img').src = S[i]; }; show(0); S.forEach((u) => { new Image().src = u; });
+const turn = new PageTurn({ box: $('#box'), shade: $('#shade'), under: $('#under'), picture: (i) => S[i], show, audio: new Audio('page-sound.mp3') });
+document.querySelectorAll('nav button').forEach((b, i) => { b.onclick = () => turn.turn(i); });
+</script></html>

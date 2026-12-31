@@ -244,6 +244,8 @@ export type AchievementsView = {
     description: string;
     xpReward: number;
     progressKind: AchievementProgressKind;
+    /** What a mastery achievement is about. Null for the rest. */
+    category: Category | null;
     current: number;
     target: number;
   }[];
@@ -572,6 +574,8 @@ export type SkillSlotView = {
   skillId: string;
   name: string;
   category: Category;
+  /** Its icon, and the attribute most of its activities train. */
+  art: ActivityArt;
   /** False until the skill's first log takes it to Level 1. */
   unlocked: boolean;
   /**
