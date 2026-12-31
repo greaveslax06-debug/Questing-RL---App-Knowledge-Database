@@ -2,7 +2,7 @@
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.52  
+Version: 0.54  
 Status: Draft  
 Last Updated: 12/31/2026  
 Owner: Travis  
@@ -815,6 +815,7 @@ Not in this round: the guild doors and hall (Round 13), quest chains (Level 19, 
 > * From Level 2, the player can create a Standard quest from it for a flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
 > * A list in Settings shows the player's activities, up to 10, where they can be renamed, changed or deleted (decided 12/30/2026). Deleting one that's in an active quest warns first, then drops the quest.  
 > * A copy counts toward Forged Weekly\! when the activity it copies does. One with standard amounts counts when its skill is physical: any Fitness or Sports skill, plus Camping, Gardening and Paddling (decided 12/30/2026).  
+> * Built 12/31/2026. The details set during the build are in \[PRODUCT\]ACTIVITY\_CATALOG v0.26, Your Own Activities.  
 > * Database: the player's activities, and what each log was worth when it was made. A migration, no seed.  
 > * **Done when:** TC-OWN-001 to 004 pass, EX-ACT-006 and 007 hold, the XpLog total still matches the character's XP, and the live database is migrated.
 
@@ -839,7 +840,7 @@ The rules are decided and every sound is made. Don't start until the repo's roun
 ## **Round 13: The Black Book**
 
 Round 13 covers backlog items B-102 (the black book), B-101 (turning pages), B-099 (painted scenes), B-095 (the guild doors and hall), B-098 (the hall's orbs) and B-093 (the day's journey). The look and the rules were decided 12/30/2026. Only how the app looks and sounds changes in this round: no XP, limit or reward does. It comes after Round 12\. Run the milestones in order, each on its own branch.  
-The art comes in two packs, in the repo's round-13-art folder. The first pack is for R13.1 to R13.4, and the second for R13.5 to R13.7. Don't start a milestone until its pack is there. Each pack's README lists the files, colors, sizes and timings, and its screens folder has a picture of each screen. Names and numbers on the screens are samples, so where a screen and a rule disagree, the rule wins.  
+The art comes in two packs, in the repo's round-13-art folder. The first pack is for R13.1 to R13.4, and the second for R13.5 to R13.7. Don't start a milestone until its pack is there. Both packs are approved and go in that one folder (12/31/2026). README.md covers the first pack and README-part-2.md the second. They list the files, colors, sizes and timings, and the screens folder has a picture of each screen. Names and numbers on the screens are samples, so where a screen and a rule disagree, the rule wins.  
 Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031), a light mode, and the city beyond the hall (B-097).
 
 ### **R13.1: The black book**
@@ -888,6 +889,7 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * The first visit of each game day opens on a closed pair of heavy guild doors with "Tap to enter". The tap plays a deep, heavy door sound, swings the doors open onto the streak fire and starts the opening song, which no longer waits for Begin the day. The question about yesterday still comes before the doors.  
 > * The scene behind the doors is painted: the green valley with the city on its hill, and the streak fire standing alone in front. From 7:00 PM to 5:00 AM in the player's local time it's the moonlit valley. The same hours already switch the outdoor sounds in R12.4.  
 > * The fire still grows at 3, 7, 30 and 100 days, with an unlit brazier when no streak is running. What the screen says and the order after it stay as in R11.5.  
+> * The door sound is in the second art pack: doors-morning.mp3 here, and doors-evening.mp3, a warmer version with a hearth in it, for End the day in R13.6 (approved 12/31/2026). Both follow the sound effects switch.  
 > * The doors show once each game day. With reduced motion on, they're already open after the tap.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-DOOR-001 passes, and TC-STREAK-013 still passes.
@@ -895,7 +897,8 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 ### **R13.6: The guild hall and its orbs**
 
 > * Finishing End the day opens the doors the other way, into the guild hall. The player can also visit it at any time from the Achievements page, without the doors.  
-> * A shelf shows the character's 7 newest achievements, newest first. With none yet, the shelf is empty.  
+> * A shelf shows the character's 7 newest achievements, newest first. The newest stands on the mantel, and the rest fill the shelves above it. With none yet, the shelf is empty.  
+> * Each achievement stands as a trophy for its kind, with its name under it: a cup for levels, a flame for streaks, a scroll for quests, a signpost for Two Roads, and one for each life category (shield for Fitness, tree for Health, anvil for Career, book for Education, lute for Hobbies). Decided 12/31/2026.  
 > * Six glass orbs sit around the hearth, one for each attribute in its own color. Each has seven steps, set by how many of the last 14 days that attribute was trained: 0, 1, 2, 3, 4, 5 or 6, and 7 or more (\[PROGRESSION\]ATTRIBUTES v0.17). A day counts once the attribute earns any points that day, and the day being ended is one of the 14\. Vitality has no orb while it's on hold.  
 > * When all six are at step 4 or higher, the hearth burns white-gold. The login fire keeps its natural color.  
 > * The server works out the shelf and the steps from saved logs. The hall earns nothing and changes no points.  
@@ -910,7 +913,8 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * It takes about 10 seconds, and a tap skips it. A busy day moves faster, not longer. Then the guild doors open, the orb flies into the hall and splits into the six orbs, and the ones trained that day brighten.  
 > * A day with nothing logged skips the journey and goes straight to the hall. So does reduced motion.  
 > * When the day ended by itself, the journey plays once at the next visit, after the question about yesterday and before the morning's doors.  
-> * The player can watch the last journey again from the hall until the next day ends.  
+> * The player can watch the last journey again from the hall until the next day ends, with "See your day again" under "Welcome home" (decided 12/31/2026).  
+> * A finished quest, a level-up and an achievement each have a burst of their own, in the second art pack. When several come from one activity, they play together on one card (approved 12/31/2026).  
 > * It earns nothing. The server sends the day's activities with their times and gains, and the app only draws them.  
 > * Database: the last day whose journey was shown, so one from an automatic logout plays once. A migration, unless something already saved can tell, and no seed.  
 > * **Done when:** TC-JOURNEY-001 and 002 pass, EX-HALL-001 still holds, and the live database is migrated if there was a migration.
@@ -997,4 +1001,6 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/30/2026: v0.49. R12.3 is set aside, because Levels 14 and 17 are left open. R12.4 comes after R12.2 (B-090, decided 12/30/2026).  
 > * 12/30/2026: v0.50. Added Round 13, the black book: R13.1 (the look), R13.2 (three avatars), R13.3 (quest complete and level-up), R13.4 (turning pages), R13.5 (the guild doors), R13.6 (the hall and its orbs) and R13.7 (the day's journey). R12.4 is music and sound only, and quest chains move to Round 14 (decided 12/30/2026).  
 > * 12/30/2026: v0.51. R12.4: the opening song is Dawn's Edge, and all three sound switches are on at first, so nothing in Rounds 12 and 13 is a proposal (B-091, decided 12/30/2026).  
-> * 12/31/2026: v0.52. R12.4: all the sounds are made and approved, in the round-12-sounds folder. The song fades to about a fifth as loud, and the backgrounds are mostly quiet (B-091, decided 12/31/2026).
+> * 12/31/2026: v0.52. R12.4: all the sounds are made and approved, in the round-12-sounds folder. The song fades to about a fifth as loud, and the backgrounds are mostly quiet (B-091, decided 12/31/2026).  
+> * 12/31/2026: v0.53. R12.2 is built, with the details set during the build in ACTIVITY\_CATALOG v0.26 (B-088).  
+> * 12/31/2026: v0.54. The second Round 13 art pack is approved, so R13.5 to R13.7 have all their art and the door sounds. Added the trophies for each kind of achievement, where to watch the journey again, and the three bursts (B-093, B-095, B-098 and B-099, decided 12/31/2026).

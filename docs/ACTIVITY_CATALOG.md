@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-30 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit | Exported 2026-12-31 -->
 
 # **Activity Catalog**
 
-**Version: 0.25**  
+**Version: 0.26**  
 **Status:** Draft, light version approved for MVP  
-**Last Updated: 12/30/2026**  
+**Last Updated: 12/31/2026**  
 **Owner:** Travis  
 **Related:** [\[PROGRESSION\]LIFE\_CATEGORIES](https://docs.google.com/document/d/1AC7Nae9V7kfda9tO11huJlTXp0wDXNgZJacl13mJzYo/edit), [\[PROGRESSION\]XP\_TABLES](https://docs.google.com/document/d/1MYgLWDGMMMs52PCXA939EKlNm5IOMwF6y2dq8Pg3PtU/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit), schema.prisma
 
@@ -141,16 +141,19 @@ This is the logout ritual from \[PRODUCT\]CORE\_DESIGN\_PRINCIPLES. Full flow an
 > * From Round 12, a player can create an activity the catalog doesn't have (B-088, decided 12/27/2026 and 12/28/2026). The player never sets XP, and only they see the activity.  
 > * Close matches come first. The app asks "Is it one of these?" with activities whose names and search words match, then asks what kind of thing it is and lists what's there. It uses no AI (decided 12/27/2026).  
 > * Copying: if nothing is quite right, the player names the activity, picks the one it's most like, and says whether it's easier, about the same or harder. The copy keeps that activity's category, attribute, unit, XP, buffs, safety note and longest allowed log. Only its skill can be changed, to another in the same category.  
-> * Easier or harder: harder takes 25% off the amount each version needs, and easier adds 25%. Minutes round to the nearest 5, with halves rounded up, and other units to the nearest whole number. A run's 15, 30 and 60 minutes become 10, 25 and 45\. An hour of the harder copy then counts as a third more load, so it fills the day's limit and reaches Overtrained sooner. There's no separate rule for that.  
+> * Easier or harder: harder takes 25% off the amount each version needs, and easier adds 25%. Minutes round to the nearest 5, with halves rounded up, and other units to the nearest whole number. A run's 15, 30 and 60 minutes become 10, 25 and 45\. An hour of the harder copy then counts as a third more load, so it fills the day's limit and reaches Overtrained sooner. There's no separate rule for that. When rounding would make two versions the same, or take one to 0, that version keeps its normal amount: breathing's 3, 10 and 20 minutes become 3, 10 and 15 when harder, and 1, 2 and 3 meals stay as they are (decided 12/30/2026).  
 > * Standard amounts: if it's like nothing in the catalog, the player picks any skill except Sleep. Light, Moderate and Heavy are 15, 30 and 60 minutes, with the XP every activity pays for those versions. It trains the attribute that most of the skill's activities train, and it gives no buffs. Its intensity scores are the average of the skill's activities, and its longest allowed log is 240 minutes (both decided 12/30/2026).  
-> * Separate actions: when the closest activity has separate actions, such as golf's putting practice and full round, the new one uses standard amounts with that activity's skill.  
+> * Separate actions: when the closest activity has separate actions, such as golf's putting practice and full round, the new one uses standard amounts with that activity's skill, so there's no easier or harder.  
 > * Daily limit: a copy shares the 2 rewarded logs a day of the activity it copies. All of a player's standard-amount activities for one skill share 2 rewarded logs a day.  
 > * It can be created and logged from Level 1\. From Level 2, the player can create Standard quests from it for the usual flat 10 XP. It's never dealt as a Random card and never becomes an Elite quest.  
 > * Its logs count toward streaks, achievements, attributes and the title like any others. They move only quests made for that activity, not quests for the one it copies.  
 > * A player can have up to 10 at a time. Two can't share a name, and none can have the name of a catalog activity.  
 > * Changes: the name can change at any time. A new match, skill or difficulty changes only later logs. Deleting one hides it, keeps its logs and their XP, and frees its place. An active quest for it is dropped, after a warning (decided 12/30/2026).  
 > * Where they are: Settings has a list of the player's activities, where each can be renamed, changed or deleted (decided 12/30/2026).  
-> * Fitness streak: a copy counts toward Forged Weekly\! when the activity it copies does. One with standard amounts counts when its skill is physical: any Fitness or Sports skill, plus Camping, Gardening and Paddling (decided 12/30/2026).
+> * Fitness streak: a copy counts toward Forged Weekly\! when the activity it copies does. One with standard amounts counts when its skill is physical: any Fitness or Sports skill, plus Camping, Gardening and Paddling (decided 12/30/2026).  
+> * Set during the R12.2 build (12/31/2026): names are up to 40 characters, and standard amounts have no safety note. Standard amounts for Fishing train Focus. Nothing can be most like Bedtime routine, whose only skill is Sleep.  
+> * Its quests, as built in R12.2 (12/31/2026): they can be offered upgrades from Level 10, like skill cards. A copy of a nap can't be a quest, because naps never are. When the activity changes, its quest keeps its target and progress, unless it now counts in another unit or can't be a quest. Then the quest is dropped, after the same warning as for deleting.  
+> * Unpicked cards, as built in R12.2 (12/31/2026): changing or deleting the activity takes away its unpicked cards, and a card the player changed into it goes back to what it was dealt as. If a log correction undoes a finished quest whose activity has been deleted, the quest closes instead of coming back.
 
 ## **Catalog Spreadsheet**
 
@@ -237,4 +240,5 @@ To be applied to schema.prisma in a follow-up chunk.
 > * 12/28/2026: v0.22. Added Your Own Activities, for Round 12 (B-088). Gym will be renamed Weight training in Round 12, and searching "gym" will still find it (B-089, decided 12/28/2026).  
 > * 12/29/2026: v0.23. From Round 12, the log form can log for any of the 3 days before today (B-100, decided 12/29/2026).  
 > * 12/29/2026: v0.24. Gym is renamed Weight training in the catalog sheet. Its codes stay FIT\_GYM, and "gym", "gym session", "gym workout" and the old names still find it (B-089).  
-> * 12/30/2026: v0.25. The last rules of Your Own Activities are decided: the list in Settings, deleting one that's in a quest, standard amounts, and the fitness streak (B-088, decided 12/30/2026).
+> * 12/30/2026: v0.25. The last rules of Your Own Activities are decided: the list in Settings, deleting one that's in a quest, standard amounts, and the fitness streak (B-088, decided 12/30/2026).  
+> * 12/31/2026: v0.26. Your Own Activities is built in R12.2. Added the rounding rule and the details set during the build: names, quests, unpicked cards and standard amounts (B-088).
