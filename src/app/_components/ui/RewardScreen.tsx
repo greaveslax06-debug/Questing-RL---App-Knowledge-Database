@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
-import { avatarSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
+import { figureSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
 import { Button } from "./Button";
 import { cx } from "./cx";
 
@@ -74,9 +74,10 @@ export function RewardScreen({
               {avatar && (
                 <div className={cx("relative h-full w-full motion-safe:animate-moment-pop", big ? "max-h-76" : "max-h-64")}>
                   <Image
-                    src={avatarSrc(avatar, look)}
+                    src={figureSrc(avatar, look)}
                     alt=""
                     fill
+                    unoptimized
                     loading="eager"
                     className="object-contain object-bottom"
                   />

@@ -180,9 +180,9 @@ const row = (icon: GameIconName, tone: string, title: string, line: string): Unl
 });
 
 const NEW_LOOKS: Partial<Record<AvatarLook, string>> = {
-  10: "Your avatar has earned a cloak",
-  20: "Steel and a long cape",
-  30: "Gold, and a glow",
+  10: "First gear",
+  20: "Full gear",
+  30: "Gilded",
 };
 
 /** "Music is what you do most", "Games are what you do most". */

@@ -1,9 +1,10 @@
-// An avatar's look (R11.3 of docs/IMPLEMENTATION_SPEC.md; docs/LEVEL_UNLOCKS.md, Identity Titles).
+// An avatar's look (R11.3 and R13.2 of docs/IMPLEMENTATION_SPEC.md; docs/LEVEL_UNLOCKS.md, Identity Titles).
 
 import { AVATAR_LOOKS, type AvatarLook } from "@/lib/avatars";
 
 /**
- * The look a character has earned: plain cloth, leather from Level 10, steel from 20 and gold from 30.
+ * The look a character has earned: no gear yet, first gear from Level 10, full gear from 20 and
+ * gilded from 30.
  * `level` is the character's own, which never goes down, so the look never goes back.
  */
 export function avatarLook(level: number): AvatarLook {

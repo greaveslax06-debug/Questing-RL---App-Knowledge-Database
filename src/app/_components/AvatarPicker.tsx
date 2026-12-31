@@ -1,21 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AVATARS, AVATAR_DESCRIPTIONS, type Avatar, type AvatarLook } from "@/lib/avatars";
+import { AVATARS, AVATAR_TEXT, type Avatar, type AvatarLook } from "@/lib/avatars";
 import type { CharacterSheet } from "@/lib/types";
 import { saveSetting } from "./saveSetting";
 import { AvatarArch, AvatarImage, Button, Card, DialogCard, ErrorNotice, Reason, cx } from "./ui";
 
-// Choosing an avatar (R11.3): in character creation, at the next visit of a character made before
-// avatars, and in Settings. The app sends only which one; the server says which look it has.
+// Choosing an avatar (R11.3, R13.2): in character creation, at the next visit of a character without
+// one, and in Settings. Only here do the avatars have names. The app sends only which one; the server says which look it has.
 
 export const PICK_AN_AVATAR = "Choose who's setting out.";
 
-/** The chosen avatar in a large arch, and the six to choose from. */
+/** The chosen avatar in a large arch with its name, and the three to choose from. */
 export function AvatarPicker(props: { picked: Avatar | null; look: AvatarLook; onPick: (avatar: Avatar) => void }) {
   return (
     <div className="flex w-full flex-col gap-4">
-      <AvatarArch avatar={props.picked} look={props.look} shape="wide" className="mx-auto w-3/5" />
+      <AvatarArch avatar={props.picked} look={props.look} className="mx-auto w-3/5" />
+      {/* Its height is there before one is picked, so nothing moves. */}
+      <div aria-live="polite" className="min-h-14 text-center">
+        {props.picked && (
+          <>
+            <p className="font-display text-xl font-bold text-accent">{AVATAR_TEXT[props.picked].name}</p>
+            <p className="text-quiet">{AVATAR_TEXT[props.picked].line}</p>
+          </>
+        )}
+      </div>
       <div role="group" aria-label="Avatars" className="grid grid-cols-3 gap-2">
         {AVATARS.map((avatar) => {
           const picked = props.picked === avatar;
@@ -24,14 +33,21 @@ export function AvatarPicker(props: { picked: Avatar | null; look: AvatarLook; o
               key={avatar}
               type="button"
               aria-pressed={picked}
-              aria-label={AVATAR_DESCRIPTIONS[avatar]}
               onClick={() => props.onPick(avatar)}
               className={cx(
-                "aspect-portrait overflow-hidden rounded-lg border bg-arch transition",
+                "relative aspect-portrait overflow-hidden rounded border transition",
                 picked ? "border-accent glow" : "border-frame hover:border-accent",
               )}
             >
               <Portrait avatar={avatar} look={props.look} />
+              <span
+                className={cx(
+                  "absolute inset-x-0 bottom-0 bg-linear-to-t from-background from-40% to-transparent pt-4 pb-1.5 font-medium",
+                  picked ? "text-accent" : "text-foreground",
+                )}
+              >
+                {AVATAR_TEXT[avatar].name}
+              </span>
             </button>
           );
         })}
@@ -40,19 +56,15 @@ export function AvatarPicker(props: { picked: Avatar | null; look: AvatarLook; o
   );
 }
 
-/** Head and shoulders: the top of the drawing, a little wider than its frame. */
+/** Head and shoulders, as wide as its frame. */
 function Portrait({ avatar, look }: { avatar: Avatar; look: AvatarLook }) {
-  return (
-    <span className="-mx-2 block h-full">
-      <AvatarImage avatar={avatar} look={look} decorative />
-    </span>
-  );
+  return <AvatarImage avatar={avatar} look={look} alt="" className="head-and-shoulders" />;
 }
 
 const saveAvatar = (avatar: Avatar) => saveSetting("/api/character/avatar", { avatar });
 
 /**
- * Asks a character made before avatars to pick one. It can't be put away, so it's here again at
+ * Asks a character without an avatar to pick one: R13.2 emptied every pick. It can't be put away, so it's here again at
  * the next visit if the app was closed first.
  */
 export function AvatarQuestion({ look, onUpdate }: { look: AvatarLook; onUpdate: (sheet: CharacterSheet) => void }) {
@@ -84,7 +96,7 @@ export function AvatarQuestion({ look, onUpdate }: { look: AvatarLook; onUpdate:
         Who&apos;s setting out?
       </h2>
       <p id="avatar-detail" className="text-sm text-quiet">
-        Give your character a face. Switch any time in Settings.
+        Switch any time in Settings.
       </p>
       <AvatarPicker
         picked={picked}
@@ -133,7 +145,7 @@ export function YourAvatar(props: { avatar: Avatar; look: AvatarLook; onUpdate: 
     <Card className="flex flex-col gap-3 text-sm">
       <div className="flex items-center gap-3">
         {!picked && (
-          <span className="aspect-portrait w-1/4 shrink-0 overflow-hidden rounded-lg border border-frame bg-arch">
+          <span className="aspect-portrait w-1/4 shrink-0 overflow-hidden rounded border border-frame">
             <Portrait avatar={props.avatar} look={props.look} />
           </span>
         )}

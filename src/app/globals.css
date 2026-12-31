@@ -88,9 +88,6 @@
   --rarity-rare: #9fbde6;
   --rarity-epic: #cbb2ee;
 
-  /* Inside the avatar's arch, and the beam of light behind it. */
-  --arch: #191c24;
-  --arch-light: rgb(190 202 224 / 0.1);
 
   /* The big moments' screens: the top of the dawn sky, and the words on it with their carved edge. */
   --dawn: #1a2c5e;
@@ -135,8 +132,6 @@
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
   --color-rarity-epic: var(--rarity-epic);
-  --color-arch: var(--arch);
-  --color-arch-light: var(--arch-light);
   --color-dawn: var(--dawn);
   --color-on-dawn: var(--on-dawn);
   --color-night: var(--night);
@@ -177,10 +172,9 @@
   --radius-md: 0.125rem;
   --radius-lg: 0.125rem;
   --radius-2xl: 0.125rem;
-  /* The avatar's arch on the character sheet and where one is chosen, and an avatar's head and shoulders. */
-  --aspect-arch: 146 / 340;
-  --aspect-arch-wide: 7 / 10;
-  --aspect-portrait: 6 / 5;
+  /* The avatar in its arch (public/avatars), and an avatar's head and shoulders. */
+  --aspect-arch: 440 / 760;
+  --aspect-portrait: 7 / 9;
   /* The brazier with its fire. */
   --aspect-brazier: 83 / 100;
   /* From here up, a phone has room for the character sheet's larger text. */
@@ -496,6 +490,13 @@
 /* The streak's count, lit by its fire. */
 @utility text-firelight {
   text-shadow: 0 0 22px color-mix(in srgb, var(--firelight) 60%, transparent);
+}
+
+/* The part of an avatar's picture that fills a portrait: the hood and shoulders, at twice the size. */
+@utility head-and-shoulders {
+  width: 200%;
+  max-width: none;
+  translate: -25% -20%;
 }
 
 /*
