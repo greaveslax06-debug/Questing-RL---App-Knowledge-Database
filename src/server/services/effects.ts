@@ -129,7 +129,7 @@ export async function loadEffectsView(
       id: true,
       amount: true,
       activity: {
-        select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true },
+        select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, likeGroup: true, specialization: true, attribute: true },
       },
     },
   });

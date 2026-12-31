@@ -3,6 +3,7 @@ import { paidLessLines } from "./paidLess";
 
 const log = (over: Partial<Parameters<typeof paidLessLines>[0][number]> = {}) => ({
   activityName: "Guitar",
+  rewardGroup: over.activityName ?? "Guitar",
   rewarded: true,
   capReached: false,
   reducedPool: null,
@@ -28,6 +29,17 @@ describe("TC-LOG-008: why the day's logs paid less, beside its XP", () => {
       {
         line: "Guitar and Golf: quests only from here",
         why: "You've already earned XP twice that day from Guitar and Golf, so anything past that goes toward quests.",
+      },
+    ]);
+  });
+
+  it("TC-OWN-001: says when a like activity used up the 2 rewarded logs", () => {
+    const jog = log({ activityName: "Trail jog", rewardGroup: "FIT_RUN" });
+    const run = log({ activityName: "Run", rewardGroup: "FIT_RUN" });
+    expect(paidLessLines([jog, run, { ...run, rewarded: false }], today)).toEqual([
+      {
+        line: "Run: quests only from here",
+        why: "You've already earned XP twice today from Run, or ones like it, so anything past that goes toward quests.",
       },
     ]);
   });

@@ -205,7 +205,7 @@ export function FocusGroup(props: {
           <li key={q.id} className="flex min-h-touch items-center gap-3 rounded-md border-2 border-transparent bg-row px-3 py-2">
             <ActivityIcon art={q.art} />
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={cx("text-lg font-medium leading-snug", q.rarity !== "COMMON" && RARITY_TEXT[q.rarity])}>
+              <span className={cx("min-w-0 text-lg font-medium leading-snug", q.rarity !== "COMMON" && RARITY_TEXT[q.rarity])}>
                 {q.activityName}
               </span>
               {q.rarity !== "COMMON" && <RarityTag rarity={q.rarity} />}

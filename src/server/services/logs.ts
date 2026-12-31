@@ -4,7 +4,9 @@ import { prisma } from "@/server/db";
 import { attributeProgress, creditsEndingAt, logMultipliers, poolOf, type LogCredit } from "@/server/game/attributes";
 import { changeableUntil, endOfPastDay, pastTimeProblem } from "@/server/game/anotherDay";
 import { checkLogAmount, correctionBlock, isLoggableActivity, rewardLimits } from "@/server/game/logging";
+import { rewardGroup } from "@/server/game/ownActivities";
 import { versionForAmount } from "@/server/game/versions";
+import { visibleTo } from "@/server/services/catalog";
 import { loadLastLogs } from "@/server/services/activities";
 import { characterProgress } from "@/server/game/levels";
 import {
@@ -182,6 +184,8 @@ async function settleLogs(
       activity: {
         select: {
           activityGroup: true,
+          ownActivityId: true,
+          likeGroup: true,
           category: true,
           characterXp: true,
           skillXp: true,
@@ -228,7 +232,7 @@ async function settleLogs(
   const recalc = recalculateDay(
     dayLogs.map((l) => ({
       id: l.id,
-      activityGroup: l.activity.activityGroup,
+      activityGroup: rewardGroup(l.activity),
       characterXp: l.activity.characterXp,
       skillXp: l.activity.skillXp,
       skillId: l.activity.skillId,
@@ -628,7 +632,7 @@ export async function createLog(
   return runLogAction(userId, now, async (tx) => {
     const character = await lockCharacter(tx, userId);
 
-    const [activity] = await activitiesToLog(tx, [input]);
+    const [activity] = await activitiesToLog(tx, character.id, [input]);
 
     const { gameDate, doneAt } = input.dayId
       ? await onAnotherDay(tx, character, { dayId: input.dayId, doneAt: input.doneAt }, now)
@@ -762,8 +766,8 @@ export async function correctLog(
 
     const edit = "amount" in change ? change : null;
     let version = log.activity;
-    if (edit && edit.activityCode !== undefined && edit.activityCode !== log.activity.code) {
-      [version] = await activitiesToLog(tx, [{ activityCode: edit.activityCode, amount: edit.amount }]);
+    if (edit && !(await isOwnVersion(tx, log.activity, edit.activityCode))) {
+      [version] = await activitiesToLog(tx, character.id, [{ activityCode: edit.activityCode!, amount: edit.amount }]);
     } else if (edit) {
       // Its own activity is fine even if it has been retired since it was logged.
       const check = checkLogAmount(edit.amount, log.activity.maxAmountPerLog);
@@ -853,9 +857,13 @@ export async function correctLog(
  */
 async function activitiesToLog(
   tx: Tx,
+  characterId: string,
   entries: readonly { activityCode: string; amount: number }[],
 ): Promise<Activity[]> {
-  const chosen = await tx.activity.findMany({ where: { code: { in: entries.map((e) => e.activityCode) } } });
+  // Another player's own activity isn't in this one's catalog (EX-ACT-007).
+  const chosen = await tx.activity.findMany({
+    where: { code: { in: entries.map((e) => e.activityCode) }, ...visibleTo(characterId) },
+  });
   const versions = await tx.activity.findMany({
     where: { activityGroup: { in: chosen.map((a) => a.activityGroup) }, active: true },
   });
@@ -868,6 +876,17 @@ async function activitiesToLog(
       amount,
     );
   });
+}
+
+/**
+ * Whether an edit keeps the log's activity as it is: the same version, or another version of one that has
+ * been retired since, such as the player's own before they changed it. The amount picks between those.
+ */
+async function isOwnVersion(tx: Tx, activity: Activity, asked: string | undefined): Promise<boolean> {
+  if (asked === undefined || asked === activity.code) return true;
+  if (activity.active) return false;
+  const { activityGroup } = activity;
+  return (await tx.activity.count({ where: { code: asked, activityGroup, versionsDifferBy: "AMOUNT" } })) > 0;
 }
 
 /** Refuses an activity that can't be logged, or an amount outside what one log can hold. */
@@ -1087,6 +1106,7 @@ function logView(l: LogRow, context: LogContext): LogView {
     gameDate,
     activityCode: l.activity.code,
     activityGroup: l.activity.activityGroup,
+    rewardGroup: rewardGroup(l.activity),
     // The attribute is the log's own, from when it was made.
     art: artOf({ ...l.activity, attribute: l.attribute }),
     ...shownActivity(l.activity),

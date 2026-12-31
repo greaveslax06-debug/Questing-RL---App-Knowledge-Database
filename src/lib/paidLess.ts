@@ -7,7 +7,7 @@ import type { LogView } from "./types";
  * Returns). The server says which logs did.
  */
 export function paidLessLines(
-  logs: readonly Pick<LogView, "activityName" | "rewarded" | "capReached" | "reducedPool">[],
+  logs: readonly Pick<LogView, "activityName" | "rewardGroup" | "rewarded" | "capReached" | "reducedPool">[],
   { isToday }: { isToday: boolean },
 ): LineWithReason[] {
   const twice = [...new Set(logs.filter((l) => !l.rewarded).map((l) => activityBaseName(l.activityName)))];
@@ -15,7 +15,12 @@ export function paidLessLines(
   const lines: LineWithReason[] = [];
   if (twice.length > 0) {
     const names = formatList(twice);
-    const earned = `You've already earned XP twice ${isToday ? "today" : "that day"} from ${names}`;
+    // The player's own activities share the 2 with what they're like, so another one may have used them.
+    const shared = logs.some((l) =>
+      logs.some((o) => !l.rewarded && o.rewardGroup === l.rewardGroup && activityBaseName(o.activityName) !== activityBaseName(l.activityName)),
+    );
+    const orLike = shared ? `, or ones like ${twice.length > 1 ? "them" : "it"}` : "";
+    const earned = `You've already earned XP twice ${isToday ? "today" : "that day"} from ${names}${orLike}`;
     lines.push({ line: `${names}: quests only from here`, why: `${earned}, so anything past that goes toward quests.` });
   }
   if (logs.some((l) => l.capReached)) {

@@ -21,25 +21,37 @@ export const cardChangeInput = z.strictObject({
 
 const questKind = z.enum(["STANDARD", "ELITE"]).default("STANDARD");
 
-/** Body of POST /api/quests/create: the attribute or skill the player tapped, and the kind of quest. */
+/**
+ * Body of POST /api/quests/create: the attribute, the skill or the player's own activity it's for, and the
+ * kind of quest. An own activity only has Standard ones.
+ */
 export const createQuestInput = z.union([
   z.strictObject({ attribute: z.enum(["STR", "END", "DEX", "KNO", "FOC", "CHA"]), kind: questKind }),
   z.strictObject({ skillId: z.string().min(1).max(64), kind: questKind }),
+  z.strictObject({ ownActivityId: z.string().min(1).max(64), kind: z.literal("STANDARD").default("STANDARD") }),
 ]);
 export type CreateQuestInput = z.infer<typeof createQuestInput>;
 
-/** The link that creates a quest from an attribute or a skill: /create-quest?skill=...&kind=ELITE */
-export function createQuestHref(source: { kind: "ATTRIBUTE" | "SKILL"; id: string }, questKind: CreateQuestInput["kind"]): string {
-  const params = new URLSearchParams({ [source.kind === "SKILL" ? "skill" : "attribute"]: source.id, kind: questKind });
+const SOURCE_PARAMS = { ATTRIBUTE: "attribute", SKILL: "skill", OWN: "own" } as const;
+
+/** What a quest is created from: an attribute, a skill or the player's own activity. */
+export type CreateQuestSource = { kind: keyof typeof SOURCE_PARAMS; id: string; name: string };
+
+/** The link that creates a quest from one of them: /create-quest?skill=...&kind=ELITE */
+export function createQuestHref(source: Omit<CreateQuestSource, "name">, questKind: CreateQuestInput["kind"]): string {
+  const params = new URLSearchParams({ [SOURCE_PARAMS[source.kind]]: source.id, kind: questKind });
   return `/create-quest?${params.toString()}`;
 }
 
 /** Reads that link, for a Standard quest when it names no kind. Null when it names neither source. */
 export function readCreateQuest(params: URLSearchParams): CreateQuestInput | null {
   const kind = params.get("kind") ?? undefined;
-  const parsed = createQuestInput.safeParse(
-    params.has("skill") ? { skillId: params.get("skill"), kind } : { attribute: params.get("attribute"), kind },
-  );
+  const source = params.has("skill")
+    ? { skillId: params.get("skill") }
+    : params.has("own")
+      ? { ownActivityId: params.get("own") }
+      : { attribute: params.get("attribute") };
+  const parsed = createQuestInput.safeParse({ ...source, kind });
   return parsed.success ? parsed.data : null;
 }
 

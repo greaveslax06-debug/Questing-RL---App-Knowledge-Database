@@ -5,7 +5,8 @@ import type { FireStage } from "./streaks";
 import type { Avatar, AvatarLook } from "./avatars";
 import type { ActivityArt } from "./activityArt";
 import type { Category } from "./categories";
-import type { PickBlock } from "./quests";
+import type { OwnDifficulty } from "./ownActivities";
+import type { CreateQuestSource, PickBlock } from "./quests";
 import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
 
 export type ApiError = { error: { code: string; message: string; details?: unknown } };
@@ -365,10 +366,18 @@ export type ActivityOption = {
   canBeQuest: boolean;
   /** What it asks for as an Elite quest (no sessions: a project), or null when it can't be one. */
   elite: { sessions: number | null } | null;
+  /** The player created it (R12.2). */
+  own: boolean;
+  art: ActivityArt;
 };
 
 /** `quickPicks` are activity groups: each activity is one pick, whatever its versions. */
-export type ActivitiesResponse = { activities: ActivityOption[]; quickPicks: string[] };
+export type ActivitiesResponse = {
+  activities: ActivityOption[];
+  quickPicks: string[];
+  /** The player has as many activities of their own as they can. */
+  ownFull: boolean;
+};
 
 /** The amount a version was last logged with. Lists of these go newest first, one per version. */
 export type LastLog = { activityCode: string; amount: number };
@@ -379,6 +388,8 @@ export type LogView = {
   gameDate: string;
   activityCode: string;
   activityGroup: string;
+  /** Logs with the same one share the day's 2 rewarded logs, such as Run and the player's copy of it. */
+  rewardGroup: string;
   activityName: string;
   art: ActivityArt;
   skillName: string;
@@ -610,11 +621,35 @@ export type QuestOfferView = {
   cards: QuestCardView[];
 };
 
+/** One of the activities a player created, for the list in Settings. */
+export type OwnActivityView = {
+  id: string;
+  name: string;
+  /** The catalog activity it copies, or null for standard amounts. */
+  like: { activityGroup: string; name: string } | null;
+  difficulty: OwnDifficulty;
+  skillId: string;
+  skillName: string;
+  category: Category;
+  art: ActivityArt;
+  /** Whether a quest can be created from it, once quests can be. A copy of a nap can't. */
+  canBeQuest: boolean;
+};
+
+/** GET /api/own-activities: the player's activities, by name. */
+export type OwnActivitiesResponse = { activities: OwnActivityView[]; max: number };
+
+/** POST /api/own-activities: the catalog with the new activity in it, and its activity group. */
+export type OwnActivityCreated = { catalog: ActivitiesResponse; activityGroup: string };
+
+/** PATCH and DELETE /api/own-activities/[id]. */
+export type OwnActivityChanged = CharacterResponse & { own: OwnActivitiesResponse };
+
 /** An offer made with "Create a quest for ...", for the slot it would fill. */
 export type CreatedOfferView = QuestOfferView & {
   slotIndex: number;
-  /** The attribute's code or the skill's id, and its name. */
-  source: { kind: "ATTRIBUTE" | "SKILL"; id: string; name: string };
+  /** The attribute's code, the skill's id or the player's own activity's, and its name. */
+  source: CreateQuestSource;
 };
 
 /** One thing a quest would ask for, on the upgrade question. */

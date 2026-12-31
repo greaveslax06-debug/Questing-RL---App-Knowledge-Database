@@ -21,17 +21,18 @@ export function EndDayScreen() {
 }
 
 function EndDayVisit() {
-  const { catalog, today, setToday, error } = useLogbook();
+  const { catalog, setCatalog, today, setToday, error } = useLogbook();
   const [ended, setEnded] = useState<EndDayResponse | null>(null);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!catalog || !today) return <p className="py-12 text-center text-quiet">Lighting the evening lantern…</p>;
   if (ended) return <DayClose result={ended} />;
-  return <LogoutLog catalog={catalog} today={today} onToday={setToday} onEnded={setEnded} />;
+  return <LogoutLog catalog={catalog} onCatalog={setCatalog} today={today} onToday={setToday} onEnded={setEnded} />;
 }
 
 function LogoutLog(props: {
   catalog: ActivitiesResponse;
+  onCatalog: (catalog: ActivitiesResponse) => void;
   today: TodayLogs;
   onToday: (today: TodayLogs) => void;
   onEnded: (result: EndDayResponse) => void;
@@ -108,7 +109,14 @@ function LogoutLog(props: {
           }}
         />
       ) : (
-        <Logbook catalog={props.catalog} today={today} onToday={props.onToday} answer={answer} recapOf={ending ?? today.gameDate}>
+        <Logbook
+          catalog={props.catalog}
+          onCatalog={props.onCatalog}
+          today={today}
+          onToday={props.onToday}
+          answer={answer}
+          recapOf={ending ?? today.gameDate}
+        >
           <Panel as="section" tone="accent" padding="lg" className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold">What else did you do {answer === "YES" ? "that day" : "today"}?</h2>
             <p className="text-sm text-quiet">Nothing more to add? That&apos;s fine.</p>

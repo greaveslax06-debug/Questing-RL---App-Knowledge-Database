@@ -16,13 +16,18 @@ export function LogScreen() {
 }
 
 function LogVisit() {
-  const { catalog, today, setToday, error } = useLogbook();
+  const { catalog, setCatalog, today, setToday, error } = useLogbook();
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
   if (!catalog || !today) return <p className="py-12 text-center text-quiet">Opening your quest journal…</p>;
-  return <OpenLogScreen catalog={catalog} today={today} onToday={setToday} />;
+  return <OpenLogScreen catalog={catalog} onCatalog={setCatalog} today={today} onToday={setToday} />;
 }
 
-function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; onToday: (today: TodayLogs) => void }) {
+function OpenLogScreen(props: {
+  catalog: ActivitiesResponse;
+  onCatalog: (catalog: ActivitiesResponse) => void;
+  today: TodayLogs;
+  onToday: (today: TodayLogs) => void;
+}) {
   // A Turn in link (R2.2) only fills in the form. Anything it gets wrong is ignored.
   const [turnIn] = useState(() =>
     readTurnIn(new URLSearchParams(window.location.search), props.catalog.activities),
@@ -40,7 +45,15 @@ function OpenLogScreen(props: { catalog: ActivitiesResponse; today: TodayLogs; o
         <Eyebrow>{formatGameDate(forDay ? forDay.gameDate : props.today.gameDate)}</Eyebrow>
         <h1 className="text-4xl font-bold">Log activity</h1>
       </header>
-      <Logbook catalog={props.catalog} today={props.today} onToday={props.onToday} turnIn={turnIn} forDay={forDay} onForDay={setForDay} />
+      <Logbook
+        catalog={props.catalog}
+        onCatalog={props.onCatalog}
+        today={props.today}
+        onToday={props.onToday}
+        turnIn={turnIn}
+        forDay={forDay}
+        onForDay={setForDay}
+      />
     </div>
   );
 }

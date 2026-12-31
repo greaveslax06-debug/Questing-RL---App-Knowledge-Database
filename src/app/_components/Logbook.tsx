@@ -49,6 +49,7 @@ import { DoneAtField, doneAtOf, timeProblem, type PickedTime } from "./DoneAtFie
 import { useGameState } from "./GameState";
 import { MomentOverlay } from "./Moments";
 import { LogCard, LogsHeading } from "./LogCard";
+import { CreateOwnActivity } from "./OwnActivityForm";
 import { useFirstTime } from "./useFirstTime";
 import {
   ActivityBadge,
@@ -105,11 +106,13 @@ export function useLogbook() {
     };
   }, []);
 
-  return { catalog, today, setToday, error };
+  return { catalog, setCatalog, today, setToday, error };
 }
 
 export function Logbook(props: {
   catalog: ActivitiesResponse;
+  /** The player created an activity, so the catalog has one more. */
+  onCatalog: (catalog: ActivitiesResponse) => void;
   today: TodayLogs;
   onToday: (today: TodayLogs) => void;
   /** Opens the form with a quest's activity and the amount it still needs (a Turn in link). */
@@ -183,6 +186,7 @@ export function Logbook(props: {
           day={[today.lateNight, ...today.late].find((d) => d?.gameDate === editing.gameDate) ?? today}
           isToday={editing.gameDate === today.gameDate}
           catalog={catalog}
+          onCatalog={props.onCatalog}
           lastLogs={today.lastLogs}
           onCancel={() => setEditing(null)}
           onSaved={(result, line) => {
@@ -222,11 +226,16 @@ export function Logbook(props: {
             </DayRecap>
           )}
           {props.children}
-          <ActivityPicker catalog={catalog} lastLogs={today.lastLogs} onPick={(a) => {
-            setFeedback(null);
-            setTurnInAmount(null);
-            setChosen(a);
-          }} />
+          <ActivityPicker
+            catalog={catalog}
+            onCatalog={props.onCatalog}
+            lastLogs={today.lastLogs}
+            onPick={(a) => {
+              setFeedback(null);
+              setTurnInAmount(null);
+              setChosen(a);
+            }}
+          />
         </>
       )}
 
@@ -330,15 +339,18 @@ function logNotes(log: LogView, today: string, answer: LateNightAnswer | null): 
 
 /**
  * Finds an activity to log. Each one shows once. Where its versions are different actions, the
- * form opens on the one the search matched, or else the one logged last.
+ * form opens on the one the search matched, or else the one logged last. When nothing fits, the
+ * player can create their own, and the form opens with it.
  */
 export function ActivityPicker(props: {
   catalog: ActivitiesResponse;
+  onCatalog: (catalog: ActivitiesResponse) => void;
   lastLogs: readonly LastLog[];
   onPick: (a: ActivityOption) => void;
 }) {
   const { catalog } = props;
   const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
   const loggable = useMemo(() => catalog.activities.filter((a) => a.loggable), [catalog.activities]);
   const groups = useMemo(() => groupActivities(loggable).sort(byLabel), [loggable]);
   const results = useMemo(() => searchActivities(loggable, query), [loggable, query]);
@@ -350,6 +362,26 @@ export function ActivityPicker(props: {
   );
   const picks = catalog.quickPicks.flatMap((group) => groups.find((g) => g.group === group) ?? []);
   const pick = (versions: readonly ActivityOption[]) => props.onPick(openingVersion(versions, props.lastLogs));
+
+  if (creating) {
+    return (
+      <CreateOwnActivity
+        catalog={catalog}
+        search={query}
+        onBack={() => setCreating(false)}
+        onFound={pick}
+        onCreated={(next, versions) => {
+          props.onCatalog(next);
+          pick(versions);
+        }}
+      />
+    );
+  }
+  const createOwn = (
+    <Button variant="link" onClick={() => setCreating(true)} className="self-start text-sm">
+      Not here? Create your own
+    </Button>
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -372,6 +404,7 @@ export function ActivityPicker(props: {
             {alsoKnownAs.map((m) => (
               <SearchResult key={m.activity.group} match={m} onPick={pick} />
             ))}
+            <li>{createOwn}</li>
           </ul>
         )}
       </div>
@@ -382,7 +415,7 @@ export function ActivityPicker(props: {
           <div className="flex flex-wrap gap-2">
             {picks.map((g) => (
               <Chip key={g.group} size="md" onClick={() => pick(g.versions)}>
-                <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
+                <ActivityName art={g.versions[0].art}>{g.label}</ActivityName>
               </Chip>
             ))}
           </div>
@@ -401,7 +434,7 @@ export function ActivityPicker(props: {
               {groupsByCategory[category].map((g) => (
                 <li key={g.group}>
                   <RowButton onClick={() => pick(g.versions)}>
-                    <ActivityName art={g.versions[0]}>{g.label}</ActivityName>
+                    <ActivityName art={g.versions[0].art}>{g.label}</ActivityName>
                     <span className="shrink-0 text-xs text-quiet">{g.skillName}</span>
                   </RowButton>
                 </li>
@@ -409,6 +442,7 @@ export function ActivityPicker(props: {
             </ul>
           </Card>
         ))}
+        {createOwn}
       </div>
     </section>
   );
@@ -425,7 +459,8 @@ export function ActivityName({ art, children }: { art: ActivityArt; children: Re
 }
 
 /** One search result, with the alias or the action that found it unless the name already says it. */
-export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: (versions: ActivityOption[]) => void }) {
+export function SearchResult(props: { match: ActivityMatch; onPick: (versions: readonly ActivityOption[]) => void }) {
+  const { match, onPick } = props;
   const { activity, versions } = match;
   const [first] = versions;
   const oneAction = versions.length === 1 && activity.versions.length > 1 && !amountPicks(first);
@@ -434,7 +469,7 @@ export function SearchResult({ match, onPick }: { match: ActivityMatch; onPick: 
   return (
     <li>
       <RowButton onClick={() => onPick(versions)}>
-        <ActivityName art={first}>
+        <ActivityName art={first.art}>
           {activity.label}
           {showFoundBy && <span className="text-quiet"> ({foundBy})</span>}
         </ActivityName>
@@ -652,7 +687,7 @@ function ActivityForm(props: {
   return (
     <Panel as="section" padding="lg" className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <ActivityBadge art={activity} />
+        <ActivityBadge art={activity.art} />
         <div className="min-w-0">
           {props.eyebrow && <Eyebrow>{props.eyebrow}</Eyebrow>}
           <h2 className="text-xl font-semibold">{shownName(activity)}</h2>
@@ -817,6 +852,7 @@ function EditLog(props: {
   day: Pick<OpenDay, "gameDate" | "times">;
   isToday: boolean;
   catalog: ActivitiesResponse;
+  onCatalog: (catalog: ActivitiesResponse) => void;
   lastLogs: readonly LastLog[];
   onCancel: () => void;
   onSaved: (result: LogActionResponse, line: string) => void;
@@ -878,6 +914,7 @@ function EditLog(props: {
         </Button>
         <ActivityPicker
           catalog={catalog}
+          onCatalog={props.onCatalog}
           // Its own activity again opens on what it was logged as.
           lastLogs={[{ activityCode: log.activityCode, amount: log.amount }, ...props.lastLogs]}
           onPick={(a) => {

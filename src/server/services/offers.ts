@@ -21,6 +21,7 @@ import {
 } from "@/server/game/quests";
 import type { QuestSlot } from "@/server/game/settle";
 import { fullPoolsToday } from "@/server/services/attributes";
+import { visibleTo } from "@/server/services/catalog";
 import { DAY_CLOCK_SELECT, dayState, gameDateFromDb, gameDateToDb } from "@/server/services/day";
 import type { GameEvent } from "@/lib/types";
 
@@ -54,6 +55,8 @@ export function toQuestActivity(a: Activity & { skill: { name: string } }): Elit
           ? { kind: "PROJECT" }
           : null,
     relatedActivities: a.relatedActivities,
+    ownActivityId: a.ownActivityId,
+    likeGroup: a.likeGroup,
   };
 }
 
@@ -71,13 +74,24 @@ export function openSlotKey(characterId: string, { kind, slotIndex }: QuestSlot)
   return `${characterId}:${kind}:${slotIndex}`;
 }
 
-/** The key of an open offer from an attribute or a skill, one of each at a time for each kind of quest. */
+/** The key of an open offer the player asked for, one of each at a time for each kind of quest. */
 export function sourceOfferKey(
   characterId: string,
   kind: QuestSlot["kind"],
   source: Exclude<CardSource, { kind: "RANDOM" }>,
 ) {
-  return `${characterId}:${kind}:${source.kind}:${source.kind === "SKILL" ? source.skillId : source.attribute}`;
+  return `${characterId}:${kind}:${source.kind}:${sourceId(source)}`;
+}
+
+function sourceId(source: Exclude<CardSource, { kind: "RANDOM" }>): string {
+  switch (source.kind) {
+    case "ATTRIBUTE":
+      return source.attribute;
+    case "SKILL":
+      return source.skillId;
+    case "OWN":
+      return source.ownActivityId;
+  }
 }
 
 /** What a card asks for now: the player's change to it, or the quest it was dealt with. */
@@ -222,7 +236,7 @@ export type DealContext = {
   today: GameDate;
   now: Date;
   rng: Rng;
-  /** Every version of every activity. */
+  /** Every version of every activity, the player's own included. */
   catalog: readonly EliteActivity[];
   activityIdByCode: ReadonlyMap<string, string>;
   mentorLines: readonly MentorLineRef[];
@@ -252,7 +266,11 @@ export async function loadDealContext(
     tx.character.findUniqueOrThrow({ where: { id: characterId }, select: DAY_CLOCK_SELECT }),
     tx.skillSlot.findMany({ where: { characterId }, select: { skillId: true } }),
     // Stable order so the rng alone decides the cards.
-    tx.activity.findMany({ include: { skill: { select: { name: true } } }, orderBy: { code: "asc" } }),
+    tx.activity.findMany({
+      where: visibleTo(characterId),
+      include: { skill: { select: { name: true } } },
+      orderBy: { code: "asc" },
+    }),
     tx.mentorLine.findMany({ select: { id: true, category: true, status: true }, orderBy: { id: "asc" } }),
     fullPoolsToday(tx, characterId, now),
   ]);
@@ -274,7 +292,10 @@ export async function loadDealContext(
 }
 
 /** Where an offer's cards came from, so its rerolls draw from the same place. */
-export function offerSource(offer: Pick<QuestOffer, "source" | "sourceAttribute" | "sourceSkillId">): CardSource {
+export function offerSource(
+  offer: Pick<QuestOffer, "source" | "sourceAttribute" | "sourceSkillId" | "sourceOwnActivityId">,
+): CardSource {
+  if (offer.source === "OWN" && offer.sourceOwnActivityId) return { kind: "OWN", ownActivityId: offer.sourceOwnActivityId };
   if (offer.source === "SKILL" && offer.sourceSkillId) return { kind: "SKILL", skillId: offer.sourceSkillId };
   const attribute = BUILT_ATTRIBUTES.find((a) => a === offer.sourceAttribute);
   if (offer.source === "ATTRIBUTE" && attribute) return { kind: "ATTRIBUTE", attribute };
@@ -314,8 +335,8 @@ function cardColumns(context: DealContext, card: DealtCard) {
 }
 
 /**
- * Deals and saves an offer from an attribute or a skill for an open slot, or null when there's
- * nothing to deal. Each attribute and skill has one open offer of each kind at most, which the
+ * Deals and saves an offer from an attribute, a skill or the player's own activity for an open slot, or
+ * null when there's nothing to deal. Each has one open offer of each kind at most, which the
  * unique openSlotKey guarantees.
  */
 export async function dealSourceOffer(
@@ -338,6 +359,7 @@ export async function dealSourceOffer(
       source: source.kind,
       sourceAttribute: source.kind === "ATTRIBUTE" ? source.attribute : null,
       sourceSkillId: source.kind === "SKILL" ? source.skillId : null,
+      sourceOwnActivityId: source.kind === "OWN" ? source.ownActivityId : null,
       gameDate: gameDateToDb(context.today),
       createdAt: context.now,
       cards: { create: cards.map((card, position) => ({ position, ...cardColumns(context, card) })) },

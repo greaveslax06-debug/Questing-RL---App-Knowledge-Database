@@ -23,6 +23,7 @@ import type { QuestSlot } from "@/server/game/settle";
 import { canModifyQuests, eliteQuestSlots, standardQuestSlots } from "@/server/game/slots";
 import { getCharacterSheet, rerollsLeft, type ServiceError } from "@/server/services/character";
 import type { GameDate } from "@/server/game/gameDay";
+import { visibleTo } from "@/server/services/catalog";
 import { dayState, gameDateFromDb, gameDateToDb, pastDays } from "@/server/services/day";
 import {
   OBJECTIVE_ORDER,
@@ -317,7 +318,10 @@ export function changeOfferCard(
     const offer = await openOffer(tx, character, offerId);
     const card = cardAtPosition(offer.cards, position) ?? noCard();
     const [asked, activeQuests, otherCards, modifiedToday] = await Promise.all([
-      tx.activity.findUnique({ where: { code: change.activityCode }, select: { activityGroup: true } }),
+      tx.activity.findFirst({
+        where: { code: change.activityCode, ...visibleTo(character.id) },
+        select: { activityGroup: true },
+      }),
       activeQuestVersions(tx, character.id),
       openCardVersions(tx, character.id, card.id),
       modifiedGroupsOn(tx, character.id, today),
@@ -356,7 +360,7 @@ export function changeOfferCard(
   });
 }
 
-const AS_DEALT = {
+export const AS_DEALT = {
   changedActivityId: null,
   changedTargetAmount: null,
   changedXpReward: null,
@@ -374,8 +378,8 @@ export function resetOfferCard(userId: string, offerId: string, position: number
 }
 
 /**
- * Create a quest for an attribute or a skill, from Level 2: deals cards from its activities for
- * the first open slot of the kind the player chose. Asking again, on any later day too, brings
+ * Create a quest for an attribute, a skill or the player's own activity, from Level 2: deals cards from
+ * its activities, or the one card, for the first open slot of the kind the player chose. Asking again, on any later day too, brings
  * back the cards already there, changes included, so it can't be used to draw new ones; if an
  * earlier slot has opened since, they move there.
  */
@@ -387,8 +391,21 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
       refuse(409, "LEVEL_TOO_LOW", "You'll learn to create quests at Level 2. Keep going, adventurer.");
     }
     const source: Exclude<CardSource, { kind: "RANDOM" }> =
-      "skillId" in input ? { kind: "SKILL", skillId: input.skillId } : { kind: "ATTRIBUTE", attribute: input.attribute };
+      "skillId" in input
+        ? { kind: "SKILL", skillId: input.skillId }
+        : "ownActivityId" in input
+          ? { kind: "OWN", ownActivityId: input.ownActivityId }
+          : { kind: "ATTRIBUTE", attribute: input.attribute };
     const { kind } = input;
+    // Scoped to the player: someone else's is "not found".
+    const own =
+      source.kind === "OWN"
+        ? await tx.ownActivity.findFirst({
+            where: { id: source.ownActivityId, characterId: character.id, deletedAt: null },
+            select: { name: true },
+          })
+        : null;
+    if (source.kind === "OWN" && !own) refuse(404, "ACTIVITY_NOT_FOUND", "That activity isn't in your list any more.");
     const context = await loadDealContext(tx, { characterId: character.id, level, now, rng });
     const skillHas = kind === "ELITE" ? skillHasEliteQuests : skillHasQuests;
     if (source.kind === "SKILL" && !skillHas(context.catalog, source.skillId)) {
@@ -423,9 +440,16 @@ export function createQuestCards(userId: string, input: CreateQuestInput, now: D
       activeQuestVersions(tx, character.id),
     ]);
     const name =
-      source.kind === "SKILL"
+      own?.name ??
+      (source.kind === "SKILL"
         ? context.catalog.find((a) => a.skillId === source.skillId)!.skillName
-        : ATTRIBUTE_INFO[source.attribute].name;
+        : source.kind === "ATTRIBUTE"
+          ? ATTRIBUTE_INFO[source.attribute].name
+          : "");
+    // A copy of a nap can't be a quest, as naps never are.
+    if (own && candidates.eligible.length === 0) {
+      refuse(409, "NO_QUESTS_FOR_ACTIVITY", `${name} can't be a quest. Every log still counts.`);
+    }
     if (allOnActiveQuests(candidates.eligible, activeQuests)) {
       refuse(409, "ALREADY_ON_QUEST", `You already have a ${name} quest. Finish or drop it first.`);
     }
@@ -474,7 +498,7 @@ async function activeQuest(tx: Tx, character: LockedCharacter, questId: string) 
  * quests count logs, so its progress is lost. The quest and its progress rows stay for history,
  * and its rarity caps the slot's next upgrades until a quest there is completed (EX-XP-009).
  */
-async function endQuest(
+export async function endQuest(
   tx: Tx,
   character: LockedCharacter,
   quest: QuestSlot & { id: string },

@@ -232,12 +232,24 @@ export function lastClosedPeriodEnd(closedThrough: GameDate, periodDays: PeriodD
 
 const isIn = (list: readonly string[], value: string) => list.includes(value);
 
-/** Whether an activity is physical: all of Fitness and Sports, camping, gardening and paddling. */
-export function isPhysical(activity: { category: string; specialization: string; activityGroup: string }): boolean {
+/**
+ * Whether an activity is physical: all of Fitness and Sports, camping, gardening and paddling. A
+ * player's own activity follows the one it copies, or its skill when it has standard amounts.
+ */
+export function isPhysical(activity: {
+  category: string;
+  specialization: string;
+  activityGroup: string;
+  skillName: string;
+  ownActivityId?: string | null;
+  likeGroup?: string | null;
+}): boolean {
+  const { ownActivityId = null, likeGroup = null } = activity;
   return (
     isIn(ACTIVE_DAY.categories, activity.category) ||
     isIn(ACTIVE_DAY.specializations, activity.specialization) ||
-    isIn(ACTIVE_DAY.activityGroups, activity.activityGroup)
+    isIn(ACTIVE_DAY.activityGroups, likeGroup ?? activity.activityGroup) ||
+    (ownActivityId !== null && likeGroup === null && isIn(ACTIVE_DAY.ownSkills, activity.skillName))
   );
 }
 

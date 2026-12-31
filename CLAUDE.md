@@ -29,7 +29,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 11 (built): the new look** (`round-11-art/`, whose README has the approved colors and fonts), R11.1 to R11.6 in the spec: the design system (R11.1, built), icons and log cards (R11.2, built), avatars (R11.3, built), reward screens (R11.4, built), the daily login (R11.5, built) and say less (R11.6, built).
 
-**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built). Build each of the others only when the user says so.
+**Round 12 (in progress): your own activities and new unlocks**, R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built) and your own activities (R12.2, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026). R12.4 is music and sound. Build it only when the user says so.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -75,6 +75,7 @@ src/app/_components/GameState.tsx  the character sheet the screens share, and it
 src/server/game/          game rules: pure functions, no database or framework imports
 src/server/game/config.ts every tunable number (XP ranges, curves, limits, slot formulas)
 src/server/services/      loads data, calls game rules, saves results in one transaction
+src/server/services/catalog.ts   whose activities a query reads: the catalog's, and the player's own
 src/server/catalog/       parses and validates the catalog CSVs for the seed (pure, tested)
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
@@ -332,6 +333,20 @@ Well Rested follows the sleep check-in (below).
   - **History:** `LogCorrection` keeps the old and new activity version, amount and time, and `CorrectionUndo` what the edit undid. The player never sees it.
   - In code: `settleEditedQuests` (`game/settle.ts`), `undoShortQuests` (`services/questProgress.ts`), `madeUntrue` (`game/achievements.ts`), `takeBackAchievements` (`services/achievements.ts`).
 
+### Your own activities (`docs/ACTIVITY_CATALOG.md`)
+- When nothing in the catalog fits, a player can create an activity, from Level 1, up to 10 at a time (`OWN_ACTIVITIES` in `config.ts`). Only they see it. "Not here? Create your own" opens the steps from the log, the logout log and a log's Change activity: "Is it one of these?", what kind of thing it is, what it's most like, then the details.
+- **The app sends** only the name, the activity it's like (or a skill), another skill and EASIER, SAME or HARDER. The server works out the rest and drops anything else.
+- **A copy** keeps the category, attribute, unit, XP, buffs, safety note and longest log of the activity it's like. Its skill can be another in the same category. Harder takes 25% off each version's amount and easier adds 25% (minutes to the nearest 5, other units to a whole number, halves up). A version that rounding would take to 0, or to the same as the one before it, keeps the normal amount.
+- **Standard amounts:** for one like nothing in the catalog, or like an activity with separate actions. 15, 30 and 60 minutes, up to 240 a log, no buffs, any skill except Sleep. It trains the attribute most of the skill's activities train.
+- **Daily limit** (`rewardGroup`): a copy shares the 2 rewarded logs a day with what it copies. All standard-amount ones for a skill share 2, changed, deleted or made again included.
+- **Quests:** from Level 2, a Standard one for a flat 10 XP (`CardSource` kind OWN, `/create-quest?own=`). It's never dealt or Elite, because its rows have no quest types. Its logs move only its own quests (`logCountsToward`).
+- **Saved as Activity rows** with `ownActivityId` and, for a copy, `likeGroup`. A new match, skill or difficulty makes new rows in a new `activityGroup` and retires the old ones, so old logs keep their worth. A new name goes on all of them. Compare `ownActivityId`, never the group, to tell whether two rows are the same activity.
+- **Privacy:** any query that lists activities, or finds one by a code from the app, needs `visibleTo(characterId)` or `CATALOG_ONLY` (`services/catalog.ts`).
+- **Names:** 1 to 40 characters on one line. None can match another of the player's, or the catalog's.
+- **Settings** lists them, to rename, change or delete. Deleting hides one and frees its place and name; its logs stay. A quest for it is dropped after a warning (409 `OWN_QUEST_WARNING`, then `?confirm=true`), and so is one whose activity changes to another unit. Its unpicked cards go away.
+- **Forged Weekly!:** a copy counts when what it copies does, and a standard one by its skill (`ACTIVE_DAY.ownSkills`).
+- **In code:** rules are in `game/ownActivities.ts`, inputs in `lib/ownActivities.ts`, the service in `services/ownActivities.ts`, and the screens in `OwnActivityForm.tsx` and `YourActivities.tsx`. `closeMatches` (`lib/search.ts`) finds the close ones.
+
 ### Standard quests (`docs/QUEST_SYSTEM.md`)
 - **Offers:**
   - An empty slot gets an offer of 3 cards, or 4 from Level 11 (`cardsPerOffer`), saved on the server. An offer already open keeps its 3 until fresh quests or a new offer.
@@ -511,6 +526,7 @@ All built (R7.1 to R7.4).
 ## Glossary
 
 - **Activity:** a catalog entry the player can log, such as `FIT_WALK_L`, the Short walk.
+- **Own activity:** one the player created. A **copy** is like a catalog activity; one with **standard amounts** is like none.
 - **Version:** an activity comes in Light, Moderate and Heavy versions. Standard quests use the Light version. When the versions add up, a log's amount or a changed card's target picks its version. The player never sees which.
 - **Action:** one version of a KIND activity, such as golf's driving range. The player picks it by name.
 - **Log:** one record of doing an activity, with an amount in the activity's unit and the time it was done.

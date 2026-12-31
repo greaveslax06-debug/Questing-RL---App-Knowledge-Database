@@ -11,8 +11,14 @@ export type SkillMatch = {
   activities: string[];
 };
 
+/** Lower case, without accents or punctuation. Players name activities in any language, so every letter counts. */
 function normalize(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 /**
@@ -24,7 +30,7 @@ export function searchSkillsByActivity(activities: readonly ActivityOption[], qu
   if (words.length === 0) return [];
 
   const bySkill = new Map<string, SkillMatch>();
-  for (const a of activities) {
+  for (const a of activities.filter((option) => option.loggable)) {
     const haystack = normalize([a.name, ...a.aliases, a.skillName, a.specialization].join(" "));
     if (!words.every((w) => haystack.includes(w))) continue;
     const match = bySkill.get(a.skillId) ?? { skillId: a.skillId, skillName: a.skillName, activities: [] };
@@ -90,4 +96,30 @@ export function searchActivities(activities: readonly ActivityOption[], query: s
     return [{ activity, by, alias: best[0].alias, versions: (named.length > 0 ? named : best).map((f) => f.version) }];
   });
   return STEPS.flatMap((step) => matches.filter((m) => m.by === step)).slice(0, limit);
+}
+
+/** Words too common to say what an activity is. */
+const SMALL_WORDS = new Set(["the", "and", "for", "with", "from", "session", "practice", "time"]);
+
+/** "jogging" and "jog", or "climb" and "climbing": one starts with the other. */
+const sameStart = (a: string, b: string) => a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a));
+
+/**
+ * Activities close to a name the player is about to give one of their own ("Is it one of these?",
+ * docs/ACTIVITY_CATALOG.md, Your Own Activities): what a search finds, then those that share a word
+ * with it, by name or search words. The more words they share, the higher they are.
+ */
+export function closeMatches(activities: readonly ActivityOption[], name: string, limit = 6): ActivityMatch[] {
+  const found = searchActivities(activities, name, limit);
+  const words = normalize(name).split(" ").filter((w) => !SMALL_WORDS.has(w));
+  const close = groupActivities(activities)
+    .filter((activity) => !found.some((m) => m.activity.group === activity.group))
+    .map((activity) => {
+      const known = normalize(activity.versions.flatMap((v) => [v.name, ...v.aliases]).join(" ")).split(" ");
+      return { activity, shared: words.filter((w) => known.some((k) => sameStart(w, k))).length };
+    })
+    .filter((c) => c.shared > 0)
+    .sort((a, b) => b.shared - a.shared)
+    .map(({ activity }): ActivityMatch => ({ activity, by: "NAME", alias: null, versions: activity.versions }));
+  return [...found, ...close].slice(0, limit);
 }

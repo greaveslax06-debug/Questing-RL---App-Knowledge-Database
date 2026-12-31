@@ -67,7 +67,7 @@ export async function loadFocus(
           objectives: {
             orderBy: OBJECTIVE_ORDER,
             take: 1,
-            select: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, specialization: true, attribute: true } } },
+            select: { activity: { select: { name: true, unit: true, versionsDifferBy: true, activityGroup: true, likeGroup: true, specialization: true, attribute: true } } },
           },
         },
       },

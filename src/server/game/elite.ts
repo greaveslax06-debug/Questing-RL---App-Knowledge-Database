@@ -72,6 +72,8 @@ export function eliteCardCandidates(
   const groupsOf = (versions: readonly VersionRef[]) => versions.map((v) => v.activityGroup);
   const inUse = groupsOf([...activeQuests, ...openCards.standard, ...openCards.elite]);
 
+  // An activity the player created never becomes an Elite quest.
+  if (source.kind === "OWN") return { eligible: [], excludedGroups: new Set() };
   if (source.kind === "RANDOM") {
     const slottedCategories = new Set(catalog.filter((a) => slottedSkillIds.has(a.skillId)).map((a) => a.category));
     return {

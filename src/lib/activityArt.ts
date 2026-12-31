@@ -4,15 +4,21 @@
 
 /** What an activity's icon is picked from. */
 export type ActivityArt = {
+  /** The activity it copies, for one the player created. */
   activityGroup: string;
   specialization: string;
   /** The attribute it trains, such as "STR". "VIT" is on hold, and shows in grey. */
   attribute: string;
 };
 
-/** Only what the icon needs, for the server to send along. */
-export function artOf({ activityGroup, specialization, attribute }: ActivityArt): ActivityArt {
-  return { activityGroup, specialization, attribute };
+/** Only what the icon needs, for the server to send along. A copy shows the icon of what it copies. */
+export function artOf({
+  activityGroup,
+  likeGroup,
+  specialization,
+  attribute,
+}: ActivityArt & { likeGroup: string | null }): ActivityArt {
+  return { activityGroup: likeGroup ?? activityGroup, specialization, attribute };
 }
 
 /** The activities with an icon of their own, by activity group. */
