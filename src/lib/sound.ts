@@ -5,13 +5,18 @@ import type { GameEvent, LogView } from "./types";
 // balanced against each other already, so every one plays at full volume.
 
 /** What the player can turn on and off in Settings. */
-export type SoundKind = "music" | "background" | "effects";
+export type SoundKind = "music" | "background" | "effects" | "page";
+
+/** Everything this device remembers as on or off: the sounds, and whether pages turn (R13.4). */
+export type SwitchKind = SoundKind | "turn";
 
 export type BackgroundName = "outdoors-day" | "outdoors-night" | "library";
 export type EffectName = "quest-complete" | "level-up" | "achievement" | "bar-fill";
-export type SoundName = "Dawns_Edge_faded" | BackgroundName | EffectName;
+export type SoundName = "Dawns_Edge_faded" | "page-turn" | BackgroundName | EffectName;
 
 export const SONG = "Dawns_Edge_faded" satisfies SoundName;
+/** The turning page's, from round-13-art/page-turn. */
+export const PAGE = "page-turn" satisfies SoundName;
 export const EFFECTS = ["quest-complete", "level-up", "achievement", "bar-fill"] as const satisfies readonly EffectName[];
 export const BACKGROUNDS = ["outdoors-day", "outdoors-night", "library"] as const satisfies readonly BackgroundName[];
 
@@ -25,6 +30,9 @@ export const FADES = { background: 0.5, song: 0.5, effect: 0.3 } as const;
 
 /** An effect that took longer than this to load, in milliseconds, has missed its moment. */
 export const EFFECT_TOO_LATE = 1000;
+
+/** The same for the page's sound, which is over with its turn. */
+export const PAGE_TOO_LATE = 200;
 
 /** Night outdoors, in hours of the player's day: from 7:00 PM to 5:00 AM. */
 const NIGHT = { from: 19, to: 5 } as const;
@@ -72,17 +80,17 @@ export function logSound(log: Pick<LogView, "attribute"> | null, events: readonl
 
 type Memory = Pick<Storage, "getItem" | "setItem">;
 
-const key = (kind: SoundKind) => `questing-rl:sound:${kind}`;
+const key = (kind: SwitchKind) => (kind === "turn" ? "questing-rl:turn-pages" : `questing-rl:sound:${kind}`);
 
 /**
- * The three switches, all on until the player changes them. Only this device remembers them. `memory`
+ * The switches in Settings, all on until the player changes them. Only this device remembers them. `memory`
  * throws or is null where a browser keeps nothing, and a change then lasts until the app closes.
  */
 export function soundSwitches(memory: () => Memory | null) {
-  const changed = new Map<SoundKind, boolean>();
+  const changed = new Map<SwitchKind, boolean>();
   const listeners = new Set<() => void>();
   return {
-    isOn(kind: SoundKind): boolean {
+    isOn(kind: SwitchKind): boolean {
       const now = changed.get(kind);
       if (now !== undefined) return now;
       try {
@@ -91,7 +99,7 @@ export function soundSwitches(memory: () => Memory | null) {
         return true;
       }
     },
-    set(kind: SoundKind, on: boolean): void {
+    set(kind: SwitchKind, on: boolean): void {
       changed.set(kind, on);
       try {
         memory()?.setItem(key(kind), on ? "on" : "off");

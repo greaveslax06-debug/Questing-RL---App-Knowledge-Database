@@ -19,6 +19,8 @@ export const LEVEL_TIMING = {
   /** The clouds start to break open. */
   clouds: 500,
   embers: 1300,
+  /** Its sound swells for 1.4 seconds first, so its big hit lands with the burst (round-12-sounds/README.md). */
+  sound: 100,
   /** The burst of light, when the number and the look change. */
   burst: 1500,
   tier: 2050,

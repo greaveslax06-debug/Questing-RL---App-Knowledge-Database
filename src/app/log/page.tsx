@@ -4,14 +4,14 @@ import { connection } from "next/server";
 import { auth } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { LogScreen } from "../_components/LogScreen";
-import { Page } from "../_components/ui";
+import { Loading, Page } from "../_components/ui";
 
 // The log screen (M4): pick an activity, enter an amount, see and correct today's logs.
 // Everything goes through /api/logs and /api/activities.
 export default function LogPage() {
   return (
     <Page>
-      <Suspense fallback={<p className="py-12 text-center text-quiet">Opening your quest journal…</p>}>
+      <Suspense fallback={<Loading>Opening your quest journal…</Loading>}>
         <Gate />
       </Suspense>
     </Page>

@@ -25,7 +25,7 @@ export {
 } from "./icons";
 export type { GameIconName } from "./drawings";
 export { Panel } from "./Panel";
-export { Divider, Page } from "./Page";
+export { Divider, Loading, Page } from "./Page";
 export { ProgressBar, barToneClass } from "./ProgressBar";
 export type { ProgressTone } from "./ProgressBar";
 export { RarityTag } from "./RarityTag";

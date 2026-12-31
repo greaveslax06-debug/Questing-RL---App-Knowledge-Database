@@ -190,6 +190,46 @@ describe("TC-SOUND-002: effects", () => {
   });
 });
 
+describe("TC-PAGE-001: the page's sound", () => {
+  it("plays from the very first tap, beside everything else, and quiets the page before it", async () => {
+    player.setPlace("library");
+    player.preparePage();
+    await settle();
+    expect(fetched).toEqual(["/sounds/page-turn.mp3"]);
+    player.tapped();
+    player.playPage();
+    await settle();
+    player.playEffect("achievement");
+    await settle();
+    expect(heard().sort()).toEqual(["achievement", "library", "page-turn"]);
+    player.playPage();
+    await settle();
+    expect(heard().sort()).toEqual(["achievement", "library", "page-turn"]);
+    expect(played.filter((p) => p.name === "page-turn")).toHaveLength(2);
+  });
+
+  it("follows its own switch, not the one for sound effects", async () => {
+    off.add("effects");
+    player.tapped();
+    player.playPage();
+    await settle();
+    expect(heard()).toEqual(["page-turn"]);
+    off.add("page");
+    player.switched();
+    player.playPage();
+    await settle();
+    expect(heard()).toEqual([]);
+  });
+
+  it("is left out when the page has turned before it loads", async () => {
+    player.tapped();
+    player.playPage();
+    clock = 201;
+    await settle();
+    expect(played).toEqual([]);
+  });
+});
+
 describe("TC-SOUND-002: switches and the background", () => {
   async function everything() {
     player.setPlace("library");
@@ -213,7 +253,7 @@ describe("TC-SOUND-002: switches and the background", () => {
   });
 
   it("with everything off nothing is fetched, and turning the background on starts it", async () => {
-    off = new Set(["music", "background", "effects"]);
+    off = new Set(["music", "background", "effects", "page"]);
     player.prepareSong();
     await everything();
     expect(fetched).toEqual([]);

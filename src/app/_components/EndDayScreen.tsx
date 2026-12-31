@@ -8,7 +8,7 @@ import type { ActivitiesResponse, ApiError, DayCloseView, EndDayResponse, LateNi
 import { LateNightQuestion, Logbook, fetchTodayLogs, useLogbook } from "./Logbook";
 
 import { MomentOverlay } from "./Moments";
-import { Button, Card, ErrorNotice, Eyebrow, Notice, Panel, InlineIcon, buttonClass, type GameIconName } from "./ui";
+import { Button, buttonClass, Card, ErrorNotice, Eyebrow, InlineIcon, Loading, Notice, Panel, type GameIconName } from "./ui";
 
 // End the day (docs/LOGOUT_RITUAL.md): the day recap, the logout log, then a short close. The day is
 // recorded as ended when the player moves on to the close, with or without logging more.
@@ -25,7 +25,7 @@ function EndDayVisit() {
   const [ended, setEnded] = useState<EndDayResponse | null>(null);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !today) return <p className="py-12 text-center text-quiet">Lighting the evening lantern…</p>;
+  if (!catalog || !today) return <Loading>Lighting the evening lantern…</Loading>;
   if (ended) return <DayClose result={ended} />;
   return <LogoutLog catalog={catalog} onCatalog={setCatalog} today={today} onToday={setToday} onEnded={setEnded} />;
 }

@@ -58,7 +58,7 @@ export function QuestCompleteScreen({ quest, buffs, ...screen }: ScreenProps & {
   return (
     <QuestRewardScreen
       {...screen}
-      onPeak={questSound}
+      onSound={questSound}
       title={quest.kind === "ELITE" ? "Elite quest complete" : "Quest complete"}
       subtitle={
         <>
@@ -286,7 +286,7 @@ export function LevelUpScreen({ levelUp, title, opensRecap, next, ...screen }: S
   return (
     <LevelRewardScreen
       {...screen}
-      onPeak={levelSound}
+      onSound={levelSound}
       from={levelUp.from}
       to={levelUp.to}
       tier={tier}

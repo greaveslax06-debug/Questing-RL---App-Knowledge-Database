@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BACKGROUNDS, EFFECTS, SONG, backgroundFor, logSound, momentSound, soundFile, soundSwitches, type SoundName } from "./sound";
+import { BACKGROUNDS, EFFECTS, PAGE, SONG, backgroundFor, logSound, momentSound, soundFile, soundSwitches, type SoundName } from "./sound";
 
 describe("TC-SOUND-002: each screen has its own background", () => {
   it("is outdoors on the character sheet, by day until 7:00 PM and by night until 5:00 AM", () => {
@@ -77,11 +77,27 @@ describe("TC-SOUND-002: the switches", () => {
   });
 });
 
+describe("TC-PAGE-001: the two switches for pages", () => {
+  it("are on at first, apart from each other, and stay as set after the app is closed", () => {
+    const kept = new Map<string, string>();
+    const device = () => ({ getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) });
+    const switches = soundSwitches(device);
+    expect([switches.isOn("turn"), switches.isOn("page")]).toEqual([true, true]);
+    switches.set("page", false);
+    expect([switches.isOn("turn"), switches.isOn("page"), switches.isOn("effects")]).toEqual([true, false, true]);
+    switches.set("turn", false);
+    const later = soundSwitches(device);
+    expect([later.isOn("turn"), later.isOn("page"), later.isOn("effects")]).toEqual([false, false, true]);
+  });
+});
+
 describe("the sound files", () => {
   const names: SoundName[] = [SONG, ...BACKGROUNDS, ...EFFECTS];
+  const all: SoundName[] = [...names, PAGE];
 
   it("are the approved ones, and the app has no others", () => {
-    expect(readdirSync("public/sounds").sort()).toEqual(names.map((name) => `${name}.mp3`).sort());
+    expect(readdirSync("public/sounds").sort()).toEqual(all.map((name) => `${name}.mp3`).sort());
+    expect(readFileSync(`public${soundFile(PAGE)}`).equals(readFileSync("round-13-art/page-turn/page-sound.mp3"))).toBe(true);
     for (const name of names) {
       expect(readFileSync(`public${soundFile(name)}`).equals(readFileSync(`round-12-sounds/${name}.mp3`)), name).toBe(true);
     }
