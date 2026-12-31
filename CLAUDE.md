@@ -31,7 +31,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2), quest complete and level-up (R13.3), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -165,13 +165,14 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
 - The "next unlock" line and the level-up moment name only the unlocks that are built: modifying quests and status effects (Level 2), quest slots, Elite quest slots (Levels 5 and 20), the Codex and its entries (Levels 5 to 12), skill slots, the daily focus (Level 7), quest upgrades (Level 10, with better odds at 20 and 30), the 4th card (Level 11), skill upkeep (Level 13), identity titles and the avatar's look (Levels 10, 20 and 30) and recaps (Levels 10 and 20) (`levelUnlocks` in `game/slots.ts`).
 - "Challenge Accepted" achievement: +50 XP on the first quest completion. Add all XP from the event (logs, quests, achievements) before checking for a level-up.
 
-### Avatars (`docs/CHARACTER_CREATION.md`; R11.3 in the spec)
-- Six avatars, and a character has one (`Character.avatar`). It's only a look: it changes nothing about quests, XP or the title.
-- **The look** follows the character's level, which never goes down: plain cloth, leather from Level 10, steel from 20 and gold from 30. It's worked out, never saved (`avatarLook`).
+### Avatars (`docs/CHARACTER_CREATION.md`; R11.3 and R13.2 in the spec)
+- Three hooded avatars, the Guard, the Scout and the Scholar, and a character has one (`Character.avatar`). It's only a look: it changes nothing about quests, XP or the title.
+- **The look** follows the character's level, which never goes down: no gear yet, first gear from Level 10, full gear from 20 and gilded from 30. It's worked out, never saved (`avatarLook`).
 - **Choosing:** required in character creation, with none picked at first. A character without one is asked once, after the moments and the morning's questions, and can't put it away. Settings switches it at any time, for free.
 - The app sends only which avatar (`PATCH /api/character/avatar`). A look or level sent along is ignored.
-- Players see no names for them. The descriptions are for screen readers.
-- **In code:** the list and descriptions are in `lib/avatars.ts`, the rule in `game/avatars.ts`, the drawings in `public/avatars/` (copies of `round-11-art/avatars/`, which a test compares), the arch in `ui/AvatarArch.tsx` and the screens in `AvatarPicker.tsx`.
+- A name and one short line show where one is picked, and nowhere else. A screen reader also hears "Rowan as the Guard, hooded, with the face hidden".
+- R13.2 emptied every pick when the set started over.
+- **In code:** the list, names and screen reader text are in `lib/avatars.ts`, the rule in `game/avatars.ts`, the pictures in `public/avatars/` (with the arch) and `public/figures/` (without it, for the reward screens), both small copies from `round-13-art/`, the empty arch in `ui/AvatarArch.tsx` and the screens in `AvatarPicker.tsx`.
 
 ### The character sheet's first tab (R11.3)
 - In order: name, level and title with the main streak beside them, the XP bar with its numbers on it, the avatar in its arch with three attributes on each side, buffs and debuffs, what waits for the player, the named streaks, End the day, the Codex, then the next unlock and the totals.
@@ -509,7 +510,7 @@ All built (R7.1 to R7.4).
 ## How to work here
 
 - **Start every session by pulling.** Before anything else, run `git pull` so you have the latest docs and catalog data from GitHub (the weekly sync updates them). If the pull reports a conflict, stop and ask.
-- **One milestone per branch.** Start each milestone on a new branch from an up-to-date `main`. The user opens and merges pull requests on GitHub themselves; give them the title and a description to paste.
+- **One milestone per branch.** Start each milestone on a new branch from an up-to-date `main`. The user opens and merges pull requests on GitHub themselves; give them the title and a description to paste. Give each branch one commit, with that whole description as its message: GitHub fills the pull request in from it, but only when there's a single commit.
 - **Keep `PROGRESS.md` current.** Read it at the start of every session. When a milestone is done, or a session stops partway, update the milestone table, the next step, any open design questions and the session log, then commit it with the rest of the work.
 - **Docs are the source of truth.** If something you need isn't in `docs/`, or two docs disagree, stop and ask. Don't invent game rules. Once a decision is made, note it in `PROGRESS.md` so the doc can be updated. Changes that only affect how the app looks or feels can be built without a doc change; note them in `PROGRESS.md`.
 - **Stay inside the current round.** If a task seems to need something from a later round, ask first.

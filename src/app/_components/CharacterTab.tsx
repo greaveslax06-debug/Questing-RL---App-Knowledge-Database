@@ -131,7 +131,7 @@ function AvatarAndAttributes({ sheet }: { sheet: CharacterSheet }) {
     <section aria-label="Avatar and attributes" className="flex flex-col gap-3">
       <div className="flex">
         {side(attributes.slice(0, half))}
-        <AvatarArch avatar={sheet.avatar} look={sheet.look} shape="tall" className="w-2/5 phone:w-1/2" />
+        <AvatarArch avatar={sheet.avatar} look={sheet.look} characterName={sheet.name} className="w-2/5 self-center phone:w-1/2" />
         {side(attributes.slice(half))}
       </div>
       {open && <AttributeDetails key={open.code} attribute={open} createKinds={sheet.modifyQuests.attributeKinds} />}

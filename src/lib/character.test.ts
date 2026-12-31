@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createCharacterInput, daySettingsInput, readDeviceTimeZone } from "./character";
 
 const VALID = {
-  avatar: "READER",
+  avatar: "SCHOLAR",
   name: "  Aria the Bold  ",
   starterSkillIds: ["s1", "s2", "s3"],
   intake: {

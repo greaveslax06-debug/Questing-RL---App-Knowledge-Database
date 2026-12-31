@@ -75,22 +75,19 @@ model VerificationToken {
 // One character per user. Level is worked out from totalXp (docs/XP_TABLES.md).
 // ------------------------------------------------------
 
-/// The six avatars (docs/CHARACTER_CREATION.md). Only a look. Must match AVATARS in src/lib/avatars.ts.
+/// The three avatars (docs/CHARACTER_CREATION.md). Only a look. Must match AVATARS in src/lib/avatars.ts.
 enum Avatar {
-  TRAVELER
-  READER
-  SMITH
-  SCOUT
-  PERFORMER
   GUARD
+  SCOUT
+  SCHOLAR
 }
 
 model Character {
   id        String   @id @default(cuid())
   userId    String   @unique
   name      String
-  // Which avatar the player picked. Null for characters made before R11.3 until they pick one. Its
-  // look isn't saved: it follows the level.
+  // Which avatar the player picked. Null until they pick one: R13.2 emptied every
+  // pick when the set started over. Its look isn't saved: it follows the level.
   avatar    Avatar?
   totalXp   Int      @default(0)
   // The highest character level reached. The level never goes down: when a correction

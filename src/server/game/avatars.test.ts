@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AVATARS, AVATAR_DESCRIPTIONS, AVATAR_LOOKS, avatarInput, avatarSrc } from "@/lib/avatars";
+import { AVATARS, AVATAR_LOOKS, AVATAR_TEXT, avatarDescription, avatarInput, avatarSrc, figureSrc } from "@/lib/avatars";
 import { avatarLook } from "./avatars";
 import { characterSummary } from "./character";
 import { LEVEL_TIERS, TITLE_RULES } from "./config";
@@ -21,9 +21,11 @@ describe("avatars", () => {
     expect(avatarLook(progress.level)).toBe(20);
   });
 
-  it("EX-LVL-002: a look sent by the app is ignored, and a seventh avatar refused", () => {
+  it("EX-LVL-002: a look sent by the app is ignored, and a fourth avatar or one of the old six refused", () => {
     expect(avatarInput.parse({ avatar: "GUARD", look: 30, level: 30 })).toEqual({ avatar: "GUARD" });
-    expect(avatarInput.safeParse({ avatar: "DRAGON" }).success).toBe(false);
+    for (const avatar of ["DRAGON", "TRAVELER", "READER", "SMITH", "PERFORMER"]) {
+      expect(avatarInput.safeParse({ avatar }).success, avatar).toBe(false);
+    }
     expect(avatarInput.safeParse({ look: 30 }).success).toBe(false);
   });
 
@@ -38,16 +40,26 @@ describe("avatars", () => {
     expect(read("public/scenes/summit-dawn.svg")).toBe(read("round-11-art/scenes/summit-dawn.svg"));
   });
 
-  it("every avatar has a drawing for each look, the same as in the art pack", () => {
-    for (const [i, avatar] of AVATARS.entries()) {
-      for (const look of AVATAR_LOOKS) {
-        const src = avatarSrc(avatar, look);
-        expect(existsSync(`public${src}`), src).toBe(true);
-        const drawing = readFileSync(`public${src}`, "utf8").replaceAll("\r\n", "\n");
-        const art = `round-11-art/avatars/${src.replace("/avatars/", `avatar-${i + 1}-`)}`;
-        expect(drawing).toBe(readFileSync(art, "utf8").replaceAll("\r\n", "\n"));
-        expect(drawing).toContain(`aria-label="${AVATAR_DESCRIPTIONS[avatar]}"`);
-      }
+  it("TC-AVATAR-003: there are three avatars, each with a name and a line", () => {
+    expect(AVATARS.map((avatar) => AVATAR_TEXT[avatar])).toEqual([
+      { name: "Guard", line: "Steady and strong" },
+      { name: "Scout", line: "Quick and watchful" },
+      { name: "Scholar", line: "Curious and calm" },
+    ]);
+    expect(avatarDescription("GUARD", "Rowan")).toBe("Rowan as the Guard, hooded, with the face hidden");
+    expect(avatarDescription("SCHOLAR")).toBe("The Scholar, hooded, with the face hidden");
+  });
+
+  it("TC-AVATAR-003: every look has a small picture with its arch and one without, and no old avatar is left", () => {
+    for (const [folder, src] of [["avatars", avatarSrc], ["figures", figureSrc]] as const) {
+      const expected = AVATARS.flatMap((avatar) => AVATAR_LOOKS.map((look) => src(avatar, look)));
+      expect(readdirSync(`public/${folder}`).map((file) => `/${folder}/${file}`).sort()).toEqual(expected.sort());
+      for (const file of expected) expect(statSync(`public${file}`).size, file).toBeLessThan(50_000);
     }
+  });
+
+  it("TC-AVATAR-003: the migration empties every pick, the old guard's and scout's included", () => {
+    const sql = readFileSync("prisma/migrations/20270110000000_three_avatars/migration.sql", "utf8");
+    expect(sql).toContain('USING (NULL::"Avatar_new")');
   });
 });

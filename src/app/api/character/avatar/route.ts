@@ -2,7 +2,7 @@ import { avatarInput } from "@/lib/avatars";
 import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http";
 import { changeAvatar } from "@/server/services/settings";
 
-// PATCH: choose an avatar, or switch to another, at any time. Body: `{ avatar }`, one of the six.
+// PATCH: choose an avatar, or switch to another, at any time. Body: `{ avatar }`, one of the three.
 // Its look follows the character's level and can't be asked for. Returns the updated character.
 
 export async function PATCH(request: Request) {
