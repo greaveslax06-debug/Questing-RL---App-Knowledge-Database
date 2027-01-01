@@ -6,7 +6,7 @@ import { formatGameDate } from "@/lib/format";
 import { readLogDay, readTurnIn } from "@/lib/turnIn";
 import type { ActivitiesResponse, TodayLogs } from "@/lib/types";
 import { Logbook, useLogbook } from "./Logbook";
-import { ErrorNotice, Eyebrow } from "./ui";
+import { ErrorNotice, Eyebrow, Loading } from "./ui";
 
 // The log screen: the logbook, plus a quest's Turn in link.
 
@@ -18,7 +18,7 @@ export function LogScreen() {
 function LogVisit() {
   const { catalog, setCatalog, today, setToday, error } = useLogbook();
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!catalog || !today) return <p className="py-12 text-center text-quiet">Opening your quest journal…</p>;
+  if (!catalog || !today) return <Loading>Opening your quest journal…</Loading>;
   return <OpenLogScreen catalog={catalog} onCatalog={setCatalog} today={today} onToday={setToday} />;
 }
 

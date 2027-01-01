@@ -31,7 +31,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4, built), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -81,7 +81,7 @@ src/server/services/catalog.ts   whose activities a query reads: the catalog's, 
 src/server/catalog/       parses and validates the catalog CSVs for the seed (pure, tested)
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
-public/sounds/            copies of round-12-sounds, which a test compares
+public/sounds/            copies of round-12-sounds, and the page's from round-13-art, which a test compares
 public/book/              the black book's pictures: small copies of round-13-art, at the size they're shown
 prisma/schema.prisma
 prisma/seed.ts
@@ -186,7 +186,7 @@ This is a summary. If it disagrees with `docs/`, the docs win. Flag the mismatch
   - A bar that reaches the next level stops full at the level it was on, and the new look waits for the level-up screen.
 - **A level-up** fills the page: the clouds break open behind the avatar, and in the burst of light the old number turns into the new one, and the old look into the new one at 10, 20 and 30. Then come the level, its tier at 10, 20 and 30 (`LEVEL_TIERS`), a new title, one short row for each unlock, and the avatar's new look. A new unlock needs a row in `unlockRows` and words in `nextUnlockLine`.
 - **Order:** as the events arrive, one at a time. Only the recap moves, to right after its level-up. Everything else keeps its smaller card (`MomentDialog`).
-- **When each part plays** is in `lib/rewardTiming.ts`, sounds included: they come with the seal and the burst of light. Nothing starts until the pictures have loaded, or 1.5 seconds have passed.
+- **When each part plays** is in `lib/rewardTiming.ts`, sounds included: they come with the seal and the burst of light. The level-up's starts 1.4 seconds before the burst, because it swells before its big hit. Nothing starts until the pictures have loaded, or 1.5 seconds have passed.
 - Every animation is under `motion-safe:`, so reduced motion shows the final state. A number counts up only when its animation starts.
 - **The scene** is `public/scenes/summit-dusk.webp` and `summit-light.webp`, which line up, with the avatar from `public/figures/` in front. Their places are utilities in `globals.css` (`picture-...`, `level-...`). On a short screen the picture gets smaller before the list scrolls.
 - **In code:** rules are in `game/questGains.ts`, the service in `services/questGains.ts`, the screens in `RewardScreens.tsx` and `ui/RewardScreen.tsx`, and the order in `Moments.tsx`.
@@ -484,11 +484,20 @@ All built (R7.1 to R7.4).
 - **Backgrounds:** outdoors on the character sheet, End the day and the Codex, with night from 7:00 PM to 5:00 AM by the device's clock. A library on the quest log and Create a quest. The other screens are quiet.
 - **Effects:** a finished quest with its seal, a level-up with its burst of light, an achievement as its card opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
 - **Nothing before the first tap** of a visit: an effect from before it is dropped. A sound that can't load is left out, with no error.
-- **Settings** has a switch each for music, background sound and sound effects, all on at first. Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
+- **Settings** has a switch each for music, background sound and sound effects, all on at first, and two for pages (Turning pages, below). Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
 - Everything pauses while the app is hidden. Reduced motion doesn't change sound.
 - **Files** play at full volume, as they are. A new one goes in `round-12-sounds/` with its source and license in the README, then in `public/sounds/`.
 - A dialog or full screen needs `clear-of-song`, which leaves room for the Stop button.
 - **In code:** what plays when is in `lib/sound.ts`, the player in `lib/soundPlayer.ts` (Web Audio, tested with a stand-in), the app's one player in `sounds.ts`, and the Stop button and switches in `Sound.tsx`.
+
+### Turning pages (R13.4 in the spec)
+- A tap on another of the four bottom tabs turns a page over the whole screen, the bar included: forward to a later tab, back to an earlier one. It takes 0.9 seconds. Nothing else turns one: not the character sheet's headings, a button or link inside a screen, or the phone's back button, which also ends a turn at once.
+- **The new screen opens underneath** as the page starts to turn, so it's ready when the page lands. A screen that isn't there yet leaves a blank page, then its loading line. Those lines are `Loading`, which the page watches for.
+- **Taps:** one on the bar during a turn hurries the turn along, then goes to the last tab tapped. One on the screen does nothing until the page lands.
+- **The page is a copy** of what can be seen, cut into strips. It leaves out ids, names and anything outside its strip, so it's only a picture. An open dialog is left out too.
+- **Sound and buzz:** the page's sound starts with the turn, and a 14 ms buzz comes as it lands, where the phone can.
+- **Settings** has Turn pages and Page sound, both on at first and kept on the device (`questing-rl:turn-pages`, `questing-rl:sound:page`). Page sound doesn't follow the switch for sound effects. With Turn pages off, or with reduced motion, tabs switch at once with no sound or buzz.
+- **In code:** its timing and shape are in `lib/pageTurn.ts` (tested), the drawing in `pageTurner.ts`, its looks in `globals.css` (`turn-...`), and when it turns in `TabBar.tsx`.
 
 ## Catalog data
 

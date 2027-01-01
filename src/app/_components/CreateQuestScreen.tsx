@@ -7,7 +7,7 @@ import { readCreateQuest, type CreateQuestInput } from "@/lib/quests";
 import type { ApiError, CharacterResponse, CharacterSheet } from "@/lib/types";
 import { COULD_NOT_REACH, OfferCards } from "./OfferCards";
 import { SheetScreen } from "./SheetScreen";
-import { Button, Notice, Reason, Divider, buttonClass } from "./ui";
+import { Button, buttonClass, Divider, Loading, Notice, Reason } from "./ui";
 
 // Create a quest for an attribute, a skill or an activity of the player's own (docs/QUEST_SYSTEM.md, Getting cards). Opening the
 // screen asks the server for its cards: the ones already there, or new ones when there are none.
@@ -88,7 +88,7 @@ function CreateQuest(props: {
   const what = isElite ? "Create an Elite quest" : "Create a quest";
   const title = name ? `${what} for ${name}` : what;
 
-  if (asking) return <p className="py-12 text-center text-quiet">Shuffling the quest cards…</p>;
+  if (asking) return <Loading>Shuffling the quest cards…</Loading>;
 
   if (problem) {
     const full = problem.code === "QUEST_LOG_FULL";

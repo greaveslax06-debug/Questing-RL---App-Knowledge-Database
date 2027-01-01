@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { backgroundFor, type SoundKind } from "@/lib/sound";
+import { backgroundFor, type SwitchKind } from "@/lib/sound";
 import { useGameState } from "./GameState";
 import { sounds, switches } from "./sounds";
 import { Card, InlineIcon, Switch } from "./ui";
@@ -64,25 +64,39 @@ export function SoundStage() {
   );
 }
 
-const KINDS: { kind: SoundKind; label: string }[] = [
+const SOUNDS: { kind: SwitchKind; label: string }[] = [
   { kind: "music", label: "Music" },
   { kind: "background", label: "Background sound" },
   { kind: "effects", label: "Sound effects" },
 ];
 
-/** Settings: a switch for each kind of sound. This device remembers them. */
+const PAGES: typeof SOUNDS = [
+  { kind: "turn", label: "Turn pages" },
+  { kind: "page", label: "Page sound" },
+];
+
+/** Settings: a switch for each kind of sound, and for the turning pages (R13.4). This device remembers them. */
 export function SoundSettings() {
   return (
+    <>
+      <Switches title="Sound" kinds={SOUNDS} />
+      <Switches title="Pages" kinds={PAGES} />
+    </>
+  );
+}
+
+function Switches({ title, kinds }: { title: string; kinds: typeof SOUNDS }) {
+  return (
     <Card className="flex flex-col gap-1">
-      <h2 className="text-xl font-semibold">Sound</h2>
-      {KINDS.map((props) => (
-        <SoundSwitch key={props.kind} {...props} />
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {kinds.map((props) => (
+        <DeviceSwitch key={props.kind} {...props} />
       ))}
     </Card>
   );
 }
 
-function SoundSwitch({ kind, label }: { kind: SoundKind; label: string }) {
+function DeviceSwitch({ kind, label }: { kind: SwitchKind; label: string }) {
   const on = useSyncExternalStore(switches.subscribe, () => switches.isOn(kind), () => true);
   return (
     <Switch

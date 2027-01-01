@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { auth, signOut } from "@/server/auth";
 import { hasCharacter } from "@/server/services/character";
 import { SettingsScreen } from "../_components/SettingsScreen";
-import { Button, Card, Page } from "../_components/ui";
+import { Button, Card, Loading, Page } from "../_components/ui";
 
 // Settings: Your day, Your answers and the account. Changes go through
 // PATCH /api/character/settings and PATCH /api/character/intake.
@@ -12,7 +12,7 @@ export default function SettingsPage() {
   return (
     <Page className="gap-3">
       <h1 className="text-4xl font-bold">Settings</h1>
-      <Suspense fallback={<p className="py-12 text-center text-quiet">Finding your settings…</p>}>
+      <Suspense fallback={<Loading>Finding your settings…</Loading>}>
         <Gate />
       </Suspense>
     </Page>

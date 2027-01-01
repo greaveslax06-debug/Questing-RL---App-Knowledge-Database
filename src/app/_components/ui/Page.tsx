@@ -28,6 +28,15 @@ export function PageBorder() {
   );
 }
 
+/** What a screen says until it has something to show. The turning page waits for it to go (pageTurner.ts). */
+export function Loading({ children }: { children: ReactNode }) {
+  return (
+    <p data-loading className="py-12 text-center text-quiet">
+      {children}
+    </p>
+  );
+}
+
 /** The gold line between two parts of a page. */
 export function Divider() {
   return <div aria-hidden="true" className="w-full shrink-0 divider" />;

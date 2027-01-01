@@ -15,7 +15,7 @@ import { WaitingRecap, useWaitingRecap } from "./Recap";
 import { MorningCheckIn, useMorningCheckIn } from "./SleepCheckIn";
 import { sounds } from "./sounds";
 import { YesterdayQuestion } from "./YesterdayQuestion";
-import { ErrorNotice, Notice } from "./ui";
+import { ErrorNotice, Loading, Notice } from "./ui";
 
 export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
@@ -46,7 +46,7 @@ export function SheetScreen(props: {
   const focusQuestion = useFocusQuestion(sheet);
 
   if (error) return <ErrorNotice>{error}</ErrorNotice>;
-  if (!sheet) return <p className="py-12 text-center text-quiet">{props.loading}</p>;
+  if (!sheet) return <Loading>{props.loading}</Loading>;
 
   // The question about yesterday comes before everything else (docs/LOGOUT_RITUAL.md).
   const asking = sheet.yesterdayQuestion !== null;

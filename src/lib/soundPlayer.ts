@@ -3,6 +3,8 @@ import {
   EFFECTS,
   EFFECT_TOO_LATE,
   FADES,
+  PAGE,
+  PAGE_TOO_LATE,
   SONG,
   soundFile,
   type BackgroundName,
@@ -38,6 +40,8 @@ export class SoundPlayer {
   private song: { voice: Voice | null } | null = null;
   /** The effect asked for last. An earlier one still loading is dropped. */
   private effect: { voice: Voice | null } | null = null;
+  /** The page that turned last. */
+  private page: { voice: Voice | null } | null = null;
   private listeners = new Set<() => void>();
 
   constructor(private readonly browser: Browser) {}
@@ -46,7 +50,7 @@ export class SoundPlayer {
   tapped(): void {
     if (!this.context) {
       const { isOn } = this.browser;
-      if (!isOn("music") && !isOn("background") && !isOn("effects")) return;
+      if (!isOn("music") && !isOn("background") && !isOn("effects") && !isOn("page")) return;
       try {
         this.context = this.browser.createContext();
       } catch {
@@ -55,6 +59,7 @@ export class SoundPlayer {
     }
     this.wake();
     if (this.browser.isOn("effects")) for (const name of EFFECTS) this.sound(name).catch(() => undefined);
+    if (this.browser.isOn("page")) this.sound(PAGE).catch(() => undefined);
     this.playBackground();
     if (this.song && !this.song.voice) this.beginSong(this.song);
   }
@@ -76,6 +81,7 @@ export class SoundPlayer {
   switched(): void {
     if (!this.browser.isOn("music")) this.stopSong();
     if (!this.browser.isOn("effects")) this.endEffect();
+    if (!this.browser.isOn("page")) this.endPage();
     this.tapped();
     this.playBackground();
   }
@@ -110,6 +116,26 @@ export class SoundPlayer {
     this.sound(name).then(
       (buffer) => {
         if (this.effect === effect && this.browser.now() - asked <= EFFECT_TOO_LATE) effect.voice = this.start(buffer);
+      },
+      () => undefined,
+    );
+  }
+
+  /** Fetches the page's sound, so it's there for a first tap that turns one. */
+  preparePage(): void {
+    if (this.browser.isOn("page")) this.file(PAGE).catch(() => undefined);
+  }
+
+  /** A page turns. Its sound plays beside the others, and the page before it goes quiet. */
+  playPage(): void {
+    if (!this.context || this.away || !this.browser.isOn("page")) return;
+    this.endPage();
+    const page: { voice: Voice | null } = { voice: null };
+    this.page = page;
+    const asked = this.browser.now();
+    this.sound(PAGE).then(
+      (buffer) => {
+        if (this.page === page && this.browser.now() - asked <= PAGE_TOO_LATE) page.voice = this.start(buffer);
       },
       () => undefined,
     );
@@ -176,6 +202,11 @@ export class SoundPlayer {
   private endEffect(): void {
     if (this.effect?.voice) this.fadeOut(this.effect.voice, FADES.effect);
     this.effect = null;
+  }
+
+  private endPage(): void {
+    if (this.page?.voice) this.fadeOut(this.page.voice, FADES.effect);
+    this.page = null;
   }
 
   private start(buffer: AudioBuffer, background = false): Voice {

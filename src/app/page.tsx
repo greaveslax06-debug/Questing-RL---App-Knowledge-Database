@@ -6,14 +6,14 @@ import { hasCharacter } from "@/server/services/character";
 import { CharacterSheetView } from "./_components/CharacterSheetView";
 import { InGame } from "./_components/GameState";
 import { GoogleSignInButton } from "./_components/GoogleSignInButton";
-import { Eyebrow, Notice, Page, Panel } from "./_components/ui";
+import { Eyebrow, Loading, Notice, Page, Panel } from "./_components/ui";
 
 // Signed out: the sign-in screen. Signed in without a character: off to character
 // creation. Otherwise: the character sheet, which loads from GET /api/character.
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <Page>
-      <Suspense fallback={<p className="py-12 text-center text-quiet">Opening the gates…</p>}>
+      <Suspense fallback={<Loading>Opening the gates…</Loading>}>
         <Gate searchParams={searchParams} />
       </Suspense>
     </Page>

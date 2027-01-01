@@ -23,8 +23,8 @@ type RewardProps = {
   first: boolean;
   onAction: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
-  /** Called as the screen's big moment comes: the seal lands, or the light bursts. */
-  onPeak: () => void;
+  /** Called when the sound plays: as the seal lands, or so that its big hit comes with the burst of light. */
+  onSound: () => void;
   children: ReactNode;
 };
 
@@ -46,14 +46,14 @@ function pictureLoads(src: string): Promise<unknown> {
   return picture.decode().catch(() => undefined);
 }
 
-/** False until the pictures are there, so nothing plays over an empty scene. Then `onPeak` is called at its time. */
-function useStarted(pictures: readonly string[], onPeak: () => void, peakAt: number): boolean {
+/** False until the pictures are there, so nothing plays over an empty scene. Then `onSound` is called at its time. */
+function useStarted(pictures: readonly string[], onSound: () => void, soundAt: number): boolean {
   const [started, setStarted] = useState(false);
   const needed = pictures.join(" ");
   useEffect(() => {
     let open = true;
     let frame = 0;
-    let peak: ReturnType<typeof setTimeout> | undefined;
+    let sound: ReturnType<typeof setTimeout> | undefined;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tooLong = new Promise((resolve) => setTimeout(resolve, PICTURES_WAIT));
     void Promise.race([Promise.all(needed.split(" ").map(pictureLoads)), tooLong]).then(() => {
@@ -61,15 +61,15 @@ function useStarted(pictures: readonly string[], onPeak: () => void, peakAt: num
       setStarted(true);
       // From the first frame that moves, so a sound stays with what it belongs to.
       frame = requestAnimationFrame(() => {
-        peak = setTimeout(onPeak, still ? 0 : peakAt);
+        sound = setTimeout(onSound, still ? 0 : soundAt);
       });
     });
     return () => {
       open = false;
       cancelAnimationFrame(frame);
-      clearTimeout(peak);
+      clearTimeout(sound);
     };
-  }, [needed, onPeak, peakAt]);
+  }, [needed, onSound, soundAt]);
   return started;
 }
 
@@ -110,7 +110,7 @@ function Figure({ avatar, look, className, style }: { avatar: Avatar; look: Avat
 /** A finished quest: its picture, stamped with the wax seal, and what it gave. */
 export function QuestRewardScreen({ buttonRef, ...props }: RewardProps & { title: string; subtitle: ReactNode }) {
   const { avatar, look } = props;
-  const started = useStarted(avatar ? [DUSK, figureSrc(avatar, look)] : [DUSK], props.onPeak, QUEST_TIMING.sealLands);
+  const started = useStarted(avatar ? [DUSK, figureSrc(avatar, look)] : [DUSK], props.onSound, QUEST_TIMING.sealLands);
   return (
     <Shell started={started} first={props.first} onAction={props.onAction} className="sheet">
       <div
@@ -172,7 +172,7 @@ export function LevelRewardScreen({ buttonRef, ...props }: RewardProps & {
 }) {
   const { avatar, look, lookBefore } = props;
   const figures = avatar ? [figureSrc(avatar, look), figureSrc(avatar, lookBefore)] : [];
-  const started = useStarted([DUSK, LIGHT, ...figures], props.onPeak, LEVEL_TIMING.burst);
+  const started = useStarted([DUSK, LIGHT, ...figures], props.onSound, LEVEL_TIMING.sound);
   const changes = avatar !== null && lookBefore !== look;
   const numberClass = "font-display text-5xl font-bold leading-none text-gold-leaf phone:text-6xl";
   return (

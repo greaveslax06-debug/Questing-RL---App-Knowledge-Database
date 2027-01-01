@@ -4,14 +4,14 @@ import { connection } from "next/server";
 import { auth } from "@/server/auth";
 import { getIntake } from "@/server/services/intake";
 import { CompleteCharacterScreen } from "../_components/CompleteCharacterScreen";
-import { Page } from "../_components/ui";
+import { Loading, Page } from "../_components/ui";
 
 // "Complete your character" (R5.1): the intake for characters made before it. Opened from
 // the card on the character sheet, and saved through PATCH /api/character/intake.
 export default function CompleteCharacterPage() {
   return (
     <Page>
-      <Suspense fallback={<p className="py-12 text-center text-quiet">Preparing the scroll…</p>}>
+      <Suspense fallback={<Loading>Preparing the scroll…</Loading>}>
         <Gate />
       </Suspense>
     </Page>
