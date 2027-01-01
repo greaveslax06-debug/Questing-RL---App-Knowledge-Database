@@ -4,6 +4,7 @@ import { dayToEnd, daySummary } from "@/server/game/endDay";
 import type { GameDate, LateNightAnswer } from "@/server/game/gameDay";
 import { getCharacterSheet, type ServiceError } from "@/server/services/character";
 import { dayClock, gameDateToDb } from "@/server/services/day";
+import { loadHall } from "@/server/services/hall";
 import { mainStreakView } from "@/server/services/streaks";
 import { Refusal, TRANSACTION_OPTIONS, lockCharacter, refuse } from "@/server/services/tx";
 import { formatGameDate, shownActivity } from "@/lib/format";
@@ -54,8 +55,12 @@ export async function endDay(userId: string, answer: LateNightAnswer | null, now
   const events: GameEvent[] = [];
   const character = await getCharacterSheet(userId, now, events);
   if (!character) throw new Error("Character missing after ending the day");
-  const close = await dayClose(ended.characterId, ended.gameDate, character.gameDate);
-  return { ok: true, response: { character, events, close } };
+  const [close, hall] = await Promise.all([
+    dayClose(ended.characterId, ended.gameDate, character.gameDate),
+    loadHall(userId, now, ended.gameDate),
+  ]);
+  if (!hall) throw new Error("Character missing after ending the day");
+  return { ok: true, response: { character, events, close, hall } };
 }
 
 /** The close: what a day added up to. Load the character sheet first, which judges closed days. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CATEGORY_LABELS, type Category } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { SLEEP_SKILL } from "@/lib/sleep";
@@ -21,6 +22,7 @@ import {
   Button,
   Card,
   ChevronIcon,
+  Divider,
   HelmetIcon,
   Medallion,
   Panel,
@@ -29,6 +31,7 @@ import {
   Tabs,
   attributeBarTone,
   barToneClass,
+  buttonClass,
   cx,
   type GameIconName,
   type TabItem,
@@ -214,6 +217,7 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
         <p className="text-sm text-quiet">
           Your achievements will appear here.
         </p>
+        <HallLink />
       </section>
     );
   }
@@ -239,7 +243,26 @@ function AchievementsTab({ sheet }: { sheet: CharacterSheet }) {
           <StartedAchievements title="Closest to finished" items={inProgress.slice(0, ACHIEVEMENTS_SHOWN)} />
         </>
       )}
+      <HallLink />
       <Recaps recaps={sheet.recaps} />
+    </section>
+  );
+}
+
+/** The guild hall, open at any time (R13.6). */
+function HallLink() {
+  return (
+    <section className="flex flex-col gap-3">
+      <Divider />
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-xl font-semibold">The guild hall</h3>
+          <p className="text-sm text-quiet">Your newest trophies</p>
+        </div>
+        <Link href="/hall" className={buttonClass("secondary", "sm")} aria-label="Visit the guild hall">
+          Visit
+        </Link>
+      </div>
     </section>
   );
 }

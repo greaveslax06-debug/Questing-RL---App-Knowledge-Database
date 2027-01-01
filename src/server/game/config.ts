@@ -283,6 +283,18 @@ export const ATTRIBUTE_INFO: Readonly<Record<BuiltAttribute, { name: string; bui
 /** How many game dates, today included, each attribute's line on the character sheet looks back over. */
 export const ATTRIBUTE_RECENT_DAYS = 30;
 
+/** The guild hall (docs/IMPLEMENTATION_SPEC.md, R13.6; docs/ATTRIBUTES.md, How Attributes Are Shown). */
+export const GUILD_HALL = {
+  /** The newest achievements on the mantel and the shelves. */
+  trophies: 7,
+  /** An orb counts the days its attribute was trained in this many, the last one included. */
+  orbDays: 14,
+  /** Days trained from which an orb is at step 1, 2 and so on. */
+  orbStepsFrom: [0, 1, 2, 3, 4, 5, 7],
+  /** With every orb at this step or higher, the hearth burns white-gold. */
+  balancedFromStep: 4,
+} as const;
+
 /** docs/ATTRIBUTES.md: Daily Credit, Attribute Levels and Personal Adjustments. */
 export const ATTRIBUTE_RULES = {
   maxLevel: 20,

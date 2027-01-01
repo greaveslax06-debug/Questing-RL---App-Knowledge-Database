@@ -12,13 +12,14 @@ export type SwitchKind = SoundKind | "turn";
 
 export type BackgroundName = "outdoors-day" | "outdoors-night" | "library";
 export type EffectName = "quest-complete" | "level-up" | "achievement" | "bar-fill";
-export type SoundName = "Dawns_Edge_faded" | "page-turn" | "doors-morning" | BackgroundName | EffectName;
+export type DoorsName = "doors-morning" | "doors-evening";
+export type SoundName = "Dawns_Edge_faded" | "page-turn" | DoorsName | BackgroundName | EffectName;
 
 export const SONG = "Dawns_Edge_faded" satisfies SoundName;
 /** The turning page's, from round-13-art/page-turn. */
 export const PAGE = "page-turn" satisfies SoundName;
-/** The guild doors opening in the morning, from round-13-art/sounds. The doors land 2 seconds into it. */
-export const DOORS = "doors-morning" satisfies SoundName;
+/** The guild doors opening, from round-13-art/sounds. The doors land 2 seconds in, and the evening's have a hearth in them. */
+export const DOORS = { morning: "doors-morning", evening: "doors-evening" } as const satisfies Record<string, DoorsName>;
 export const EFFECTS = ["quest-complete", "level-up", "achievement", "bar-fill"] as const satisfies readonly EffectName[];
 export const BACKGROUNDS = ["outdoors-day", "outdoors-night", "library"] as const satisfies readonly BackgroundName[];
 

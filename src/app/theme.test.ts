@@ -80,7 +80,7 @@ describe("TC-LOOK-001: the theme's text can be read", () => {
     const read = (file: string) => readFileSync(new URL(`./_components/${file}.tsx`, import.meta.url), "utf8");
     const moving = read("ui/RewardScreen") + read("ui/ProgressBar") + read("ui/StreakFire") + read("RewardScreens") + read("ui/GuildDoors");
     expect(moving).toMatch(/motion-safe:animate-/);
-    expect((moving + read("DailyLogin")).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
+    expect((moving + read("DailyLogin") + read("GuildHall")).match(/(?<!motion-safe:)\banimate-/g)).toBeNull();
   });
 
   it("looks the same whatever the device is set to", () => {

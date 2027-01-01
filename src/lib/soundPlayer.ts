@@ -1,6 +1,5 @@
 import {
   BACKGROUND_LOOP,
-  DOORS,
   DOORS_TOO_LATE,
   EFFECTS,
   EFFECT_TOO_LATE,
@@ -10,6 +9,7 @@ import {
   SONG,
   soundFile,
   type BackgroundName,
+  type DoorsName,
   type EffectName,
   type SoundKind,
   type SoundName,
@@ -114,13 +114,13 @@ export class SoundPlayer {
   }
 
   /** Fetches the doors' sound ahead of the tap that opens them. */
-  prepareDoors(): void {
-    if (this.browser.isOn("effects")) this.file(DOORS).catch(() => undefined);
+  prepareDoors(name: DoorsName): void {
+    if (this.browser.isOn("effects")) this.file(name).catch(() => undefined);
   }
 
-  /** The guild doors open. Call from the tap itself: it may be the first, with the audio still waking up. */
-  playDoors(): void {
-    if (this.context && !this.away) this.beginEffect(DOORS, DOORS_TOO_LATE);
+  /** The guild doors open. In the morning, call from the tap itself: it may be the first, with the audio still waking up. */
+  playDoors(name: DoorsName): void {
+    if (this.context && !this.away) this.beginEffect(name, DOORS_TOO_LATE);
   }
 
   /** Fetches the page's sound, so it's there for a first tap that turns one. */
@@ -201,7 +201,7 @@ export class SoundPlayer {
     );
   }
 
-  private beginEffect(name: EffectName | typeof DOORS, tooLate: number): void {
+  private beginEffect(name: EffectName | DoorsName, tooLate: number): void {
     if (!this.browser.isOn("effects")) return;
     this.endEffect();
     const effect: { voice: Voice | null } = { voice: null };

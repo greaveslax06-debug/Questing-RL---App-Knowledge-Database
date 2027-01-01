@@ -75,7 +75,7 @@ describe("TC-DOOR-001: the pictures", () => {
 describe("TC-DOOR-001: the tap", () => {
   it("plays the doors and starts the song, which no longer waits for Begin the day", () => {
     const login = read("DailyLogin");
-    expect(login).toMatch(/onOpen=\{\(\) => \{\s*sounds\.playDoors\(\);\s*sounds\.playSong\(\);/);
+    expect(login).toMatch(/onOpen=\{\(\) => \{\s*sounds\.playDoors\(DOORS\.morning\);\s*sounds\.playSong\(\);/);
     expect(read("SheetScreen")).not.toMatch(/playSong/);
   });
 

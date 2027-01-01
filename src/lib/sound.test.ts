@@ -93,11 +93,13 @@ describe("TC-PAGE-001: the two switches for pages", () => {
 
 describe("the sound files", () => {
   const names: SoundName[] = [SONG, ...BACKGROUNDS, ...EFFECTS];
-  const all: SoundName[] = [...names, PAGE, DOORS];
+  const all: SoundName[] = [...names, PAGE, DOORS.morning, DOORS.evening];
 
   it("are the approved ones, and the app has no others", () => {
     expect(readdirSync("public/sounds").sort()).toEqual(all.map((name) => `${name}.mp3`).sort());
-    expect(readFileSync(`public${soundFile(DOORS)}`).equals(readFileSync("round-13-art/sounds/doors-morning.mp3"))).toBe(true);
+    for (const name of [DOORS.morning, DOORS.evening]) {
+      expect(readFileSync(`public${soundFile(name)}`).equals(readFileSync(`round-13-art/sounds/${name}.mp3`)), name).toBe(true);
+    }
     expect(readFileSync(`public${soundFile(PAGE)}`).equals(readFileSync("round-13-art/page-turn/page-sound.mp3"))).toBe(true);
     for (const name of names) {
       expect(readFileSync(`public${soundFile(name)}`).equals(readFileSync(`round-12-sounds/${name}.mp3`)), name).toBe(true);

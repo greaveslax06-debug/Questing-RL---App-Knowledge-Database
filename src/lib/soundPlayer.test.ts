@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { SoundKind } from "./sound";
+import { DOORS, type SoundKind } from "./sound";
 import { SoundPlayer } from "./soundPlayer";
 
 // A stand-in for the browser's audio that writes down what it was asked to play.
@@ -193,15 +193,15 @@ describe("TC-SOUND-002: effects", () => {
 describe("TC-DOOR-001: the doors' sound", () => {
   it("plays with the song from the very first tap, and is fetched ahead of it", async () => {
     player.setPlace("outdoors-day");
-    player.prepareDoors();
+    player.prepareDoors(DOORS.morning);
     player.prepareSong();
     await settle();
     expect(fetched).toEqual(["/sounds/doors-morning.mp3", `/sounds/${SONG}.mp3`]);
-    player.playDoors();
+    player.playDoors(DOORS.morning);
     await settle();
     expect(played).toEqual([]);
     player.tapped();
-    player.playDoors();
+    player.playDoors(DOORS.morning);
     player.playSong();
     await settle();
     expect(heard().sort()).toEqual([SONG, "doors-morning", "outdoors-day"]);
@@ -209,18 +209,28 @@ describe("TC-DOOR-001: the doors' sound", () => {
 
   it("follows the switch for sound effects, and the song plays without it", async () => {
     off.add("effects");
-    player.prepareDoors();
+    player.prepareDoors(DOORS.morning);
     player.tapped();
-    player.playDoors();
+    player.playDoors(DOORS.morning);
     player.playSong();
     await settle();
     expect(heard()).toEqual([SONG]);
     expect(fetched).not.toContain("/sounds/doors-morning.mp3");
   });
 
+  it("TC-HALL-001: is the evening's own at the end of the day", async () => {
+    player.prepareDoors(DOORS.evening);
+    await settle();
+    expect(fetched).toEqual(["/sounds/doors-evening.mp3"]);
+    player.tapped();
+    player.playDoors(DOORS.evening);
+    await settle();
+    expect(heard()).toEqual(["doors-evening"]);
+  });
+
   it("is left out when it loads too late to land with the doors", async () => {
     player.tapped();
-    player.playDoors();
+    player.playDoors(DOORS.morning);
     clock = 301;
     await settle();
     expect(played).toEqual([]);
