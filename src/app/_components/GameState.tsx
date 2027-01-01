@@ -33,6 +33,9 @@ type GameState = {
   /** The levels of the recaps closed here, which don't open by themselves again. */
   closedRecaps: ReadonlySet<number>;
   closeRecap: (level: number) => void;
+  /** The game date the guild doors were opened on here. The login screen stays up until the day is begun. */
+  enteredOn: string | null;
+  openDoors: (gameDate: string) => void;
   /** The game date the day was begun on from the login screen here, which doesn't come up again for it. */
   begunOn: string | null;
   beginDay: (gameDate: string) => void;
@@ -45,6 +48,7 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [closedRecaps, setClosedRecaps] = useState<ReadonlySet<number>>(new Set());
+  const [enteredOn, setEnteredOn] = useState<string | null>(null);
   const [begunOn, setBegunOn] = useState<string | null>(null);
   const changes = useRef(0);
 
@@ -54,6 +58,7 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
       setSheet(null);
       setEvents([]);
       setClosedRecaps(new Set());
+      setEnteredOn(null);
       setBegunOn(null);
     }
   }, []);
@@ -70,11 +75,12 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ level }),
     }).catch(() => undefined);
   }, []);
-  const beginDay = useCallback((gameDate: string) => {
-    setBegunOn(gameDate);
-    // If this isn't saved, the login screen comes up again on the next visit.
+  const openDoors = useCallback((gameDate: string) => {
+    setEnteredOn(gameDate);
+    // If this isn't saved, the doors come up again on the next visit.
     fetch("/api/day/begin", { method: "POST" }).catch(() => undefined);
   }, []);
+  const beginDay = useCallback((gameDate: string) => setBegunOn(gameDate), []);
   const updateSheet = useCallback((next: CharacterSheet) => {
     changes.current += 1;
     setSheet(next);
@@ -85,8 +91,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, begunOn, beginDay }),
-    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, begunOn, beginDay],
+    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, enteredOn, openDoors, begunOn, beginDay }),
+    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, enteredOn, openDoors, begunOn, beginDay],
   );
   return <GameStateContext value={value}>{children}</GameStateContext>;
 }

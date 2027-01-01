@@ -89,15 +89,10 @@
   --rarity-epic: #cbb2ee;
 
 
-  /* The words on the login screen's sky, with their carved edge. */
-  --carved: #ffe3a0;
-  --carved-edge: #5a2c0e;
-  --on-dawn: #ffffff;
   /* The light behind a level-up. */
   --burst: #ffe2a6;
-  /* The top of the night sky on the login screen, and the glow of the streak fire. */
-  --night: #0a1330;
-  --firelight: #ff9a3c;
+  /* The light around a fire. */
+  --firelight: #ff963c;
 
   /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
   --google-button-fill: #131314;
@@ -133,8 +128,6 @@
   --color-rarity-uncommon: var(--rarity-uncommon);
   --color-rarity-rare: var(--rarity-rare);
   --color-rarity-epic: var(--rarity-epic);
-  --color-on-dawn: var(--on-dawn);
-  --color-night: var(--night);
   --color-google-button-fill: var(--google-button-fill);
   --color-google-button-stroke: var(--google-button-stroke);
   --color-google-button-text: var(--google-button-text);
@@ -175,8 +168,6 @@
   --aspect-portrait: 7 / 9;
   /* An avatar without its arch (public/figures). */
   --aspect-figure: 430 / 830;
-  /* The brazier with its fire. */
-  --aspect-brazier: 83 / 100;
   /* From here up, a phone has room for the character sheet's larger text. */
   --breakpoint-phone: 22.5rem;
   --tracking-heading: 0;
@@ -203,19 +194,24 @@
   --animate-change: fade-in 200ms ease-out backwards;
   --animate-ember: ember 2700ms ease-out;
 
-  /* The streak fire, burning. */
-  --animate-flicker: flicker 3.2s ease-in-out infinite;
+  /* A fire, burning: 24 pictures on one sheet, 6 across and 4 down, 72 ms each. */
+  --animate-burn: burn-across 432ms steps(6, jump-none) infinite, burn-down 1728ms steps(4, jump-none) infinite;
 
-  @keyframes flicker {
-    0%,
-    100% {
-      transform: scale(1);
+  @keyframes burn-across {
+    from {
+      background-position-x: 0%;
     }
-    30% {
-      transform: scale(0.98, 1.03);
+    to {
+      background-position-x: 100%;
     }
-    60% {
-      transform: scale(1.01, 0.97);
+  }
+
+  @keyframes burn-down {
+    from {
+      background-position-y: 0%;
+    }
+    to {
+      background-position-y: 100%;
     }
   }
 
@@ -334,7 +330,7 @@
   }
 }
 
-/* Too little sky above a scene to keep its words off the light (DailyLogin.tsx, ui/RewardScreen.tsx). */
+/* Too little sky above a scene to keep its words off the light (ui/GuildDoors.tsx, ui/RewardScreen.tsx). */
 @custom-variant low-sky (@container sky (max-height: 26rem));
 
 /*
@@ -655,17 +651,11 @@
   background: url("/book/wax-seal.webp") center / contain no-repeat;
 }
 
-/* The login screen's title, with a carved edge below it. */
-@utility text-carved {
-  color: var(--carved);
+/* Words over a painted scene, with a dark edge around them. */
+@utility text-over-scene {
   text-shadow:
-    0 3px 0 var(--carved-edge),
-    0 4px 14px rgb(0 0 0 / 0.45);
-}
-
-/* The streak's count, lit by its fire. */
-@utility text-firelight {
-  text-shadow: 0 0 22px color-mix(in srgb, var(--firelight) 60%, transparent);
+    0 2px 3px rgb(0 0 0 / 0.9),
+    0 0 12px rgb(0 0 0 / 0.8);
 }
 
 /* The part of an avatar's picture that fills a portrait: the hood and shoulders, at twice the size. */
@@ -773,6 +763,79 @@
   border-radius: 50%;
   background: var(--firelight);
   box-shadow: 0 0 6px 1px var(--firelight);
+}
+
+/*
+ * The guild doors and the valley behind them (ui/GuildDoors.tsx), with the places from
+ * round-13-art/README-part-2.md, as shares of its 390 by 844 screen. Each scene is as big as it takes to
+ * cover the screen, and keeps its bottom edge there.
+ */
+@utility scene-size {
+  --scene-height: max(100dvh, min(100vw, var(--container-md)) * 844 / 390);
+}
+@utility scene-doors {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: var(--scene-height);
+  aspect-ratio: 390 / 844;
+  margin-left: calc(var(--scene-height) * -195 / 844);
+  transform-origin: 50% 59%;
+  will-change: transform, opacity;
+}
+/* The valley moves up when the words below it would cover the avatar's feet. */
+@utility scene-behind {
+  position: absolute;
+  top: min(100dvh - var(--scene-height), 100% - var(--scene-height) * 0.712);
+  left: 50%;
+  height: var(--scene-height);
+  aspect-ratio: 390 / 844;
+  margin-left: calc(var(--scene-height) * -195 / 844);
+}
+@utility valley-fire {
+  position: absolute;
+  bottom: 40.05%;
+  left: 28.85%;
+  width: 42.3%;
+}
+@utility valley-figure {
+  position: absolute;
+  bottom: 29.4%;
+  left: 26.7%;
+  height: 10.33%;
+  translate: -50%;
+}
+@utility door-fire {
+  position: absolute;
+  bottom: 25.5%;
+  width: 26.7%;
+}
+@utility door-fire-left {
+  left: 3.6%;
+}
+@utility door-fire-right {
+  left: 69.7%;
+}
+@utility moving-fire {
+  position: relative;
+  aspect-ratio: 3 / 5;
+  background-size: 600% 400%;
+}
+@utility burns-later {
+  animation-delay: -792ms;
+}
+@utility fire-glow {
+  position: absolute;
+  inset: 20% -40% -25%;
+  background: radial-gradient(closest-side, rgb(from var(--firelight) r g b / 0.7), transparent);
+  mix-blend-mode: screen;
+}
+/* The dark behind the words, at the top of a scene and at its bottom. */
+@utility scene-shade-top {
+  background: linear-gradient(rgb(from var(--background) r g b / 0.75), rgb(from var(--background) r g b / 0.72) 30%, rgb(from var(--background) r g b / 0.5) 66%, transparent);
+}
+@utility scene-shade-bottom {
+  background: linear-gradient(transparent, rgb(from var(--background) r g b / 0.66) 2.5rem, rgb(from var(--background) r g b / 0.92) 9rem, var(--background));
 }
 
 /* XP owed on a progress bar: stripes the next XP fills first. */

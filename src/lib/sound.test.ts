@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BACKGROUNDS, EFFECTS, PAGE, SONG, backgroundFor, logSound, momentSound, soundFile, soundSwitches, type SoundName } from "./sound";
+import { BACKGROUNDS, DOORS, EFFECTS, PAGE, SONG, backgroundFor, logSound, momentSound, soundFile, soundSwitches, type SoundName } from "./sound";
 
 describe("TC-SOUND-002: each screen has its own background", () => {
   it("is outdoors on the character sheet, by day until 7:00 PM and by night until 5:00 AM", () => {
@@ -93,10 +93,11 @@ describe("TC-PAGE-001: the two switches for pages", () => {
 
 describe("the sound files", () => {
   const names: SoundName[] = [SONG, ...BACKGROUNDS, ...EFFECTS];
-  const all: SoundName[] = [...names, PAGE];
+  const all: SoundName[] = [...names, PAGE, DOORS];
 
   it("are the approved ones, and the app has no others", () => {
     expect(readdirSync("public/sounds").sort()).toEqual(all.map((name) => `${name}.mp3`).sort());
+    expect(readFileSync(`public${soundFile(DOORS)}`).equals(readFileSync("round-13-art/sounds/doors-morning.mp3"))).toBe(true);
     expect(readFileSync(`public${soundFile(PAGE)}`).equals(readFileSync("round-13-art/page-turn/page-sound.mp3"))).toBe(true);
     for (const name of names) {
       expect(readFileSync(`public${soundFile(name)}`).equals(readFileSync(`round-12-sounds/${name}.mp3`)), name).toBe(true);

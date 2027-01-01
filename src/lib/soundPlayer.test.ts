@@ -190,6 +190,43 @@ describe("TC-SOUND-002: effects", () => {
   });
 });
 
+describe("TC-DOOR-001: the doors' sound", () => {
+  it("plays with the song from the very first tap, and is fetched ahead of it", async () => {
+    player.setPlace("outdoors-day");
+    player.prepareDoors();
+    player.prepareSong();
+    await settle();
+    expect(fetched).toEqual(["/sounds/doors-morning.mp3", `/sounds/${SONG}.mp3`]);
+    player.playDoors();
+    await settle();
+    expect(played).toEqual([]);
+    player.tapped();
+    player.playDoors();
+    player.playSong();
+    await settle();
+    expect(heard().sort()).toEqual([SONG, "doors-morning", "outdoors-day"]);
+  });
+
+  it("follows the switch for sound effects, and the song plays without it", async () => {
+    off.add("effects");
+    player.prepareDoors();
+    player.tapped();
+    player.playDoors();
+    player.playSong();
+    await settle();
+    expect(heard()).toEqual([SONG]);
+    expect(fetched).not.toContain("/sounds/doors-morning.mp3");
+  });
+
+  it("is left out when it loads too late to land with the doors", async () => {
+    player.tapped();
+    player.playDoors();
+    clock = 301;
+    await settle();
+    expect(played).toEqual([]);
+  });
+});
+
 describe("TC-PAGE-001: the page's sound", () => {
   it("plays from the very first tap, beside everything else, and quiets the page before it", async () => {
     player.setPlace("library");

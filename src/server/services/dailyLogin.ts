@@ -39,7 +39,7 @@ export async function loadLogin(
   };
 }
 
-/** The player began the day, so the login screen stays away until the next one. Again changes nothing. */
+/** The player opened the guild doors, so the login stays away until the next day. Again changes nothing. */
 export async function beginDay(userId: string, now: Date): Promise<{ ok: true } | ServiceError> {
   const character = await prisma.character.findUnique({ where: { userId } });
   if (!character) return { ok: false, status: 404, code: "NO_CHARACTER", message: "Create your character first." };

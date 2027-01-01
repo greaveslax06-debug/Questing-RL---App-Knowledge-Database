@@ -31,7 +31,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4, built), the guild doors (R13.5), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4, built), the guild doors (R13.5, built), the hall and its orbs (R13.6) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -81,8 +81,9 @@ src/server/services/catalog.ts   whose activities a query reads: the catalog's, 
 src/server/catalog/       parses and validates the catalog CSVs for the seed (pure, tested)
 src/server/auth.ts        Auth.js setup
 src/lib/                  types and helpers that are safe to use in the browser
-public/sounds/            copies of round-12-sounds, and the page's from round-13-art, which a test compares
+public/sounds/            copies of round-12-sounds, and the page's and the doors' from round-13-art, which a test compares
 public/book/              the black book's pictures: small copies of round-13-art, at the size they're shown
+public/doors/, public/fire/   the guild doors in ten steps, by day and by night, and the moving fire in five sizes
 prisma/schema.prisma
 prisma/seed.ts
 prisma/data/activities.csv    exported from the ACTIVITY_CATALOG sheet; never edit by hand
@@ -462,11 +463,14 @@ All built (R7.1 to R7.4).
 - Using a Grace lowers the requirement to match the Grace now held. If the progress already meets it, a Grace is earned straight away. Progress beyond a requirement carries over.
 - A day with no log and no Grace ends the streak: the count and progress go back to 0, and the personal best stays. Nothing else is lost.
 
-### Daily login (R11.5 in the spec; `docs/STREAK_SYSTEM.md`, Display)
-- The first visit of each game day, from 3:00 AM on, opens on the login screen: the streak fire, the main streak's count, the days until the fire grows, the named streaks that are running and "Begin the day". It comes after the question about yesterday and before everything else, and starts on a character's second day.
-- **It earns nothing and never marks a day.** Beginning the day saves only its game date (`Character.loginShownOn`, `POST /api/day/begin`, no body), so it shows once a day on every device.
-- **The fire** grows at 3, 7, 30 and 100 days (`STREAK_FIRE`) and is unlit with no streak. The first log then lights the small flame straight away, though the count goes up only when the day is judged. The character sheet shows the same flame.
-- **In code:** rules are in `game/dailyLogin.ts`, the service is `services/dailyLogin.ts` (`loginDue` and `fire` on the sheet), and the screens are `DailyLogin.tsx` and `ui/StreakFire.tsx`.
+### Daily login (R11.5 and R13.5 in the spec; `docs/STREAK_SYSTEM.md`, Display)
+- The first visit of each game day, from 3:00 AM on, opens on the closed guild doors with "Tap to enter". Behind them is the login screen, a painted valley with the avatar in it: the streak fire, the main streak's count, the days until the fire grows, the named streaks that are running and "Begin the day". It comes after the question about yesterday and before everything else, and starts on a character's second day.
+- **It earns nothing and never marks a day.** The tap that opens the doors saves only its game date (`Character.loginShownOn`, `POST /api/day/begin`, no body), so they show once a day on every device. The screen behind them stays until Begin the day (`enteredOn` and `begunOn`, `GameState.tsx`).
+- **The doors** take 3 seconds to open, with their sound and the song from the same tap. "Tap to enter" waits for every picture, up to 8 seconds; without them, and with reduced motion, the tap opens the doors at once.
+- **Day or night** follows the device's clock when the doors come up, with the same hours as the sounds outdoors (`isNight`).
+- **The scene** is as big as it takes to cover the screen, and its places are utilities in `globals.css` (`scene-...`, `valley-...`, `door-fire`). It moves up when the words below need the room, which includes the song's Stop button while Music is on.
+- **The fire** grows at 3, 7, 30 and 100 days (`STREAK_FIRE`) and is unlit with no streak. The first log then lights the small flame straight away, though the count goes up only when the day is judged. The character sheet shows a small drawn flame of the same size (`StreakFlame`).
+- **In code:** rules are in `game/dailyLogin.ts`, the service is `services/dailyLogin.ts` (`loginDue` and `fire` on the sheet), and the screen is `DailyLogin.tsx`. When each part of the doors moves is in `lib/guildDoors.ts` (tested), and they're drawn in `ui/GuildDoors.tsx`, the fire in `ui/StreakFire.tsx` and the avatar in `ui/Scene.tsx`.
 
 ### Achievements (`docs/ACHIEVEMENT_SYSTEM.md`, `docs/XP_TABLES.md`)
 - The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
@@ -480,9 +484,10 @@ All built (R7.1 to R7.4).
 - **Backfill:** a character with `achievementsBackfilledAt` empty (one that existed before R3) gets everything it already qualifies for at its next sheet load, shown as one moment. New characters start with it set.
 
 ### Music and sound (R12.4 in the spec)
-- **The opening song** starts on the tap of Begin the day and plays to its end over every screen. "Stop the song" ends it. It never starts again that day, because the login screen doesn't come back.
+- **The opening song** starts on the tap that opens the guild doors and plays to its end over every screen. "Stop the song" ends it. It never starts again that day, because the doors don't come back.
 - **Backgrounds:** outdoors on the character sheet, End the day and the Codex, with night from 7:00 PM to 5:00 AM by the device's clock. A library on the quest log and Create a quest. The other screens are quiet.
 - **Effects:** a finished quest with its seal, a level-up with its burst of light, an achievement as its card opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
+- **The doors' sound** follows the switch for sound effects. It's left out if it isn't ready within 0.3 seconds, because it has to land with the doors (`playDoors`).
 - **Nothing before the first tap** of a visit: an effect from before it is dropped. A sound that can't load is left out, with no error.
 - **Settings** has a switch each for music, background sound and sound effects, all on at first, and two for pages (Turning pages, below). Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
 - Everything pauses while the app is hidden. Reduced motion doesn't change sound.
@@ -535,7 +540,7 @@ All built (R7.1 to R7.4).
 - **Schema changes:** edit `prisma/schema.prisma`, then run `npx prisma migrate dev --name <change>`. Never edit a migration that has already been applied. A migration that adds a column to existing rows must give them a sensible value.
 - **Secrets:** keep them in `.env`, which is never committed. Keep `.env.example` up to date.
 - **Styling:** build screens from the shared components in `src/app/_components/ui/` and the theme tokens (`bg-surface`, `text-accent`, `font-display` and so on). Never write a hex color, a font name or an arbitrary Tailwind value (`w-[13px]`) in a component; add a token to `globals.css` instead.
-  - **The look (R13.1):** the black book, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest. The login screen keeps its drawn scene until R13.5.
+  - **The look (R13.1):** the black book, dark only. Grenze (`font-display`) is for headings, big numbers and main buttons, Barlow for the rest.
   - **Every screen is a `Page`:** near-black vellum with the gold border, which grows with a long page. On a big screen it keeps a phone's width.
   - **On a page, things are rows, not boxes.** `Card` is a row with a thin gold line under it, and a plain `Panel` is a form or details between two lines. Only something that waits for the player gets a box (`tone="accent"`), and the choices in a dialog (`FramedCard`). `Divider` goes between two parts of a page.
   - **Titles** in gold leaf: every `h1`, and `text-gold-leaf` for others.

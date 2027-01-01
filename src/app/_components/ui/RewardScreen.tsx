@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { figureSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
 import { LEVEL_TIMING, PICTURES_WAIT, QUEST_TIMING } from "@/lib/rewardTiming";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { PageBorder } from "./Page";
+import { Figure, Picture, pictureLoads } from "./Scene";
 
 // The full screens of the big moments (R13.3): a finished quest as a framed picture on the page, and a
 // level-up that fills it. The avatar is a picture of its own in front of the scene. What each shows comes
@@ -38,12 +38,6 @@ export function Appear({ after, className, children }: { after: number; classNam
       {children}
     </div>
   );
-}
-
-function pictureLoads(src: string): Promise<unknown> {
-  const picture = new window.Image();
-  picture.src = src;
-  return picture.decode().catch(() => undefined);
 }
 
 /** False until the pictures are there, so nothing plays over an empty scene. Then `onSound` is called at its time. */
@@ -89,20 +83,6 @@ function Shell(props: { started: boolean; first: boolean; onAction: () => void; 
       >
         {props.children}
       </div>
-    </div>
-  );
-}
-
-function Picture({ src, className, style }: { src: string; className: string; style?: CSSProperties }) {
-  return <Image src={src} alt="" fill unoptimized loading="eager" className={className} style={style} />;
-}
-
-/** The avatar with a soft shadow under its feet. `className` places it on the rock. */
-function Figure({ avatar, look, className, style }: { avatar: Avatar; look: AvatarLook; className: string; style?: CSSProperties }) {
-  return (
-    <div className={cx("aspect-figure", className)} style={style}>
-      <div className="feet-shadow" />
-      <Picture src={figureSrc(avatar, look)} className="object-contain" />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import {
   BACKGROUND_LOOP,
+  DOORS,
+  DOORS_TOO_LATE,
   EFFECTS,
   EFFECT_TOO_LATE,
   FADES,
@@ -108,17 +110,17 @@ export class SoundPlayer {
 
   /** Plays an effect now, or not at all. The one before it fades out. */
   playEffect(name: EffectName): void {
-    if (this.context?.state !== "running" || !this.browser.isOn("effects")) return;
-    this.endEffect();
-    const effect: { voice: Voice | null } = { voice: null };
-    this.effect = effect;
-    const asked = this.browser.now();
-    this.sound(name).then(
-      (buffer) => {
-        if (this.effect === effect && this.browser.now() - asked <= EFFECT_TOO_LATE) effect.voice = this.start(buffer);
-      },
-      () => undefined,
-    );
+    if (this.context?.state === "running") this.beginEffect(name, EFFECT_TOO_LATE);
+  }
+
+  /** Fetches the doors' sound ahead of the tap that opens them. */
+  prepareDoors(): void {
+    if (this.browser.isOn("effects")) this.file(DOORS).catch(() => undefined);
+  }
+
+  /** The guild doors open. Call from the tap itself: it may be the first, with the audio still waking up. */
+  playDoors(): void {
+    if (this.context && !this.away) this.beginEffect(DOORS, DOORS_TOO_LATE);
   }
 
   /** Fetches the page's sound, so it's there for a first tap that turns one. */
@@ -196,6 +198,20 @@ export class SoundPlayer {
       () => {
         if (this.song === song) this.song = null;
       },
+    );
+  }
+
+  private beginEffect(name: EffectName | typeof DOORS, tooLate: number): void {
+    if (!this.browser.isOn("effects")) return;
+    this.endEffect();
+    const effect: { voice: Voice | null } = { voice: null };
+    this.effect = effect;
+    const asked = this.browser.now();
+    this.sound(name).then(
+      (buffer) => {
+        if (this.effect === effect && this.browser.now() - asked <= tooLate) effect.voice = this.start(buffer);
+      },
+      () => undefined,
     );
   }
 

@@ -46,10 +46,10 @@ describe("the streak fire", () => {
     expect(fire(0, true)).toEqual({ stage: 1, daysToGrow: null });
   });
 
-  it("is drawn with the art pack's flames, brazier and guild hall", () => {
+  it("is drawn with the art pack's flames beside the streak's count", () => {
     const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n");
     const flames = STREAK_FIRE.stages.map((stage) => `flames/flame-day-${String(stage).padStart(3, "0")}.svg`);
-    for (const file of [...flames, "scenes/brazier.svg", "scenes/brazier-logs.svg", "scenes/guild-hall-night.svg"]) {
+    for (const file of [...flames, "scenes/brazier-logs.svg"]) {
       expect(read(`public/${file}`), file).toBe(read(`round-11-art/${file}`));
     }
   });
