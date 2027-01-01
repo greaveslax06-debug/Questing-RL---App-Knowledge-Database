@@ -93,6 +93,7 @@
   --burst: #ffe2a6;
   /* The light around a fire. */
   --firelight: #ff963c;
+  --white-gold: #ffe3a6;
 
   /* Google's own sign-in button, in the dark style Google's branding guidelines set. Don't restyle. */
   --google-button-fill: #131314;
@@ -792,6 +793,14 @@
   aspect-ratio: 390 / 844;
   margin-left: calc(var(--scene-height) * -195 / 844);
 }
+/* What's behind the doors comes a little closer as they open, and its words fade in last. */
+@utility behind-doors {
+  transform: scale(var(--beyond, 1));
+  will-change: transform;
+}
+@utility door-words {
+  opacity: var(--door-words, 1);
+}
 @utility valley-fire {
   position: absolute;
   bottom: 40.05%;
@@ -818,7 +827,7 @@
 }
 @utility moving-fire {
   position: relative;
-  aspect-ratio: 3 / 5;
+  aspect-ratio: var(--fire-shape, 3 / 5);
   background-size: 600% 400%;
 }
 @utility burns-later {
@@ -829,6 +838,84 @@
   inset: 20% -40% -25%;
   background: radial-gradient(closest-side, rgb(from var(--firelight) r g b / 0.7), transparent);
   mix-blend-mode: screen;
+}
+/*
+ * The guild hall (GuildHall.tsx). On a screen that's shorter than the painting it scrolls, and starts a
+ * little way down, so the orbs show at once.
+ */
+@utility hall-size {
+  --hall-lift: min(var(--scene-height) - 100dvh, var(--scene-height) * 0.09);
+  height: calc(var(--scene-height) - var(--hall-lift));
+}
+@utility hall-scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: var(--scene-height);
+  aspect-ratio: 390 / 844;
+  margin-left: calc(var(--scene-height) * -195 / 844);
+}
+@utility hall-title {
+  padding-top: max(0.75rem, 3rem - var(--hall-lift) * 0.5);
+}
+@utility hall-figure {
+  position: absolute;
+  bottom: 9.7%;
+  left: 74.9%;
+  height: 14.15%;
+  translate: -50%;
+}
+@utility hearth {
+  --fire-shape: 190 / 164;
+  position: absolute;
+  bottom: 15.05%;
+  left: 50%;
+  width: 48.7%;
+  translate: -50%;
+}
+@utility hearth-white-gold {
+  --fire-shape: 200 / 174;
+  --firelight: var(--white-gold);
+  width: 51.3%;
+}
+@utility hall-floor {
+  background: linear-gradient(transparent, rgb(from var(--background) r g b / 0.7) 60%);
+}
+/* An orb and its glow stand by the middle of the glass, and a trophy by its foot. */
+@utility orb {
+  position: absolute;
+  width: 15.4%;
+  aspect-ratio: 60 / 65;
+  background-size: 700% 600%;
+  translate: -50% -40%;
+}
+@utility orb-glow {
+  position: absolute;
+  width: 38.5%;
+  aspect-ratio: 1;
+  background-size: 700% 600%;
+  translate: -50% -50%;
+}
+@utility trophy {
+  position: absolute;
+  width: 25.6%;
+  aspect-ratio: 100 / 110;
+  translate: -50% -90.9%;
+}
+@utility trophy-shadow {
+  position: absolute;
+  inset: 87% 22% 5%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.65), transparent);
+}
+@utility trophy-name {
+  position: absolute;
+  width: 23%;
+  translate: -50% -50%;
+}
+@utility mantel-name {
+  position: absolute;
+  width: 70%;
+  translate: -50% -50%;
 }
 /* The dark behind the words, at the top of a scene and at its bottom. */
 @utility scene-shade-top {

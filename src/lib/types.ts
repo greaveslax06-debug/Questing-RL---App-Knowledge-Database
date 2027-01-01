@@ -5,6 +5,7 @@ import type { FireStage } from "./streaks";
 import type { Avatar, AvatarLook } from "./avatars";
 import type { ActivityArt } from "./activityArt";
 import type { Category } from "./categories";
+import type { AttributeStep, OrbAttribute, Trophy } from "./guildHall";
 import type { OwnDifficulty } from "./ownActivities";
 import type { CreateQuestSource, PickBlock } from "./quests";
 import type { ExerciseLimitation, InterestOption, Sex, TrainingFrequency } from "./intake";
@@ -555,8 +556,26 @@ export type DayCloseView = {
   streak: { count: number; dayMarked: boolean };
 };
 
+/** The guild hall (docs/IMPLEMENTATION_SPEC.md, R13.6): everything in it, worked out from what's saved. */
+export type HallView = {
+  /** The newest achievements, newest first. */
+  trophies: { code: string; title: string; trophy: Trophy }[];
+  /** Whether the first of them was earned on the day the hall is shown for. */
+  newToday: boolean;
+  /** How many of the last `orbDays` days each attribute was trained, and how bright its orb is. */
+  orbs: { attribute: OrbAttribute; name: string; days: number; step: AttributeStep }[];
+  orbDays: number;
+  /** Every orb is bright enough for the hearth to burn white-gold. */
+  balanced: boolean;
+  avatar: Avatar | null;
+  look: AvatarLook;
+};
+
+/** GET /api/hall. */
+export type HallResponse = { hall: HallView };
+
 /** POST /api/day/end. */
-export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView };
+export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView; hall: HallView };
 
 export type LevelView = {
   level: number;

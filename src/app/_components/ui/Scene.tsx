@@ -1,5 +1,7 @@
+"use client";
+
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { figureSrc, type Avatar, type AvatarLook } from "@/lib/avatars";
 import { cx } from "./cx";
 
@@ -11,6 +13,25 @@ export function pictureLoads(src: string): Promise<unknown> {
   const picture = new window.Image();
   picture.src = src;
   return picture.decode().catch(() => undefined);
+}
+
+/** "late" when the pictures still aren't there after `wait` milliseconds. */
+export type Ready = "no" | "yes" | "late";
+
+/** Whether a scene's pictures are there, so nothing moves before they are. */
+export function usePictures(sources: readonly string[], wait: number): Ready {
+  const [ready, setReady] = useState<Ready>("no");
+  const all = sources.join(" ");
+  useEffect(() => {
+    let here = true;
+    const tooLong = setTimeout(() => setReady((now) => (now === "no" ? "late" : now)), wait);
+    void Promise.all(all.split(" ").map(pictureLoads)).then(() => here && setReady("yes"));
+    return () => {
+      here = false;
+      clearTimeout(tooLong);
+    };
+  }, [all, wait]);
+  return ready;
 }
 
 export function Picture({ src, className, style }: { src: string; className: string; style?: CSSProperties }) {
