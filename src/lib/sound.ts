@@ -12,11 +12,13 @@ export type SwitchKind = SoundKind | "turn";
 
 export type BackgroundName = "outdoors-day" | "outdoors-night" | "library";
 export type EffectName = "quest-complete" | "level-up" | "achievement" | "bar-fill";
-export type SoundName = "Dawns_Edge_faded" | "page-turn" | BackgroundName | EffectName;
+export type SoundName = "Dawns_Edge_faded" | "page-turn" | "doors-morning" | BackgroundName | EffectName;
 
 export const SONG = "Dawns_Edge_faded" satisfies SoundName;
 /** The turning page's, from round-13-art/page-turn. */
 export const PAGE = "page-turn" satisfies SoundName;
+/** The guild doors opening in the morning, from round-13-art/sounds. The doors land 2 seconds into it. */
+export const DOORS = "doors-morning" satisfies SoundName;
 export const EFFECTS = ["quest-complete", "level-up", "achievement", "bar-fill"] as const satisfies readonly EffectName[];
 export const BACKGROUNDS = ["outdoors-day", "outdoors-night", "library"] as const satisfies readonly BackgroundName[];
 
@@ -33,6 +35,9 @@ export const EFFECT_TOO_LATE = 1000;
 
 /** The same for the page's sound, which is over with its turn. */
 export const PAGE_TOO_LATE = 200;
+
+/** And for the doors', whose knock has to come as they land. */
+export const DOORS_TOO_LATE = 300;
 
 /** Night outdoors, in hours of the player's day: from 7:00 PM to 5:00 AM. */
 const NIGHT = { from: 19, to: 5 } as const;

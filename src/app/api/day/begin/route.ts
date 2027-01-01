@@ -1,8 +1,8 @@
 import { jsonError, sessionUserId, unauthorized } from "@/server/http";
 import { beginDay } from "@/server/services/dailyLogin";
 
-// POST: the player began the day from the login screen, so it doesn't show again until the next
-// one. No body: the server sets the day. It earns nothing.
+// POST: the player opened the guild doors onto the login screen, so they don't show again until the
+// next day. No body: the server sets the day. It earns nothing.
 
 export async function POST() {
   const userId = await sessionUserId();

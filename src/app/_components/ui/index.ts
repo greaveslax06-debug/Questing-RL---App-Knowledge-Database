@@ -9,6 +9,7 @@ export { Eyebrow } from "./Eyebrow";
 export { Input, RadioRow, SearchField, Select } from "./Field";
 export { DialogCard, MomentDialog } from "./Moment";
 export type { MomentContent } from "./Moment";
+export { GuildDoors } from "./GuildDoors";
 export { ErrorNotice, Notice } from "./Notice";
 export {
   ChevronIcon,
@@ -31,7 +32,8 @@ export type { ProgressTone } from "./ProgressBar";
 export { RarityTag } from "./RarityTag";
 export { Reason } from "./Reason";
 export { Appear, LevelRewardScreen, QuestRewardScreen, at } from "./RewardScreen";
-export { Brazier, StreakFlame } from "./StreakFire";
+export { Figure, Picture } from "./Scene";
+export { MovingFire, StreakFlame } from "./StreakFire";
 export { SafetyNote } from "./SafetyNote";
 export { Switch } from "./Switch";
 export { TabPanel, Tabs } from "./Tabs";
