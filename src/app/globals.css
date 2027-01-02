@@ -917,6 +917,27 @@
   width: 70%;
   translate: -50% -50%;
 }
+/*
+ * The day's journey (DayJourney.tsx). The painting of the day is wider than the screen and slides under it,
+ * and the drawing over it is as big as the doors.
+ */
+@utility day-painting {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: calc(var(--scene-height) * 845 / 844);
+  aspect-ratio: 1040 / 845;
+  margin-left: calc(var(--scene-height) * -195 / 844);
+  will-change: transform, opacity;
+}
+@utility day-drawing {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: var(--scene-height);
+  aspect-ratio: 390 / 844;
+  margin-left: calc(var(--scene-height) * -195 / 844);
+}
 /* The dark behind the words, at the top of a scene and at its bottom. */
 @utility scene-shade-top {
   background: linear-gradient(rgb(from var(--background) r g b / 0.75), rgb(from var(--background) r g b / 0.72) 30%, rgb(from var(--background) r g b / 0.5) 66%, transparent);

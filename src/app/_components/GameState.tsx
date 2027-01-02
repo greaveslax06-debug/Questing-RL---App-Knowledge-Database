@@ -33,6 +33,11 @@ type GameState = {
   /** The levels of the recaps closed here, which don't open by themselves again. */
   closedRecaps: ReadonlySet<number>;
   closeRecap: (level: number) => void;
+  /** The game dates a journey began and ended on here, before the doors. It stays up in between. */
+  journeyOn: string | null;
+  beginJourney: (gameDate: string) => void;
+  journeyOverOn: string | null;
+  endJourney: (gameDate: string) => void;
   /** The game date the guild doors were opened on here. The login screen stays up until the day is begun. */
   enteredOn: string | null;
   openDoors: (gameDate: string) => void;
@@ -48,6 +53,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   const [sheet, setSheet] = useState<CharacterSheet | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [closedRecaps, setClosedRecaps] = useState<ReadonlySet<number>>(new Set());
+  const [journeyOn, setJourneyOn] = useState<string | null>(null);
+  const [journeyOverOn, setJourneyOverOn] = useState<string | null>(null);
   const [enteredOn, setEnteredOn] = useState<string | null>(null);
   const [begunOn, setBegunOn] = useState<string | null>(null);
   const changes = useRef(0);
@@ -58,6 +65,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
       setSheet(null);
       setEvents([]);
       setClosedRecaps(new Set());
+      setJourneyOn(null);
+      setJourneyOverOn(null);
       setEnteredOn(null);
       setBegunOn(null);
     }
@@ -75,6 +84,12 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ level }),
     }).catch(() => undefined);
   }, []);
+  const beginJourney = useCallback((gameDate: string) => {
+    setJourneyOn(gameDate);
+    // If this isn't saved, it plays again on the next visit, until the doors have been opened.
+    fetch("/api/day/journey", { method: "POST" }).catch(() => undefined);
+  }, []);
+  const endJourney = useCallback((gameDate: string) => setJourneyOverOn(gameDate), []);
   const openDoors = useCallback((gameDate: string) => {
     setEnteredOn(gameDate);
     // If this isn't saved, the doors come up again on the next visit.
@@ -91,8 +106,8 @@ export function GameStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, enteredOn, openDoors, begunOn, beginDay }),
-    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, enteredOn, openDoors, begunOn, beginDay],
+    () => ({ inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, journeyOn, beginJourney, journeyOverOn, endJourney, enteredOn, openDoors, begunOn, beginDay }),
+    [inGame, setInGame, sheet, updateSheet, applyLoad, startLoad, events, addEvents, clearEvents, closedRecaps, closeRecap, journeyOn, beginJourney, journeyOverOn, endJourney, enteredOn, openDoors, begunOn, beginDay],
   );
   return <GameStateContext value={value}>{children}</GameStateContext>;
 }

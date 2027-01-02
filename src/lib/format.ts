@@ -40,6 +40,11 @@ export function formatPoints(points: number): string {
   return String(points >= 0.1 ? Number(points.toFixed(1)) : Math.max(0.01, Number(points.toFixed(2))));
 }
 
+/** What a log added to its attribute: "Dexterity +1.2". */
+export function gainLine({ name, added }: { name: string; added: number }): string {
+  return added > 0 ? `${name} +${formatPoints(added)}` : `${name} has done enough for the day`;
+}
+
 /** "Gym - Light session" -> "Gym": the activity without its version. */
 export function activityBaseName(name: string): string {
   return name.split(" - ")[0];

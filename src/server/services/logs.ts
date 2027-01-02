@@ -1030,7 +1030,7 @@ type LogTiming = {
 };
 
 /** One character's logs as the screens show them, at the day state `day`. */
-async function logViews(logs: readonly LogRow[], day: DayState, now: Date, timing: LogTiming = {}): Promise<LogView[]> {
+export async function logViews(logs: readonly LogRow[], day: DayState, now: Date, timing: LogTiming = {}): Promise<LogView[]> {
   const contextOf = await loadLogContexts(logs, day, now, timing);
   return logs.map((l) => logView(l, contextOf(l)));
 }

@@ -572,10 +572,42 @@ export type HallView = {
 };
 
 /** GET /api/hall. */
-export type HallResponse = { hall: HallView };
+export type HallResponse = { hall: HallView; /** The last day's, while it can be seen again or is about to play. */ journey: JourneyView | null };
+
+/** One activity on the day's path, with everything it brought. */
+export type JourneyStop = {
+  id: string;
+  activityName: string;
+  amount: number;
+  unit: string;
+  doneAt: string;
+  /** How far into the day it was done, from 0 to 1. Everything after midnight is at 1. */
+  share: number;
+  /** The code of the attribute it trained. */
+  attribute: string;
+  /** Null for an activity that builds no attribute yet. */
+  gain: { name: string; added: number } | null;
+  /** How many quests it finished. */
+  questsCompleted: number;
+  /** The character level it brought, or null. */
+  level: number | null;
+  /** The titles of the achievements it earned. */
+  achievements: string[];
+};
+
+/** A day to watch again: its activities in the order they were done, and what it did to the hall's orbs. */
+export type JourneyView = {
+  gameDate: string;
+  stops: JourneyStop[];
+  /** As they stood that evening, with each one's step the evening before and whether the day trained it. */
+  orbs: (HallView["orbs"][number] & { before: AttributeStep; trained: boolean })[];
+  /** Whether the hearth burned white-gold that evening, and the evening before. */
+  balanced: boolean;
+  balancedBefore: boolean;
+};
 
 /** POST /api/day/end. */
-export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView; hall: HallView };
+export type EndDayResponse = { character: CharacterSheet; events: GameEvent[]; close: DayCloseView; hall: HallView; /** Null with nothing logged. */ journey: JourneyView | null };
 
 export type LevelView = {
   level: number;
@@ -890,6 +922,8 @@ export type CharacterSheet = {
   sleepCheckIn: SleepCheckInView | null;
   /** Whether the daily login screen comes up before everything but the question about yesterday. */
   loginDue: boolean;
+  /** Whether the journey of a day that ended by itself plays right before it. */
+  journeyDue: boolean;
   streak: StreakView;
   /**
    * The main streak's fire: how big it is (null while unlit) and the days until it grows (null when

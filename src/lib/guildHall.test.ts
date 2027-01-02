@@ -44,8 +44,8 @@ describe("TC-HALL-001: where the trophies stand", () => {
 describe("TC-HALL-001: the doors", () => {
   it("open onto the hall at the end of the day, by night, and not on a visit", () => {
     expect(HALL_DOORS).toBe("night");
-    expect(read("EndDayScreen")).toMatch(/<GuildHall hall=\{hall\} doors /);
-    expect(read("HallScreen")).toMatch(/<GuildHall hall=\{hall\} doors=\{false\}/);
+    expect(read("EndDayScreen")).toMatch(/arrives=\{journey && !prefersStill\(\) \? "journey" : "doors"\}/);
+    expect(read("HallScreen")).toMatch(/<GuildHall hall=\{hall\} journey=\{journey\} arrives="inside"/);
   });
 });
 

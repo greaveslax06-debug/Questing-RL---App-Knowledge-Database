@@ -31,7 +31,7 @@ The vertical slice is done and live. Phase 2 grows it into the full MVP one roun
 
 **Round 12 (built): your own activities, music and sound** (`round-12-sounds/`, whose README lists every sound and its source), R12.0 to R12.4 in the spec: log for another day (R12.0, built), weight training and the fitness streak (R12.1, built), your own activities (R12.2, built) and music and sound (R12.4, built). R12.3 is set aside: Levels 14 and 17 stay open (decided 12/30/2026).
 
-**Round 13 (in progress): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4, built), the guild doors (R13.5, built), the hall and its orbs (R13.6, built) and the day's journey (R13.7). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
+**Round 13 (built): the black book** (`round-13-art/`, whose README has the approved colors, sizes and timings, and README-part-2 the second pack), R13.1 to R13.7 in the spec: the black book (R13.1, built), three avatars (R13.2, built), quest complete and level-up (R13.3, built), turning pages (R13.4, built), the guild doors (R13.5, built), the hall and its orbs (R13.6, built) and the day's journey (R13.7, built). Only looks and sounds change: no XP, limit or reward. Where a drawing and a rule disagree, the rule wins.
 
 **Later rounds. Do not build these until their round, even though other docs describe them:** quest chains (Round 14), light mode, gear and cosmetics. Round 8 (adaptive questing, interest scores and Hide similar quests) is on hold and out of the MVP (decided 12/27/2026). Post-MVP items, such as currency and a mobile app with notifications, stay out.
 
@@ -465,7 +465,7 @@ All built (R7.1 to R7.4).
 - A day with no log and no Grace ends the streak: the count and progress go back to 0, and the personal best stays. Nothing else is lost.
 
 ### Daily login (R11.5 and R13.5 in the spec; `docs/STREAK_SYSTEM.md`, Display)
-- The first visit of each game day, from 3:00 AM on, opens on the closed guild doors with "Tap to enter". Behind them is the login screen, a painted valley with the avatar in it: the streak fire, the main streak's count, the days until the fire grows, the named streaks that are running and "Begin the day". It comes after the question about yesterday and before everything else, and starts on a character's second day.
+- The first visit of each game day, from 3:00 AM on, opens on the closed guild doors with "Tap to enter". Behind them is the login screen, a painted valley with the avatar in it: the streak fire, the main streak's count, the days until the fire grows, the named streaks that are running and "Begin the day". It comes after the question about yesterday and the journey of a day that ended by itself, before everything else, and starts on a character's second day.
 - **It earns nothing and never marks a day.** The tap that opens the doors saves only its game date (`Character.loginShownOn`, `POST /api/day/begin`, no body), so they show once a day on every device. The screen behind them stays until Begin the day (`enteredOn` and `begunOn`, `GameState.tsx`).
 - **The doors** take 3 seconds to open, with their sound and the song from the same tap. "Tap to enter" waits for every picture, up to 8 seconds; without them, and with reduced motion, the tap opens the doors at once.
 - **Day or night** follows the device's clock when the doors come up, with the same hours as the sounds outdoors (`isNight`).
@@ -474,13 +474,25 @@ All built (R7.1 to R7.4).
 - **In code:** rules are in `game/dailyLogin.ts`, the service is `services/dailyLogin.ts` (`loginDue` and `fire` on the sheet), and the screen is `DailyLogin.tsx`. When each part of the doors moves is in `lib/guildDoors.ts` (tested), and they're drawn in `ui/GuildDoors.tsx`, the fire in `ui/StreakFire.tsx` and the avatar in `ui/Scene.tsx`.
 
 ### Guild hall (R13.6 in the spec; `docs/ACHIEVEMENT_SYSTEM.md`, `docs/ATTRIBUTES.md`)
-- End the day's close leads there through the evening doors ("Enter the guild hall", then "Rest well"). The Achievements tab's "The guild hall" row opens it any time at `/hall`, without the doors, and its button goes back. It earns and changes nothing, and the app sends nothing.
+- End the day's close leads there ("Enter the guild hall", then "Rest well"): by the day's journey (below), or straight through the evening doors when nothing was logged. With reduced motion the hall shows at once. The Achievements tab's "The guild hall" row opens it any time at `/hall`, without the doors, and its button goes back. It earns and changes nothing, and the app sends nothing.
 - **The doors** are always the night ones, with `doors-evening.mp3`. They open by themselves (`byThemselves`), because the tap on the close's button is theirs.
 - **The shelf** holds the 7 newest achievements: the newest on the mantel, then the top shelf from left to right, then the lower one. One on a shelf stands in the middle, two stand left and right. Each is the trophy for its kind (`trophyOf`) with its title. The mantel says "New today: " when it was earned that day, by its date in the player's time zone.
 - **The orbs**, one for each of the six attributes, glow in 7 steps for 0, 1, 2, 3, 4, 5 to 6 and 7 or more days trained of the last 14. A day counts once if it earned the attribute any points, and the last of the 14 is today, or the day being ended. Vitality has no orb. Each can be read out with its days, and nothing on the screen shows the number.
 - **All six at step 4 or more** make the hearth burn white-gold. The login's fire never changes with it.
 - **Short screens:** the hall scrolls behind its button, and starts a little lower so that the orbs show at once.
 - **In code:** rules are in `game/hall.ts` and `GUILD_HALL` (`config.ts`), the service is `services/hall.ts` (`GET /api/hall`, and `hall` with `POST /api/day/end`), the places in the painting are in `lib/guildHall.ts` (tested) and `globals.css` (`hall-...`, `orb`, `trophy-...`), and the screens are `GuildHall.tsx` and `HallScreen.tsx`.
+
+### The day's journey (R13.7 in the spec; `docs/LOGOUT_RITUAL.md`)
+- One orb of glass passes the day's activities from dawn to night, each a light where its time was, and takes their colors in. Then the evening doors open, and it flies into the hall and splits into the six orbs. It takes about 11 seconds, however much was logged. A tap or the Escape key skips to the hall.
+- **Each light** is brighter the more the log added to its attribute. Vitality's are grey. Late-night logs come last. What one activity brought (finished quests, level-ups, achievements) is one burst on that activity's card. Those that came from no activity aren't shown.
+- **It earns and changes nothing,** and is worked out from the saved logs each time, never saved.
+- **When it plays:**
+  - After "The day is done", each time a day with logs is ended.
+  - A day that ended by itself plays once, at the next visit from 3:00 AM on: after the question about yesterday, before the morning doors, which "To the new day" leads to. It's the last day with a log, however long ago (decided 1/2/2027).
+  - "See your day again" in the hall, until the next day ends.
+  - Never with nothing logged or with reduced motion.
+- `Character.journeyShownOn` is the last game date a morning opened with one. The app marks it as it starts (`POST /api/day/journey`, no body).
+- **In code:** rules are in `game/journey.ts`, the service is `services/journey.ts` (`journeyDue` on the sheet, `journey` with `GET /api/hall` and `POST /api/day/end`), its timing and places are in `lib/journey.ts` (tested), the drawing is a canvas in `journeyPainter.ts`, and the screens are `DayJourney.tsx` and `MorningJourney.tsx`.
 
 ### Achievements (`docs/ACHIEVEMENT_SYSTEM.md`, `docs/XP_TABLES.md`)
 - The catalog is `ACHIEVEMENTS` in `config.ts` (34 achievements, not a CSV). The seed validates it and upserts each row by code. Codes are database keys: never change one once it's live.
@@ -497,7 +509,7 @@ All built (R7.1 to R7.4).
 - **The opening song** starts on the tap that opens the guild doors and plays to its end over every screen. "Stop the song" ends it. It never starts again that day, because the doors don't come back.
 - **Backgrounds:** outdoors on the character sheet, End the day and the Codex, with night from 7:00 PM to 5:00 AM by the device's clock. A library on the quest log and Create a quest. The other screens are quiet.
 - **Effects:** a finished quest with its seal, a level-up with its burst of light, an achievement as its card opens, and a soft one for a new log whose attribute bar fills. The soft one gives way to a bigger one from the same log. One effect plays at a time, and the one before fades out. Ordinary taps have none. An edited log has none either.
-- **The doors' sound** follows the switch for sound effects. It's left out if it isn't ready within 0.3 seconds, because it has to land with the doors (`playDoors`). The morning and the evening have their own (`DOORS`).
+- **The doors' sound** follows the switch for sound effects. It's left out if it isn't ready within 0.3 seconds, because it has to land with the doors (`playDoors`). The morning and the evening have their own (`DOORS`). The journey's bursts have no sound.
 - **Nothing before the first tap** of a visit: an effect from before it is dropped. A sound that can't load is left out, with no error.
 - **Settings** has a switch each for music, background sound and sound effects, all on at first, and two for pages (Turning pages, below). Each device remembers its own (`questing-rl:sound:...`), and nothing is sent to the server.
 - Everything pauses while the app is hidden. Reduced motion doesn't change sound.
@@ -594,6 +606,7 @@ All built (R7.1 to R7.4).
 - **Game day:** the player's day, from midnight to midnight in their time zone.
 - **Late-night window:** 12:00 to 3:00 AM, when a log can still count for the day that just ended. That day closes when the window ends.
 - **Late log:** a log for one of the 3 days before today, made after that day closed. It can be changed for 2 hours.
+- **Journey:** the short scene that plays a day back before the guild hall.
 - **Ended day:** a game date the player ended with End the day. It can still be logged to while it's open, and later with Another day.
 - **`LateLogout`:** the record that the question about yesterday was answered. Before Round 12 it also meant yesterday was finished.
 - **Passed-over date:** a calendar date skipped by a time zone change. It's neither marked nor missed.

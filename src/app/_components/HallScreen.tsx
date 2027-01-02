@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { HallResponse, HallView } from "@/lib/types";
+import type { HallResponse } from "@/lib/types";
 import { GuildHall, useHallPictures } from "./GuildHall";
 import { ErrorNotice, Loading } from "./ui";
 
@@ -14,7 +14,7 @@ export function HallScreen() {
 }
 
 function HallVisit() {
-  const [hall, setHall] = useState<HallView | null>(null);
+  const [hall, setHall] = useState<HallResponse | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ function HallVisit() {
         const res = await fetch("/api/hall", { cache: "no-store" });
         if (!res.ok) throw new Error();
         const body = (await res.json()) as HallResponse;
-        if (here) setHall(body.hall);
+        if (here) setHall(body);
       } catch {
         if (here) setFailed(true);
       }
@@ -35,14 +35,14 @@ function HallVisit() {
   }, []);
 
   if (failed) return <ErrorNotice>Couldn&apos;t reach the guild hall. Check your connection and try again.</ErrorNotice>;
-  return hall ? <Inside hall={hall} /> : <Entering />;
+  return hall ? <Inside {...hall} /> : <Entering />;
 }
 
-const Entering = () => <Loading>Entering the guild hall…</Loading>;
+export const Entering = () => <Loading>Entering the guild hall…</Loading>;
 
-function Inside({ hall }: { hall: HallView }) {
+function Inside({ hall, journey }: HallResponse) {
   const router = useRouter();
   const pictures = useHallPictures(hall, { doors: false });
   if (pictures === "no") return <Entering />;
-  return <GuildHall hall={hall} doors={false} onLeave={() => router.push("/")} leave="Back to Achievements" />;
+  return <GuildHall hall={hall} journey={journey} arrives="inside" onLeave={() => router.push("/")} leave="Back to Achievements" />;
 }
