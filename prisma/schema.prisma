@@ -130,6 +130,10 @@ model Character {
   // (docs/STREAK_SYSTEM.md, Display). Null until the first time.
   loginShownOn DateTime? @db.Date
 
+  // The last game date a morning opened on the journey of a day that ended by itself. It plays once,
+  // before the login (docs/LOGOUT_RITUAL.md, The day's journey). Null until the first time.
+  journeyShownOn DateTime? @db.Date
+
   // The character creation intake (docs/CHARACTER_CREATION.md, Data Needed). All null for
   // characters made before R5.1 until they answer it. Health-related: only ever sent to the
   // player they belong to, and the optional ones (sex, weight, limitation) can be deleted.

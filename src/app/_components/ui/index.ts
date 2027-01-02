@@ -9,7 +9,7 @@ export { Eyebrow } from "./Eyebrow";
 export { Input, RadioRow, SearchField, Select } from "./Field";
 export { DialogCard, MomentDialog } from "./Moment";
 export type { MomentContent } from "./Moment";
-export { GuildDoors } from "./GuildDoors";
+export { DoorPictures, GuildDoors, poseDoors } from "./GuildDoors";
 export { ErrorNotice, Notice } from "./Notice";
 export {
   ChevronIcon,

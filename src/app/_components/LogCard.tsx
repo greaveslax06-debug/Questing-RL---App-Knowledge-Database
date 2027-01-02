@@ -1,4 +1,4 @@
-import { formatClock, formatPoints, logLine } from "@/lib/format";
+import { formatClock, gainLine, logLine } from "@/lib/format";
 import { paidLessLines } from "@/lib/paidLess";
 import type { LogAttributeView, LogView } from "@/lib/types";
 import { ActivityBadge, AttributeIcon, Card, GameIcon, ProgressBar, Reason, attributeBarTone, cx } from "./ui";
@@ -82,13 +82,13 @@ export function LogCard({ log, onEdit }: { log: LogView; onEdit?: () => void }) 
 
 /** "Dexterity +1.2", and the attribute's bar as the log left it, with what it added in a cream light. */
 function Built({ attribute, gain }: { attribute: string; gain: LogAttributeView }) {
-  const { name, added, pointsIntoLevel, pointsForNextLevel, newInLevel } = gain;
+  const { name, pointsIntoLevel, pointsForNextLevel, newInLevel } = gain;
   const percentOf = (points: number) => (pointsForNextLevel === null ? 0 : (points / pointsForNextLevel) * 100);
   return (
     <>
       <span className="flex items-center gap-1.5 text-quiet">
         <AttributeIcon attribute={attribute} className="size-4" />
-        {added > 0 ? `${name} +${formatPoints(added)}` : `${name} has done enough for the day`}
+        {gainLine(gain)}
       </span>
       <ProgressBar
         label={`${name} after this`}

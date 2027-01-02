@@ -8,6 +8,7 @@ import { AvatarQuestion } from "./AvatarPicker";
 import { FocusChooser, useFocusQuestion } from "./DailyFocus";
 import { DailyLogin } from "./DailyLogin";
 import { useCharacterSheet, useGameState } from "./GameState";
+import { MorningJourney } from "./MorningJourney";
 
 import { MomentOverlay } from "./Moments";
 import { EliteGuide, QuestGuide } from "./QuestGuide";
@@ -20,8 +21,8 @@ export type SheetUpdate = (sheet: CharacterSheet, events?: GameEvent[]) => void;
 
 /**
  * A screen drawn from the character sheet: Character, Quest log and Settings. Opening any of
- * them loads the sheet, so any of them can be the one that asks about yesterday, then opens the
- * new day on the guild doors and shows its moments, a recap that hasn't been opened yet, the
+ * them loads the sheet, so any of them can be the one that asks about yesterday, then plays the
+ * journey of a day that ended by itself, opens the new day on the guild doors and shows its moments, a recap that hasn't been opened yet, the
  * morning check-in, the day's focus, an avatar for a character without one, and the time zone line.
  */
 export function SheetScreen(props: {
@@ -39,7 +40,7 @@ export function SheetScreen(props: {
   children: (sheet: CharacterSheet, onUpdate: SheetUpdate, reload: () => void, settled: boolean) => ReactNode;
 }) {
   const { sheet, updateSheet, reload, error, events, clearEvents, newTimeZone } = useCharacterSheet();
-  const { enteredOn, openDoors, begunOn, beginDay } = useGameState();
+  const { journeyOn, beginJourney, journeyOverOn, endJourney, enteredOn, openDoors, begunOn, beginDay } = useGameState();
   const morning = useMorningCheckIn(sheet);
   const recap = useWaitingRecap(sheet?.recaps);
   const focusQuestion = useFocusQuestion(sheet);
@@ -52,6 +53,8 @@ export function SheetScreen(props: {
   // Opening the doors settles the login for the day, and the screen behind them stays until Begin the day.
   const entered = enteredOn === sheet.gameDate;
   const login = !asking && (sheet.loginDue || entered) && begunOn !== sheet.gameDate;
+  const journey =
+    login && !entered && (sheet.journeyDue || journeyOn === sheet.gameDate) && journeyOverOn !== sheet.gameDate;
   const waiting = asking || login;
   const showRecap = !waiting && events.length === 0 && recap !== null;
   const quiet = !waiting && events.length === 0 && !showRecap;
@@ -64,7 +67,10 @@ export function SheetScreen(props: {
   return (
     <>
       {sheet.yesterdayQuestion && <YesterdayQuestion yesterday={sheet.yesterdayQuestion} onUpdate={updateSheet} />}
-      {login && (
+      {journey && (
+        <MorningJourney onBegin={() => beginJourney(sheet.gameDate)} onEnd={() => endJourney(sheet.gameDate)} />
+      )}
+      {login && !journey && (
         <DailyLogin
           sheet={sheet}
           opened={entered}

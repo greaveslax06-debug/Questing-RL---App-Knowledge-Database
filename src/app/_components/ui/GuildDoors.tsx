@@ -19,6 +19,36 @@ const STEPS = Array.from({ length: DOOR_STEPS }, (_, i) => DOOR_STEPS - 1 - i);
 const CLOSED = doorsAt(0);
 const OPEN = doorsAt(DOORS_OPEN_FOR);
 
+/** The doors with their two fires, at a step. `poseDoors` moves them from there. */
+export function DoorPictures({ ref, scene, step }: { ref: RefObject<HTMLDivElement | null>; scene: DoorScene; step: number }) {
+  return (
+    <div ref={ref} className="scene-doors">
+      {STEPS.map((picture) => (
+        <Image
+          key={picture}
+          src={doorSrc(scene, picture)}
+          alt=""
+          fill
+          unoptimized
+          loading="eager"
+          // Each is drawn whole the moment it shows, so the doors never blink.
+          decoding="sync"
+          style={{ opacity: stepShows(picture, step) }}
+        />
+      ))}
+      <MovingFire size={DOOR_FIRE} className="door-fire door-fire-left" />
+      <MovingFire size={DOOR_FIRE} className="door-fire door-fire-right" later />
+    </div>
+  );
+}
+
+/** Moves the doors to how they stand at a moment of their opening. */
+export function poseDoors(doors: HTMLElement, now: ReturnType<typeof doorsAt>): void {
+  doors.style.transform = `scale(${now.size})`;
+  doors.style.opacity = String(now.doors);
+  STEPS.forEach((step, i) => ((doors.children[i] as HTMLElement).style.opacity = String(stepShows(step, now.step))));
+}
+
 /** What `behind-doors` and `door-words` follow. */
 const following = ({ beyond, words }: typeof OPEN) => ({ "--beyond": beyond, "--door-words": words }) as CSSProperties;
 
@@ -80,10 +110,7 @@ export function GuildDoors(props: {
       start ??= time;
       if (time - start >= DOORS_OPEN_FOR) return setPhase("open");
       const now = doorsAt(time - start);
-      const doors = gate.current!;
-      doors.style.transform = `scale(${now.size})`;
-      doors.style.opacity = String(now.doors);
-      STEPS.forEach((step, i) => ((doors.children[i] as HTMLElement).style.opacity = String(stepShows(step, now.step))));
+      poseDoors(gate.current!, now);
       beyond.current!.style.setProperty("--beyond", String(now.beyond));
       beyond.current!.style.setProperty("--door-words", String(now.words));
       if (invitation.current) invitation.current.style.opacity = String(now.invitation);
@@ -112,23 +139,7 @@ export function GuildDoors(props: {
         </div>
         {shut && (
           <>
-            <div ref={gate} className="scene-doors">
-              {STEPS.map((step) => (
-                <Image
-                  key={step}
-                  src={doorSrc(scene, step)}
-                  alt=""
-                  fill
-                  unoptimized
-                  loading="eager"
-                  // Each is drawn whole the moment it shows, so the doors never blink.
-                  decoding="sync"
-                  style={{ opacity: stepShows(step, pose.step) }}
-                />
-              ))}
-              <MovingFire size={DOOR_FIRE} className="door-fire door-fire-left" />
-              <MovingFire size={DOOR_FIRE} className="door-fire door-fire-right" later />
-            </div>
+            <DoorPictures ref={gate} scene={scene} step={pose.step} />
             {!byThemselves && (
               <button
                 ref={invitation}

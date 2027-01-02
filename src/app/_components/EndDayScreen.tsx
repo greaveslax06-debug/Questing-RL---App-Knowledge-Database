@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatGameDate } from "@/lib/format";
 import { DOORS } from "@/lib/sound";
 import type { ActivitiesResponse, ApiError, DayCloseView, EndDayResponse, LateNightAnswer, TodayLogs } from "@/lib/types";
-import { GuildHall, useHallPictures } from "./GuildHall";
+import { GuildHall, prefersStill, useHallPictures } from "./GuildHall";
 import { LateNightQuestion, Logbook, fetchTodayLogs, useLogbook } from "./Logbook";
 
 import { MomentOverlay } from "./Moments";
@@ -16,8 +16,8 @@ import { Button, buttonClass, Card, ErrorNotice, Eyebrow, InlineIcon, Loading, N
 // End the day (docs/LOGOUT_RITUAL.md): the day recap, the logout log, then a short close. The day is
 // recorded as ended when the player moves on to the close, with or without logging more.
 // After midnight it first asks which day is ending. The server works out the date and
-// everything the close shows. The close leads through the guild doors into the hall (R13.6). Nobody is
-// signed out.
+// everything the close shows. The close leads to the day's journey (R13.7), which flies through the guild
+// doors into the hall (R13.6). With nothing logged, the doors open at once. Nobody is signed out.
 
 /** Next.js keeps a visited page's state, so the key starts each new visit at the recap. */
 export function EndDayScreen() {
@@ -137,13 +137,13 @@ function LogoutLog(props: {
 
 /** The close: what the day added up to. Everything in it comes from the server. */
 function DayClose({ result }: { result: EndDayResponse }) {
-  const { close, character, hall } = result;
+  const { close, character, hall, journey } = result;
   const router = useRouter();
   const [inHall, setInHall] = useState(false);
   const [events, setEvents] = useState(result.events);
   const closeMoments = useCallback(() => setEvents([]), []);
   // Fetched while the player reads, so the doors open straight from the tap.
-  useHallPictures(hall, { doors: true });
+  useHallPictures(hall, { doors: true, journey: journey !== null });
   useEffect(() => sounds.prepareDoors(DOORS.evening), []);
 
   return (
@@ -159,7 +159,15 @@ function DayClose({ result }: { result: EndDayResponse }) {
           Enter the guild hall
         </Button>
       </div>
-      {inHall && <GuildHall hall={hall} doors onLeave={() => router.push("/")} leave="Rest well" />}
+      {inHall && (
+        <GuildHall
+          hall={hall}
+          journey={journey}
+          arrives={journey && !prefersStill() ? "journey" : "doors"}
+          onLeave={() => router.push("/")}
+          leave="Rest well"
+        />
+      )}
     </div>
   );
 }

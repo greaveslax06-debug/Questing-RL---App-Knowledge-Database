@@ -3,8 +3,8 @@ import { jsonError, parseBody, sessionUserId, unauthorized } from "@/server/http
 import { endDay } from "@/server/services/endDay";
 
 // POST: end the day. Body: { lateNight? }. Returns the updated character, any day-change
-// events, the close (XP earned, quests completed, the streak) and the guild hall. The player stays
-// signed in. Between 12:00 and 3:00 AM it answers 409 LATE_NIGHT_ANSWER_NEEDED (with the day to
+// events, the close (XP earned, quests completed, the streak), the guild hall and the day's journey
+// (null with nothing logged). The player stays signed in. Between 12:00 and 3:00 AM it answers 409 LATE_NIGHT_ANSWER_NEEDED (with the day to
 // ask about) until it's sent again with lateNight YES or NO.
 
 export async function POST(request: Request) {

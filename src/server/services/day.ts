@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { dayStateAt, type DayClock, type DayState, type GameDate } from "@/server/game/gameDay";
+import { dayStateAt, shiftGameDate, type DayClock, type DayState, type GameDate } from "@/server/game/gameDay";
 import { closedYesterday, otherDays, yesterdayToAskAbout } from "@/server/game/anotherDay";
+import type { JourneyDays } from "@/server/game/journey";
 import type { Tx } from "@/server/services/tx";
 
 // The player's game day, worked out from their stored time zone and floor date
@@ -108,6 +109,42 @@ export async function pastDays(db: Pick<Tx, "character">, characterId: string, n
       ended: isYesterday(character.endedDays),
       answered: isYesterday(character.lateLogouts),
     }),
+  };
+}
+
+/** Which of the days that are over has the last journey (game/journey.ts). */
+export async function journeyDays(
+  db: Pick<Tx, "activityLog" | "endedDay" | "passedOverDate">,
+  character: DayClockRow & { id: string; journeyShownOn: Date | null },
+  now: Date,
+): Promise<JourneyDays> {
+  const characterId = character.id;
+  const { closedThrough, gameDate: today } = dayState(character, now);
+  // A day can only be ended before it closes while it's today, or in its late-night window.
+  const ended = await db.endedDay.findMany({
+    where: { characterId, gameDate: { gt: gameDateToDb(closedThrough) } },
+    orderBy: { gameDate: "desc" },
+    ...DATE,
+  });
+  const last = await db.activityLog.findFirst({
+    where: {
+      characterId,
+      deletedAt: null,
+      OR: [{ gameDate: { lte: gameDateToDb(closedThrough) } }, { gameDate: { in: ended.map((d) => d.gameDate) } }],
+    },
+    orderBy: { gameDate: "desc" },
+    ...DATE,
+  });
+  const lastLogged = last && gameDateFromDb(last.gameDate);
+  let lastEnded = ended.length > 0 ? gameDateFromDb(ended[0].gameDate) : closedThrough;
+  // A date the player never had can't have ended.
+  const passedOver = lastLogged === null ? [] : await passedOverDates(db, characterId, lastLogged, today);
+  while (passedOver.includes(lastEnded)) lastEnded = shiftGameDate(lastEnded, -1);
+  return {
+    lastLogged,
+    endedByPlayer: lastLogged !== null && (await isDayEnded(db, characterId, lastLogged)),
+    lastEnded,
+    shownOn: character.journeyShownOn && gameDateFromDb(character.journeyShownOn),
   };
 }
 
