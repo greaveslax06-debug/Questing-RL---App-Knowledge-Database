@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Filling bars</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;padding:40px 24px;background:#171311;color:#e6dfcf;font:17px/1.45 Barlow,system-ui,sans-serif;max-width:560px}
+button{min-height:48px;margin:0 8px 8px 0;padding:0 18px;border:1px solid #7c6237;border-radius:2px;background:#0005;color:#dcc08a;font:inherit}
+p{display:flex;justify-content:space-between;margin:20px 0 5px}
+.bar{position:relative;height:18px;border:1px solid #7c6237;border-radius:2px;background:#08080a}.slim{height:8px}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffffff47,#ffffff1a 40%,#0000 70%,#00000059),linear-gradient(color-mix(in srgb,var(--c) var(--m),transparent) 0 0),var(--s) left/9rem}
+.bar i+i{background:linear-gradient(rgb(255 240 205/.55) 0 0),linear-gradient(color-mix(in srgb,var(--c) var(--m),transparent) 0 0),var(--s) right/9rem}
+canvas{position:absolute;left:-40px;top:-50px;width:calc(100% + 80px);height:calc(100% + 100px);pointer-events:none}
+</style></head><body>
+<button id="quest">Finish a quest</button><button id="log">Log</button><button id="all">All at once</button>
+<div id="bars"></div>
+<script type="module">
+import { burn } from "./bars.js";
+const BARS = [["character-xp", "#9f8ae0", 55, 0.52, 0.6, 27], ["endurance", "#4fb27c", 50, 0.58, 0.72, 10], ["dexterity", "#dc8238", 50, 0.7, 0.86, 2], ["knowledge", "#5590e4", 65, 0.38, 0.55, 1, "slim"], ["strength", "#d8503f", 75, 0.4, 0.62, 1, "slim"], ["focus", "#a878e2", 60, 0.2, 0.45, 1, "slim"], ["charisma", "#dcae4a", 25, 0.3, 0.52, 1, "slim"]];
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+document.getElementById("bars").innerHTML = BARS.map(([s, c, m, from, , n, size = ""]) => `<p><span>${s}</span><b>+${n}</b></p><div class="bar ${size}" style="--s:url(../stones/${s}.jpg);--c:${c};--m:${m}%"><i style="width:${from * 100}%"></i><i style="left:${from * 100}%"></i><canvas></canvas></div>`).join("");
+const all = [...document.querySelectorAll(".bar")], stops = [];
+const show = (i, share) => {
+  const [, , , from, to, n] = BARS[i];
+  all[i].children[1].style.width = (to - from) * share * 100 + "%";
+  all[i].previousElementSibling.lastElementChild.textContent = "+" + Math.round(n * share);
+};
+const sounds = [1, 2, 3].map((n) => new Audio(`bar-fill-${n}.mp3`));
+const play = (list, gap, soundFor) => list.forEach((i, k) => {
+  const sound = soundFor(k);
+  if (sound) setTimeout(() => { sound.currentTime = 0; sound.play(); }, k * gap);
+  stops[i]?.();
+  if (still.matches) return show(i, 1);
+  show(i, 0);
+  const el = all[i];
+  stops[i] = burn(el.lastElementChild, { width: el.clientWidth, height: el.clientHeight, from: BARS[i][3], to: BARS[i][4], delay: k * gap, onShare: (share) => show(i, share) });
+});
+quest.onclick = () => play([0, 1, 2], 950, (k) => sounds[k]);
+log.onclick = () => play([3], 0, () => sounds[0]);
+document.getElementById("all").onclick = () => play(BARS.map((_, i) => i), 0, (k) => (k ? null : sounds[0]));
+BARS.forEach((_, i) => show(i, 1));
+</script></body></html>
