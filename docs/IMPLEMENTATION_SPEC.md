@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2026-12-31 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1j-mBrE0fPP-WEIX304PCz6DW-F2pNJFL-PFsQwKFxf4/edit | Exported 2027-01-02 -->
 
 # **Implementation Spec: Vertical Slice**
 
-Version: 0.54  
+Version: 0.57  
 Status: Draft  
-Last Updated: 12/31/2026  
+Last Updated: 01/02/2027  
 Owner: Travis  
 Related: \[PRODUCT\]VERTICAL\_SLICE\_SCOPE, \[PROGRESSION\]QUEST\_SYSTEM, \[PRODUCT\]ACTIVITY\_CATALOG, \[PROGRESSION\]XP\_TABLES, \[TECH\_DOCUMENTATION\]DAYS\_AND\_TIME\_ZONES, \[QA\]MVP\_TEST\_PLAN, CLAUDE.md and prisma/schema.prisma in the repo
 
@@ -411,10 +411,10 @@ Run the milestones in order, each on its own branch, starting the session with: 
 
 ### **R6.4: The sleep check-in**
 
-> * From Level 2, the first visit of the day from 3:00 AM on shows the player's current streaks, then the check-in: Rough, Decent, Good or Great. It can be skipped, and stays on the character sheet until midnight.  
+> * From Level 2, the first visit of the day from 3:00 AM on shows the player's current streaks, then the check-in: Rough, Decent, Good or Great. It can be skipped, and stays on the character sheet until midnight. From R13.6c, it's asked once and no longer stays there.  
 > * The app sends only the rating, and the server sets the day. There's one check-in for each character and game date.  
 > * Decent, Good and Great give Well Rested at \+5%, \+10% or \+15%, and 5, 10 or 20 Sleep mastery XP. Rough gives nothing. The mastery stays hidden until Sleep is in a slot.  
-> * A changed rating changes the buff from then on and corrects the mastery XP. XP already earned stays.  
+> * A changed rating changes the buff from then on and corrects the mastery XP. XP already earned stays. From R13.6c, the first rating is final.  
 > * **Done when:** TC-SLEEP-001 to 003 and TC-BUFF-001 pass; EX-STREAK-003, EX-STREAK-004 and EX-BUFF-005 hold; two check-ins sent at once pay once; and the live database is migrated.
 
 ### **R6.5: Well Rested\! and Forged Weekly\!**
@@ -788,7 +788,7 @@ Not in this round: the guild doors and hall (Round 13), quest chains (Level 19, 
 > * The time question on the log form and on Turn in gets an Another day button with the 3 days before today. The server sends the list of days and checks the day and time of every log. The app never sends a date the server didn't list.  
 > * Logs on all 3 days count toward quests that were active when the activity was done. Rewards stay within that day's limits, and the streak and any Grace are worked out again, as Missed Day Entry does now.  
 > * A log added to an earlier day can be changed or deleted for 2 hours after it was saved, by the server's clock. The same warnings show before anything is taken back. Logs made on the day itself keep today's correction rules.  
-> * The first visit of the day asks "Nothing logged yesterday. Add something?" only when yesterday has no logs. It opens the log form with yesterday picked. The question comes before any streak news and before the daily login. Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
+> * The first visit of the day asks "Nothing logged yesterday. Add something?" only when yesterday has no logs. It opens the log form with yesterday picked. The question comes before any streak news and before the daily login. Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026). From R13.6c, an X in the corner takes the place of Not now.  
 > * A day the player already ended can still be added to. Logs for yesterday earn buffs and debuffs and are changed by them, and logs for older days aren't (decided 12/29/2026).  
 > * Remove the Missed Day Entry and Finish yesterday screens, their rows on the character sheet, their link in the logout log and their API routes. The shorter lines R11.6 gave those screens go with them.  
 > * An Elite quest whose last day was yesterday waits until midnight, since yesterday can no longer be finished early. A quest dropped by the player gets no credit from a late log, and a quest finished by one counts as finished on the day the activity was done (decided 12/29/2026).  
@@ -834,13 +834,15 @@ The rules are decided and every sound is made. Don't start until the repo's roun
 > * Browsers block sound until the player taps, so nothing plays before the first tap of a visit, and the app never shows an error for it.  
 > * Settings has a switch each for music, background sound and sound effects, all on at first (decided 12/30/2026). The app pauses all sound when it's in the background.  
 > * The end of the day doesn't change in this step.  
-> * Database: probably none. The switches can stay on the device.  
+> * Built 12/31/2026. Decided during the build: End the day and the Codex sound like outdoors, and Create a quest like the library. The log, Settings and the other screens are quiet. "Stop the song" sits above the tab bar while the song plays, and stopping it lasts for that day. When several rewards come together, each sound plays as its own screen opens. A log's soft sound plays only when its attribute bar fills, and not when the log also finished a quest, brought a level-up or unlocked an achievement. Reduced motion doesn't change sound (decided 12/31/2026).  
+> * Also as built: an edited log plays no sound. Closing or reloading the app, or signing out, ends the song for that day. An effect that takes over a second to load is left out. On an iPhone, the app plays along with the player's own music instead of stopping it.  
+> * Database: none. Each device remembers its own switches.  
 > * **Done when:** TC-SOUND-001 and 002 pass, and every audio file's source and license is listed in the repo.
 
 ## **Round 13: The Black Book**
 
-Round 13 covers backlog items B-102 (the black book), B-101 (turning pages), B-099 (painted scenes), B-095 (the guild doors and hall), B-098 (the hall's orbs) and B-093 (the day's journey). The look and the rules were decided 12/30/2026. Only how the app looks and sounds changes in this round: no XP, limit or reward does. It comes after Round 12\. Run the milestones in order, each on its own branch.  
-The art comes in two packs, in the repo's round-13-art folder. The first pack is for R13.1 to R13.4, and the second for R13.5 to R13.7. Don't start a milestone until its pack is there. Both packs are approved and go in that one folder (12/31/2026). README.md covers the first pack and README-part-2.md the second. They list the files, colors, sizes and timings, and the screens folder has a picture of each screen. Names and numbers on the screens are samples, so where a screen and a rule disagree, the rule wins.  
+Round 13 covers backlog items B-102 (the black book), B-101 (turning pages), B-099 (painted scenes), B-095 (the guild doors and hall), B-098 (the hall's orbs), B-093 (the day's journey), B-105 (bars that burn as they fill), B-106 (sleep is asked once) and B-107 (new sounds from recordings). The look and the rules were decided 12/30/2026, and those of B-105 to B-107 on 01/02/2027. Only how the app looks and sounds changes in this round: no XP, limit or reward does. The one exception is R13.6c, where a sleep rating becomes final. It comes after Round 12\. Run the milestones in order, each on its own branch.  
+The art comes in three packs, in the repo's round-13-art folder. The first pack is for R13.1 to R13.4, the second for R13.5 to R13.7 and the third for R13.6b. Don't start a milestone until its pack is there. All three are approved and go in that one folder (the first two 12/31/2026, the third 01/02/2027). README.md covers the first pack, README-part-2.md the second and README-part-3.md the third. They list the files, colors, sizes and timings, and the screens folder has a picture of each screen. Names and numbers on the screens are samples, so where a screen and a rule disagree, the rule wins.  
 Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031), a light mode, and the city beyond the hall (B-097).
 
 ### **R13.1: The black book**
@@ -852,6 +854,8 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * The login screen keeps its drawn scene until R13.5, and the reward screens keep theirs until R13.3. Only their frames, text and buttons change here.  
 > * Text has a contrast of at least 4.5 to 1 over the page's texture, touch targets are at least 44 pixels, and nothing is cut off on a screen 320 pixels wide. Words stay real text, never part of a picture.  
 > * Pictures load at the size they're shown, and the page texture is one shared file, so screens open as fast as they do now.  
+> * Built 12/31/2026 (pull request \#75). Where it differs from the drawings (approved 12/31/2026): an active quest's button still says Turn in. The log screen keeps its quick picks and category lists, and the character sheet its named streaks, Codex, next unlock and totals. The border goes around the whole page, so its bottom shows where a long page ends. Lists are rows with thin gold lines, and only what waits for the player has a box. Quest cards are written on the page with a gold divider between them. Dialogs are a small dark page with a plain gold border. Uncommon is green, Rare a soft blue and Epic a soft purple, always with the name. On a computer the page keeps a phone's width.  
+> * Also as built: a started achievement's numbers show only on a tap. An open skill slot says only "Open skill slot". A skill's line such as "13 / 17 mastery XP to Mastery 3" is in its opened row. Dates on achievements and recaps use short months, such as "Dec 31, 2026". The switches in Settings have no On and Off words. A resting quest slot's plus sign is dark. A quest's name in the log isn't colored by rarity, but the rarity's name beside it is.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-BOOK-001 passes, nothing of the old look is left outside the login and reward screens, and the app's tests pass.
 
@@ -861,6 +865,7 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * Every existing character picks one of the three at its next visit, once, after any moments and morning questions, like R11.3. That includes players who had the old guard or scout, because the set starts over.  
 > * The look still follows the highest level reached: no gear yet from Level 1, first gear from Level 10, full gear from Level 20 and gilded from Level 30\. Switching in Settings stays free.  
 > * An avatar still changes nothing but looks.  
+> * Built 12/31/2026 (pull request \#76). The level-up's "A new look" row says "First gear", "Full gear" or "Gilded". "Give your character a face." is gone from the question for existing characters, because none of the three shows one. Until one is picked, the arch is empty and drawn as an outline.  
 > * Database: the three new avatars replace the six, and every character's pick is emptied. A migration, no seed.  
 > * **Done when:** TC-AVATAR-003 passes, EX-LVL-002 holds with three avatars, the old avatar files are gone, and the live database is migrated.
 
@@ -871,16 +876,18 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * The avatar is a separate picture in front of the scene, so all three avatars and all four looks use the same two paintings.  
 > * Everything else follows R11.4: what shows, the order when several things happen at once, and the recap button at Levels 10 and 20\. The sound effects from R12.4 play with the seal and the burst of light. Achievements, streak news and mastery-ups keep their smaller card, in the new look.  
 > * With reduced motion, both screens show their final state with nothing moving.  
+> * Built 12/31/2026 (pull request \#77). The unlock rows keep their words from before, such as "Fresh cards await". "Level up\!" shows only at levels with a tier. An attribute reads "Dexterity 3", because "Level" is only the character's. The screen waits up to 1.5 seconds for its pictures. A level-up's button can't be tapped before it shows, at 3.3 seconds, so a double tap doesn't skip the scene. On a short screen the picture gets smaller first, then the list scrolls.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-REWARD-001 to 003 pass.
 
 ### **R13.4: Turning pages**
 
 > * Switching between the four bottom tabs turns a heavy page that sweeps over the bottom bar in under a second. A later tab turns the page forward and an earlier one turns it back. The three headings on the character sheet don't turn a page.  
-> * The page sound is the Soft vellum in the art pack: soft and deep, with no knock at the end. A free CC0 recording can replace it later. Phones that support it give a tiny buzz with the turn.  
+> * The page sound is the Soft vellum in the art pack: soft and deep, with no knock at the end. From R13.6b, recorded pages play over it. Phones that support it give a tiny buzz with the turn.  
 > * Settings has two switches, both on at first: Turn pages and Page sound. With Turn pages off, tabs switch at once, with no sound and no buzz. With Page sound off, pages turn silently.  
 > * The new screen is loaded and usable when the page lands. A tap during a turn goes to the last tab tapped, and the phone's back button works as it does now.  
 > * With reduced motion on, tabs switch at once, with no sound and no buzz.  
+> * Built 01/01/2027 (pull request \#78). Only taps on the bottom bar turn a page, and buttons such as Turn in open their screen at once. A tap during a turn hurries it along, and then one more page turns to the last tab tapped. A tap on the screen itself does nothing until the page lands. The two switches have their own part of Settings, "Pages", under Sound. Page sound doesn't follow the switch for sound effects, and the buzz stays when Page sound is off. This step also fixed the level-up's sound, so its big hit lands with the burst of light.  
 > * Database: none. The switches stay on the device, like the sound switches from R12.4.  
 > * **Done when:** TC-PAGE-001 passes.
 
@@ -891,6 +898,7 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * The fire still grows at 3, 7, 30 and 100 days, with an unlit brazier when no streak is running. What the screen says and the order after it stay as in R11.5.  
 > * The door sound is in the second art pack: doors-morning.mp3 here, and doors-evening.mp3, a warmer version with a hearth in it, for End the day in R13.6 (approved 12/31/2026). Both follow the sound effects switch.  
 > * The doors show once each game day. With reduced motion on, they're already open after the tap.  
+> * Built 01/01/2027 (pull request \#79). The tap on the doors counts as the day's visit, so closing the app before Begin the day doesn't bring them back. "Tap to enter" waits until the pictures have loaded, up to 8 seconds, and without them the tap opens the doors at once. The date stays on the login screen, above the greeting. The two cards for named streaks have no icons, as drawn. While Music is on, there's room below the valley for Stop the song, so the scene doesn't jump when the song ends. The flame beside the streak on the character sheet is still the small drawn one.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-DOOR-001 passes, and TC-STREAK-013 still passes.
 
@@ -903,8 +911,39 @@ Not in this round: quest chains (Level 19, Round 14), gear and cosmetics (B-031)
 > * When all six are at step 4 or higher, the hearth burns white-gold. The login fire keeps its natural color.  
 > * The server works out the shelf and the steps from saved logs. The hall earns nothing and changes no points.  
 > * Every orb can be read out with its attribute and how many of the last 14 days it was trained, so the color is never the only sign.  
+> * Built 01/01/2027 (pull request \#80). "The day is done" stays, and its button says "Enter the guild hall". The evening doors open by themselves right after that tap. "Rest well" leads to the character sheet, and a visit from the Achievements tab has "Back to Achievements" instead. That tab's row says "The guild hall", "Your newest trophies" and "Visit", and shows even with no achievements. "New today" goes by the date the achievement was earned. The 14 days are calendar dates. On a short screen the hall scrolls, and starts a little lower so the orbs show at once. The number of days behind an orb is only read out by a screen reader, as drawn. A visit is quiet, and after End the day the outdoor sound plays on.  
 > * Database: no migration, no seed.  
 > * **Done when:** TC-HALL-001 and 002 pass, and EX-HALL-001 holds.
+
+### **R13.6b: Bars that burn as they fill, and new sounds**
+
+> * Every progress bar gets easier to read, and a bar that gained something fills behind a burning edge with its own sound (B-105, decided 01/02/2027). The third art pack has the code, the colors, the timings, the sounds and a page that plays them all.  
+> * Easier to read: the filled part has a contrast of at least 3 to 1 against the empty part. Each stone gets a richer color laid over it, from the pack's list, and the empty part stays as it is. The softened bars of unfinished achievements reach 3 to 1 too. Medallions, names and icons keep their colors, and the number on the character's own bar stays easy to read.  
+> * The fill: what was gained grows in 1 second, in place of 0.75, behind a white-hot edge that throws sparks. It ends in a short burst. What was just added keeps its cream light.  
+> * An ordinary log fills the bar on its card. A finished quest fills its bars in today's order, 0.95 seconds apart, and the lines under them wait for the last one. Its button works from the start, as now.  
+> * The character sheet fills too: the next time the player sees it after earning something, the XP bar and the attribute bars that gained fill once, all together, with one sound. The mastery bars do the same when Skills is opened. This waits until moments, questions and a page turn are over. A bar that gained a level fills from empty, and one that went down just shows its new value.  
+> * The sound: a fire roar that builds as the bar fills and ends on a deep thud as it lands. A finished quest's bars use bar-fill-1, 2 and 3 in order, and everything else uses bar-fill-1. They replace today's bar-fill.mp3, follow the switch for sound effects and keep the rule for logs: only when the bar fills and nothing bigger came with it.  
+> * Today each effect fades out the one before it. The bars' sounds need a place of their own in the sound player, so the sound of the finished quest rings on under them.  
+> * Four more sounds change (B-107, approved 01/02/2027). They're made from recordings Travis chose, and they're in the third art pack. When each one plays doesn't change.  
+> * The finished quest: a short, bright chime over the seal's own thud, in place of today's chord. It replaces quest-complete.mp3 under the same name.  
+> * The level-up: today's swell leads into one deep, ringing hit that lands with the burst of light. It replaces level-up.mp3 under the same name.  
+> * The page turn: three recorded pages over today's deep page, which is quieter now. They play in order, page-turn-1, 2 and 3, so two turns in a row never sound the same. The switch for Page sound covers all three.  
+> * Outdoors by day: a faint wind under today's birds. It replaces outdoors-day.mp3 under the same name, with the same loop. The night and the library don't change.  
+> * With reduced motion, bars show their final value with nothing moving, and the sound plays once.  
+> * Database: none. Each device remembers the values it last showed, and a device with nothing remembered shows the bars without filling them.  
+> * **Done when:** TC-BAR-001 and 002 pass, TC-REWARD-001 to 003, TC-SOUND-002, TC-PAGE-001 and TC-BOOK-001 still pass, the files that were replaced are gone, and every recording is listed in the repo with its source and license.
+
+### **R13.6c: Sleep is asked once**
+
+> * The "How did you sleep last night?" card leaves the character sheet (B-106, decided 01/02/2027). The morning question stays as it is: from Level 2, on the first visit from 3:00 AM on, in the same order as now.  
+> * The first rating is final. The server refuses a different rating for that day, and any rating after the question was closed. The same rating sent twice still pays once.  
+> * An X in the top right corner takes the place of the Not now button. It puts the question away for the rest of the day: no Well Rested buff, and a miss for the Well Rested\! streak. Closing the app without answering isn't an answer, so the next visit that day asks again.  
+> * The Well Rested buff and the Well Rested\! streak stay on the character sheet. After the X, the streak's row says "Tonight is another chance.", the same as after a Rough night.  
+> * The morning question about yesterday gets the same X in place of Not now, and closing it does what Not now did. The X is thin and gold, like the headings, with at least 44 pixels to tap. A screen reader says "Skip", and Escape still closes both questions. Its drawing is in the third art pack.  
+> * Line 44 of the approved lines (R11.6) and the part of line 45 about changing the rating are no longer used.  
+> * What a rating gives doesn't change, and neither do past check-ins.  
+> * Database: no migration, no seed.  
+> * **Done when:** TC-SLEEP-001 to 003 and TC-DAY-004 pass, and EX-STREAK-003, EX-STREAK-004 and EX-BUFF-005 hold.
 
 ### **R13.7: The day's journey**
 
@@ -1003,4 +1042,7 @@ All routes check the session and validate input with Zod. Every route that chang
 > * 12/30/2026: v0.51. R12.4: the opening song is Dawn's Edge, and all three sound switches are on at first, so nothing in Rounds 12 and 13 is a proposal (B-091, decided 12/30/2026).  
 > * 12/31/2026: v0.52. R12.4: all the sounds are made and approved, in the round-12-sounds folder. The song fades to about a fifth as loud, and the backgrounds are mostly quiet (B-091, decided 12/31/2026).  
 > * 12/31/2026: v0.53. R12.2 is built, with the details set during the build in ACTIVITY\_CATALOG v0.26 (B-088).  
-> * 12/31/2026: v0.54. The second Round 13 art pack is approved, so R13.5 to R13.7 have all their art and the door sounds. Added the trophies for each kind of achievement, where to watch the journey again, and the three bursts (B-093, B-095, B-098 and B-099, decided 12/31/2026).
+> * 12/31/2026: v0.54. The second Round 13 art pack is approved, so R13.5 to R13.7 have all their art and the door sounds. Added the trophies for each kind of achievement, where to watch the journey again, and the three bursts (B-093, B-095, B-098 and B-099, decided 12/31/2026).  
+> * 12/31/2026: v0.55. R12.4 is built, with the rules decided during the build, which finishes Round 12 (B-091, decided 12/31/2026).  
+> * 01/02/2027: v0.56. Added R13.6b, bars that burn as they fill (B-105), and R13.6c, sleep is asked once (B-106), both before R13.7 (decided 01/02/2027). R13.1 to R13.6 are built, with the details set during the build.  
+> * 01/02/2027: v0.57. R13.6b also brings new sounds for a finished quest, a level-up, the page turn and outdoors by day (B-107). In R13.6c, an X takes the place of Not now on the sleep question and the question about yesterday (B-106, decided 01/02/2027).

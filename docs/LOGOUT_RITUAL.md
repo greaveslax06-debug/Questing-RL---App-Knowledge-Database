@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2026-12-31 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1IjObOTXR9tV_YRWLA06xN7iqo4oisHcOr9znevJnK7I/edit | Exported 2027-01-02 -->
 
 # **Logout Ritual**
 
-Version: 0.23  
+Version: 0.25  
 **Status:** Draft  
-Last Updated: 12/31/2026  
+Last Updated: 01/02/2027  
 **Owner:** Travis  
 **Related:** [\[PRODUCT\]ACTIVITY\_CATALOG](https://docs.google.com/document/d/1IcxU-UVlSA1vQXd38m4ZQQS6CN2XtIwVCiNsK9BJdag/edit), [\[PRODUCT\]CORE\_DESIGN\_PRINCIPLES](https://docs.google.com/document/d/1NcxW5eoDpkytSCMkMYHIOmqkvvq8BPd2bvaUUP6ZiVQ/edit), [\[QA\]EXPLOIT\_AND\_ABUSE\_CHECKLIST](https://docs.google.com/document/d/1Mff8GoEUoDtLl7OWNuKBG0i-ib1Yyk-TG_TCfQHtaK4/edit)
 
@@ -42,7 +42,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * The app tells the player their day was ended automatically. The message names the day, not a time: "Anything to add? Did something Monday that isn't logged? It still counts." (decided 12/27/2026, shorter from R11.6).  
 > * It asks whether they want to finish yesterday's logout before starting today. This question comes first: before the player's streaks, any news that yesterday broke a streak or used a Grace, the sleep check-in and the stale quest question (decided 12/27/2026).  
 > * **Yes:** yesterday's recap opens, then the logout log for that day. Anything logged is dated to that day by the server, and counts toward quests that were active that day.  
-> * **Skip:** the player goes straight into today's login. Skip only puts the question away, like the sleep check-in: a "Finish yesterday" link stays on the character sheet until midnight (decided 12/27/2026).  
+> * **Skip:** the player goes straight into today's login. Skip only puts the question away: a "Finish yesterday" link stays on the character sheet until midnight (decided 12/27/2026).  
 > * Either way, the normal login for the new day follows.  
 > * **Login reminder:** comes with the mobile app, not in Round 9 (decided 12/27/2026). If notifications are on, a reminder is sent a little after the player's wake time.
 
@@ -60,7 +60,7 @@ Logging out of Questing RL ends the player's day, the way logging out of an MMO 
 > * The time: it starts at the end of the day picked, so the log counts toward every quest that was active then. The player can pick morning, afternoon or another time that day instead.  
 > * Fixing mistakes: a log added to an earlier day can be changed or deleted for 2 hours after it's saved. After that it's final (decided 12/29/2026). The form says so in one short line before saving. Changing or deleting one works that day out again, its streak and quests included, with the usual warning before anything is taken back. That includes the personal best and any streak achievement the log earned. Deleting the log that finished an Elite quest, once its time is up, ends the quest and deals new cards (decided 12/29/2026).  
 > * The nudge: when nothing was logged yesterday, the first visit of the day says "Nothing logged yesterday. Add something?" It opens the log form with yesterday picked. If yesterday has a log, or was ended with End the day, nothing is asked, and there are no other reminders (decided 12/29/2026). Logging something for yesterday settles the question, even if that log is deleted later (as built in R12.0).  
-> * The nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now (decided 12/29/2026). Not now puts it away for the day, and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
+> * The nudge comes first in the morning, before any news that a streak broke, as the question about yesterday does now (decided 12/29/2026). An X in the corner puts it away for the day (decided 01/02/2027, in place of a Not now button), and a sleep check-in alone doesn't count as something logged (decided 12/29/2026).  
 > * A day ended with End the day can still be added to (decided 12/29/2026). The server lists the days, never one before the character was created or one skipped by a time zone change. The 2 hours run past midnight, even when the day has left the list (decided 12/29/2026).  
 > * Activities added to yesterday earn buffs and debuffs as if logged on time. Older days earn none and aren't changed by any (decided 12/29/2026). A sleep check-in can't be filled in. These are today's rules.  
 > * An Elite quest whose last day was yesterday waits until midnight, and logs for any of the 3 listed days can complete it. Today's logs can't (decided 12/29/2026). One that ended earlier doesn't come back. A dropped quest gets no credit, and a quest finished this way counts as finished on the day the activity was done (decided 12/29/2026).  
@@ -141,4 +141,6 @@ Missed Day Entry lets a player record what they did on a day the app didn't capt
 > * 12/29/2026: v0.20. The last rules for logging on another day are decided: Not now, a sleep check-in alone, the 2 hours past midnight, dropped quests, and the day a quest counts as finished (B-100).  
 > * 12/29/2026: v0.21. Rules decided while R12.0 was built: no morning question after End the day, which logs can complete an Elite quest that ended yesterday, what deleting a late log takes back, and no Another day button in the logout log (B-100, decided 12/29/2026).  
 > * 12/30/2026: v0.22. The guild doors, the hall with its orbs and the day's journey all come in Round 13\. The hall can be visited from the Achievements page, and the last proposals are decided: late-night logs, watching the journey again and reduced motion (B-093, B-095 and B-098, decided 12/30/2026).  
-> * 12/31/2026: v0.23. Where the player watches the journey again, and a burst of its own for a finished quest, a level-up and an achievement (B-093, decided 12/31/2026).
+> * 12/31/2026: v0.23. Where the player watches the journey again, and a burst of its own for a finished quest, a level-up and an achievement (B-093, decided 12/31/2026).  
+> * 01/02/2027: v0.24. Skip is no longer compared to the sleep check-in, which now leaves the character sheet (B-106, decided 01/02/2027).  
+> * 01/02/2027: v0.25. The question about yesterday closes with an X in place of Not now (B-106, decided 01/02/2027). It comes in R13.6c.

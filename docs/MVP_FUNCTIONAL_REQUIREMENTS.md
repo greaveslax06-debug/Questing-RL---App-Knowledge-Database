@@ -1,10 +1,10 @@
-<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2026-12-30 -->
+<!-- COPY of a Google Doc. Do not edit here; edit in Drive and re-export. Source: https://docs.google.com/document/d/1xyFLyqOrQLFjnQY3kZw6oMOtzJZBVENKh5K-u1Ehb-s/edit | Exported 2027-01-02 -->
 
 # **MVP Functional Requirements**
 
-Version: 0.30  
+Version: 0.31  
 Status: Draft  
-Last Updated: 12/30/2026  
+Last Updated: 01/02/2027  
 Owner: Travis
 
 ## **Purpose**
@@ -251,7 +251,7 @@ Achievement progress shall persist between sessions.
 
 ### **REQ-BUFF-001**
 
-The system shall support temporary buffs. Buffs start at Level 2 and are earned from activity logs and from one sleep check-in a day, as defined in \[PROGRESSION\]BUFFS\_DEBUFFS and \[PROGRESSION\]SLEEP\_SYSTEM. All active buffs together shall add at most 25%.
+The system shall support temporary buffs. Buffs start at Level 2 and are earned from activity logs and from one sleep check-in a day, as defined in \[PROGRESSION\]BUFFS\_DEBUFFS and \[PROGRESSION\]SLEEP\_SYSTEM. All active buffs together shall add at most 25%. The sleep check-in shall be asked once a day, its first answer shall be final, and the question shall not stay on the character sheet (decided 01/02/2027).
 
 ### **REQ-BUFF-002**
 
@@ -513,7 +513,7 @@ The system shall let each user create up to 10 activities of their own, after sh
 
 ### **REQ-LOOK-001**
 
-The app shall have one dark look on every device, as defined in \[ART\]VISUAL\_DIRECTION, with a text contrast of at least 4.5 to 1 (decided 12/28/2026).
+The app shall have one dark look on every device, as defined in \[ART\]VISUAL\_DIRECTION, with a text contrast of at least 4.5 to 1 (decided 12/28/2026). The filled part of a progress bar shall have a contrast of at least 3 to 1 against its empty part (decided 01/02/2027).
 
 ### **REQ-LOOK-002**
 
@@ -545,7 +545,11 @@ From Round 13, a guild hall shall show the user's 7 newest achievements and one 
 
 ### **REQ-LOOK-009**
 
-From Round 13, ending the day shall replay it as one orb's journey past the day's logged activities. The user shall be able to skip it, and to watch it again until the next day ends (decided 12/30/2026).  
+From Round 13, ending the day shall replay it as one orb's journey past the day's logged activities. The user shall be able to skip it, and to watch it again until the next day ends (decided 12/30/2026).
+
+### **REQ-LOOK-010**
+
+From Round 13, a bar that gained XP, mastery XP or attribute points shall fill with an animated edge and a sound that ends as it lands: on a log's card, on a finished quest's screen and on the character sheet. When the device asks for reduced motion, it shall show its final value without animation (decided 01/02/2027).  
 ---
 
 # **MVP Success Criteria**
@@ -593,5 +597,6 @@ The MVP shall be considered functionally complete when a user can:
 * 12/29/2026: v0.27. REQ-LOG-003: yesterday isn't asked about when the user ended that day (B-100, decided 12/29/2026).  
 * 12/30/2026: v0.28. REQ-UNLOCK-012 and 013 are set aside, because Levels 14 and 17 are left open (B-090, decided 12/30/2026).  
 * 12/30/2026: v0.29. REQ-LOOK-006 to 009 are new, for Round 13: turning pages, the guild doors, the guild hall and the day's journey. REQ-CHAR-004 covers the three new avatars (decided 12/30/2026).  
-* 12/30/2026: v0.30. REQ-LOOK-004: every kind of sound is on at first (B-091, decided 12/30/2026).
+* 12/30/2026: v0.30. REQ-LOOK-004: every kind of sound is on at first (B-091, decided 12/30/2026).  
+* 01/02/2027: v0.31. REQ-LOOK-010 is new, for bars that burn as they fill, and REQ-LOOK-001 sets their contrast (B-105). REQ-BUFF-001: the sleep check-in is asked once a day and its first answer is final (B-106, decided 01/02/2027).
 
